@@ -1745,6 +1745,13 @@ class PeerEvaluation:
     n_queries: int
     coverage: dict[str, float]
     notes: list[str] = field(default_factory=list)
+    # The answer key and every method's out-of-sample ordering behind the
+    # scores above, by disclosed group (filer, fiscal year), so any one query can
+    # be read rather than only the mean. ``warm_queries`` are the groups whose
+    # filer was a query in its own fold's training window.
+    relevance: dict[tuple[str, int], dict[str, float]] = field(default_factory=dict)
+    rankings: dict[str, dict[tuple[str, int], list[str]]] = field(default_factory=dict)
+    warm_queries: frozenset[tuple[str, int]] = frozenset()
 
     def rows(self) -> list[tuple[str, Any]]:
         return [
@@ -2028,6 +2035,9 @@ def evaluate_peer_encoder(
         n_queries=len(relevance),
         coverage=coverage,
         notes=notes,
+        relevance=dict(relevance),
+        rankings={name: dict(ranked) for name, ranked in rankings.items()},
+        warm_queries=frozenset(warm_keys),
     )
 
 
