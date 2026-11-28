@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>techval: valuation from SEC filings</title>
+<meta name="description" content="An open-source Python valuation engine that parses SEC XBRL into normalized statements for DCF, comps, sum-of-the-parts and merger models, with a NumPy two-tower model that predicts which peers a company names in its proxy.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#statements">Skip to the statements</a>
+
+<header class="masthead">
+  <div class="wrap masthead-inner">
+    <a class="wordmark" href="#top">techval</a>
+    <nav class="nav" aria-label="Sections">
+      <a href="#statements">Statements</a>
+      <a href="#valuation">Valuation</a>
+      <a href="#sotp">Sum of the parts</a>
+      <a href="#merger">Merger</a>
+      <a href="#peers">Peer model</a>
+      <a class="nav-source" href="https://github.com/ruhan-sahasi/techval">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main id="top">
+  <section class="hero wrap" aria-labelledby="hero-title">
+    <div class="hero-copy">
+      <h1 id="hero-title">Values US tech companies from what they file with the SEC.</h1>
+      <p class="lede">techval reads the XBRL inside 10-K and 10-Q filings, rebuilds each
+      company's trailing statements line by line, and values it four ways: a discounted
+      cash flow, trading comps, a sum of the parts and a merger model. Beside them, a
+      two-tower neural network written from scratch in NumPy learns which companies a
+      firm names as its peers.</p>
+      <p class="hero-claim" id="hero-claim"></p>
+      <p class="hero-actions">
+        <a class="button" href="#peers">See the peer model</a>
+        <a class="button button-quiet" href="https://github.com/ruhan-sahasi/techval">Read the code</a>
+      </p>
+    </div>
+    <figure class="specimen" id="specimen" aria-label="A revenue figure rebuilt from filed facts"></figure>
+  </section>
+
+  <section class="band" id="statements" aria-labelledby="statements-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="statements-title">Statements, rebuilt line by line</h2>
+        <p>Companies report overlapping periods, retire tags, split their stock and leave
+        quarters unfiled. techval resolves all of that into one trailing-twelve-month
+        statement, and every line keeps the tag, the periods and the filings it came
+        from. Select a line to see them.</p>
+      </div>
+      <div class="switcher" data-switcher role="tablist" aria-label="Company"></div>
+      <div class="statements-grid">
+        <div id="statement-table"></div>
+        <aside class="provenance" id="provenance" aria-live="polite"></aside>
+      </div>
+      <p class="legend" id="statement-legend"></p>
+    </div>
+  </section>
+
+  <section class="band band-alt" id="valuation" aria-labelledby="valuation-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="valuation-title">What the statements are worth</h2>
+        <p>The same statements feed an enterprise value bridge, a cost of capital built
+        from peer betas, a five-year DCF with three terminal values, and a comp table.
+        The football field puts each method's range against the price the market
+        paid.</p>
+      </div>
+      <div class="switcher" data-switcher role="tablist" aria-label="Company"></div>
+      <div id="valuation-body"></div>
+    </div>
+  </section>
+
+  <section class="band" id="sotp" aria-labelledby="sotp-title">
+    <div class="wrap" id="sotp-body"></div>
+  </section>
+
+  <section class="band band-alt" id="merger" aria-labelledby="merger-title">
+    <div class="wrap" id="merger-body"></div>
+  </section>
+
+  <section class="band" id="peers" aria-labelledby="peers-title">
+    <div class="wrap" id="peers-body"></div>
+  </section>
+
+  <section class="band band-alt" id="run" aria-labelledby="run-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="run-title">Run it yourself</h2>
+        <p>Everything on this page is rebuilt from filings committed to the repository,
+        with no network access, by <code>python -m techval.showcase</code>. A live run
+        fetches the latest filings from EDGAR.</p>
+      </div>
+      <pre class="code"><code>git clone https://github.com/ruhan-sahasi/techval &amp;&amp; cd techval
+pip install -e ".[dev]"
+export TECHVAL_SEC_EMAIL=you@example.com   # the SEC asks for a contact address
+
+techval fetch DDOG          # the statements, and where every line came from
+techval value DDOG          # bridge, WACC, DCF, sensitivities, comps, football field
+techval sotp DIS --plan examples/dis_sotp_plan.yaml --as-of 2025-11-14
+techval merger CRWD ZS      # accretion/dilution and a premium-by-mix grid
+techval peers DDOG --groups tests/fixtures/peer_groups_tmt.json \
+    --panel tests/fixtures/peer_panel_tmt.json --text tests/fixtures/peer_item1_tmt.json</code></pre>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <div class="wrap" id="footer-body"></div>
+</footer>
+
+<noscript><p class="wrap noscript">This page draws its tables and charts with JavaScript. The
+same figures are in <a href="data.js">data.js</a>, and the engine that produced them is on
+<a href="https://github.com/ruhan-sahasi/techval">GitHub</a>.</p></noscript>
+
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

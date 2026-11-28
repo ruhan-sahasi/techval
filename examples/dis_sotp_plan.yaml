@@ -1,0 +1,27 @@
+# A sum-of-the-parts plan for Disney's three reported segments.
+#
+#   techval sotp DIS --plan examples/dis_sotp_plan.yaml --as-of 2025-11-14
+#
+# The multiples are illustrative, typed here as an analyst would, and every one
+# travels with the sentence that justifies it: the engine has no default
+# multiple for a segment. --as-of pins the run to the day after Disney's fiscal
+# 2025 10-K reached EDGAR, so the annual segment note and the trailing twelve
+# months cover the same year. `techval sotp TICKER --emit-plan plan.yaml` writes
+# a skeleton like this one for any filer, carrying its own segment names.
+segments:
+  Entertainment:
+    metric: ebitda
+    multiple: 9.0
+    source: US diversified media peers, spot EV/EBITDA
+  Experiences:
+    metric: ebitda
+    multiple: 13.0
+    source: listed regional park operators at a premium for pricing power
+  Sports:
+    metric: ebitda
+    multiple: 7.0
+    source: a discount for the affiliate fee runoff
+corporate:
+  # Unallocated corporate cost, USD millions a year, capitalised and taken off.
+  cost: 1100.0
+conglomerate_discount: 0.0

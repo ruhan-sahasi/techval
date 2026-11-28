@@ -1,0 +1,155 @@
+"""The showcase page shows what the engine computes, and nothing else.
+
+``docs/data.js`` is written by ``python -m techval.showcase`` from the committed
+fixtures and ``docs/index.html`` draws it. These tests hold the committed file
+to a fresh build, so a change to the engine that moves a figure fails here
+until the page is rebuilt, and they hold the claims quoted in the README to
+the same evaluation the page reports.
+"""
+
+from __future__ import annotations
+
+import math
+import re
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from techval import showcase
+
+DOCS = Path(__file__).resolve().parents[1] / "docs"
+README = Path(__file__).resolve().parents[1] / "README.md"
+
+
+@pytest.fixture(scope="module")
+def committed() -> dict:
+    return showcase.read(DOCS / "data.js")
+
+
+@pytest.fixture(scope="module")
+def fresh() -> dict:
+    """Everything but the peer encoder, rebuilt: the valuations take seconds."""
+    return showcase.build(encoder=False)
+
+
+def _same(a, b, path="data") -> list[str]:
+    """Where two builds differ, with numbers compared to five significant figures.
+
+    Six are written, and the sixth can differ between platforms in a value that
+    went through a regression or a matrix product.
+    """
+    if isinstance(a, dict) and isinstance(b, dict):
+        out = [f"{path}: keys {sorted(set(a) ^ set(b))}"] if set(a) != set(b) else []
+        for k in set(a) & set(b):
+            out += _same(a[k], b[k], f"{path}.{k}")
+        return out
+    if isinstance(a, list) and isinstance(b, list):
+        if len(a) != len(b):
+            return [f"{path}: {len(a)} items against {len(b)}"]
+        return [d for i, (x, y) in enumerate(zip(a, b)) for d in _same(x, y, f"{path}[{i}]")]
+    if isinstance(a, float) or isinstance(b, float):
+        if isinstance(a, (int, float)) and isinstance(b, (int, float)) and math.isclose(a, b, rel_tol=1e-5, abs_tol=1e-9):
+            return []
+        return [f"{path}: {a!r} against {b!r}"]
+    return [] if a == b else [f"{path}: {a!r} against {b!r}"]
+
+
+def test_the_committed_valuations_are_a_fresh_build(committed, fresh):
+    """Rebuild with ``python -m techval.showcase`` when this fails."""
+    for part in ("meta", "order", "companies", "sotp", "merger"):
+        diffs = _same(committed[part], fresh[part], part)
+        assert not diffs, "docs/data.js is stale:\n  " + "\n  ".join(diffs[:20])
+
+
+def test_every_trailing_line_is_the_sum_of_the_periods_shown_for_it(committed):
+    """The arithmetic the page draws, checked: periods tile the year, and a
+    recovered period is its wider period less the one taken out of it."""
+    checked = 0
+    for t, company in committed["companies"].items():
+        for line in company["statements"]["lines"]:
+            periods = line.get("periods") or []
+            if line["source"] != "filing" or len(periods) < 2 or line["unit"] != "usd":
+                continue
+            assert sum(p["value"] for p in periods) == pytest.approx(line["value"], rel=1e-4), (t, line["key"])
+            for p in periods:
+                if "operands" in p:
+                    whole, part = p["operands"]
+                    assert whole["value"] - part["value"] == pytest.approx(p["value"], rel=1e-4, abs=0.01)
+            checked += 1
+    assert checked >= 20
+
+
+def test_the_hero_rebuilds_datadogs_revenue_from_three_filed_figures(committed):
+    line = next(l for l in committed["companies"]["DDOG"]["statements"]["lines"] if l["key"] == "revenue")
+    assert line["value"] == pytest.approx(3966.72)
+    recovered, filed = line["periods"]
+    assert [o["form"] for o in recovered["operands"]] == ["10-K", "10-Q"]
+    assert filed["form"] == "10-Q" and "operands" not in filed
+    assert line["raw_url"].startswith("https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/")
+
+
+def test_a_line_built_from_balances_is_not_marked_as_read(committed):
+    lines = {l["key"]: l for l in committed["companies"]["DIS"]["statements"]["lines"]}
+    assert lines["operating_working_capital"]["source"] == "derived"
+    assert lines["ebitda"]["source"] == "derived"
+    # Disney tags no gross profit at all, and the page says so rather than inventing one.
+    assert lines["gross_profit"]["value"] is None and lines["gross_profit"]["source"] == "default"
+
+
+def test_the_published_peer_scores_reproduce(committed):
+    """The headline the page and the README quote, rerun walk-forward from the fixtures."""
+    from techval.ml.encoder import evaluate_peer_encoder
+
+    dataset = showcase._peer_inputs(showcase.FIXTURES)
+    a = showcase._assumptions(showcase.FIXTURES, showcase.AS_OF)
+    evaluation = evaluate_peer_encoder(dataset, a, k=10)
+    published = committed["encoder"]["headline"]
+    assert evaluation.n_queries == published["queries"] == 162
+    assert evaluation.headline.score == pytest.approx(published["encoder"], abs=2e-3)
+    assert evaluation.headline.baseline_score == pytest.approx(published["popularity"], abs=2e-3)
+    pop = evaluation.paired[evaluation.paired["baseline"] == "popularity prior"].iloc[0]
+    assert pop["win_rate"] == pytest.approx(published["win_rate"], abs=0.02)
+
+
+def test_the_readme_quotes_what_the_page_reports(committed):
+    H = committed["encoder"]["headline"]
+    text = README.read_text(encoding="utf-8")
+    assert f"NDCG@10 {H['encoder']:.2f} against {H['popularity']:.2f}" in text
+    assert f"{H['win_rate']:.0%} of the companies" in text
+    assert f"on {H['queries']} companies" in text
+
+
+def test_every_query_on_the_page_carries_its_answer_key_and_rankings(committed):
+    E = committed["encoder"]
+    assert len(E["queries"]) == E["headline"]["queries"]
+    wins = sum(q["ndcg"]["encoder"] > q["ndcg"]["popularity prior"] for q in E["queries"])
+    assert wins / len(E["queries"]) == pytest.approx(E["headline"]["win_rate"], abs=1e-3)
+    for q in E["queries"]:
+        assert q["disclosed"] and len(q["ranked"]["encoder"]) == E["k"]
+        assert q["ticker"] not in q["ranked"]["encoder"]
+        assert q["proxy_url"] is None or q["proxy_url"].startswith("https://www.sec.gov/Archives/edgar/data/")
+
+
+def test_the_gradient_checks_pass_and_the_broken_layers_fail(committed):
+    for rows in (committed["encoder"]["gradient_checks"], showcase.gradient_checks()):
+        for row in rows:
+            if row["broken_on_purpose"]:
+                assert row["max_relative_error"] > 1e-2, row
+            else:
+                assert row["max_relative_error"] < 1e-6, row
+
+
+def test_the_page_loads_only_files_that_are_committed():
+    html = (DOCS / "index.html").read_text(encoding="utf-8")
+    local = re.findall(r'(?:src|href)="(?!https?:|#|mailto:)([^"]+)"', html)
+    assert {"style.css", "data.js", "app.js"} <= set(local)
+    for path in local:
+        assert (DOCS / path).exists(), path
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
+def test_the_page_script_parses():
+    result = subprocess.run(["node", "--check", str(DOCS / "app.js")], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
