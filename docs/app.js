@@ -392,7 +392,7 @@
     kids.push(s("text", { class: "price-label", x: flip ? px - 6 : px + 6, y: top - 18, "text-anchor": flip ? "end" : "start" }, (opts.priceLabel || "Close") + " " + dollars(fb.price)));
     return h("figure", { class: "figure" },
       s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Football field: each method's value per share against the market price" }, kids),
-      h("figcaption", null, "Value per share by method. The comps apply the peers' 25th to 75th percentile multiples, and each DCF bar spans its sensitivity grid. " + fb.subtitle));
+      h("figcaption", null, "Value per share by method" + (opts.ttmEnd ? ", on the twelve months to " + day(opts.ttmEnd) : "") + ". The comps apply the peers' 25th to 75th percentile multiples, and each DCF bar spans its sensitivity grid."));
   }
 
   function niceStep(range, target) {
@@ -468,7 +468,7 @@
       head.push(figure(dollars(Math.min(...lows), 0) + " to " + dollars(Math.max(...highs), 0), "comps, interquartile multiples"));
     }
     box.append(h("div", { class: "figures" }, head));
-    box.append(h("div", { class: "block" }, football(c.football, { width: widthOf("valuation-body") })));
+    box.append(h("div", { class: "block" }, football(c.football, { width: widthOf("valuation-body"), ttmEnd: c.statements.ttm_end })));
 
     if (dcf.refused) {
       box.append(h("p", { class: "sub" }, "The DCF could not be formed: " + dcf.refused));
