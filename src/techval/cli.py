@@ -38,7 +38,7 @@ from .edgar import EdgarClient, HttpCache
 from .errors import TechvalError
 from .ev_bridge import build_ev_bridge
 from .financials import build_financials
-from .football import FootballRow, football_field
+from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
 from .merger import run_merger
 from .options import CONFIG, NO_CACHE, iso_date
@@ -657,60 +657,24 @@ def _peer_betas(comps_result, market, assumptions):
     return out or None
 
 
-def _grid_band(grid) -> tuple[float, float] | None:
-    """The span of a sensitivity grid, ignoring cells that were withheld."""
-    if grid is None:
-        return None
-    values = pd.to_numeric(grid.stack(), errors="coerce").dropna()
-    values = values[values > 0]
-    if values.empty:
-        return None
-    return float(values.min()), float(values.max())
-
-
 def _chart(
     ticker, fin, market, dcf_result, comps_result, price, out_dir,
     *, growth_grid=None, exit_grid=None,
 ):
-    rows: list[FootballRow] = []
-    lo, hi = market.prices(ticker).fifty_two_week_range()
-    rows.append(FootballRow("52-week trading range", lo, hi))
-
-    if comps_result is not None:
-        for label in ("EV/Revenue", "EV/Gross Profit", "EV/EBITDA"):
-            if label not in comps_result.implied.index:
-                continue
-            r = comps_result.implied.loc[label]
-            low, high = r.get("Implied price low"), r.get("Implied price high")
-            if pd.notna(low) and pd.notna(high) and low > 0:
-                rows.append(FootballRow(f"Comps: {label}", float(low), float(high)))
-
-    # The DCF bands are the full span of the sensitivity grids, so the bar shows
-    # the same range the tables print rather than a decorative percentage. A
-    # point estimate implies a precision the inputs do not support.
-    subtitle_dcf = ""
-    if dcf_result is not None:
-        for label, base, band in (
-            ("DCF: Gordon growth", dcf_result.per_share_gordon, _grid_band(growth_grid)),
-            ("DCF: exit multiple", dcf_result.per_share_exit, _grid_band(exit_grid)),
-        ):
-            if band is not None:
-                rows.append(FootballRow(label, band[0], band[1]))
-            elif base and base > 0:
-                rows.append(FootballRow(label, base * 0.85, base * 1.15))
-        subtitle_dcf = (
-            " DCF bands span the sensitivity grids."
-            if (growth_grid is not None or exit_grid is not None)
-            else " DCF bands are the point estimate plus or minus 15%."
-        )
-
+    rows, how = valuation_rows(
+        market.prices(ticker).fifty_two_week_range(),
+        dcf_result,
+        comps_result,
+        growth_grid=growth_grid,
+        exit_grid=exit_grid,
+    )
     path = Path(out_dir) / f"{ticker.upper()}_football.png"
     return football_field(
         rows,
         price,
         ticker.upper(),
         path,
-        subtitle=f"TTM to {fin.as_of}." + subtitle_dcf,
+        subtitle=f"TTM to {fin.as_of}." + how,
     )
 
 

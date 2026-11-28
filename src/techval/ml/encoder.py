@@ -155,6 +155,7 @@ from .nn import (
     ReLU,
     Sequential,
     Tanh,
+    TrainHistory,
     info_nce_in_batch,
     train,
 )
@@ -1039,6 +1040,8 @@ class PeerEncoder:
     trained_filers: tuple[str, ...] = ()
     warm: EvalResult | None = None
     cold: EvalResult | None = None
+    # The training and validation loss by epoch, and the epoch kept.
+    history: TrainHistory | None = None
 
     def is_cold_start(self, ticker: str) -> bool | None:
         """Was this company a query the fit had already seen, or is it new.
@@ -1203,6 +1206,7 @@ class PeerEncoder:
             "trained_filers": list(self.trained_filers),
             "warm": self.warm,
             "cold": self.cold,
+            "history": self.history,
             "text_weight": self.text_weight,
             "dim": self.dim,
             "mu": self.mu,
@@ -1293,6 +1297,7 @@ def load_peer_encoder(path: str | Path) -> PeerEncoder:
         trained_filers=tuple(payload.get("trained_filers") or ()),
         warm=payload.get("warm"),
         cold=payload.get("cold"),
+        history=payload.get("history"),
     )
 
 
@@ -1482,6 +1487,7 @@ def fit_peer_encoder(
         trained_filers=trained_filers,
         warm=None if whole is None else whole.warm,
         cold=None if whole is None else whole.cold,
+        history=history,
     )
 
 
