@@ -808,7 +808,10 @@
         h("div", { class: "query-head" },
           h("h3", null, name(q.ticker) + ", fiscal " + q.fiscal_year + " proxy"),
           h("p", null,
-            h("span", { class: "start-note" }, q.warm ? "Seen in training" : "Never seen in training"),
+            h("span", { class: "start-note", title: q.warm
+              ? "An earlier proxy of this company's was in the model's training window, so it was fitted toward this company's own answer."
+              : "No proxy of this company's was in the training window: the harder case, where the model scores " + fixed(E.cold.ndcg, 2) + " on average against " + fixed(E.warm.ndcg, 2) + "." },
+              q.warm ? "Warm start: its earlier proxies were trained on" : "Cold start: no proxy of its own in training"),
             "Filed " + day(q.filed) + ", ranked on the " + day(q.panel_date) + " panel. ",
             q.proxy_url ? h("a", { href: q.proxy_url }, "Open the proxy on sec.gov") : null)),
         h("div", { class: "lists" },
