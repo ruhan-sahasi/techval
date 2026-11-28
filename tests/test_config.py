@@ -25,7 +25,6 @@ from pydantic import BaseModel
 from techval.config import (
     Assumptions,
     NOLAssumptions,
-    SimulationAssumptions,
     ml_cache_root,
 )
 from techval.errors import ConfigError
@@ -236,7 +235,9 @@ def test_a_target_carryforward_needs_its_section_382_rate_and_the_rate_its_balan
     "body, name",
     [
         ("ml:\n  peers:\n    require_same_sub_vertical: true\n", "ml.peers.require_same_sub_vertical"),
-        ("ml:\n  signals:\n    overlapping_windows: false\n", "ml.signals.overlapping_windows"),
+        ("ml:\n  peers:\n    enabled: true\n", "ml.peers.enabled"),
+        ("dcf:\n  from_record: true\n", "dcf.from_record"),
+        ("simulation:\n  enabled: true\n", "simulation"),
     ],
 )
 def test_a_retired_setting_is_refused_as_unknown(body, name, tmp_path):
@@ -256,36 +257,16 @@ def test_the_committed_example_file_loads():
     assert Assumptions.load(EXAMPLE).ticker == "DDOG"
 
 
-def test_the_example_carries_every_capability_switch():
-    """The file claims every judgment that moves a valuation is in it.
+def test_the_example_states_the_carryforward_at_its_defaults():
+    """It changes what a valuation counts, so a reader copying the file sees it.
 
-    Seven flags fold fitted sections into the value report and the example
-    showed none of them, so a reader copying it could not discover that the
-    capabilities existed at all. Each is named with its default so that the
-    claim in the header is true.
+    Stated at its defaults, so copying the example does not switch it on.
     """
     text = EXAMPLE.read_text()
-    for flag in (
-        "sotp:",
-        "enabled:",
-        "propensity_enabled:",
-        "precedents_enabled:",
-        "as_of:",
-    ):
-        assert flag in text, f"{flag} is missing from the worked example"
-
-
-def test_the_example_states_the_carryforward_and_the_simulation_at_their_defaults():
-    """Both change what a valuation counts, so a reader copying the file sees them.
-
-    Stated at their defaults, so copying the example switches neither on.
-    """
-    text = EXAMPLE.read_text()
-    for key in ("nol:", "track:", "section_382_limit:", "simulation:", "growth_shock:"):
+    for key in ("nol:", "track:", "section_382_limit:", "as_of:"):
         assert key in text, f"{key} is missing from the worked example"
     a = Assumptions.load(EXAMPLE)
     assert a.dcf.nol == NOLAssumptions()
-    assert a.simulation == SimulationAssumptions()
 
 
 # Left as commented lines, because setting either changes what a run reads: a
@@ -331,18 +312,10 @@ def test_the_example_names_every_setting():
     assert not absent, f"missing from the worked example: {', '.join(absent)}"
 
 
-def test_the_example_does_not_switch_a_fitted_section_on():
+def test_the_example_does_not_switch_a_fitted_comp_regression_on():
     """Copying the example must not silently put a fitted number in a valuation."""
     a = Assumptions.load(EXAMPLE)
-    assert a.tmt.sotp is False
     assert a.comps.regression.enabled is False
-    assert a.apv.enabled is False
-    assert a.ml.peers.enabled is False
-    assert a.ml.forecast.enabled is False
-    assert a.ml.warranted.enabled is False
-    assert a.ml.signals.enabled is False
-    assert a.ml.mna.propensity_enabled is False
-    assert a.ml.mna.precedents_enabled is False
 
 
 def test_the_ml_cache_is_ml_cache_dir_or_the_home_directory(tmp_path, monkeypatch):

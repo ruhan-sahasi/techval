@@ -1,11 +1,11 @@
 """Neural network primitives in numpy: forward passes, exact gradients, Adam.
 
-Every model in this package that learns by gradient descent (the peer encoder,
-the warranted-multiple network and the M&A propensity model) is fitted with the
-code in this file, and there is no framework underneath it; the growth-fade
-regressions and the filing-text TF-IDF and SVD come from scikit-learn. That is a
-deliberate choice resting on three facts about this problem, in descending order
-of how interesting they are.
+The two-tower peer encoder is fitted with the code in this file, and there is
+no framework underneath it: every layer's forward pass, its analytic backward
+pass, the InfoNCE loss and the Adam optimiser are written out here in numpy.
+Only the filing-text TF-IDF and SVD that feed the text tower come from
+scikit-learn. That is a deliberate choice resting on three facts about this
+problem, in descending order of how interesting they are.
 
 **A gradient a reader can check is worth more beside a valuation than one they
 cannot.** The engine's claim is that every number traces to a filing or to a
@@ -76,8 +76,6 @@ __all__ = [
     "L2Normalize",
     "Sequential",
     "mse_loss",
-    "huber_loss",
-    "bce_with_logits",
     "info_nce",
     "info_nce_in_batch",
     "Adam",
@@ -502,9 +500,8 @@ class Sequential(Layer):
 def mse_loss(pred: np.ndarray, target: np.ndarray) -> tuple[float, np.ndarray]:
     """Mean squared error and its gradient.
 
-    The right loss when the residuals are roughly symmetric and the tails are
-    not fat. On financial targets they usually are fat, which is what
-    ``huber_loss`` exists for. The mean runs over every element, so the scale of
+    The simplest loss with an exact gradient, which is what the training loop's
+    own tests drive it with. The mean runs over every element, so the scale of
     the reported loss does not move when the batch size does and two runs at
     different batch sizes are comparable.
     """
@@ -516,107 +513,6 @@ def mse_loss(pred: np.ndarray, target: np.ndarray) -> tuple[float, np.ndarray]:
     diff = p - t
     loss = float(np.mean(diff * diff))
     return loss, (2.0 / diff.size) * diff
-
-
-def huber_loss(
-    pred: np.ndarray, target: np.ndarray, delta: float = 1.0
-) -> tuple[float, np.ndarray]:
-    """Squared error near zero, absolute error in the tails, joined smoothly.
-
-    Quadratic inside ``|residual| <= delta`` and linear outside it, with the
-    constant chosen so that both the value and the slope are continuous at the
-    join. The reason to prefer it on this data: one company that restated, or
-    one quarter posting a 400 percent growth rate off a base of nothing,
-    contributes a gradient proportional to its residual under squared error and
-    can move the fit on its own. Under Huber that gradient is capped at delta,
-    so the outlier still pulls but cannot dominate.
-
-    ``delta`` is in the units of the target, which is the thing to get right.
-    On a growth rate held as a decimal, delta = 0.25 says that residuals beyond
-    25 growth points stop carrying information about the slope and start being
-    treated as events.
-
-    The loss is not twice differentiable at ``|residual| = delta``. A gradient
-    check has to keep its residuals away from that point, for the same reason it
-    has to keep them away from zero on a ReLU.
-    """
-    d = float(delta)
-    if d <= 0.0:
-        raise ConfigError(f"huber delta must be positive, got {delta}")
-    p = np.asarray(pred, dtype=DTYPE)
-    t = np.asarray(target, dtype=DTYPE)
-    _same_shape(p, t, "prediction", "target")
-    if p.size == 0:
-        raise ConfigError("huber_loss was given an empty batch")
-    resid = p - t
-    absr = np.abs(resid)
-    inner = absr <= d
-    per_element = np.where(inner, 0.5 * resid * resid, d * (absr - 0.5 * d))
-    loss = float(np.mean(per_element))
-    grad = np.where(inner, resid, d * np.sign(resid)) / resid.size
-    return loss, grad
-
-
-def sigmoid(z: np.ndarray) -> np.ndarray:
-    """Logistic function computed on whichever side of zero does not overflow."""
-    z = np.asarray(z, dtype=float)
-    out = np.empty_like(z)
-    positive = z >= 0.0
-    ez = np.exp(-np.abs(z))
-    out[positive] = 1.0 / (1.0 + ez[positive])
-    out[~positive] = ez[~positive] / (1.0 + ez[~positive])
-    return out
-
-
-def bce_with_logits(
-    logits: np.ndarray,
-    target: np.ndarray,
-    pos_weight: float | np.ndarray | None = None,
-) -> tuple[float, np.ndarray]:
-    """Binary cross entropy taken on the logits, which is the numerically safe form.
-
-    Applying a sigmoid and then taking a log is the same function on paper and a
-    different one in floating point: a logit of -40 makes the sigmoid underflow
-    to exactly zero and the log of that is negative infinity, so a confident
-    correct prediction poisons the batch. Folding the two together gives
-
-        loss = (1 - t) z + (1 + (w - 1) t) log(1 + exp(-z))
-
-    and the second term is evaluated as ``max(-z, 0) + log1p(exp(-|z|))``, which
-    is exact at every magnitude. Nothing overflows and nothing underflows to a
-    value the log cannot take.
-
-    ``pos_weight`` multiplies the loss on the positive class, broadcast against
-    the target. It is the answer to class imbalance, which is the normal
-    condition for the events this engine cares about: acquisition targets are a
-    low single-digit percentage of any TMT universe in a given year, and an
-    unweighted classifier maximises its score by predicting that nothing ever
-    happens. Setting it to the ratio of negatives to positives makes the two
-    classes contribute equally to the gradient. It changes the calibration of
-    the output as a probability, so a score meant to be read as a probability
-    has to be recalibrated afterwards rather than taken from the head directly.
-    """
-    z = np.asarray(logits, dtype=DTYPE)
-    t = np.asarray(target, dtype=DTYPE)
-    _same_shape(z, t, "logits", "target")
-    if z.size == 0:
-        raise ConfigError("bce_with_logits was given an empty batch")
-    if pos_weight is None:
-        weight = np.ones((), dtype=DTYPE)
-    else:
-        weight = np.asarray(pos_weight, dtype=DTYPE)
-        if np.any(weight <= 0.0):
-            raise ConfigError(
-                f"pos_weight must be positive, got {pos_weight!r}: a zero or "
-                "negative weight tells the fit to ignore or to invert the "
-                "positive class"
-            )
-    softplus_negz = np.maximum(-z, 0.0) + np.log1p(np.exp(-np.abs(z)))
-    scale = 1.0 + (weight - 1.0) * t
-    per_element = (1.0 - t) * z + scale * softplus_negz
-    loss = float(np.mean(per_element))
-    grad = ((1.0 - t) - scale * sigmoid(-z)) / z.size
-    return loss, grad
 
 
 def info_nce(

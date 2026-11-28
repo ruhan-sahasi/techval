@@ -1,10 +1,10 @@
-"""The two commands that front the fitted models: the learned comp set and the screen.
+"""The command that fronts the fitted encoder: the learned comp set.
 
 Two kinds of test here and they answer two different questions, so they are kept
 apart the way ``tests/ml/test_encoder.py`` keeps them apart.
 
 **Does the command say the things it must not omit.** An invented universe of six
-sectors, written out to the same recorded JSON the commands read in production,
+sectors, written out to the same recorded JSON the command reads in production,
 because only an invented universe lets a test state which company is cold and
 which is warm and then assert that the banner said so. Two companies in sector
 five file no proxy of their own and are named only as somebody else's peers,
@@ -12,19 +12,15 @@ which is exactly the cold-start case: present in the panel, present in the
 corpus, never a query the model was trained on. Nothing in that half of the file
 is evidence about real filings.
 
-**Does it work on filings.** ``tests/fixtures/warranted/observations.json.gz`` is
-the recorded observation panel: ninety-four US TMT filers at quarter ends from
-2021 to 2026, priced through ``build_observations`` against live SEC payloads and
-daily closes on 2026-09-11, with the five hundred and forty-six company-dates the
-engine refused carried beside them. The screen tests run against it, so the
-assertions about what a screen prints are assertions about real companies.
+**Does it work on filings.** The Disney run reads the committed peer groups,
+feature panel and business descriptions recorded from real filings on
+2026-09-11, so its assertions are about real companies.
 
 Nothing here touches the network.
 """
 
 from __future__ import annotations
 
-import gzip
 import inspect
 import json
 import re
@@ -44,8 +40,8 @@ from techval.commands_peers import (
     _render_ablation,
     _render_thin_evidence,
     _tower_ablation,
-    app,
 )
+from techval.cli import app
 from techval.config import Assumptions
 from techval.errors import ConfigError
 from techval.ml.encoder import EMBARGO_DAYS, MIN_TRAIN_PAIRS, ablation_folds
@@ -54,8 +50,6 @@ from techval.ml.features import FEATURE_NAMES
 from techval.ml.peer_labels import PeerGroup
 
 from conftest import FIXTURES, flat
-
-REAL_PANEL = FIXTURES / "warranted" / "observations.json.gz"
 
 runner = CliRunner()
 
@@ -390,7 +384,6 @@ def test_every_baseline_is_printed_on_the_same_queries(warm_run):
     """
     for method in (
         "popularity prior",
-        "same sub-vertical",
         "size and growth",
         "fundamentals cosine",
         "text cosine",
@@ -830,7 +823,7 @@ def test_a_missing_artifact_names_the_file_and_the_recorder(tmp_path):
     assert "MissingDataError" in flat(result.output)
     tight = _tight(result.output)
     assert "nope.json" in tight
-    assert "record.py" in tight
+    assert "techval.ml.peer_labels" in tight
 
 
 def test_a_file_that_is_not_the_artifact_says_which_key_is_missing(tmp_path, synthetic):
@@ -853,228 +846,3 @@ def test_a_file_that_is_not_the_artifact_says_which_key_is_missing(tmp_path, syn
     )
     assert result.exit_code == 1
     assert "'groups'" in flat(result.output)
-
-
-def test_a_non_positive_multiple_is_refused_rather_than_logged(tmp_path):
-    """The panel is fitted in logs, and a zero multiple has no logarithm.
-
-    Substituting anything for it would put a company in the ranking on a number
-    nobody recorded, which is the one thing this engine will not do.
-    """
-    path = tmp_path / "obs.json"
-    path.write_text(
-        json.dumps(
-            {
-                "target": "ev_revenue",
-                "observations": [
-                    {
-                        "ticker": "AAA",
-                        "as_of": "2025-03-31",
-                        "sub_vertical": "application_software",
-                        "multiple": 0.0,
-                        "enterprise_value": 100.0,
-                        "equity_value": 90.0,
-                        "denominator": 10.0,
-                        "statement_date": None,
-                        "basis_factor": 1.0,
-                        "features": {},
-                    }
-                ],
-                "skips": [],
-            }
-        )
-    )
-    result = runner.invoke(app, ["screen", "--panel", str(path)])
-    assert result.exit_code == 1
-    text = flat(result.output)
-    assert "has no logarithm" in text
-    assert "recording error rather than a cheap company" in text
-
-
-# --------------------------------------------------------------------------- #
-# The screen, on the recorded panel of real filers
-# --------------------------------------------------------------------------- #
-
-
-@pytest.fixture(scope="module")
-def screen_run(tmp_path_factory):
-    if not REAL_PANEL.exists():
-        pytest.skip("the recorded observation panel is not committed")
-    root = tmp_path_factory.mktemp("screen")
-    result = runner.invoke(
-        app,
-        [
-            "screen",
-            "-c",
-            str(_config(root)),
-            "--panel",
-            str(REAL_PANEL),
-            "--n",
-            "5",
-            "--date",
-            "2022-06-30",
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    return flat(result.output)
-
-
-def test_the_reflexivity_limit_is_printed_before_the_ranking(screen_run):
-    """The sentence that decides what the whole output means.
-
-    A residual says a company is priced unlike its characteristics suggest the
-    market prices characteristics. A reader who takes it for a valuation will
-    read a positive residual as a sell, and it is not one.
-    """
-    limit = screen_run.index("It cannot say the market is wrong")
-    ranking = screen_run.index("residual in within-date standard deviations")
-    assert limit < ranking
-
-
-def test_the_differenced_correlation_is_printed_beside_the_pooled_one(screen_run):
-    """The number the brief for this module exists to stop anybody burying.
-
-    Pooled, the model scores in the high sevens. Differenced against each
-    company's own previous observation it scores four hundredths. Nearly all of
-    the first number is company identity inherited from history, and the two
-    belong in the same table.
-    """
-    pooled = re.search(r"Pooled rank correlation \+([\d.]+)", screen_run)
-    change = re.search(
-        r"Differenced against the company's own prior read \+([\d.]+)", screen_run
-    )
-    assert pooled and change
-    assert float(pooled.group(1)) > 0.5
-    assert float(change.group(1)) < 0.1
-    assert "almost all of the headline is the level inherited from history" in screen_run
-
-
-def test_the_pooled_score_is_shown_against_the_baseline_it_had_to_beat(screen_run):
-    assert "comps.py OLS refit on the date, sub-vertical peers" in screen_run
-    assert "Lift" in screen_run
-    assert "fold sd" in screen_run
-
-
-def test_a_refused_row_is_reported_by_name_with_its_reason(screen_run):
-    """SHOP on 2022-06-30 is a share basis the engine would not resolve.
-
-    Its filed share count and the price series may be on different split bases,
-    so the equity value could be wrong by the split ratio. The row is refused
-    rather than guessed at, and a screen that showed neither the name nor the
-    reason would read as though the universe were ninety-four names on every
-    date.
-    """
-    assert "Refused on 2022-06-30" in screen_run
-    assert "SHOP share_basis_unresolved" in screen_run
-    assert "may be on different bases" in screen_run
-
-
-def test_the_whole_panel_is_summarised_by_what_it_lost(screen_run):
-    """The count that says whether this is the universe or a corner of it."""
-    assert "The whole panel, by outcome" in screen_run
-    for category in ("observed", "not_built", "share_basis_unresolved"):
-        assert category in screen_run
-
-
-def test_the_residuals_are_out_of_sample_and_the_screen_says_so(screen_run):
-    assert "Every residual is out of sample" in screen_run
-    assert "the fold that produced it did not train on the row" in screen_run
-
-
-def test_the_scale_a_residual_is_read_against_is_printed(screen_run):
-    """A residual of 0.25 against a within-date sd of 0.55 is an argument.
-
-    Against 0.15 it would be a trade. The z column and the standard deviation
-    behind it travel together for that reason.
-    """
-    assert "Within-date standard deviation (log)" in screen_run
-    assert "Share of variance that is the calendar" in screen_run
-
-
-def test_the_screen_echoes_the_assumptions(screen_run):
-    for label in (
-        "ml.warranted.demean_by_date",
-        "ml.warranted.min_train_observations",
-        "ml.walk_forward_folds",
-        "trained through",
-    ):
-        assert label in screen_run
-
-
-def test_one_companys_own_read_can_be_pulled_out_of_the_screen(tmp_path):
-    if not REAL_PANEL.exists():
-        pytest.skip("the recorded observation panel is not committed")
-    result = runner.invoke(
-        app,
-        [
-            "screen",
-            "-c",
-            str(_config(tmp_path)),
-            "--panel",
-            str(REAL_PANEL),
-            "--n",
-            "3",
-            "--ticker",
-            "DDOG",
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    text = flat(result.output)
-    assert "DDOG trades at" in text
-    assert "a statement about relative pricing, not about value" in text
-
-
-def test_a_sub_vertical_the_date_does_not_carry_is_refused_with_what_it_does(tmp_path):
-    if not REAL_PANEL.exists():
-        pytest.skip("the recorded observation panel is not committed")
-    result = runner.invoke(
-        app,
-        [
-            "screen",
-            "-c",
-            str(_config(tmp_path)),
-            "--panel",
-            str(REAL_PANEL),
-            "--sub-vertical",
-            "shipbuilding",
-        ],
-    )
-    assert result.exit_code == 1
-    text = flat(result.output)
-    assert "No 'shipbuilding' name has an out-of-sample read" in text
-    assert "semiconductors" in text
-
-
-def test_a_panel_below_the_floor_reports_nothing_rather_than_noise(tmp_path):
-    """A hundred and fifty observations is not a statistical nicety.
-
-    Below it the cross-section cannot support a dozen fundamental coefficients
-    and eleven sub-vertical dummies, and what comes out is the model's own noise
-    with a decimal point on it.
-    """
-    payload = json.load(gzip.open(REAL_PANEL, "rt"))
-    keep = [o for o in payload["observations"]][:40]
-    path = tmp_path / "thin.json"
-    path.write_text(json.dumps({**payload, "observations": keep, "skips": []}))
-    result = runner.invoke(app, ["screen", "-c", str(_config(tmp_path)), "--panel", str(path)])
-    assert result.exit_code == 1
-    text = flat(result.output)
-    assert "NotMeaningfulError" in text
-    assert "min_train_observations" in text
-
-
-def test_the_recorded_target_wins_over_the_configured_one(tmp_path):
-    """A multiple cannot be changed after the rows were priced.
-
-    The panel records which multiple every enterprise value was divided by. An
-    assumptions file naming a different one is a disagreement worth printing and
-    not a licence to relabel the column.
-    """
-    payload = json.load(gzip.open(REAL_PANEL, "rt"))
-    path = tmp_path / "thin.json"
-    path.write_text(json.dumps({**payload, "observations": payload["observations"][:5]}))
-    config = _config(tmp_path, ml={"warranted": {"target": "ev_ebitda"}})
-    result = runner.invoke(app, ["screen", "-c", str(config), "--panel", str(path)])
-    text = flat(result.output)
-    assert "The recorded panel is a ev_revenue panel" in text
-    assert "The panel wins" in text

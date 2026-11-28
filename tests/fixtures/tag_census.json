@@ -3,7 +3,7 @@
   "recorded": "2026-09-11",
   "recorder": "tests/fixtures/record_tag_census.py",
   "endpoint": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json",
-  "universe": "techval.tmt.taxonomy.SEED",
+  "universe": "techval.ml.peer_labels.SEED",
   "tolerance_days": 20,
   "material_usd": 100000000.0,
   "what": "Two views of the same sweep. 'concepts': for each us-gaap concept named in a ladder in techval.tags, how many of the seed universe report it at all, how many report it within tolerance_days of their own balance-sheet date, and the newest period end anyone carries. 'live_by_filer': for each filer, the concepts it reports with a balance of at least material_usd at its own balance-sheet date. No figure is recorded and no test asserts one; this is a census of tags, not of companies."

@@ -1,7 +1,7 @@
 [project]
 name = "techval"
 version = "0.1.0"
-description = "Analyst-grade DCF, trading comps and merger analysis for US-listed technology companies from free filings and market data."
+description = "Parses SEC EDGAR XBRL into normalized statements that feed DCF, trading comps, sum-of-the-parts and merger models for US-listed technology companies, with a numpy two-tower peer encoder."
 readme = "README.md"
 requires-python = ">=3.11"
 license = { text = "MIT" }

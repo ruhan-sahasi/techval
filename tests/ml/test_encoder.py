@@ -674,13 +674,12 @@ def evaluated(synthetic):
 
 
 def test_every_baseline_is_scored_on_identical_queries(evaluated):
-    """Six methods, one query set. A comparison over different queries is not one."""
+    """Every method, one query set. A comparison over different queries is not one."""
     counts = set(evaluated.scores["n_queries"])
     assert len(counts) == 1
     assert set(evaluated.scores["method"]) >= {
         "encoder",
         "popularity prior",
-        "same sub-vertical",
         "size and growth",
         "fundamentals cosine",
         "text cosine",

@@ -306,6 +306,50 @@ class _DebtLadder:
         return " plus ".join(self.source_tags) + leases
 
 
+class LookaheadError(AssertionError):
+    """A figure dated D used a fact filed after D.
+
+    Deliberately not a ``TechvalError``. A missing tag costs one row of a panel
+    and the build carries on; lookahead invalidates the whole panel, so it is
+    raised as an assertion failure and travels past every per-row handler.
+    """
+
+
+def assert_no_lookahead(fin: Financials, as_of: date) -> None:
+    """Prove that nothing in these statements was filed after ``as_of``.
+
+    Every line item in ``Financials`` carries a ``Provenance`` recording the tag,
+    the periods and the filing date behind it. Walking that record tests what
+    actually reached the statements, rather than what the caller intended to let
+    through. A client built without a knowledge date, a cached payload reused
+    from a later run, a fixture loaded by the wrong helper: all three pass every
+    configuration check and all three are caught here.
+
+    The test is the filing date, not the period end. A fiscal year ending
+    2025-12-31 is not knowable on 2026-01-02; it becomes knowable when the 10-K
+    is filed in February, and that is the date this compares. Line items with
+    no filing date were defaulted to zero because no tag reports them, so there
+    is nothing for them to have seen early.
+    """
+    late: list[str] = []
+    for prov in fin.provenance.values():
+        if not prov.filed:
+            continue
+        filed = date.fromisoformat(prov.filed)
+        if filed > as_of:
+            late.append(
+                f"{prov.concept} (tag {prov.tag or '-'}) filed {filed}, "
+                f"{(filed - as_of).days} days after the valuation date"
+            )
+    if late:
+        raise LookaheadError(
+            f"{fin.ticker} valued as of {as_of} used "
+            f"{len(late)} figure(s) that were not on file until later:\n  "
+            + "\n  ".join(sorted(late))
+            + "\n  Build the client with knowledge_date set to the valuation date."
+        )
+
+
 def _explicitly_zero(facts: CompanyFacts, as_of: date, tag: str) -> bool:
     """Whether the filer states a zero balance for this concept AT this date.
 

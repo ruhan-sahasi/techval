@@ -1,8 +1,7 @@
 """Record the former-ticker index from the filings of registrants that left.
 
-Committed beside the file it writes, for the same reason
-``tests/fixtures/warranted/record.py`` is: the fixture is derived rather than
-raw, and a derived fixture nobody can rebuild is an assertion rather than
+Committed beside the file it writes because the fixture is derived rather
+than raw, and a derived fixture nobody can rebuild is an assertion rather than
 evidence.
 
     TECHVAL_SEC_EMAIL=you@example.com \
@@ -11,8 +10,7 @@ evidence.
 **What it is for.** ``https://www.sec.gov/files/company_tickers.json`` lists
 companies that exist today. Every completed acquisition target is out of it by
 construction, so ``EdgarClient.ticker_to_cik`` refuses SPLK, ZEN, MNDT, WORK and
-TWTR, and ``techval precedents`` cannot reach a single completed deal: the
-command whose entire subject is closed transactions can see none of them. The
+TWTR, though compensation peer groups name acquired companies all the time. The
 submissions API is keyed on CIK and a delisted registrant keeps its filing
 history there forever, so the only thing missing is the mapping, and the mapping
 is recoverable from the filings themselves.
@@ -61,12 +59,11 @@ seed universe: AZPN was CIK 929940's through April 2022 and CIK 1897982's
 afterwards, two registrants of the same name, and an index that kept one of them
 would answer a 2021 question with a 2024 company.
 
-**The seed universe.** The departed registrants of
-``tests/fixtures/mna/universe.json``, which is the TMT universe the M&A module
-was built on, plus the handful of CIKs the committed merger fixtures name that
-are not in it. It is deliberately not every delisted filer on EDGAR: this engine
-covers TMT, and a table of forty thousand symbols nobody in this repository will
-ask for is a liability rather than an asset.
+**The seed universe.** ``departed.json`` beside this script: the registrants of
+a 2026-09 TMT universe that had left EDGAR's current ticker file, plus Zendesk.
+It is deliberately not every delisted filer on EDGAR: this engine covers
+technology companies, and a table of forty thousand symbols nobody in this
+repository will ask for is a liability rather than an asset.
 """
 
 from __future__ import annotations
@@ -81,12 +78,11 @@ import urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[3]
-UNIVERSE = ROOT / "tests" / "fixtures" / "mna" / "universe.json"
+UNIVERSE = Path(__file__).with_name("departed.json")
 
-#: CIKs the merger fixtures read that the M&A universe does not carry. Zendesk
-#: is in tests/fixtures/merger as submissions_ZEN.json and companyfacts_ZEN.json
-#: and is one of the four names the precedents help text offers as an example,
-#: so an index that cannot resolve it leaves the documented example failing.
+#: CIKs the seed universe does not carry. Zendesk is in this folder as
+#: submissions_ZEN.json and is one of the four acquired companies the
+#: ticker-resolution tests resolve.
 EXTRA: tuple[tuple[int, str], ...] = (
     (1463172, "Zendesk, Inc."),
 )
@@ -182,9 +178,7 @@ def _symbols(cik: int, accession: str, document: str) -> tuple[list[str], str]:
 def main(out: Path) -> None:
     universe = json.loads(UNIVERSE.read_text())
     seeds: list[tuple[int, str]] = [
-        (int(row["cik"]), str(row["name"]))
-        for row in universe
-        if row.get("departed")
+        (int(row["cik"]), str(row["name"])) for row in universe
     ]
     seen = {cik for cik, _ in seeds}
     seeds.extend((cik, name) for cik, name in EXTRA if cik not in seen)
