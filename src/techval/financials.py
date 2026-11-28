@@ -872,9 +872,17 @@ def build_financials(
             if value and prov[concept].tag
         ]
         source = prov["current assets"]
+        # Cash and short-term investments come out of current assets, as the
+        # figure is computed; a concept no tag reports was read as zero and
+        # takes nothing out, so it is not named.
+        cash = [
+            prov[concept].tag
+            for concept in ("cash and equivalents", "short-term investments")
+            if concept in prov and prov[concept].tag
+        ]
         prov["operating working capital"] = Provenance(
             concept="operating working capital",
-            tag=f"{source.tag} - {prov['current liabilities'].tag}"
+            tag=" - ".join([source.tag, *cash, prov["current liabilities"].tag])
             + (f" + {' + '.join(legs)}" if legs else ""),
             method=(
                 "derived: current assets less cash and short-term investments, less "

@@ -351,9 +351,6 @@ def _period_gap_flag(client, ticker: str, report, fin) -> str:
     they started. The knowledge date that works is the day after the annual
     report was filed, where the 10-K is the newest periodic filing on record and
     the parts and the whole are read out of the same document.
-
-    ``tmt sotp`` and ``value --sotp-plan`` both print this flag, so the two
-    commands name the same pin.
     """
     filed = _annual_filed(client, ticker, report.accession)
     head = (

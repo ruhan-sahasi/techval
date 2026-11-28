@@ -55,13 +55,13 @@ REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures"
 OUT = REPO / "docs" / "data.js"
 SOTP_PLAN = REPO / "examples" / "dis_sotp_plan.yaml"
+SETTINGS = REPO / "examples" / "showcase.yaml"
 
 # The date every fixture was retrieved, and the date the page is struck at.
 AS_OF = date(2026, 9, 10)
 # Disney's segment note is annual. Pinned to the day after its 10-K reached
 # EDGAR, the trailing twelve months and the segments cover the same year.
 SOTP_AS_OF = date(2025, 11, 14)
-RISK_FREE = 0.0483
 
 SOFTWARE = ("DDOG", "CRWD", "MDB", "ZS")
 COMPANIES = (*SOFTWARE, "DIS")
@@ -75,7 +75,10 @@ SHORT_NAMES = {
     "DIS": "Disney",
 }
 ACQUIRER, TARGET = "CRWD", "ZS"
-OFFER_PREMIUM = 0.30
+# Two tickers the proxy parser resolved wrongly in the committed peer groups,
+# found in review on 2026-11-28. They stay in the labels, because correcting
+# them moves the published score; the page names them instead.
+MISREAD_TICKERS = ("GTLL", "AWX")
 
 PREAMBLE = (
     "// Written by `python -m techval.showcase` from the fixtures under tests/fixtures.\n"
@@ -143,11 +146,10 @@ class RecordedClient:
 
 
 def _assumptions(fixtures: Path, as_of: date, peers: Sequence[str] = ()) -> Assumptions:
-    a = Assumptions()
+    a = Assumptions.load(SETTINGS)
     a.as_of = as_of.isoformat()
     a.price_source = "csv"
     a.price_csv_dir = str(fixtures / "prices")
-    a.market.risk_free_rate = RISK_FREE
     a.comps.peers = list(peers)
     return a
 
@@ -301,7 +303,7 @@ def statement_section(fin: Financials, facts: CompanyFacts) -> dict:
             row["pct_of_revenue"] = _num(value / fin.revenue)
         prov = fin.provenance.get(concept) if concept else None
         if concept is None:
-            row["source"] = "derived"
+            row["source"] = "derived" if value is not None else "default"
             row["method"] = "EBIT plus D&A"
         elif prov is None:
             row["source"] = "derived"
@@ -319,8 +321,12 @@ def statement_section(fin: Financials, facts: CompanyFacts) -> dict:
             row["forms"] = r["form"]
             row["filed"] = None if r["filed"] == "-" else r["filed"]
             row["note"] = r["note"] or None
-            # Money and share counts are both carried in millions.
-            row["periods"] = _derivation(facts, r["tag"], _periods(r["period"]), 1e6)
+            # A weighted-average share count is combined over periods as share
+            # days, not added or subtracted, so its periods are not shown as a
+            # sum the way a flow's are.
+            row["periods"] = [] if unit == "shares" else _derivation(
+                facts, r["tag"], _periods(r["period"]), 1e6
+            )
             row["raw_url"] = _concept_url(fin.cik, r["tag"])
         lines.append(row)
     provenance = [
@@ -421,8 +427,15 @@ def company_section(
     peers: Sequence[str],
     fixtures: Path,
     as_of: date = AS_OF,
+    *,
+    value: bool = True,
 ) -> dict:
-    """Statements, bridge, WACC, DCF, sensitivities, comps and the football field."""
+    """Statements, bridge, WACC, DCF, sensitivities, comps and the football field.
+
+    ``value=False`` stops at the statements and the price: the page values
+    Disney in parts, because the default DCF path is written for a growth
+    software company and says nothing useful about a media conglomerate.
+    """
     a = _assumptions(fixtures, as_of, peers)
     client = RecordedClient(fixtures, knowledge_date=as_of)
     market = _market(fixtures, as_of)
@@ -430,6 +443,12 @@ def company_section(
     fin = build_financials(ticker, client=client)
     price = market.spot(ticker)
     series = market.prices(ticker)
+    if not value:
+        return {
+            "statements": statement_section(fin, client.company_facts(ticker)),
+            "price": {"close": _num(price), "date": str(series.last_date)},
+            "valued": False,
+        }
     bridge = build_ev_bridge(fin, price, a)
 
     comps_result = None
@@ -444,6 +463,7 @@ def company_section(
     w = compute_wacc(fin, bridge, market, a, peer_betas=peer_betas)
 
     out: dict[str, Any] = {
+        "valued": True,
         "statements": statement_section(fin, client.company_facts(ticker)),
         "price": {
             "close": _num(price),
@@ -587,7 +607,6 @@ def sotp_section(fixtures: Path, plan_path: Path = SOTP_PLAN) -> dict:
 
 def merger_section(fixtures: Path, as_of: date = AS_OF) -> dict:
     a = _assumptions(fixtures, as_of)
-    a.merger.offer_premium = OFFER_PREMIUM
     client = RecordedClient(fixtures, knowledge_date=as_of)
     market = _market(fixtures, as_of)
     sides = {}
@@ -718,17 +737,43 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
     universe = set(dataset.universe)
     names = _names(dataset)
     hyper = fitted.card.hyperparameters
+
+    # A company's several proxies repeat most of one peer table, so they are not
+    # independent draws. Averaging each company's differences first counts it
+    # once, which is the stricter reading of the same result.
+    by_company: dict[str, list[float]] = {}
+    for q in queries:
+        diff = q["ndcg"]["encoder"] - q["ndcg"]["popularity prior"]
+        by_company.setdefault(q["ticker"], []).append(diff)
+    means = np.array([np.mean(v) for v in by_company.values()])
+    company_t = float(means.mean() / (means.std(ddof=1) / math.sqrt(len(means))))
+
+    from .ml.peer_labels import SEED
+
+    named = [p for rel in evaluation.relevance.values() for p in rel]
+    outside: dict[str, int] = {}
+    for peer in named:
+        if peer not in universe:
+            outside[peer] = outside.get(peer, 0) + 1
+    through = fitted.trained_through
+    pairs_total = sum(1 for e in dataset.examples if through is None or e.filed <= through)
     return {
         "k": k,
         "headline": {
             "encoder": _num(evaluation.headline.score, 4),
             "popularity": _num(evaluation.headline.baseline_score, 4),
             "queries": evaluation.n_queries,
+            # A query is one proxy statement, a filer in one fiscal year, so a
+            # company can be scored up to once a year.
+            "companies": len({key[0] for key in evaluation.relevance}),
             "win_rate": _num(pop["win_rate"], 4),
             "t": _num(pop["t"], 3),
             "lift": _num(pop["mean_difference"], 4),
             "standard_error": _num(pop["standard_error"], 4),
             "random": _num(evaluation.against["random order"].baseline_score, 4),
+            "company_win_rate": _num(float((means > 0).mean()), 4),
+            "company_lift": _num(float(means.mean()), 4),
+            "company_t": _num(company_t, 3),
             "folds": len(evaluation.folds),
             "embargo_days": int(evaluation.folds[0].embargo_days) if evaluation.folds else None,
         },
@@ -758,6 +803,21 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
         "groups": len(dataset.groups),
         "filers": len({g.ticker for g in dataset.groups}),
         "universe": len(universe),
+        "universe_from_seed": len(universe & set(SEED)),
+        "named_peers": len(named),
+        "named_outside_universe": len(named) - sum(1 for p in named if p in universe),
+        "outside_most_named": [
+            {"ticker": t, "mentions": n}
+            for t, n in sorted(outside.items(), key=lambda kv: (-kv[1], kv[0]))[:6]
+        ],
+        "misread": [
+            {
+                "ticker": t,
+                "name": names.get(t),
+                "groups": sum(1 for g in dataset.groups if t in g.peers),
+            }
+            for t in MISREAD_TICKERS
+        ],
         "panel_dates": [str(d) for d in dataset.panel_dates],
         "queries": queries,
         "names": {t: names[t] for t in sorted(universe | {q["ticker"] for q in queries}) if t in names},
@@ -773,6 +833,8 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
             "learning_rate": _num(hyper.get("learning_rate")),
             "weight_decay": _num(hyper.get("weight_decay")),
             "trained_pairs": fitted.card.n_train,
+            "pairs_through": pairs_total,
+            "held_out_pairs": pairs_total - fitted.card.n_train,
             "trained_through": str(fitted.trained_through),
             "fundamentals": len(FEATURE_NAMES),
             "missing_flags": sum(1 for f in fitted.card.features if not f.startswith("text_lsa_")) - len(FEATURE_NAMES),
@@ -782,7 +844,8 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
         else {
             "train_loss": [_num(v, 5) for v in history.train_loss],
             "val_loss": [_num(v, 5) for v in history.val_loss],
-            "best_epoch": history.best_epoch,
+            # One-based, as the page says it; TrainHistory indexes from zero.
+            "best_epoch": history.best_epoch + 1,
             "stopped_early": bool(history.stopped_early),
         },
         "gradient_checks": gradient_checks(),
@@ -869,15 +932,33 @@ def build(fixtures: Path = FIXTURES, *, encoder: bool = True) -> dict:
     companies = {}
     for t in COMPANIES:
         peers = [p for p in SOFTWARE if p != t] if t in SOFTWARE else []
-        companies[t] = company_section(t, peers, fixtures)
+        companies[t] = company_section(t, peers, fixtures, value=t in SOFTWARE)
+    a = _assumptions(fixtures, AS_OF)
+    dcf = a.dcf
     data: dict[str, Any] = {
         "meta": {
             "as_of": AS_OF.isoformat(),
-            "risk_free": RISK_FREE,
+            "risk_free": _num(a.market.risk_free_rate),
+            "settings": "examples/showcase.yaml",
             "fixtures": "tests/fixtures",
             "repository": "https://github.com/ruhan-sahasi/techval",
         },
+        # The DCF assumptions every valued company shares, which are the
+        # engine's defaults: the page prints them beside the DCFs.
+        "dcf_assumptions": {
+            "projection_years": dcf.projection_years,
+            "revenue_growth_start": _num(dcf.revenue_growth_start),
+            "revenue_growth_terminal": _num(dcf.revenue_growth_terminal),
+            "ebit_margin_terminal": _num(dcf.ebit_margin_terminal),
+            "capex_pct_revenue": _num(dcf.capex_pct_revenue),
+            "da_pct_revenue": _num(dcf.da_pct_revenue),
+            "nwc_pct_revenue": _num(dcf.nwc_pct_revenue),
+            "terminal_growth": _num(dcf.terminal_growth),
+            "sbc_treatment": dcf.sbc_treatment,
+            "equity_risk_premium": _num(a.market.equity_risk_premium),
+        },
         "order": list(COMPANIES),
+        "valued": list(SOFTWARE),
         "companies": companies,
         "sotp": sotp_section(fixtures),
         "merger": merger_section(fixtures),

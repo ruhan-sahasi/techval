@@ -135,14 +135,30 @@
   const companies = D.companies;
   const fromHash = location.hash.slice(1).toUpperCase();
   let ticker = D.order.includes(fromHash) ? fromHash : D.order[0];
+  let valued = D.valued.includes(ticker) ? ticker : D.valued[0];
   let lineKey = "revenue";
 
+  // Redrawing a control loses keyboard focus, so the control that had it is
+  // found again by its data attributes and focused once the redraw is done.
+  function keepFocus(redraw) {
+    const was = document.activeElement;
+    const key = was && was.dataset ? Object.assign({}, was.dataset) : null;
+    redraw();
+    if (!key || !Object.keys(key).length) return;
+    const sel = Object.entries(key).map(([k, v]) => "[data-" + k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + '="' + v + '"]').join("");
+    const again = document.querySelector(sel);
+    if (again) again.focus();
+  }
+
   function choose(t) {
-    ticker = t;
-    if (history.replaceState) history.replaceState(null, "", "#" + t);
-    renderSwitchers();
-    renderStatements();
-    renderValuation();
+    keepFocus(() => {
+      ticker = t;
+      if (D.valued.includes(t)) valued = t;
+      if (history.replaceState) history.replaceState(null, "", "#" + t);
+      renderSwitchers();
+      renderStatements();
+      renderValuation();
+    });
   }
 
   // -------------------------------------------------------------- the hero
@@ -152,14 +168,16 @@
     if (e) {
       const H = e.headline;
       append(clear(byId("hero-claim")), [
-        "Ranked before each company's proxy statement was filed, the peer model finds the peers that company named with an NDCG@10 of ",
+        "Ranked before each proxy statement was filed, the peer model finds the peers it names with an NDCG@10 of ",
         h("strong", null, fixed(H.encoder, 2)),
         ", against ",
         h("strong", null, fixed(H.popularity, 2)),
-        " for always naming the most-named companies. It beats that baseline for ",
+        " for always naming the most-named companies. It beats that baseline on ",
         h("strong", null, pct(H.win_rate, 0)),
         " of ",
         h("strong", null, String(H.queries)),
+        " proxies, filed by ",
+        h("strong", null, String(H.companies)),
         " companies.",
       ]);
     }
@@ -211,13 +229,16 @@
   function renderSwitchers() {
     for (const box of document.querySelectorAll("[data-switcher]")) {
       clear(box);
-      for (const t of D.order) {
+      const which = box.dataset.switcher;
+      const list = which === "valued" ? D.valued : D.order;
+      const current = which === "valued" ? valued : ticker;
+      for (const t of list) {
         const c = companies[t];
         box.append(h("button", {
           class: "switch",
           type: "button",
-          role: "tab",
-          "aria-selected": String(t === ticker),
+          "aria-pressed": String(t === current),
+          "data-switch": which + "-" + t,
           on: { click: () => choose(t) },
         }, h("strong", null, c.statements.short_name), h("span", null, t)));
       }
@@ -232,15 +253,17 @@
     if (!st.lines.some((l) => l.key === lineKey)) lineKey = "revenue";
     const rows = st.lines.map((l) => {
       const selected = l.key === lineKey;
+      const pick = (ev) => { if (ev) ev.stopPropagation(); keepFocus(() => { lineKey = l.key; renderStatements(); }); };
       return h("tr", {
-        class: "line",
-        "aria-selected": String(selected),
-        on: { click: () => { lineKey = l.key; renderStatements(); } },
+        class: "line" + (selected ? " is-selected" : ""),
+        on: { click: () => pick() },
       },
         h("th", { scope: "row" }, h("button", {
           type: "button",
+          "aria-pressed": String(selected),
+          "data-line": l.key,
           "aria-label": l.label + ": show where it came from",
-          on: { click: (ev) => { ev.stopPropagation(); lineKey = l.key; renderStatements(); } },
+          on: { click: pick },
         }, l.label)),
         h("td", { class: "num" }, isNum(l.value) ? mark(money(l.value), l.source) : mark("not reported", "default")),
         h("td", { class: "num note" }, isNum(l.pct_of_revenue) ? pct(l.pct_of_revenue) + " of revenue" : ""));
@@ -262,13 +285,17 @@
 
   function renderProvenance(l, st) {
     const box = clear(byId("provenance"));
-    box.append(h("h3", null, l.label + ", " + money(l.value) + (l.unit === "shares" ? "mm shares" : "")));
+    box.append(h("h3", null, l.unit === "shares"
+      ? l.label.replace(/ \(mm\)$/, "") + ", " + money(l.value) + " million"
+      : l.label + ", " + money(l.value)));
     if (l.key === "ebitda") {
       const ebit = st.lines.find((x) => x.key === "ebit");
       const da = st.lines.find((x) => x.key === "da");
-      box.append(h("p", { class: "tag" }, "formed, not read"));
-      box.append(h("p", null, "EBITDA is not a GAAP line, so nothing tags it. It is formed from the two lines that are: EBIT of ",
-        mark(money(ebit.value), ebit.source), " plus D&A of ", mark(money(da.value), da.source), "."));
+      box.append(h("p", { class: "tag" }, isNum(l.value) ? "formed, not read" : "not formed"));
+      box.append(isNum(l.value)
+        ? h("p", null, "EBITDA is not a GAAP line, so nothing tags it. It is formed from the two lines that are: EBIT of ",
+          mark(money(ebit.value), ebit.source), " plus D&A of ", mark(money(da.value), da.source), ".")
+        : h("p", null, "EBITDA is EBIT plus D&A, and no twelve-month D&A could be built, so it is left empty rather than formed from part of a year."));
       return;
     }
     if (l.source === "derived") {
@@ -279,7 +306,7 @@
     }
     if (l.source === "default" && !isNum(l.value)) {
       box.append(h("p", { class: "tag" }, "not reported"));
-      box.append(h("p", null, st.name + " tags no " + l.label.toLowerCase() + " line, so the statement leaves it empty and nothing downstream divides by it." + (l.note ? " " + l.note : "")));
+      box.append(h("p", null, "No twelve-month figure could be built from what " + st.short_name + " tags for this line, so the statement leaves it empty and nothing downstream divides by it." + (l.note ? " " + l.note : "")));
       return;
     }
     box.append(h("p", { class: "tag" }, l.tag ? "us-gaap:" + l.tag : "no tag reports this concept"));
@@ -307,10 +334,10 @@
       }
       box.append(h("table", { class: "periods" }, h("tbody", null, rows)));
     }
-    if (l.note) box.append(h("p", null, l.note));
-    if (l.source === "default") {
-      box.append(h("p", null, "Read as zero rather than guessed, and the report says so."));
+    if (l.unit === "shares") {
+      box.append(h("p", null, "A weighted-average share count cannot be added or subtracted across periods, so the engine combines the periods as share-days and divides by the days in the year."));
     }
+    if (l.note) box.append(h("p", null, l.note));
     const links = [];
     if (l.raw_url) links.push(h("a", { href: l.raw_url }, "Raw facts for this tag on data.sec.gov"));
     links.push(h("a", { href: st.edgar_url }, st.name + " on EDGAR"));
@@ -321,7 +348,7 @@
     append(clear(byId("statement-legend")), [
       h("span", null, mark("3,966.7", "filing"), " read from tagged facts in the filings"),
       h("span", null, mark("78.3", "formed"), " formed from other figures"),
-      h("span", null, mark("0.0", "default"), " not reported, read as zero"),
+      h("span", null, mark("not reported", "default"), " left empty, never guessed"),
     ]);
   }
 
@@ -365,7 +392,7 @@
     kids.push(s("text", { class: "price-label", x: flip ? px - 6 : px + 6, y: top - 18, "text-anchor": flip ? "end" : "start" }, (opts.priceLabel || "Close") + " " + dollars(fb.price)));
     return h("figure", { class: "figure" },
       s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": "Football field: each method's value per share against the market price" }, kids),
-      h("figcaption", null, "Value per share by method. The comps apply the peers' 25th to 75th percentile multiples, and each DCF bar spans its sensitivity grid. " + fb.subtitle));
+      h("figcaption", null, "Value per share by method" + (opts.ttmEnd ? ", on the twelve months to " + day(opts.ttmEnd) : "") + ". The comps apply the peers' 25th to 75th percentile multiples, and each DCF bar spans its sensitivity grid."));
   }
 
   function niceStep(range, target) {
@@ -423,7 +450,7 @@
   // ------------------------------------------------------- the valuation
 
   function renderValuation() {
-    const c = companies[ticker];
+    const c = companies[valued];
     const box = clear(byId("valuation-body"));
     const dcf = c.dcf || {};
     const comps = c.comps;
@@ -432,7 +459,7 @@
     ];
     if (dcf.per_share) {
       head.push(figure(dollars(dcf.per_share.gordon), "DCF per share, Gordon growth", "model"));
-      head.push(figure(dollars(dcf.per_share.value_driver), "DCF per share, value driver"));
+      if (isNum(dcf.per_share.value_driver)) head.push(figure(dollars(dcf.per_share.value_driver), "DCF per share, value driver"));
       head.push(figure(pct(dcf.wacc, 2), "WACC"));
     }
     if (comps && comps.implied && comps.implied.values.length) {
@@ -441,7 +468,7 @@
       head.push(figure(dollars(Math.min(...lows), 0) + " to " + dollars(Math.max(...highs), 0), "comps, interquartile multiples"));
     }
     box.append(h("div", { class: "figures" }, head));
-    box.append(h("div", { class: "block" }, football(c.football, { width: widthOf("valuation-body") })));
+    box.append(h("div", { class: "block" }, football(c.football, { width: widthOf("valuation-body"), ttmEnd: c.statements.ttm_end })));
 
     if (dcf.refused) {
       box.append(h("p", { class: "sub" }, "The DCF could not be formed: " + dcf.refused));
@@ -456,7 +483,7 @@
           vals.map((v) => h("td", { class: "num" }, pctRows.has(r) ? pct(v) : r === "Discount factor" ? fixed(v, 3) : money(v, Math.abs(v) >= 100 ? 0 : 1))));
       });
       const ev = dcf.enterprise_value, eq = dcf.equity_value, ps = dcf.per_share;
-      const methods = [["gordon", "Gordon growth"], ["exit_multiple", "Exit multiple"], ["value_driver", "Value driver"]];
+      const methods = [["gordon", "Gordon growth"], ["exit_multiple", "Exit multiple"], ["value_driver", "Value driver"]].filter(([k]) => isNum(ps[k]));
       const summary = methods.map(([k, label]) => h("tr", { class: dcf.headline === k ? "strong" : null },
         h("th", { scope: "row" }, label + (dcf.headline === k ? ", the headline" : "")),
         h("td", { class: "num" }, money(ev[k], 0)),
@@ -466,8 +493,10 @@
         h("div", null,
           h("h3", null, "Five-year projection, USD millions"),
           table(["", ...P.columns], rows),
-          h("h3", { style: "margin-top:1.6rem" }, "Three terminal values on the same cash flows"),
-          table(["", "Enterprise value", "Equity value", "Per share"], summary)),
+          h("h3", { style: "margin-top:1.6rem" }, "Terminal values on the same cash flows"),
+          table(["", "Enterprise value", "Equity value", "Per share"], summary),
+          isNum(ps.exit_multiple) ? null : h("p", { class: "heat-caption" }, "No exit-multiple value: none of the peers has an EV/EBITDA the comps can use, and the engine does not invent one."),
+          assumptionsTable()),
         h("div", null,
           h("h3", null, "Price per share as the WACC and terminal growth move"),
           c.sensitivity && c.sensitivity.growth
@@ -512,13 +541,28 @@
         table(["", ...cols], rows),
         h("div", { style: "margin-top:1.4rem" }, table(["Implied value", "Peer p25", "Peer p75", "Price low", "Price high"], implied)),
         h("details", { class: "more" }, h("summary", null, "Why each NM is NM"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag)))));
-    } else {
-      box.append(h("p", { class: "sub" }, "Disney has no comp set here: a set of software peers would not describe it. It is valued in parts below."));
     }
 
     box.append(h("details", { class: "more" },
-      h("summary", null, "Everything the engine noted while valuing " + ticker),
+      h("summary", null, "Everything the engine noted while valuing " + valued),
       notes([...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])])));
+  }
+
+  function assumptionsTable() {
+    const A = D.dcf_assumptions;
+    const rows = [
+      ["Revenue growth", pct(A.revenue_growth_start, 0) + " in year 1, fading to " + pct(A.revenue_growth_terminal, 0) + " in year " + A.projection_years],
+      ["EBIT margin", "today's, rising to " + pct(A.ebit_margin_terminal, 0)],
+      ["Capex and D&A", pct(A.capex_pct_revenue, 1) + " and " + pct(A.da_pct_revenue, 1) + " of revenue"],
+      ["Working capital", pct(A.nwc_pct_revenue, 0) + " of revenue"],
+      ["Stock compensation", A.sbc_treatment === "expense" ? "charged as the expense it is" : "added back"],
+      ["Terminal growth", pct(A.terminal_growth, 1)],
+      ["Equity risk premium", pct(A.equity_risk_premium, 1)],
+    ];
+    return h("div", { style: "margin-top:1.6rem" },
+      h("h3", null, "The assumptions, the same for all four"),
+      h("p", { class: "sub" }, "The engine's defaults, written for a growth software company. Every one is a line in the assumptions file, so a different view is a different file, not different code."),
+      table(["", ""], rows.map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "note" }, b))), { numeric: false }));
   }
 
   // ------------------------------------------------------- sum of the parts
@@ -625,7 +669,7 @@
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, h("h3", null, "Sources and uses, USD millions"), table(["", "", ""], su)),
       h("div", null, h("h3", null, "Contribution against ownership"), table(["", M.acquirer.ticker, "%", M.target.ticker, "%"], contrib),
-        h("p", { class: "heat-caption" }, M.target.ticker + " brings " + pct(M.contribution[0].target_pct) + " of the combined revenue for " + pct(M.ownership.target) + " of the shares."))));
+        h("p", { class: "heat-caption" }, M.target.ticker + "'s holders end up with " + pct(M.ownership.target) + " of the combined shares for " + pct(M.contribution[0].target_pct) + " of the combined revenue, because " + pct(new Map(M.consideration).get("Mix: cash"), 0) + " of the price is paid in cash."))));
     box.append(h("details", { class: "more" }, h("summary", null, "What the merger model checked"), notes([...M.checks, ...M.notes])));
   }
 
@@ -640,13 +684,13 @@
     const H = E.headline;
     box.append(h("div", { class: "section-head" },
       h("h2", { id: "peers-title" }, "Who are a company's peers?"),
-      h("p", null, "Every year a company's proxy statement names the peer group its board benchmarks pay against: a dated, signed statement of whom it considers comparable. The model learns from " + E.groups + " of those groups, disclosed by " + E.filers + " companies, and ranks a universe of " + E.universe + " US technology, media and telecom companies by similarity to each one."),
-      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its 10-K. Training pulls a company toward the peers it named, with the InfoNCE loss. The score below is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo, so every company is ranked by a model that had not seen its proxy.")));
+      h("p", null, "Every year a company's proxy statement names the peer group its board benchmarks pay against: a dated, signed statement of whom it considers comparable. The model learns from " + E.groups + " of those groups, disclosed by " + E.filers + " companies, and ranks a universe of " + E.universe + " companies by similarity to each one: " + E.universe_from_seed + " from a technology, media and telecom seed, and " + (E.universe - E.universe_from_seed) + " more that at least three of their proxies named, which brings in the odd utility or REIT."),
+      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its 10-K. Training pulls a company toward the peers it named, with the InfoNCE loss. The score below is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo: each of the " + H.queries + " proxy statements scored, filed by " + H.companies + " companies over several years, is ranked by a model that had not seen it.")));
     box.append(h("div", { class: "figures" },
       figure(fixed(H.encoder, 3), "NDCG@" + E.k + ", the model", "model"),
       figure(fixed(H.popularity, 3), "NDCG@" + E.k + ", naming the most-named companies"),
-      figure(pct(H.win_rate, 0), "of " + H.queries + " companies where the model ranks better"),
-      figure(fixed(H.t, 1), "paired t-statistic on the difference")));
+      figure(pct(H.win_rate, 0), "of " + H.queries + " proxies where the model ranks better"),
+      figure(pct(H.company_win_rate, 0), "of the " + H.companies + " companies, counting each once")));
 
     const order = [...E.methods].sort((a, b) => b.ndcg - a.ndcg);
     const short = widthOf("peers-body", "half") < 520;
@@ -669,16 +713,16 @@
     items.push({ label: "Random order", value: H.random, dashed: true });
     const diffs = E.queries.map((q) => q.ndcg.encoder - q.ndcg["popularity prior"]).sort((a, b) => b - a);
     box.append(h("div", { class: "grid-2 block" },
-      h("figure", { class: "figure" }, h("h3", null, "NDCG@" + E.k + " on the same " + H.queries + " companies"), bars(items, { label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half") }),
+      h("figure", { class: "figure" }, h("h3", null, "NDCG@" + E.k + " on the same " + H.queries + " proxies"), bars(items, { label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half") }),
         h("figcaption", null, "The four middle rows are what each input scores with no learning on top. The model beats every one of them, and the most-named companies score " + fixed(H.popularity, 2) + ".")),
-      h("figure", { class: "figure" }, h("h3", null, "Company by company, the model against the most-named list"), strip(diffs, widthOf("peers-body", "half")),
-        h("figcaption", null, "One bar per company: the model's NDCG@" + E.k + " less the baseline's, sorted. " + pct(H.win_rate, 0) + " sit above the line. The paired mean lift is " + fixed(H.lift, 3) + " with a standard error of " + fixed(H.standard_error, 3) + "."))));
+      h("figure", { class: "figure" }, h("h3", null, "Proxy by proxy, the model against the most-named list"), strip(diffs, widthOf("peers-body", "half")),
+        h("figcaption", null, "One bar per proxy statement: the model's NDCG@" + E.k + " less the baseline's, sorted. " + pct(H.win_rate, 0) + " sit above the line. The paired mean lift is " + fixed(H.lift, 3) + " with a standard error of " + fixed(H.standard_error, 3) + "."))));
 
     box.append(explorer(E));
 
     box.append(h("div", { class: "grid-2 block", style: "margin-top:3rem" },
       h("figure", { class: "figure" }, h("h3", null, "Training: InfoNCE loss by epoch"), E.training ? lossChart(E.training, widthOf("peers-body", "half")) : null,
-        h("figcaption", null, E.model.trained_pairs.toLocaleString("en-US") + " disclosed pairs through " + day(E.model.trained_through) + ", " + E.model.parameters.toLocaleString("en-US") + " parameters. Training stops when the held-out loss stops improving and keeps the best epoch, " + (E.training ? E.training.best_epoch : "") + ".")),
+        h("figcaption", null, "The production fit, " + E.model.parameters.toLocaleString("en-US") + " parameters, on the " + E.model.pairs_through.toLocaleString("en-US") + " pairs disclosed through " + day(E.model.trained_through) + ": the most recent " + E.model.held_out_pairs.toLocaleString("en-US") + " are held out to decide when to stop, the other " + E.model.trained_pairs.toLocaleString("en-US") + " trained on, and the epoch with the lowest held-out loss, " + (E.training ? E.training.best_epoch : "") + ", is kept. The held-out loss sits lower because its batches are smaller, and InfoNCE scores each pair against everything else in its batch.")),
       h("figure", { class: "figure" }, h("h3", null, "Every gradient, checked against finite differences"), gradChart(E.gradient_checks, widthOf("peers-body", "half")),
         h("figcaption", null, "The largest relative gap between each hand-written gradient and a central finite difference. The test suite holds every one under 1e-6. The two red rows are broken on purpose and the check catches both."))));
 
@@ -695,7 +739,9 @@
       h("div", null, h("h3", null, "Where it is weak"), notes([
         "A company that had disclosed a peer group inside its training window scores " + fixed(E.warm.ndcg, 2) + "; one that had not scores " + fixed(E.cold.ndcg, 2) + ". techval peers says which case a company is before it prints the list.",
         "The labels are compensation peer groups, which lean toward the filer's labour market and size band, and the model inherits both.",
-        "The universe is the set of companies listed today, so a peer acquired mid-sample can never be ranked. That caps recall at " + pct(E.recall_ceiling) + " for every method alike.",
+        E.named_outside_universe.toLocaleString("en-US") + " of the " + E.named_peers.toLocaleString("en-US") + " peers named in the scored proxies are outside the universe, mostly listed companies whose features or business description could not be built (" + E.outside_most_named.map((o) => o.ticker).join(", ") + ") and some acquired mid-sample. No method can rank them, which caps recall at " + pct(E.recall_ceiling) + " for all of them alike.",
+        "The labels are parsed out of proxy text automatically, and a few names resolve to the wrong company: " + E.misread.map((m, i) => m.ticker + (m.name ? " (" + m.name + ")" : "") + (i ? " in " : " appears in ") + m.groups).join(", and ") + " of the groups the model learns from. The scores are on the labels as parsed.",
+        "Each company is scored once per proxy, and a company's proxies repeat most of one peer table, so the " + H.queries + " are not independent. Counting each company once, by averaging its proxies, the model still beats the baseline for " + pct(H.company_win_rate, 0) + " of the " + H.companies + " companies, with a t-statistic of " + fixed(H.company_t, 1) + " against " + fixed(H.t, 1) + " on the proxies.",
         "It does not win by naming popular companies: the rank correlation between its orderings and the popularity order is " + fixed(E.collapse, 2) + ".",
       ]))));
   }
@@ -718,7 +764,7 @@
     const wins = diffs.filter((d) => d > 0).length;
     kids.push(s("line", { x1: left + wins * bw, x2: left + wins * bw, y1: top, y2: H - bottom, stroke: "var(--ink-faint)", "stroke-dasharray": "3 3" }));
     kids.push(s("text", { class: "chart-label", x: left + wins * bw - 6, y: H - 8, "text-anchor": "end" }, wins + " of " + diffs.length + " above zero"));
-    return s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": wins + " of " + diffs.length + " companies where the model beats the baseline" }, kids);
+    return s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": wins + " of " + diffs.length + " proxies where the model beats the baseline" }, kids);
   }
 
   function lossChart(T, W = 560) {
@@ -787,7 +833,7 @@
     const body = h("div");
     const wrap = h("div", { class: "explorer block" },
       h("h3", null, "Pick a company and compare the lists"),
-      h("p", { class: "sub" }, "For each company, the peers its proxy named, beside the ten the model ranked highest before that proxy was filed, and the ten most-named companies the baseline puts first for everyone. Blue marks a named peer that the list found."),
+      h("p", { class: "sub" }, "For each company, the peers its proxy named, beside the ten the model ranked highest before that proxy was filed, and the baseline's ten: the companies earlier proxies named most often, in the same order whoever is asking. Blue marks a named peer that the list found."),
       h("div", { class: "explorer-controls" },
         h("label", { for: "query" }, "Company and proxy", select),
         h("button", { class: "step", type: "button", on: { click: () => { queryIndex = (queryIndex - 1 + queries.length) % queries.length; draw(); } } }, "Previous"),
@@ -804,10 +850,13 @@
       const hits = (m) => q.ranked[m].filter((t) => disclosed.has(t)).length;
       clear(body).append(
         h("div", { class: "query-head" },
-          h("h3", null, name(q.ticker) + ", fiscal " + q.fiscal_year + " proxy"),
+          h("h3", null, (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed)),
           h("p", null,
-            h("span", { class: "start-note" }, q.warm ? "Seen in training" : "Never seen in training"),
-            "Filed " + day(q.filed) + ", ranked on the " + day(q.panel_date) + " panel. ",
+            h("span", { class: "start-note", title: q.warm
+              ? "An earlier proxy of this company's was in the model's training window, so it was fitted toward this company's own answer."
+              : "No proxy of this company's was in the training window: the harder case, where the model scores " + fixed(E.cold.ndcg, 2) + " on average against " + fixed(E.warm.ndcg, 2) + "." },
+              q.warm ? "Warm start: its earlier proxies were trained on" : "Cold start: no proxy of its own in training"),
+            "Ranked on the features of " + day(q.panel_date) + ", the panel before the proxy. ",
             q.proxy_url ? h("a", { href: q.proxy_url }, "Open the proxy on sec.gov") : null)),
         h("div", { class: "lists" },
           h("div", { class: "list" },

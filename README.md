@@ -11,15 +11,15 @@ An open-source Python valuation engine for US-listed technology companies.
 - **It learns who a company's peers are.** A two-tower neural network,
   written from scratch in NumPy with every gradient checked against finite
   differences, predicts which peer companies a firm lists in its own SEC
-  proxy statement. Walked forward through time on 162 companies, it reaches
-  **NDCG@10 0.54 against 0.22** for a popularity baseline and beats that
-  baseline on **84% of the companies**.
+  proxy statement. Walked forward through time over 162 proxy statements
+  from 54 companies, it reaches **NDCG@10 0.54 against 0.22** for a
+  popularity baseline and beats that baseline on **84% of those proxies**.
 
 **[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
-shows each company's statements rebuilt line by line, with the filings behind
-every figure. Each company is valued, Disney in parts, and CrowdStrike buys
-Zscaler. For every company the peer model scored, its ranking sits beside the
-peers the company actually named, with a link to the proxy on sec.gov.
+shows five companies' statements rebuilt line by line, with the filings behind
+every figure. Four software companies are valued, Disney in parts, and
+CrowdStrike buys Zscaler. For every proxy the peer model scored, its ranking
+sits beside the peers that proxy named, with a link to the filing on sec.gov.
 
 Everything runs on free data: SEC EDGAR for fundamentals, Nasdaq's public
 quote API for prices, and the US Treasury yield curve for the risk-free rate.
@@ -50,7 +50,7 @@ putting the models side by side.*
 SEC EDGAR XBRL ──► normalized statements ──┬─► DCF (three terminal values, sensitivities)
  (10-K, 10-Q)       with provenance         ├─► trading comps (and a regression on fundamentals)
                                             ├─► sum of the parts (segments from dimensioned XBRL)
-                                            └─► merger model (accretion/dilution, purchase accounting)
+                                            └─► merger model (accretion/dilution, purchase accounting on request)
 
 DEF 14A proxies ──► disclosed peer groups ──► two-tower NumPy encoder ──► ranked comparable companies
 ```
@@ -58,10 +58,10 @@ DEF 14A proxies ──► disclosed peer groups ──► two-tower NumPy encode
 | Command | What it prints |
 |---|---|
 | `techval fetch DDOG` | The normalized trailing-twelve-month statements, and the tag, periods, form and filing date behind every line |
-| `techval value DDOG` | Statements, enterprise value bridge, WACC build-up, DCF with three terminal values and sensitivity grids, comps, and the football field above |
-| `techval comps DDOG` | The comp table: multiples, peer statistics and the implied value range |
+| `techval value DDOG -c assumptions.yaml` | Statements, enterprise value bridge, WACC build-up, DCF with its terminal values and sensitivity grids, comps, and the football field above |
+| `techval comps DDOG -c assumptions.yaml` | The comp table: multiples, peer statistics and the implied value range |
 | `techval sotp DIS --plan examples/dis_sotp_plan.yaml` | Each reported segment on its own multiple, the corporate cost capitalised, and the walk down to a price per share |
-| `techval merger CRWD ZS` | Consideration, sources and uses, year-one accretion/dilution, breakeven synergies, contribution against ownership, and a premium-by-mix grid |
+| `techval merger CRWD ZS -c assumptions.yaml` | Consideration, sources and uses, year-one accretion/dilution, breakeven synergies, contribution against ownership, and a premium-by-mix grid |
 | `techval peers DDOG` | The comparable companies the encoder ranks for a target, beside the hand-written comp set and the walk-forward evaluation |
 
 Every command takes `--as-of YYYY-MM-DD`. That discards every fact filed after
@@ -137,9 +137,11 @@ EV/Revenue                                  103.1                271.7
 EV/Gross Profit                             109.4                288.6
 ```
 
-The DCF lands at a seventh of the market price because stock compensation,
-20.7% of revenue, is charged as the cost it is. The terminal value carries 78%
-of the answer, and the report says so in the same breath. Every multiple the
+The DCF runs on the engine's default path, growth fading from 20% to 5% and the
+EBIT margin rising to 20% over five years, and lands at a seventh of the market
+price because stock compensation, 20.7% of revenue, is charged as the cost it
+is. The terminal value carries 78% of the answer, and the report says so in the
+same breath. Every multiple the
 comps could not support (an EBITDA margin of 0.3%, a P/E of 496x) is printed as
 NM with the reason, rather than averaged in.
 
@@ -172,8 +174,10 @@ That table is a dated, auditable statement of comparability, so a model fitted
 to it is not a restatement of my own opinions.
 
 **Data.** 220 peer groups that 63 companies disclosed in their proxy
-statements, parsed out of the proxy text itself, over a universe of 175 US
-technology, media and telecom companies. Each company gets two inputs at each
+statements, parsed out of the proxy text itself. The universe is 175 companies:
+94 from a technology, media and telecom seed, and 81 that at least three of
+their proxies named, which brings in the odd utility or REIT. Each company gets
+two inputs at each
 of six dates: 50 point-in-time fundamentals built from its XBRL, and the
 business description in Item 1 of its 10-K.
 
@@ -192,21 +196,25 @@ purpose to prove the check catches it.
 
 **Evaluation.** Walk-forward by proxy filing date over five folds with a
 365-day embargo, so nothing in a fold's training window could have seen its
-test proxies, and every transform is refitted inside each fold. 162 companies
-are scored, ranking a universe of about 160 candidates each:
+test proxies, and every transform is refitted inside each fold. 162 proxy
+statements are scored, filed by 54 companies over several years, each ranking a
+universe of about 160 candidates:
 
 | Method | NDCG@10 | Precision@10 | Recall@10 |
 |---|---:|---:|---:|
 | **Two-tower encoder** | **0.541** | **0.480** | **0.301** |
 | Fundamentals cosine, no learning | 0.373 | 0.325 | 0.201 |
-| Text cosine, raw term frequency | 0.311 | 0.275 | 0.174 |
+| Text cosine on TF-IDF, no learning | 0.311 | 0.275 | 0.174 |
 | Text cosine after SVD, no learning | 0.282 | 0.240 | 0.151 |
 | Nearest by size and growth | 0.249 | 0.236 | 0.148 |
 | Popularity prior: the most-named companies, query ignored | 0.221 | 0.211 | 0.131 |
 | Random order, closed form | 0.080 | 0.078 | |
 
-Paired company by company on identical queries, the encoder beats the
-popularity prior on 84% of the 162 companies (mean lift +0.319, t 13.6). It
+Paired proxy by proxy on identical queries, the encoder beats the popularity
+prior on 84% of the 162 (mean lift +0.319, t 13.6). A company's proxies repeat
+most of one peer table, so counting each company once, by averaging its
+proxies, is the stricter reading: the model still wins for 89% of the 54
+companies (t 9.6). It
 beats the strongest baseline, fundamentals cosine, on 74% of them (+0.168,
 t 7.9). The two-tower fit adds real lift over each tower's raw inputs, and it
 does not win by imitating popularity: the rank correlation between its
@@ -219,8 +227,14 @@ What it does not do well is stated beside the result.
   target is before it prints the list.
 - The labels are compensation peer groups, which skew toward the filer's labour
   market and size band.
-- The universe is the set of companies listed today, so a peer acquired
-  mid-sample can never be ranked, which caps recall at 85.5%.
+- 372 of the 2,573 peers named in the scored proxies are outside the
+  universe. Most are listed companies whose features or business description
+  could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and some
+  were acquired mid-sample. No method can rank them, which caps recall at 85.5%.
+- The labels are parsed out of proxy text automatically, and a few names
+  resolve to the wrong company: GTLL, an over-the-counter shell, sits in 8 of
+  the groups the model learns from, and AWX, a waste-services company, in 5.
+  The scores are on the labels as parsed.
 
 Reproduce the table offline in about a minute from the committed artifacts:
 
