@@ -84,12 +84,11 @@ import numpy as np
 import pandas as pd
 
 from .. import tags
-from ..backtest import LookaheadError, assert_no_lookahead
 from ..config import Assumptions
 from ..edgar import CompanyFacts, Fact, Provenance, derive_periods
 from ..errors import ConfigError, MissingDataError, TechvalError
 from ..ev_bridge import build_ev_bridge
-from ..financials import Financials, build_financials
+from ..financials import Financials, LookaheadError, assert_no_lookahead, build_financials
 from ..market import MarketData, PriceSeries
 from ..wacc import estimate_beta
 
@@ -655,7 +654,7 @@ def assert_point_in_time(
 
     Three things are checked, and each of them catches a different real mistake.
 
-    The provenance of the statements is walked through ``backtest.assert_no_lookahead``,
+    The provenance of the statements is walked through ``financials.assert_no_lookahead``,
     which compares the filing date behind every line item against the row date.
     That catches a client built without a knowledge date, a cached payload reused
     from a later run, and a fixture loaded by the wrong helper, none of which any
@@ -757,9 +756,8 @@ def anniversary(
     53-week year. Snapping to a reported period end instead means the trailing
     window that follows can actually be tiled from filed periods. Only an end
     within ``tolerance_days`` of the plain arithmetic counts; the default is the
-    quarterly one, and the fade passes its wider fiscal-year tolerance. Negative
-    ``years`` walks forward, which is how a fade label reaches the fiscal year
-    whose growth it is going to become.
+    quarterly one, and a caller reading fiscal years passes a wider tolerance.
+    Negative ``years`` walks forward.
     """
     target = anchor - timedelta(days=round(365.25 * years))
     candidates = [

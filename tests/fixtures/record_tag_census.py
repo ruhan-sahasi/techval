@@ -4,7 +4,7 @@
         tests/fixtures/tag_census.json
 
 Committed beside the fixture it writes, on the same rule as
-``tests/fixtures/warranted/record.py``: the file is derived rather than raw, and
+``tests/fixtures/former_tickers/record.py``: the file is derived rather than raw, and
 the only way to audit a derived fixture is to be able to rebuild it.
 
 **What it is for.** Every ladder in ``techval.tags`` is a bet that real filers
@@ -50,7 +50,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from techval import tags  # noqa: E402
 from techval.edgar import EdgarClient  # noqa: E402
-from techval.tmt.taxonomy import SEED  # noqa: E402
+from techval.ml.peer_labels import SEED  # noqa: E402
 
 # A balance-sheet fact this far from the filer's own balance-sheet date is the
 # same tolerance ``CompanyFacts.resolve_instant`` applies before it calls a tag
@@ -153,7 +153,7 @@ def main(out_path: str) -> None:
             "recorded": str(date.today()),
             "recorder": "tests/fixtures/record_tag_census.py",
             "endpoint": "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json",
-            "universe": "techval.tmt.taxonomy.SEED",
+            "universe": "techval.ml.peer_labels.SEED",
             "tolerance_days": TOLERANCE_DAYS,
             "material_usd": MATERIAL,
             "what": (

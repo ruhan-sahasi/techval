@@ -5,11 +5,9 @@ exist today. It carried 10,407 symbols when this table was recorded and it
 carried none of SPLK, ZEN, MNDT, WORK or TWTR, because every completed
 acquisition target is out of it by construction: the security is delisted, the
 registrant stops filing, and the symbol row goes with it. ``EdgarClient``
-resolved every ticker through that file and nothing else, so the one command
-whose entire subject is completed transactions, ``techval precedents``, could
-not reach a single completed transaction. Its own help text offered
-``SPLK,ZEN,MNDT,WORK`` as the example and all four failed, with a hint that
-blamed foreign filers for what was a delisting.
+resolved every ticker through that file and nothing else, so no acquired
+company could be reached at all, though compensation peer groups name them all
+the time, and the refusal blamed foreign filers for what was a delisting.
 
 The submissions API is keyed on CIK, and a delisted registrant keeps its whole
 filing history under that CIK forever. So nothing about the filings is missing.

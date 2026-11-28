@@ -1,37 +1,27 @@
-"""Two commands that put the fitted models in front of a user: the learned comp
-set, and the warranted-multiple screen.
+"""The learned comp set: ``techval peers TICKER``.
 
     techval peers  TICKER    rank comparable companies with techval.ml.encoder
-    techval screen           rank the universe by the residual from techval.ml.warranted
 
-Both front models that already exist and neither one fits anything the modules
-do not already know how to fit. What lives here is the part a command has to get
+The command fronts a model that already exists and fits nothing the module does
+not already know how to fit. What lives here is the part a command has to get
 right that a library does not: deciding what a reader is entitled to see beside
 a ranked list before the list means anything.
 
 ---
 
-## Why both commands read a recorded artifact rather than the network
+## Why the command reads a recorded artifact rather than the network
 
-Every other command in this engine takes a ticker and goes to EDGAR. Neither of
-these can, and the reason is not laziness.
+Every other command in this engine takes a ticker and goes to EDGAR. This one
+cannot, and the reason is not laziness. ``peers`` needs a fitted encoder, and
+an encoder is fitted on the compensation peer groups of a universe of filers,
+the point-in-time feature panel behind them and one business description per
+company per date. That is several thousand filings.
 
-``peers`` needs a fitted encoder, and an encoder is fitted on the compensation
-peer groups of a universe of filers, the point-in-time feature panel behind them
-and one business description per company per date. That is several thousand
-filings. ``screen`` needs an observation panel, which is every company in the
-universe priced at every quarter end over five years: ninety-odd names over
-twenty-one dates, each one a full ``companyfacts`` parse and an enterprise value
-bridge, and ``fit_warranted`` refuses below a hundred and fifty observations
-precisely so that nobody runs it on a sample small enough to fetch live.
-
-So both commands read a recorded input and both say so on every run. The inputs
-are ordinary JSON, the recorders are committed beside the fixtures they wrote
-(``tests/fixtures/warranted/record.py`` for the observation panel), and the
+So the command reads a recorded input and says so on every run. The inputs are
+ordinary JSON, written by ``python -m techval.ml.peer_labels``, and the
 committed fixtures under ``tests/fixtures`` are real filings rather than
-examples: the peer groups were read from DEF 14A proxies on 2026-09-11 and the
-observation panel was priced against live SEC payloads the same day. Pointing
-either command at those files is the fastest way to see what it prints.
+examples: the peer groups were read from DEF 14A proxies on 2026-09-11.
+Pointing the command at those files is the fastest way to see what it prints.
 
 The expensive half of ``peers`` is cached. Fitting the encoder on the committed
 universe takes about eight seconds and the walk-forward evaluation behind the
@@ -54,7 +44,7 @@ beside it come from the model's own walk-forward evaluation and are never
 hardcoded here.
 
 **Which half of the model is working, and the two questions that get confused.**
-The evaluation ranks the same queries with the encoder and with six baselines,
+The evaluation ranks the same queries with the encoder and with five baselines,
 three of which are plain cosine in the encoder's own input spaces. That table is
 printed in full, because it says how far the raw features get alone and how much
 the contrastive fit added on top. It does not say which TRAINED tower carries the
@@ -85,33 +75,6 @@ interesting output. Agreement is not, particularly: if the target is warm, the
 model was trained toward this very company's disclosed peer group, so it
 agreeing with that group is a memory rather than a judgment, and the command
 says which peers came from the target's own proxy for exactly that reason.
-
-## What ``screen`` refuses to let a reader miss
-
-**The 0.042.** The fitted model's pooled rank correlation on the committed panel
-is 0.765 against 0.631 for the OLS the engine already had. Differenced against
-each company's own previous observation it is 0.042. Nearly all of the pooled
-number is company identity inherited from history rather than a view about what
-changed, ``WarrantedModel`` carries that as a field rather than as a note, and
-this command prints the two numbers in the same table. A screen that shows 0.765
-and hides 0.042 is a lie by omission.
-
-**Reflexivity.** The model is fitted on multiples, so it has learned the
-market's own pricing rule. The most it can ever say is that a company is priced
-unlike its characteristics suggest the market prices characteristics. It cannot
-say the market is wrong: if the whole sector is mispriced the model is fitted on
-the mispricing and reports everybody as fair. That is the difference between
-this and a discounted cash flow, which has an outside anchor in the cash and the
-discount rate. The banner is printed before the ranking rather than after it.
-
-**The refusals.** A company-date the panel could not price is not absent, it is
-refused, and the reason is a fact about the sample. ``share_basis_unresolved``
-means the filed share count and the price series may be on different split
-bases, so the equity value could be wrong by the split ratio and the row was
-dropped rather than guessed at. Those rows are printed by name with their
-reason. A screen quietly assembled from the names that happened to resolve is
-the most common way a cross-sectional result gets quoted with more confidence
-than it earned.
 """
 
 from __future__ import annotations
@@ -126,7 +89,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import typer
-from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
 
@@ -149,18 +111,8 @@ from .ml.evaluation import walk_forward_folds
 from .ml.features import FeaturePanel, FeatureRow
 from .ml.peer_labels import PeerGroup
 from .ml.text import TextCorpus
-from .ml.warranted import (
-    TARGETS,
-    Observation,
-    ObservationPanel,
-    Skip,
-    WarrantedModel,
-    fit_warranted,
-    screen_frame,
-)
-from .options import CONFIG, iso_date, one_of
+from .options import CONFIG, iso_date
 from .terminal import (
-    format_multiple,
     make_console,
     print_notes,
     print_refusal,
@@ -170,7 +122,7 @@ from .terminal import (
 app = typer.Typer(
     add_completion=False,
     no_args_is_help=True,
-    help="Learned comparable companies, and the warranted-multiple screen.",
+    help="Learned comparable companies from the two-tower peer encoder.",
 )
 
 # Same reasoning as cli.py: rich falls back to eighty columns when stdout is not
@@ -224,11 +176,6 @@ _ARTIFACT_FLAGS = {
         "--text",
         "tests/fixtures/peer_item1_tmt.json",
     ),
-    "the warranted-multiple observation panel": (
-        "screen",
-        "--panel",
-        "tests/fixtures/warranted/observations.json.gz",
-    ),
 }
 
 
@@ -250,21 +197,19 @@ def _read_json(path: Path, *, what: str) -> Any:
     if not path.exists():
         command, flag, example = _ARTIFACT_FLAGS.get(what, ("", "", ""))
         fix = (
-            f" Supply it with {flag}, for example: techval {command} "
-            f"{'TICKER ' if command == 'peers' else ''}{flag} {example}."
+            f" Supply it with {flag}, for example: techval {command} TICKER {flag} {example}."
             if flag
             else ""
         )
         raise MissingDataError(
             what,
             hint=(
-                f"no file at {path}. These commands read a recorded artifact rather "
-                "than the network, because fitting either model touches thousands of "
+                f"no file at {path}. This command reads a recorded artifact rather "
+                "than the network, because fitting the encoder touches thousands of "
                 "filings, and nothing is loaded by default: a fixture recorded on one "
                 "day is evidence about that day." + fix + " The committed examples "
                 "under tests/fixtures were read from real filings on 2026-09-11, and "
-                "tests/fixtures/warranted/record.py is the script that wrote the "
-                "observation panel"
+                "python -m techval.ml.peer_labels is the script that writes them"
             ),
         )
     return read_json(path, what)
@@ -351,65 +296,6 @@ def _load_corpora(path: Path) -> dict[date, TextCorpus]:
             entity_names={t: names[t] for t in tickers if names.get(t)},
         )
     return out
-
-
-def _load_observations(path: Path) -> ObservationPanel:
-    """The recorded warranted-multiple panel, skips and all.
-
-    The skips are read back with the observations and are not optional. They are
-    the company-dates the engine refused to price, and a panel handed to
-    ``fit_warranted`` without them still fits, but the screen printed from it
-    could no longer say what it left out.
-    """
-    payload = _read_json(path, what="the warranted-multiple observation panel")
-    rows = _need(payload, "observations", path)
-    target = payload.get("target", "ev_revenue")
-    if target not in TARGETS:
-        raise ConfigError(
-            f"{path} records target {target!r}, which is not a multiple "
-            f"techval.ml.warranted fits; expected one of {', '.join(TARGETS)}"
-        )
-    observations: list[Observation] = []
-    for r in rows:
-        multiple = float(r["multiple"])
-        if not np.isfinite(multiple) or multiple <= 0:
-            raise ConfigError(
-                f"{r['ticker']} on {r['as_of']} carries a multiple of {multiple}, "
-                "which has no logarithm. The panel is fitted in logs and a "
-                "non-positive multiple is a recording error rather than a cheap "
-                "company"
-            )
-        observations.append(
-            Observation(
-                ticker=str(r["ticker"]).upper(),
-                as_of=date.fromisoformat(r["as_of"]),
-                sub_vertical=r["sub_vertical"],
-                multiple=multiple,
-                log_multiple=float(np.log(multiple)),
-                enterprise_value=float(r["enterprise_value"]),
-                equity_value=float(r["equity_value"]),
-                denominator=float(r["denominator"]),
-                statement_date=_iso(r.get("statement_date")),
-                basis_factor=float(r.get("basis_factor", 1.0)),
-                features=r.get("features", {}),
-            )
-        )
-    skips = [
-        Skip(
-            ticker=str(s["ticker"]).upper(),
-            as_of=date.fromisoformat(s["as_of"]),
-            reason=s.get("reason", ""),
-            category=s.get("category", "unknown"),
-        )
-        for s in payload.get("skips", [])
-    ]
-    return ObservationPanel(
-        target=target,
-        observations=observations,
-        skips=skips,
-        notes=list(payload.get("notes", [])),
-        random_seed=payload.get("random_seed"),
-    )
 
 
 # --------------------------------------------------------------------------- #
@@ -1235,7 +1121,6 @@ def peers(
 
         _echo_assumptions(
             [
-                ("ml.peers.enabled", assumptions.ml.peers.enabled),
                 ("ml.peers.n_peers", assumptions.ml.peers.n_peers),
                 ("ml.peers.text_weight", assumptions.ml.peers.text_weight),
                 ("ml.peers.min_market_cap", assumptions.ml.peers.min_market_cap),
@@ -1262,288 +1147,6 @@ def peers(
                     if bundle.cached_ablation
                     else ("run on this run" if bundle.ablation is not None else "not run"),
                 ),
-            ]
-        )
-    except TechvalError as exc:
-        print_refusal(console, exc)
-        raise typer.Exit(1)
-
-
-# --------------------------------------------------------------------------- #
-# screen
-# --------------------------------------------------------------------------- #
-
-
-_REFLEXIVITY = (
-    "This says a company is priced unlike its characteristics suggest the market "
-    "prices characteristics. It cannot say the market is wrong. The model is "
-    "fitted on multiples, so it has learned the market's own pricing rule, and if "
-    "the whole sector is mispriced it is fitted on the mispricing and reports "
-    "everybody as fair. A discounted cash flow has an outside anchor in the cash "
-    "and the discount rate and can tell you the market is wrong. This is not one."
-)
-
-
-def _render_score(model: WarrantedModel) -> None:
-    """The pooled number and the differenced number, in one table, together.
-
-    They are not two views of the same thing and separating them is how a screen
-    gets oversold. The pooled correlation is mostly company identity: a feature
-    vector barely moves in three months and neither does a relative multiple, so
-    a model fitted on the past is rewarded for recognising a name. The
-    differenced one asks whether it predicted the CHANGE, and it is the size of
-    what is actually being added.
-    """
-    result = model.card.evaluation
-    print_rule(console, "What the model scored, walk-forward")
-    t = Table(box=None, pad_edge=False)
-    t.add_column("")
-    t.add_column("", justify="right")
-    t.add_column("", justify="right", style="dim")
-    if result is not None:
-        t.add_row(
-            Text("Pooled rank correlation", style="bold"),
-            Text(f"{result.score:+.4f}", style="bold"),
-            f"{result.n_observations:,} observations",
-        )
-        t.add_row(
-            f"Baseline: {result.baseline_name}",
-            f"{result.baseline_score:+.4f}",
-            "beaten" if result.beat_baseline else "NOT beaten",
-        )
-        t.add_row("Lift", f"{result.lift:+.4f}", f"fold sd {_num(result.fold_sd, 4)}")
-    if model.change_rank_correlation is not None:
-        t.add_row(
-            Text("Differenced against the company's own prior read", style="bold yellow"),
-            Text(f"{model.change_rank_correlation:+.4f}", style="bold yellow"),
-            f"{model.n_changes:,} observations, and the part "
-            "that is not company identity",
-        )
-    console.print(t)
-    if model.change_rank_correlation is not None and result is not None:
-        console.print(
-            Text(
-                f"\nRead these two together. {result.score:+.4f} pooled and "
-                f"{model.change_rank_correlation:+.4f} differenced means almost all of "
-                "the headline is the level inherited from history rather than a view "
-                "about what changed. Read every residual on this page as a description "
-                "of where a company sits, not as a forecast that the gap will close.",
-                style="yellow",
-            )
-        )
-
-    ics = list(model.information_coefficients.values())
-    if len(ics) > 1:
-        console.print(
-            f"\n[dim]Per-date rank correlation across "
-            f"{len(ics)} dates: mean {np.mean(ics):+.3f}, standard deviation "
-            f"{np.std(ics, ddof=1):.3f}, range {min(ics):+.3f} to {max(ics):+.3f}. "
-            "Read the dispersion as well as the mean.[/dim]"
-        )
-
-
-def _render_rerating(model: WarrantedModel) -> None:
-    print_rule(console, "The re-rating, and the scale a residual is read against")
-    t = Table(box=None, pad_edge=False)
-    t.add_column("")
-    t.add_column("", justify="right")
-    for label, value in model.rerating.rows():
-        shown = f"{value:,}" if isinstance(value, int) else f"{value:,.4f}"
-        if "Share" in label:
-            shown = f"{float(value):.1%}"
-        t.add_row(label, shown)
-    console.print(t)
-    console.print(f"\n[dim]{model.rerating.sentence()}[/dim]")
-
-
-def _render_screen(frame: pd.DataFrame, when: date, sd: float) -> None:
-    t = Table(box=None, pad_edge=False)
-    t.add_column("Ticker", no_wrap=True)
-    t.add_column("Sub-vertical", no_wrap=True)
-    t.add_column("Actual", justify="right")
-    t.add_column("Warranted", justify="right")
-    t.add_column("Residual", justify="right")
-    t.add_column("Log", justify="right")
-    t.add_column("z", justify="right")
-    t.add_column("", no_wrap=True)
-    for _i, row in frame.iterrows():
-        rich = row["verdict"] == "rich"
-        style = "red" if rich else "green"
-        t.add_row(
-            Text(str(row["ticker"]), style="bold"),
-            str(row["sub_vertical"]).replace("_", " "),
-            format_multiple(row["actual"]),
-            format_multiple(row["warranted"]),
-            Text(f"{row['residual_turns']:+,.1f}x", style=style),
-            f"{row['residual_log']:+.3f}",
-            Text(f"{row['z']:+.2f}", style=style),
-            Text(row["verdict"], style=style),
-        )
-    console.print(t)
-    console.print(
-        f"\n[dim]Priced on {when}. z is the residual in within-date standard "
-        f"deviations ({sd:.3f} log points here) and is the column to sort on, "
-        "because turns are not comparable between a 2x telecom and a 20x security "
-        "name. Every residual is out of sample: the fold that produced it did not "
-        "train on the row.[/dim]"
-    )
-
-
-def _render_refusals(panel: ObservationPanel, when: date) -> None:
-    """What the engine would not price, by name, with the reason it gave.
-
-    Nothing here is a failure of the screen. A refused row is the engine
-    declining to divide by a number it could not defend, and the categories are
-    not random: they cluster on the filers whose tagging is hardest and on the
-    periods before a company listed. A reader who cannot see them will read the
-    ranking as covering the universe.
-    """
-    print_rule(console, "Refused, not absent")
-    console.print(_frame(panel.selection(), "The whole panel, by outcome"))
-
-    on_date = sorted(
-        (s for s in panel.skips if s.as_of == when), key=lambda s: (s.category, s.ticker)
-    )
-    if not on_date:
-        console.print(f"\n[dim]No company-date was refused on {when}.[/dim]")
-        return
-    console.print(f"\n[bold]Refused on {when}[/bold]")
-    t = Table(box=None, pad_edge=False)
-    t.add_column("Ticker", no_wrap=True)
-    t.add_column("Category", no_wrap=True)
-    t.add_column("Reason", overflow="fold")
-    for s in on_date:
-        style = "yellow" if s.category == "share_basis_unresolved" else "dim"
-        t.add_row(Text(s.ticker, style=style), Text(s.category, style=style), s.reason)
-    console.print(t)
-
-
-def _frame(frame: pd.DataFrame, title: str) -> Table:
-    t = Table(title=title, title_justify="left", box=None, pad_edge=False)
-    for column in frame.columns:
-        t.add_column(str(column), justify="right" if column == "n" else "left")
-    for _i, row in frame.iterrows():
-        t.add_row(*[f"{v:,}" if isinstance(v, (int, np.integer)) else str(v) for v in row])
-    return t
-
-
-@app.command()
-def screen(
-    config: Path = CONFIG,
-    panel: Path = typer.Option(
-        None, "--panel", help="Recorded warranted-multiple observation panel (JSON or .json.gz)."
-    ),
-    model: str = typer.Option(
-        "mlp", "--model", callback=one_of("mlp", "ridge"), help="'mlp' or 'ridge'."
-    ),
-    n: int = typer.Option(10, "--n", min=1, help="Names to show at each end."),
-    when: str = typer.Option(
-        None,
-        "--date",
-        "--as-of",
-        callback=iso_date,
-        help=(
-            "Screen date (YYYY-MM-DD). Default: latest. This is what --as-of "
-            "means here: the rows read are the ones the recorded panel priced on "
-            "that date, and each residual comes from a walk-forward fold that "
-            "did not train on it."
-        ),
-    ),
-    ticker: str = typer.Option(None, "--ticker", help="Also print this company's own read."),
-    sub_vertical: str = typer.Option(
-        None, "--sub-vertical", help="Restrict the ranking to one sub-vertical."
-    ),
-) -> None:
-    """Rank the universe by the gap between where a company trades and its warranted multiple.
-
-    A comp table answers what similar companies trade at. This answers the
-    sharper question: what does the market pay for this bundle of
-    characteristics, and does this company sit above or below that line. The
-    multiple is regressed on fundamentals across the whole TMT universe and
-    across five years of quarter ends, the fitted value is the warranted multiple
-    and the residual is the rich-or-cheap number.
-
-    It is also the easiest thing here to over-claim, so three things are printed
-    whether or not anybody wants them. The reflexivity limit, because a residual
-    is a statement about relative pricing and never about value. The differenced
-    rank correlation beside the pooled one, because the pooled number is mostly
-    company identity and the differenced one is the part that is not. And every
-    company-date the engine refused to price, with its reason, because a screen
-    assembled from the rows that happened to resolve is not a screen over the
-    universe.
-    """
-    try:
-        assumptions = Assumptions.load(config)
-        panel_path = (
-            Path(panel) if panel else ml_cache_root(assumptions) / "observations.json.gz"
-        )
-        observations = _load_observations(panel_path)
-
-        configured = assumptions.ml.warranted.target
-        if configured != observations.target:
-            console.print(
-                f"[yellow]The recorded panel is a {observations.target} panel and "
-                f"ml.warranted.target says {configured}. The panel wins: a multiple "
-                "cannot be changed after the rows were priced.[/yellow]"
-            )
-
-        fitted = fit_warranted(observations, assumptions, model=model)
-        as_of = date.fromisoformat(when) if when else fitted.latest
-
-        print_rule(console, f"Warranted {TARGETS[observations.target][1]} screen: {as_of}")
-        console.print(Text(_REFLEXIVITY, style="yellow"))
-        console.print(
-            f"\n[dim]{len(observations.observations):,} observations over "
-            f"{len(observations.dates)} dates and {len(observations.tickers)} "
-            f"companies, from {escape(str(panel_path))}. Model: {model}. "
-            f"Demeaned by date: {fitted.demeaned}.[/dim]"
-        )
-
-        frame = fitted.extremes(n, when=as_of)
-        if sub_vertical:
-            reads = [
-                r
-                for (_t, d), r in fitted.reads.items()
-                if d == as_of and r.sub_vertical == sub_vertical
-            ]
-            if not reads:
-                verticals = sorted({r.sub_vertical for (_t, d), r in fitted.reads.items() if d == as_of})
-                console.print(
-                    f"\n[red]No {sub_vertical!r} name has an out-of-sample read on "
-                    f"{as_of}. That date carries: {', '.join(verticals)}[/red]"
-                )
-                raise typer.Exit(1)
-            frame = screen_frame(reads, n)
-
-        console.print()
-        _render_screen(frame, as_of, fitted.rerating.within_date_sd)
-
-        if ticker:
-            read = fitted.warranted(ticker, as_of)
-            print_rule(console, f"{read.ticker} on {read.as_of}")
-            console.print(Text(read.sentence(), style="bold"))
-
-        _render_score(fitted)
-        _render_rerating(fitted)
-        _render_refusals(observations, as_of)
-
-        print_notes(console, list(fitted.card.limitations), heading="Limitations")
-        print_notes(console, list(fitted.notes))
-
-        _echo_assumptions(
-            [
-                ("ml.warranted.enabled", assumptions.ml.warranted.enabled),
-                ("ml.warranted.target", observations.target),
-                ("ml.warranted.demean_by_date", assumptions.ml.warranted.demean_by_date),
-                (
-                    "ml.warranted.min_train_observations",
-                    assumptions.ml.warranted.min_train_observations,
-                ),
-                ("ml.walk_forward_folds", assumptions.ml.walk_forward_folds),
-                ("ml.random_seed", assumptions.ml.random_seed),
-                ("model", model),
-                ("panel", panel_path),
-                ("trained through", fitted.card.trained_through),
             ]
         )
     except TechvalError as exc:

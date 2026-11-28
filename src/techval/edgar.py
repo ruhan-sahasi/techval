@@ -140,26 +140,6 @@ class HttpCache:
         tmp.replace(self._path(url))
 
 
-class MemoryCache(HttpCache):
-    """Responses kept for the life of the object, and never written to disk.
-
-    For one run that asks the same URL many times, such as an expectations
-    history that reads the Treasury's year file at every quarter, without
-    joining the forever cache the valuation commands keep.
-    """
-
-    def __init__(self) -> None:
-        self.root = Path(".")
-        self.enabled = True
-        self._bodies: dict[str, bytes] = {}
-
-    def get(self, url: str) -> bytes | None:
-        return self._bodies.get(url)
-
-    def put(self, url: str, body: bytes) -> None:
-        self._bodies[url] = body
-
-
 def http_get(
     url: str,
     *,
@@ -452,10 +432,8 @@ class CompanyFacts:
     # these filers is 0.9997, which is thirty times inside the band of 1.0 and so
     # reads as "no change of basis", which is what it is.
     #
-    # Deliberately the same 0.01 as ``ml.warranted._BASIS_TOLERANCE``, which makes
-    # the same judgement on a ratio between two fact sets. Keeping the two numbers
-    # equal is what lets that function delegate to ``snap_to_declared_splits``
-    # instead of rebuilding the suffix products itself.
+    # The same 0.01 is what ``snap_to_declared_splits`` reads a ratio between two
+    # share counts against, so a ratio and a filed factor are judged alike.
     _BASIS_TOLERANCE = 0.01
 
     def _share_versions(self) -> Iterator[list[dict]]:
@@ -637,10 +615,10 @@ class CompanyFacts:
         that gets ``None`` has a number no corporate action explains and should
         refuse the row rather than adjust it.
 
-        Exposed because the same judgement is needed outside the fact set.
-        ``techval.ml.warranted.share_basis_factor`` compares a pinned fact set
-        against a current one and has to decide whether the gap between them is a
-        split or a restatement, which is this decision on different inputs.
+        Exposed because the same judgement is needed outside the fact set: a
+        caller comparing a pinned fact set against a current one has to decide
+        whether the gap between them is a split or a restatement, which is this
+        decision on different inputs.
         """
         products = _suffix_products(
             [factor for _, _, factor in self._split_brackets()]
@@ -796,7 +774,7 @@ class CompanyFacts:
 
         The answer depends only on the payload and the knowledge date, so it is
         worked out once per tag and handed back as a fresh list each time: the
-        fade panel asks for the same tags tens of thousands of times.
+        feature panel asks for the same tags tens of thousands of times.
         """
         key = (tag, self.knowledge_date)
         if key not in self._facts:
@@ -1365,8 +1343,8 @@ def cover_window(
 
     The same slack lets the last tile end a few days after ``window_end``, where
     no tiling ends on it: a caller asking for the year to a calendar
-    anniversary of a 52/53-week filer's quarter end, as the record case does
-    for the year before, finds that quarter ending a day or two later. A tiling
+    anniversary of a 52/53-week filer's quarter end, as a year-ago growth read
+    does, finds that quarter ending a day or two later. A tiling
     that ends on the window is always preferred.
     """
     by_start: dict[date, list[Fact]] = {}
@@ -1647,9 +1625,8 @@ class EdgarClient:
         whole of it: 10,407 symbols, none of them SPLK, ZEN, MNDT, WORK or TWTR,
         because a delisted security's row goes with the security. Resolving
         through that file alone made every completed acquisition target
-        unreachable, which is the population ``techval precedents`` exists to
-        talk about, and the refusal blamed foreign filers for what was a
-        delisting. The filings never went anywhere: the submissions API is keyed
+        unreachable, which is a population peer groups name all the time, and
+        the refusal blamed foreign filers for what was a delisting. The filings never went anywhere: the submissions API is keyed
         on CIK and a departed registrant keeps its history there.
 
         The ladder, in order, and each rung says so in ``source``:

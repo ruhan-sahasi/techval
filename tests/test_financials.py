@@ -1020,7 +1020,7 @@ def test_a_loss_maker_with_neither_count_is_refused_naming_both_ladders():
     """The refusal named only the basic ladder, the last one the fallback tried.
 
     Slack's recorded facts at its deal date carry neither count, and the
-    precedent refusal read "could not source 'diluted shares'" with
+    refusal read "could not source 'diluted shares'" with
     WeightedAverageNumberOfSharesOutstandingBasic as the only tag tried.
     """
     payload = _without_diluted(loss=True)

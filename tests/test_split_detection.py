@@ -523,11 +523,9 @@ def test_a_restatement_is_never_read_as_a_split():
 def test_the_snap_is_exposed_for_callers_outside_the_fact_set(splitters):
     """``snap_to_declared_splits`` is the rounding judgement, lifted out to be reused.
 
-    ``ml.warranted.share_basis_factor`` makes the identical decision on a ratio
-    between two fact sets and currently rebuilds the suffix products itself. Both
-    sides use a tolerance of 0.01, so the duplicate can delegate here without
-    changing a single answer. That edit belongs to whoever owns ``warranted.py``;
-    this test pins the behaviour it would be delegating to.
+    A caller comparing two fact sets has to make the identical decision on the
+    ratio between them, and the snap is what it delegates to. This test pins
+    that behaviour.
 
     Palo Alto is the case that fixes the tolerance at both ends. Its counts are
     rounded to thousands, so a genuine six-for-one arrives as 5.998 and must be

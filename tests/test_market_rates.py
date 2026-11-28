@@ -6,14 +6,11 @@ from datetime import date
 
 import pytest
 
-from techval.config import Assumptions
-import techval.market as M
 from techval.edgar import HttpCache
 from techval.errors import MissingDataError
 from techval.market import TREASURY_URL, CsvSource, MarketData, SpanSource
-from techval.reverse_dcf import expectations_history, quarter_ends
 
-from conftest import PRICES, load_payload
+from conftest import PRICES
 
 HEADER = "Date,1 Mo,2 Mo,3 Mo,6 Mo,1 Yr,2 Yr,3 Yr,5 Yr,7 Yr,10 Yr,20 Yr,30 Yr\n"
 
@@ -93,30 +90,6 @@ def test_a_symbol_the_source_cannot_price_is_refused_every_time_without_asking_a
         with pytest.raises(MissingDataError):
             span.fetch("NOPE", date(2024, 1, 1), date(2024, 6, 1))
     assert len(counting.asked) == 1
-
-
-def test_a_history_reads_each_treasury_year_once(monkeypatch):
-    """Twelve quarters across three years are three yield files, not twelve."""
-    asked = []
-
-    def fake_get(url, *, cache, headers=None, **_):
-        hit = cache.get(url)
-        if hit is not None:
-            return hit
-        asked.append(url)
-        year = int(url.split("daily-treasury-rates.csv/")[1].split("/")[0])
-        body = curve({f"{m:02d}/15/{year}": 4.0 for m in range(1, 13)})
-        cache.put(url, body)
-        return body
-
-    monkeypatch.setattr(M, "http_get", fake_get)
-    payload = load_payload("DDOG")
-    rows = expectations_history(
-        payload, "DDOG", CsvSource(PRICES), Assumptions(), quarter_ends(date(2024, 1, 1), date(2026, 9, 9))
-    )
-    assert sum(1 for r in rows if not r["refused"]) >= 8
-    years = sorted(int(u.split("daily-treasury-rates.csv/")[1].split("/")[0]) for u in asked)
-    assert years == sorted(set(years)) and len(years) <= 4
 
 
 def test_a_csv_saved_with_a_byte_order_mark_keeps_its_date_column(tmp_path):

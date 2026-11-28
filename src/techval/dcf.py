@@ -72,8 +72,8 @@ times the IRS long-term tax-exempt rate. Any of the cap a year leaves unused
 carries to the next, and losses the projection makes are free of it, so the
 balance is held in two pools and the older, capped one is used first; together
 they still shelter no more than the limitation allows. ``_shelter`` is that
-rule for one year, and the projection, the balance after year N and every
-Monte Carlo draw all run it.
+rule for one year, and the projection and the balance after year N both run
+it.
 
 What the NOL model does not do: the parts of section 382 beyond the annual cap,
 such as the built-in gains that raise it; state carryforwards, which have their
@@ -121,8 +121,8 @@ into year one and leave the rest of the path clean, which reads as an operating
 event that was never forecast. Measuring against the ratio keeps the whole path
 internally consistent at the cost of ignoring where the balance sheet actually
 starts. That trade is stated rather than hidden, with the reported balance
-beside it. The record case sets the ratio from that balance on TTM revenue,
-so there the path starts where the balance sheet does and still takes no step.
+beside it. Setting the ratio to that balance on TTM revenue starts the path
+where the balance sheet does and still takes no step.
 
 **Mid-year convention.** Explicit-period flows arrive through the year, not on
 its last day, so they are discounted at ``(1+w)^-(t-0.5)``.
@@ -164,7 +164,6 @@ the model is capitalising growth that destroys value.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -386,38 +385,6 @@ def _fade(start: float, end: float, n: int) -> np.ndarray:
     return np.linspace(start, end, n)
 
 
-def _explicit_path(path: Sequence[float], n: int) -> np.ndarray:
-    """A growth path supplied by the caller instead of faded from assumptions.
-
-    Exists because the fade schedule is the single most important input in this
-    model and the only one that could not be replaced from
-    ``Assumptions``: ``dcf.revenue_growth_start`` and
-    ``dcf.revenue_growth_terminal`` describe a straight line, and a growth path
-    measured on filings is not straight. It is a function argument rather than
-    an assumption entry so that nothing about a run without one changes, and so
-    that a path can only enter a valuation from a caller that went and got one.
-
-    The length must match the projection exactly. Padding a short path with the
-    terminal rate, or truncating a long one, would silently value a different
-    company from the one the path describes.
-    """
-    values = np.asarray(list(path), dtype=float)
-    if values.size != n:
-        raise ConfigError(
-            f"the supplied growth path has {values.size} years and the projection "
-            f"runs {n}. Set dcf.projection_years to {values.size}, or ask the "
-            f"model for a {n}-year path."
-        )
-    if not np.all(np.isfinite(values)):
-        raise ConfigError("the supplied growth path contains a non-finite rate")
-    if np.any(values <= -1.0):
-        raise ConfigError(
-            "a growth rate at or below -100% would take revenue to zero or "
-            "negative, which is a liquidation, not a projection"
-        )
-    return values
-
-
 def _discount_rate(cfg: DCFAssumptions, wacc_result: "WACCResult") -> float:
     """The rate the case is discounted at: dcf.wacc_override where set, else the WACC."""
     return cfg.wacc_override if cfg.wacc_override is not None else wacc_result.wacc
@@ -534,8 +501,7 @@ def _shelter(ebit, free, capped, unused_cap, limit: float, cap: float):
     projection's own included. Together they shelter at most ``limit`` of the
     year's EBIT; a loss year shelters nothing and its loss joins ``free``.
     Returns the income sheltered, ``free``, ``capped`` and the unused cap carried
-    to the next year. Works elementwise, so the Monte Carlo runs every draw
-    through the same rule as the projection.
+    to the next year. Works elementwise on arrays as well as on floats.
     """
     room = np.maximum(limit * ebit, 0.0)
     unused_cap = unused_cap + cap
@@ -550,7 +516,6 @@ def project(
     assumptions: Assumptions,
     price: float | None = None,
     *,
-    growth_path: Sequence[float] | None = None,
     shares: float | None = None,
 ) -> list[ProjectionYear]:
     """Build the explicit forecast.
@@ -565,14 +530,6 @@ def project(
     priced the equity, and without it the share count is held flat and the issued
     column reads zero, which is visible rather than silent. ``run_dcf`` always
     passes the bridge's price, so the valuation path never runs blind.
-
-    ``growth_path`` replaces the straight-line fade from
-    ``dcf.revenue_growth_start`` to ``dcf.revenue_growth_terminal`` with one
-    growth rate per projection year. Left None, the fade runs as configured. It
-    is the seam the reverse DCF's duration paths, the scenarios' quantile paths
-    and ``techval.ml.forecast``'s fitted fade curve pass through, and it is a
-    function argument rather than an assumption because a measured path has to
-    be measured by somebody, not typed into a file.
 
     ``shares`` is the count year one starts from, ``fin.shares_for_valuation``
     when left None. The valuation path passes the bridge's count, which differs
@@ -606,11 +563,7 @@ def project(
     nol_capped, nol_free = (nol_balance, 0.0) if cap is not None else (0.0, nol_balance)
     cap_unused = 0.0
 
-    growth = (
-        _fade(cfg.revenue_growth_start, cfg.revenue_growth_terminal, n)
-        if growth_path is None
-        else _explicit_path(growth_path, n)
-    )
+    growth = _fade(cfg.revenue_growth_start, cfg.revenue_growth_terminal, n)
     margin = _fade(_margin_start(fin, cfg), cfg.ebit_margin_terminal, n)
 
     factors = (
@@ -754,9 +707,8 @@ def _pv_terminal_gordon(tv: float, wacc: float, n: int, mid_year: bool) -> float
     """A perpetuity valued at the end of year N, carried back to today.
 
     The perpetuity's own flows arrive mid-year under that convention, so the
-    value is carried back only N-0.5 years. The APV's unlevered value and tax
-    shield and every simulated draw use the same clock; numpy arrays pass
-    through as they are.
+    value is carried back only N-0.5 years. The value-driver perpetuity and the
+    sensitivity grids use the same clock; numpy arrays pass through as they are.
     """
     exponent = (n - 0.5) if mid_year else float(n)
     return tv * (1.0 + wacc) ** (-exponent)
@@ -793,8 +745,7 @@ def carryforward_value(
     still under a section 382 cap, which goes on being used no faster than
     ``cap`` a year plus the ``cap_unused`` carried out of year N. The flows
     arrive through each year, so they take the mid-year clock when the
-    projection does. Works elementwise on arrays, so the Monte Carlo values
-    every draw's balance on its own rate and growth.
+    projection does. Works elementwise on arrays as well as on floats.
     """
     balance, capped, cap_unused, ebit, g, rate = (
         np.array(x, dtype=float)
@@ -839,8 +790,8 @@ def _working_capital_note(fin: Financials, ratio: float) -> str:
         f"Working capital is carried at {ratio:.1%} of revenue{flow}. The year one "
         "change is measured against that same ratio applied to TTM revenue, not "
         f"against {against}, which keeps the path free of a one-time step that "
-        "was never an operating event; dcf.from_record sets the ratio from the "
-        "balance instead."
+        "was never an operating event; setting dcf.nwc_pct_revenue to the reported "
+        "ratio starts the path from the balance instead."
     )
 
 
@@ -965,15 +916,8 @@ def run_dcf(
     wacc_result: "WACCResult",
     assumptions: Assumptions,
     peer_median_ev_ebitda: float | None = None,
-    *,
-    growth_path: Sequence[float] | None = None,
 ) -> DCFResult:
-    """Value the enterprise on both terminal methods and cross-check them.
-
-    ``growth_path`` overrides the assumed straight-line revenue fade with one
-    rate per projection year and is recorded in the notes when it is used. See
-    ``project``.
-    """
+    """Value the enterprise on both terminal methods and cross-check them."""
     cfg = assumptions.dcf
     notes: list[str] = []
     checks: list[str] = []
@@ -1036,17 +980,8 @@ def run_dcf(
         fin,
         assumptions,
         price=bridge.price,
-        growth_path=growth_path,
         shares=bridge.diluted_shares,
     )
-    if growth_path is not None:
-        notes.append(
-            "The revenue growth path was supplied by the caller rather than faded "
-            f"from assumptions: {', '.join(f'{g:.1%}' for g in growth_path)}. "
-            f"dcf.revenue_growth_start of {cfg.revenue_growth_start:.1%} and "
-            f"dcf.revenue_growth_terminal of {cfg.revenue_growth_terminal:.1%} are "
-            "not used. The terminal growth rate still is."
-        )
     n = len(projections)
     fcff = np.array([p.fcff for p in projections])
     factors = discount_factors(n, wacc, cfg.mid_year_convention)

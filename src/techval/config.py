@@ -184,115 +184,6 @@ class TerminalAssumptions(_Base):
     )
 
 
-class SimulationAssumptions(_Base):
-    """Monte Carlo over the assumptions that actually move the answer."""
-
-    enabled: bool = False
-    draws: int = Field(10_000, ge=100, le=1_000_000)
-    seed: int = Field(
-        7,
-        description="Fixed so a distribution is reproducible; this is a model, not a lottery.",
-    )
-    revenue_growth_sd: float = Field(
-        0.04,
-        description=(
-            "Standard deviation on the revenue growth draw, absolute: year-one growth "
-            "by default, every explicit year's under growth_shock: path."
-        ),
-    )
-    terminal_margin_sd: float = Field(
-        0.04, description="Standard deviation on the terminal EBIT margin, absolute."
-    )
-    wacc_sd: float = Field(0.010, description="Standard deviation on the discount rate.")
-    terminal_growth_sd: float = Field(0.005)
-    growth_shock: Literal["year_one", "path"] = Field(
-        "year_one",
-        description=(
-            "What the revenue growth draw moves. 'year_one' shocks year-one growth and "
-            "lets the fade pull every draw back to the same year-N rate. 'path' shifts "
-            "every explicit year by the same draw, the wider spread, for a company "
-            "whose whole trajectory is in question rather than its next year."
-        ),
-    )
-
-
-class ScenarioAssumptions(_Base):
-    """Bear, base and bull read off the fade panel: where, how wide, and how weighted."""
-
-    quantiles: dict[str, float] = Field(
-        default_factory=lambda: {"bear": 0.10, "base": 0.50, "bull": 0.90},
-        description=(
-            "The percentile of realised five-year revenue growth among similar starters "
-            "that each scenario is read at."
-        ),
-    )
-    weights: dict[str, float] = Field(
-        default_factory=lambda: {"bear": 0.30, "base": 0.40, "bull": 0.30},
-        description=(
-            "Swanson's rule by default: 30/40/30 on P10, P50 and P90 approximates the "
-            "mean of a skewed distribution, where an equal split overweights both tails."
-        ),
-    )
-    neighbourhood: float = Field(
-        0.05,
-        gt=0.0,
-        le=0.25,
-        description="Half-width, in percentile points, of the company-years averaged around each percentile.",
-    )
-    min_similar: int = Field(
-        60,
-        ge=1,
-        description=(
-            "Fewer similar starters than this and the scenarios are read from every "
-            "labelled company-year instead, and the output says so."
-        ),
-    )
-
-    @model_validator(mode="after")
-    def _check(self) -> "ScenarioAssumptions":
-        names = ("bear", "base", "bull")
-        if set(self.quantiles) != set(names) or set(self.weights) != set(names):
-            raise ConfigError("scenarios.quantiles and scenarios.weights each name bear, base and bull, and nothing else")
-        bear, base, bull = (self.quantiles[n] for n in names)
-        if not 0.0 < bear < base < bull < 1.0:
-            raise ConfigError(
-                f"scenario quantiles run bear {bear}, base {base}, bull {bull}; they must "
-                "rise strictly from bear to bull, inside 0 to 1"
-            )
-        if any(w < 0 for w in self.weights.values()) or abs(sum(self.weights.values()) - 1.0) > 1e-9:
-            raise ConfigError(
-                f"scenario weights sum to {sum(self.weights.values()):.4f}; they must be "
-                "non-negative and sum to 1"
-            )
-        return self
-
-
-class APVAssumptions(_Base):
-    """Adjusted present value, valued as unlevered firm plus financing side effects."""
-
-    enabled: bool = Field(
-        False,
-        description=(
-            "On, the engine values the business unlevered and adds the present value of "
-            "the interest tax shield separately, then reconciles to the WACC answer. "
-            "The two agree only when leverage is constant; where they diverge, the "
-            "divergence is the point."
-        ),
-    )
-    shield_discount_rate: Literal["cost_of_debt", "unlevered_cost_of_equity"] = Field(
-        "cost_of_debt",
-        description=(
-            "What the tax shield is worth turns on how safe it is. Discounting at the "
-            "cost of debt (Modigliani-Miller) assumes a fixed debt schedule; "
-            "discounting at the unlevered cost of equity (Harris-Pringle) assumes debt "
-            "rebalances continuously with firm value, which is what a constant-WACC "
-            "model already implies. Miles-Ezzell, rebalancing once a year, discounts "
-            "each year's shield at the cost of debt for its final year and at the "
-            "unlevered cost of equity before that; it is not offered."
-        ),
-    )
-
-
 class RegressionCompsAssumptions(_Base):
     """Warranted multiples from fundamentals rather than from a percentile band."""
 
@@ -474,16 +365,6 @@ class DCFAssumptions(_Base):
     )
     capex_pct_revenue: float = 0.030
     da_pct_revenue: float = 0.025
-    from_record: bool = Field(
-        False,
-        description=(
-            "Set revenue growth, the terminal margin, capex, D&A and working capital "
-            "from the company's own filings instead of the figures here: growth from "
-            "its trailing rate, today's margin held, today's reinvestment and "
-            "today's working capital. A baseline for a company these defaults were "
-            "not written for; see techval.anchors."
-        ),
-    )
     nwc_pct_revenue: float = Field(
         -0.05,
         description=(
@@ -491,7 +372,7 @@ class DCFAssumptions(_Base):
             "leases left out. Negative for most subscription software: deferred "
             "revenue is billed ahead of delivery, so growth releases cash rather than "
             "consuming it. Year one's change is measured against this ratio on TTM "
-            "revenue, not the reported balance; from_record sets it from that balance."
+            "revenue, not the reported balance."
         ),
     )
     sbc_treatment: Literal["expense", "addback"] = Field(
@@ -667,62 +548,13 @@ class MergerAssumptions(_Base):
 
 
 # --------------------------------------------------------------------------- #
-# TMT sector layer and the models over it
+# The peer encoder
 # --------------------------------------------------------------------------- #
 
 
-class TMTAssumptions(_Base):
-    """Sector conventions. TMT is three businesses, not one."""
-
-    sub_vertical: str | None = Field(
-        None,
-        description=(
-            "Override the classified sub-vertical: infrastructure_software, "
-            "application_software, internet, semiconductors, hardware, it_services, "
-            "payments, media_entertainment, telecom, towers_fiber, gaming. Null classifies "
-            "from the filer's SIC code and business description."
-        ),
-    )
-    kpi_extraction: bool = Field(
-        True,
-        description=(
-            "Read the operating metrics the sector is priced on out of the filing "
-            "text and custom tags: ARR, net revenue retention, remaining performance "
-            "obligation, billings, subscribers, ARPU, churn, content spend. None of "
-            "these is a standard us-gaap concept, which is why a generic engine "
-            "cannot see them."
-        ),
-    )
-    segments: bool = Field(
-        True,
-        description=(
-            "Pull segment and geography detail from dimensioned XBRL. A media "
-            "conglomerate valued on its consolidated margin is being valued as an "
-            "average of businesses that trade at different multiples."
-        ),
-    )
-    sotp: bool = Field(
-        False,
-        description=(
-            "Value each reported segment on its own peer multiple and sum. Off by "
-            "default: it is the right answer only where segments are genuinely "
-            "separable and separately disclosed."
-        ),
-    )
-
-
 class PeerModelAssumptions(_Base):
-    """Learned comparable company selection."""
+    """Learned comparable company selection: what ``techval peers`` prints and gates."""
 
-    enabled: bool = Field(
-        False,
-        description=(
-            "Rank a candidate universe by similarity to the target and propose a "
-            "comp set, instead of taking the hand-written list. The engine's own "
-            "limitations section has always said peer sets are hand-picked and "
-            "comparability is the user's judgment; this is the attempt to measure it."
-        ),
-    )
     n_peers: int = Field(8, ge=3, le=30)
     text_weight: float = Field(
         0.5,
@@ -748,76 +580,6 @@ class PeerModelAssumptions(_Base):
     )
 
 
-class ForecastAssumptions(_Base):
-    """Statistical revenue and margin forecasts, held to a baseline."""
-
-    enabled: bool = False
-    horizon_years: int = Field(3, ge=1, le=5)
-    model: Literal["ridge", "gradient_boosting", "linear"] = "ridge"
-    min_train_observations: int = Field(
-        60,
-        description=(
-            "Below this the fit is memorising. The engine reports the forecast as "
-            "unavailable rather than producing one nobody should act on."
-        ),
-    )
-
-
-class MnaAssumptions(_Base):
-    """Which companies get acquired, and on what terms precedent suggests."""
-
-    propensity_enabled: bool = False
-    precedents_enabled: bool = Field(
-        False,
-        description=(
-            "Build a precedent transaction set from merger filings: multiples paid, "
-            "premium to unaffected, consideration mix. Precedents are what anchor an "
-            "M&A conversation, and they are not trading comps: a control premium and "
-            "expected synergies are inside every one of them."
-        ),
-    )
-    lookback_years: int = Field(10, ge=1, le=25)
-    min_deal_size: float = Field(
-        250.0, description="Smallest precedent by equity purchase price, USD millions."
-    )
-
-
-class WarrantedAssumptions(_Base):
-    """A fitted warranted multiple, and the gap to where the company trades."""
-
-    enabled: bool = False
-    target: Literal["ev_revenue", "ev_gross_profit", "ev_ebitda"] = "ev_revenue"
-    demean_by_date: bool = Field(
-        True,
-        description=(
-            "Remove each date's cross-sectional mean before fitting. Multiples "
-            "re-rate market wide: software traded at 15x revenue in 2021 and 5x in "
-            "2023 on the same fundamentals, because the discount rate moved, not "
-            "the companies. A model fitted across both without this learns to read "
-            "the rate cycle off company characteristics and calls it a valuation."
-        ),
-    )
-    min_train_observations: int = Field(
-        150,
-        description="Below this the residual is noise and the model reports nothing.",
-    )
-
-
-class SignalAssumptions(_Base):
-    """Whether a score predicts anything, tested against forward returns."""
-
-    enabled: bool = False
-    horizon_months: int = Field(12, ge=1, le=36)
-    buckets: int = Field(5, ge=2, le=10)
-    min_names_per_date: int = Field(
-        20,
-        description=(
-            "A rank correlation across eight companies is not a result. Dates with "
-            "fewer names are dropped from the information coefficient series."
-        ),
-    )
-
-
 class MLAssumptions(_Base):
     """Shared settings for everything fitted rather than assumed."""
 
@@ -839,10 +601,6 @@ class MLAssumptions(_Base):
         ),
     )
     peers: PeerModelAssumptions = Field(default_factory=PeerModelAssumptions)
-    forecast: ForecastAssumptions = Field(default_factory=ForecastAssumptions)
-    mna: MnaAssumptions = Field(default_factory=MnaAssumptions)
-    warranted: WarrantedAssumptions = Field(default_factory=WarrantedAssumptions)
-    signals: SignalAssumptions = Field(default_factory=SignalAssumptions)
 
 
 class Assumptions(_Base):
@@ -856,19 +614,14 @@ class Assumptions(_Base):
     comps: CompsAssumptions = Field(default_factory=CompsAssumptions)
     merger: MergerAssumptions = Field(default_factory=MergerAssumptions)
     dilution: DilutionAssumptions = Field(default_factory=DilutionAssumptions)
-    tmt: TMTAssumptions = Field(default_factory=TMTAssumptions)
     ml: MLAssumptions = Field(default_factory=MLAssumptions)
-    simulation: SimulationAssumptions = Field(default_factory=SimulationAssumptions)
-    apv: APVAssumptions = Field(default_factory=APVAssumptions)
-    scenarios: ScenarioAssumptions = Field(default_factory=ScenarioAssumptions)
 
     as_of: str | None = Field(
         None,
         description=(
             "Value the company as it was knowable on this date (YYYY-MM-DD). Every "
             "fact filed after it is discarded and prices stop there, so a historical "
-            "run uses only information that existed at the time. This is what makes a "
-            "backtest a backtest rather than an exercise in hindsight."
+            "run uses only information that existed at the time rather than hindsight."
         ),
     )
 

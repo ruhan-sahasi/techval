@@ -9,7 +9,6 @@ import pytest
 from techval.errors import ConfigError
 from techval.inputs import read_json
 
-from conftest import FIXTURES
 
 # What the SEC serves a request it will not answer, saved under a payload's name.
 SEC_REFUSAL = (
@@ -59,8 +58,8 @@ def test_a_gzip_cut_short_or_not_gzip_at_all_is_refused(tmp_path):
     plain = tmp_path / "plain.json.gz"
     plain.write_bytes(b'{"payloads": {}, "meta": {}}')
     for path in (short, plain):
-        with pytest.raises(ConfigError, match="could not be read as a recorded fade"):
-            read_json(path, "a recorded fade panel", dict)
+        with pytest.raises(ConfigError, match="could not be read as a recorded panel"):
+            read_json(path, "a recorded panel", dict)
 
 
 def test_a_missing_file_or_a_folder_is_refused_as_unopenable(tmp_path):
@@ -73,8 +72,10 @@ def test_a_missing_file_or_a_folder_is_refused_as_unopenable(tmp_path):
         assert str(exc.value) == f"{path} could not be opened: {reason}."
 
 
-def test_a_gzipped_object_is_read_as_a_plain_one():
+def test_a_gzipped_object_is_read_as_a_plain_one(tmp_path):
     """The suffix decides, as it did in each reader this replaced."""
-    path = FIXTURES / "fade_companyfacts.json.gz"
-    blob = read_json(path, "a recorded fade panel", dict)
+    path = tmp_path / "panel.json.gz"
+    with gzip.open(path, "wt", encoding="utf-8") as fh:
+        fh.write('{"payloads": {}, "meta": {"recorded": "2026-09-11"}}')
+    blob = read_json(path, "a recorded panel", dict)
     assert {"payloads", "meta"} <= set(blob)

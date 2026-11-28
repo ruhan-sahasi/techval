@@ -5,7 +5,6 @@ from __future__ import annotations
 import numpy as np
 import pytest
 
-from techval.anchors import record_case
 from techval.config import Assumptions
 from techval.dcf import (
     carryforward_value,
@@ -1042,11 +1041,10 @@ def test_the_working_capital_note_sets_the_assumed_ratio_beside_the_balance_shee
     note = _working_capital_note(run_dcf(ddog, ddog_bridge, wacc_result, assumptions))
     assert f"{assumptions.dcf.nwc_pct_revenue:.1%} of revenue" in note
     assert f"reported {reported:,.0f}mm, {reported / ddog.revenue:.1%} of revenue" in note
-    assert "dcf.from_record sets the ratio" in note
+    assert "setting dcf.nwc_pct_revenue to the reported ratio" in note
 
-    assumptions.dcf.from_record = True
-    record, _ = record_case(assumptions, ddog, load_facts("DDOG"))
-    note = _working_capital_note(run_dcf(ddog, ddog_bridge, wacc_result, record))
+    assumptions.dcf.nwc_pct_revenue = reported / ddog.revenue
+    note = _working_capital_note(run_dcf(ddog, ddog_bridge, wacc_result, assumptions))
     assert f"That is the {reported:,.0f}mm the balance sheet reports" in note
     assert "releases cash" in note
 

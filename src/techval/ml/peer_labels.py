@@ -1942,6 +1942,43 @@ def build_peer_artifacts(
     return written
 
 
+# The universe the committed peer fixtures were recorded over: US-listed
+# technology, media and telecom filers across semiconductors, hardware, IT
+# services, payments, internet, software, media, carriers, towers and gaming.
+# Five of them (EA, FI, JNPR, IPG, FYBR) no longer resolved against the SEC
+# ticker file on the retrieval date and are kept, recorded as unresolved, so
+# the gap a today's ticker file leaves about a past date stays visible.
+SEED: tuple[str, ...] = (
+    # Semiconductors and semiconductor equipment
+    "NVDA", "AVGO", "AMD", "TXN", "MU", "INTC", "QCOM", "ADI", "MRVL", "MCHP", "ON",
+    "NXPI", "AMAT", "LRCX", "KLAC",
+    # Hardware, networking and storage
+    "AAPL", "DELL", "HPQ", "HPE", "ANET", "CSCO", "NTAP", "STX", "WDC", "SMCI",
+    "MSI", "ZBRA", "JNPR",
+    # IT services
+    "ACN", "IBM", "CTSH", "EPAM", "DXC", "G",
+    # Payments and processing
+    "V", "MA", "PYPL", "FI", "FIS", "GPN", "TOST", "JKHY",
+    # Consumer internet and marketplaces
+    "GOOGL", "META", "AMZN", "UBER", "ABNB", "DASH", "BKNG", "EBAY", "EXPE", "PINS",
+    "SNAP", "TTD", "APP",
+    # Infrastructure software: data platforms, cloud infrastructure, security
+    "MSFT", "ORCL", "SNOW", "DDOG", "MDB", "NET", "CRWD", "PANW", "ZS", "FTNT", "OKTA",
+    # Application software
+    "CRM", "ADBE", "INTU", "NOW", "WDAY", "HUBS", "TEAM", "VEEV", "DOCU", "ADSK",
+    "CDNS", "SNPS", "PLTR", "ZM", "SHOP",
+    # Media and entertainment
+    "DIS", "NFLX", "WBD", "PSKY", "FOX", "NXST", "LYV", "NYT", "OMC", "IPG", "WMG",
+    "ROKU",
+    # Telecom and cable
+    "T", "VZ", "TMUS", "LUMN", "FYBR", "CMCSA", "CHTR",
+    # Towers, fibre and data centres
+    "AMT", "CCI", "SBAC", "EQIX", "DLR", "UNIT",
+    # Gaming
+    "EA", "TTWO", "RBLX", "PLTK",
+)
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """Build the peer artifacts for the TMT seed universe.
 
@@ -1953,7 +1990,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     import argparse
 
     from ..edgar import EdgarClient
-    from ..tmt.taxonomy import SEED
 
     parser = argparse.ArgumentParser(
         prog="python -m techval.ml.peer_labels",
@@ -1973,7 +2009,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument(
         "--tickers",
         default=None,
-        help="comma-separated universe. Default: techval.tmt.taxonomy.SEED",
+        help="comma-separated universe. Default: techval.ml.peer_labels.SEED",
     )
     parser.add_argument("--proxies-per-ticker", type=int, default=8)
     parser.add_argument(

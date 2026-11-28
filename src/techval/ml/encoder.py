@@ -92,9 +92,9 @@ are dated and safe. The universe is not: a candidate list built from companies
 listed today silently drops every company acquired mid-sample, and being
 acquired is correlated with being a good peer, because a company gets bought
 for looking like the companies around it. ``survivorship_report`` counts the
-named peers that never enter the universe and, given ``tmt.precedents.deal_events``,
-separates the ones that left through an acquisition from the ones that were
-never in scope. ``python -m techval.ml.peer_labels`` writes that census beside
+named peers that never enter the universe and, given the merger agreements
+behind them as ``deal_events``, separates the ones that left through an
+acquisition from the ones that were never in scope. ``python -m techval.ml.peer_labels`` writes that census beside
 the artifacts as ``peer_survivorship.csv``. The measured cost is in the pull
 request and it is larger than it looks, because it lands entirely in recall.
 
@@ -826,7 +826,7 @@ def _fit_text(
     fit, though, and on a real universe one filer in a hundred is enough to
     stop a fold.
 
-    Alphabet is the case that forced this. ``nlp.sections`` returns twenty-seven
+    Alphabet is the case that forced this. The section splitter returns twenty-seven
     characters for its Item 1, because Alphabet's 10-K answers Item 1 by cross
     reference rather than inline, and the splitter flags the section as too
     short to be prose rather than pretending otherwise. Twenty-seven characters
@@ -1656,31 +1656,6 @@ def popularity_collapse(
     return float(np.mean(values))
 
 
-def _same_sector_ranking(
-    query: str,
-    universe: Sequence[str],
-    sector_of: Mapping[str, Any],
-    rng: np.random.Generator,
-) -> list[str]:
-    """Same sub-vertical first, then everything else, each block shuffled.
-
-    The SIC-code baseline, which is what a screen without a model does. It is
-    almost entirely ties: a block of perhaps a dozen companies share the
-    target's sub-vertical and the other ninety share nothing, so the ordering
-    inside each block is arbitrary and is drawn rather than assumed.
-    """
-    mine = sector_of.get(query)
-    jitter = rng.random(len(universe))
-    order = sorted(
-        range(len(universe)),
-        key=lambda i: (
-            0 if (mine is not None and sector_of.get(universe[i]) == mine) else 1,
-            jitter[i],
-        ),
-    )
-    return [universe[i] for i in order]
-
-
 def _cosine_ranking(
     query_vector: np.ndarray,
     matrix: np.ndarray,
@@ -1721,7 +1696,6 @@ def _distance_ranking(
 METHOD_NAMES: tuple[str, ...] = (
     "encoder",
     "popularity prior",
-    "same sub-vertical",
     "size and growth",
     "fundamentals cosine",
     "text cosine",
@@ -1798,7 +1772,6 @@ def evaluate_peer_encoder(
     k: int = 10,
     n_folds: int | None = None,
     embargo_days: int = EMBARGO_DAYS,
-    sic_by_ticker: Mapping[str, str | None] | None = None,
     dim: int = DIM,
     hidden: Sequence[int] = HIDDEN,
     text_dim: int = TEXT_DIM,
@@ -1915,7 +1888,6 @@ def evaluate_peer_encoder(
 
         trained_filers = {e.a for e in train_examples}
         train_groups = _groups_before(dataset, cut)
-        sectors = _sectors(dataset, space.fit_date, sic_by_ticker)
         # Embed every company-date once for the fold rather than once per query.
         # The encoder is in evaluation mode and the space does not change inside
         # a fold, so a forward per query would be the same arithmetic repeated a
@@ -1945,9 +1917,6 @@ def evaluate_peer_encoder(
 
             rankings["popularity prior"][key] = popularity_ranking(
                 train_groups, universe, np.random.default_rng(seed + fold.index)
-            )
-            rankings["same sub-vertical"][key] = _same_sector_ranking(
-                target, universe, sectors, np.random.default_rng(seed + fold.index)
             )
 
             size_growth = _size_growth_block(space, keys_at_date)
@@ -2064,36 +2033,6 @@ def evaluate_peer_encoder(
 
 def _groups_before(dataset: PeerDataset, cut: date) -> list[PeerGroup]:
     return [g for g in dataset.groups if g.filed is not None and g.filed < cut]
-
-
-def _sectors(
-    dataset: PeerDataset,
-    fit_date: date,
-    sic_by_ticker: Mapping[str, str | None] | None,
-) -> dict[str, Any]:
-    """Classify the universe from the training window's own business descriptions.
-
-    ``taxonomy.classify`` reconciles the SEC's SIC code with what the company
-    says it does, and it is given the Item 1 text on file at the fold's fit
-    date rather than the newest one. That matters less than it does for the
-    towers, since a company rarely changes sub-vertical, but running the
-    baseline on a later document than the model saw would make the comparison
-    unfair in the baseline's favour and there is no reason to accept that.
-    """
-    from ..tmt.taxonomy import classify
-
-    corpus = dataset.corpora.get(fit_date)
-    out: dict[str, Any] = {}
-    for ticker in dataset.universe:
-        sic = None if sic_by_ticker is None else sic_by_ticker.get(ticker)
-        text = None
-        name = ""
-        if corpus is not None and ticker in corpus.tickers:
-            text = corpus.document(ticker)
-            name = corpus.entity_names.get(ticker, "")
-        vertical, _confidence, _source = classify(sic, name, text)
-        out[ticker] = vertical
-    return out
 
 
 def _size_growth_block(space: _Space, keys: Sequence[tuple[str, date]]) -> np.ndarray:
@@ -2222,7 +2161,7 @@ def _score_frame(
     """Absolute NDCG, precision and recall for every method on the same queries.
 
     Computed directly rather than through ``evaluate_ranking``, which pairs one
-    ordering against one baseline. A reader comparing six methods wants them in
+    ordering against one baseline. A reader comparing every method wants them in
     one table on identical queries, and the EvalResults beside it carry the
     formal verdict.
     """
@@ -2593,8 +2532,8 @@ def survivorship_report(
     ``peer_labels.build_peer_artifacts`` calls this with no deal events and
     writes the result as ``peer_survivorship.csv``, which is the absence census
     and is already the number that bounds recall. Filling the merger columns
-    means passing ``tmt.precedents.deal_events`` over the absent names, and that
-    is a live run over companies that have been acquired: precisely the lookup
+    means passing each absent name's merger announcement as ``deal_events``, and
+    that is a live run over companies that have been acquired: precisely the lookup
     that used to be impossible, because a delisted ticker is not in the SEC's
     current ticker file. ``techval.former_tickers`` is what makes it possible
     now, and where a name is outside that table its CIK can be passed instead.

@@ -1,0 +1,418 @@
+[
+ {
+  "cik": 65011,
+  "name": "Hawkeye Acquisition, Inc."
+ },
+ {
+  "cik": 101830,
+  "name": "SPRINT LLC"
+ },
+ {
+  "cik": 701374,
+  "name": "Six Flags Entertainment Corp/OLD"
+ },
+ {
+  "cik": 708818,
+  "name": "NEXTGEN HEALTHCARE, INC."
+ },
+ {
+  "cik": 718877,
+  "name": "Activision Blizzard, Inc."
+ },
+ {
+  "cik": 726513,
+  "name": "TRIBUNE MEDIA CO"
+ },
+ {
+  "cik": 743316,
+  "name": "MAXIM INTEGRATED PRODUCTS INC"
+ },
+ {
+  "cik": 743988,
+  "name": "XILINX INC"
+ },
+ {
+  "cik": 791915,
+  "name": "CYPRESS SEMICONDUCTOR CORP /DE/"
+ },
+ {
+  "cik": 804753,
+  "name": "CERNER Corp"
+ },
+ {
+  "cik": 808461,
+  "name": "GRIZZLY MERGER SUB 1, LLC"
+ },
+ {
+  "cik": 811532,
+  "name": "CEDAR FAIR L P"
+ },
+ {
+  "cik": 813828,
+  "name": "Paramount Global"
+ },
+ {
+  "cik": 814549,
+  "name": "EBIX INC"
+ },
+ {
+  "cik": 859163,
+  "name": "AVX Corp"
+ },
+ {
+  "cik": 867374,
+  "name": "ELECTRONICS FOR IMAGING INC"
+ },
+ {
+  "cik": 867773,
+  "name": "SUNPOWER CORP"
+ },
+ {
+  "cik": 877890,
+  "name": "CITRIX SYSTEMS INC"
+ },
+ {
+  "cik": 887730,
+  "name": "KEMET CORP"
+ },
+ {
+  "cik": 914025,
+  "name": "PLANTRONICS INC /CA/"
+ },
+ {
+  "cik": 925645,
+  "name": "CENTRAL EUROPEAN MEDIA ENTERPRISES LTD"
+ },
+ {
+  "cik": 929940,
+  "name": "ASPENTECH Corp"
+ },
+ {
+  "cik": 935494,
+  "name": "NATIONAL INSTRUMENTS CORP"
+ },
+ {
+  "cik": 1002517,
+  "name": "Nuance Communications, Inc."
+ },
+ {
+  "cik": 1010612,
+  "name": "SYKES ENTERPRISES INC"
+ },
+ {
+  "cik": 1013462,
+  "name": "ANSYS INC"
+ },
+ {
+  "cik": 1016125,
+  "name": "ULTIMATE SOFTWARE GROUP INC"
+ },
+ {
+  "cik": 1019737,
+  "name": "NAVIGANT CONSULTING INC"
+ },
+ {
+  "cik": 1039101,
+  "name": "L3 TECHNOLOGIES, INC."
+ },
+ {
+  "cik": 1043604,
+  "name": "JUNIPER NETWORKS INC"
+ },
+ {
+  "cik": 1056087,
+  "name": "MCCLATCHY CO"
+ },
+ {
+  "cik": 1067837,
+  "name": "AUDACY, INC."
+ },
+ {
+  "cik": 1085869,
+  "name": "PERFICIENT INC"
+ },
+ {
+  "cik": 1087423,
+  "name": "RED HAT INC"
+ },
+ {
+  "cik": 1091907,
+  "name": "WORLD WRESTLING ENTERTAINMENT, LLC"
+ },
+ {
+  "cik": 1094739,
+  "name": "FINISAR CORP"
+ },
+ {
+  "cik": 1102934,
+  "name": "CMC Materials, Inc."
+ },
+ {
+  "cik": 1121142,
+  "name": "Maxar Technologies Inc."
+ },
+ {
+  "cik": 1124610,
+  "name": "VMWARE LLC"
+ },
+ {
+  "cik": 1138639,
+  "name": "Infinera Corp"
+ },
+ {
+  "cik": 1160958,
+  "name": "INPHI Corp"
+ },
+ {
+  "cik": 1207074,
+  "name": "VIRTUSA CORP"
+ },
+ {
+  "cik": 1237746,
+  "name": "Endurance International Group Holdings, Inc."
+ },
+ {
+  "cik": 1272830,
+  "name": "VONAGE HOLDINGS CORP"
+ },
+ {
+  "cik": 1282266,
+  "name": "WINDSTREAM HOLDINGS, INC."
+ },
+ {
+  "cik": 1286225,
+  "name": "RealPage, Inc."
+ },
+ {
+  "cik": 1303652,
+  "name": "Tableau Software Inc"
+ },
+ {
+  "cik": 1304421,
+  "name": "Consolidated Communications Holdings, Inc."
+ },
+ {
+  "cik": 1308161,
+  "name": "TWENTY-FIRST CENTURY FOX, INC."
+ },
+ {
+  "cik": 1315255,
+  "name": "GTT Communications, Inc."
+ },
+ {
+  "cik": 1318568,
+  "name": "Everi Holdings Inc."
+ },
+ {
+  "cik": 1339947,
+  "name": "Viacom Inc."
+ },
+ {
+  "cik": 1348036,
+  "name": "AVALARA, INC."
+ },
+ {
+  "cik": 1353283,
+  "name": "SPLUNK INC"
+ },
+ {
+  "cik": 1366246,
+  "name": "GLU MOBILE INC"
+ },
+ {
+  "cik": 1366561,
+  "name": "SMARTSHEET INC"
+ },
+ {
+  "cik": 1370880,
+  "name": "Mandiant, Inc."
+ },
+ {
+  "cik": 1385867,
+  "name": "Coupa Software Inc"
+ },
+ {
+  "cik": 1401680,
+  "name": "Cornerstone OnDemand Inc"
+ },
+ {
+  "cik": 1418091,
+  "name": "TWITTER, INC."
+ },
+ {
+  "cik": 1420302,
+  "name": "LogMeIn, Inc."
+ },
+ {
+  "cik": 1447599,
+  "name": "FITBIT, INC."
+ },
+ {
+  "cik": 1448056,
+  "name": "NEW RELIC, INC."
+ },
+ {
+  "cik": 1453814,
+  "name": "Medidata Solutions, Inc."
+ },
+ {
+  "cik": 1459417,
+  "name": "2U, LLC"
+ },
+ {
+  "cik": 1468666,
+  "name": "SecureWorks Corp"
+ },
+ {
+  "cik": 1469372,
+  "name": "MSG NETWORKS INC."
+ },
+ {
+  "cik": 1487101,
+  "name": "KEYW HOLDING CORP"
+ },
+ {
+  "cik": 1496963,
+  "name": "Squarespace, Inc."
+ },
+ {
+  "cik": 1512077,
+  "name": "Global Eagle Entertainment Inc."
+ },
+ {
+  "cik": 1535379,
+  "name": "Cloudera, Inc."
+ },
+ {
+  "cik": 1540755,
+  "name": "Anaplan, Inc."
+ },
+ {
+  "cik": 1574135,
+  "name": "Pivotal Software, Inc."
+ },
+ {
+  "cik": 1575189,
+  "name": "Match Group Holdings II, LLC"
+ },
+ {
+  "cik": 1593195,
+  "name": "Tribune Publishing Co"
+ },
+ {
+  "cik": 1598014,
+  "name": "IHS Markit Ltd."
+ },
+ {
+  "cik": 1608249,
+  "name": "Zayo Group Holdings, Inc."
+ },
+ {
+  "cik": 1627014,
+  "name": "Black Knight, Inc."
+ },
+ {
+  "cik": 1635718,
+  "name": "Gannett Media Corp."
+ },
+ {
+  "cik": 1637913,
+  "name": "Milacron Holdings Corp."
+ },
+ {
+  "cik": 1651235,
+  "name": "Acacia Communications, Inc."
+ },
+ {
+  "cik": 1689923,
+  "name": "Alteryx, Inc."
+ },
+ {
+  "cik": 1701732,
+  "name": "Altair Engineering Inc."
+ },
+ {
+  "cik": 1710583,
+  "name": "Switch, Inc."
+ },
+ {
+  "cik": 1720671,
+  "name": "HashiCorp, Inc."
+ },
+ {
+  "cik": 1724570,
+  "name": "DATTO HOLDING CORP."
+ },
+ {
+  "cik": 1739942,
+  "name": "SolarWinds Corp"
+ },
+ {
+  "cik": 1747748,
+  "name": "Qualtrics International Inc."
+ },
+ {
+  "cik": 1751143,
+  "name": "ATLAS TECHNICAL CONSULTANTS, INC."
+ },
+ {
+  "cik": 1764925,
+  "name": "Slack Technologies, Inc."
+ },
+ {
+  "cik": 1766363,
+  "name": "Endeavor Group Holdings, Inc."
+ },
+ {
+  "cik": 1772757,
+  "name": "DraftKings Holdings Inc."
+ },
+ {
+  "cik": 1783317,
+  "name": "McAfee Corp."
+ },
+ {
+  "cik": 1794905,
+  "name": "Cyxtera Technologies, Inc."
+ },
+ {
+  "cik": 1820201,
+  "name": "Redbox Entertainment Inc."
+ },
+ {
+  "cik": 1827075,
+  "name": "CVENT HOLDING CORP."
+ },
+ {
+  "cik": 1835591,
+  "name": "Vizio Holding Corp."
+ },
+ {
+  "cik": 1835681,
+  "name": "POWERSCHOOL HOLDINGS, INC."
+ },
+ {
+  "cik": 1839439,
+  "name": "PAYCOR HCM, INC."
+ },
+ {
+  "cik": 1841804,
+  "name": "INSTRUCTURE HOLDINGS, INC."
+ },
+ {
+  "cik": 1856430,
+  "name": "Snap One Holdings Corp."
+ },
+ {
+  "cik": 1862068,
+  "name": "Rubicon Technologies, Inc."
+ },
+ {
+  "cik": 1866550,
+  "name": "Thoughtworks Holding, Inc."
+ },
+ {
+  "cik": 1897982,
+  "name": "Aspen Technology, Inc."
+ }
+]
