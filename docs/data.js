@@ -6349,6 +6349,7 @@ window.TECHVAL = {
   ],
   "groups": 220,
   "headline": {
+   "companies": 54,
    "embargo_days": 365,
    "encoder": 0.5407,
    "folds": 5,

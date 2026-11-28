@@ -11,9 +11,9 @@ An open-source Python valuation engine for US-listed technology companies.
 - **It learns who a company's peers are.** A two-tower neural network,
   written from scratch in NumPy with every gradient checked against finite
   differences, predicts which peer companies a firm lists in its own SEC
-  proxy statement. Walked forward through time on 162 companies, it reaches
-  **NDCG@10 0.54 against 0.22** for a popularity baseline and beats that
-  baseline on **84% of the companies**.
+  proxy statement. Walked forward through time over 162 proxy statements
+  from 54 companies, it reaches **NDCG@10 0.54 against 0.22** for a
+  popularity baseline and beats that baseline on **84% of those proxies**.
 
 **[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
 shows each company's statements rebuilt line by line, with the filings behind
@@ -192,8 +192,9 @@ purpose to prove the check catches it.
 
 **Evaluation.** Walk-forward by proxy filing date over five folds with a
 365-day embargo, so nothing in a fold's training window could have seen its
-test proxies, and every transform is refitted inside each fold. 162 companies
-are scored, ranking a universe of about 160 candidates each:
+test proxies, and every transform is refitted inside each fold. 162 proxy
+statements are scored, filed by 54 companies over several years, each ranking a
+universe of about 160 candidates:
 
 | Method | NDCG@10 | Precision@10 | Recall@10 |
 |---|---:|---:|---:|
@@ -205,8 +206,8 @@ are scored, ranking a universe of about 160 candidates each:
 | Popularity prior: the most-named companies, query ignored | 0.221 | 0.211 | 0.131 |
 | Random order, closed form | 0.080 | 0.078 | |
 
-Paired company by company on identical queries, the encoder beats the
-popularity prior on 84% of the 162 companies (mean lift +0.319, t 13.6). It
+Paired proxy by proxy on identical queries, the encoder beats the popularity
+prior on 84% of the 162 (mean lift +0.319, t 13.6). It
 beats the strongest baseline, fundamentals cosine, on 74% of them (+0.168,
 t 7.9). The two-tower fit adds real lift over each tower's raw inputs, and it
 does not win by imitating popularity: the rank correlation between its

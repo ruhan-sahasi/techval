@@ -2193,7 +2193,8 @@ rather than being trained alone and averaged afterwards by a caller.
 
 Walked forward by proxy filing date over five folds with a 365-day embargo,
 every transform refitted inside each fold, the encoder is scored on 162
-targets against a mean candidate universe of 162 names:
+targets, the proxy statements 54 companies filed in the test windows, against
+a mean candidate universe of 162 names:
 
 | Method | NDCG@10 | precision@10 | recall@10 |
 |---|---:|---:|---:|

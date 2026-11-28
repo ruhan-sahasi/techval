@@ -724,6 +724,9 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
             "encoder": _num(evaluation.headline.score, 4),
             "popularity": _num(evaluation.headline.baseline_score, 4),
             "queries": evaluation.n_queries,
+            # A query is one proxy statement, a filer in one fiscal year, so a
+            # company can be scored up to once a year.
+            "companies": len({key[0] for key in evaluation.relevance}),
             "win_rate": _num(pop["win_rate"], 4),
             "t": _num(pop["t"], 3),
             "lift": _num(pop["mean_difference"], 4),

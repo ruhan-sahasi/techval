@@ -152,14 +152,16 @@
     if (e) {
       const H = e.headline;
       append(clear(byId("hero-claim")), [
-        "Ranked before each company's proxy statement was filed, the peer model finds the peers that company named with an NDCG@10 of ",
+        "Ranked before each proxy statement was filed, the peer model finds the peers it names with an NDCG@10 of ",
         h("strong", null, fixed(H.encoder, 2)),
         ", against ",
         h("strong", null, fixed(H.popularity, 2)),
-        " for always naming the most-named companies. It beats that baseline for ",
+        " for always naming the most-named companies. It beats that baseline on ",
         h("strong", null, pct(H.win_rate, 0)),
         " of ",
         h("strong", null, String(H.queries)),
+        " proxies, filed by ",
+        h("strong", null, String(H.companies)),
         " companies.",
       ]);
     }
@@ -641,11 +643,11 @@
     box.append(h("div", { class: "section-head" },
       h("h2", { id: "peers-title" }, "Who are a company's peers?"),
       h("p", null, "Every year a company's proxy statement names the peer group its board benchmarks pay against: a dated, signed statement of whom it considers comparable. The model learns from " + E.groups + " of those groups, disclosed by " + E.filers + " companies, and ranks a universe of " + E.universe + " US technology, media and telecom companies by similarity to each one."),
-      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its 10-K. Training pulls a company toward the peers it named, with the InfoNCE loss. The score below is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo, so every company is ranked by a model that had not seen its proxy.")));
+      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its 10-K. Training pulls a company toward the peers it named, with the InfoNCE loss. The score below is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo: each of the " + H.queries + " proxy statements scored, filed by " + H.companies + " companies over several years, is ranked by a model that had not seen it.")));
     box.append(h("div", { class: "figures" },
       figure(fixed(H.encoder, 3), "NDCG@" + E.k + ", the model", "model"),
       figure(fixed(H.popularity, 3), "NDCG@" + E.k + ", naming the most-named companies"),
-      figure(pct(H.win_rate, 0), "of " + H.queries + " companies where the model ranks better"),
+      figure(pct(H.win_rate, 0), "of " + H.queries + " proxies where the model ranks better"),
       figure(fixed(H.t, 1), "paired t-statistic on the difference")));
 
     const order = [...E.methods].sort((a, b) => b.ndcg - a.ndcg);
@@ -669,10 +671,10 @@
     items.push({ label: "Random order", value: H.random, dashed: true });
     const diffs = E.queries.map((q) => q.ndcg.encoder - q.ndcg["popularity prior"]).sort((a, b) => b - a);
     box.append(h("div", { class: "grid-2 block" },
-      h("figure", { class: "figure" }, h("h3", null, "NDCG@" + E.k + " on the same " + H.queries + " companies"), bars(items, { label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half") }),
+      h("figure", { class: "figure" }, h("h3", null, "NDCG@" + E.k + " on the same " + H.queries + " proxies"), bars(items, { label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half") }),
         h("figcaption", null, "The four middle rows are what each input scores with no learning on top. The model beats every one of them, and the most-named companies score " + fixed(H.popularity, 2) + ".")),
-      h("figure", { class: "figure" }, h("h3", null, "Company by company, the model against the most-named list"), strip(diffs, widthOf("peers-body", "half")),
-        h("figcaption", null, "One bar per company: the model's NDCG@" + E.k + " less the baseline's, sorted. " + pct(H.win_rate, 0) + " sit above the line. The paired mean lift is " + fixed(H.lift, 3) + " with a standard error of " + fixed(H.standard_error, 3) + "."))));
+      h("figure", { class: "figure" }, h("h3", null, "Proxy by proxy, the model against the most-named list"), strip(diffs, widthOf("peers-body", "half")),
+        h("figcaption", null, "One bar per proxy statement: the model's NDCG@" + E.k + " less the baseline's, sorted. " + pct(H.win_rate, 0) + " sit above the line. The paired mean lift is " + fixed(H.lift, 3) + " with a standard error of " + fixed(H.standard_error, 3) + "."))));
 
     box.append(explorer(E));
 
@@ -718,7 +720,7 @@
     const wins = diffs.filter((d) => d > 0).length;
     kids.push(s("line", { x1: left + wins * bw, x2: left + wins * bw, y1: top, y2: H - bottom, stroke: "var(--ink-faint)", "stroke-dasharray": "3 3" }));
     kids.push(s("text", { class: "chart-label", x: left + wins * bw - 6, y: H - 8, "text-anchor": "end" }, wins + " of " + diffs.length + " above zero"));
-    return s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": wins + " of " + diffs.length + " companies where the model beats the baseline" }, kids);
+    return s("svg", { viewBox: "0 0 " + W + " " + H, role: "img", "aria-label": wins + " of " + diffs.length + " proxies where the model beats the baseline" }, kids);
   }
 
   function lossChart(T, W = 560) {

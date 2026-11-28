@@ -116,9 +116,18 @@ def test_the_published_peer_scores_reproduce(committed):
 def test_the_readme_quotes_what_the_page_reports(committed):
     H = committed["encoder"]["headline"]
     text = README.read_text(encoding="utf-8")
-    assert f"NDCG@10 {H['encoder']:.2f} against {H['popularity']:.2f}" in text
-    assert f"{H['win_rate']:.0%} of the companies" in text
-    assert f"on {H['queries']} companies" in text
+    flat = " ".join(text.split())
+    assert f"NDCG@10 {H['encoder']:.2f} against {H['popularity']:.2f}" in flat
+    assert f"{H['win_rate']:.0%} of those proxies" in flat
+    assert f"{H['queries']} proxy statements from {H['companies']} companies" in flat
+
+
+def test_a_query_is_a_proxy_statement_not_a_company(committed):
+    """162 scored proxies come from far fewer companies, and the page must not
+    call them companies."""
+    E = committed["encoder"]
+    assert E["headline"]["companies"] == len({q["ticker"] for q in E["queries"]})
+    assert E["headline"]["companies"] < E["headline"]["queries"]
 
 
 def test_every_query_on_the_page_carries_its_answer_key_and_rankings(committed):
