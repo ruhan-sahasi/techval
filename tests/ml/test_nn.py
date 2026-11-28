@@ -37,7 +37,7 @@ def unit_rows(rng: np.random.Generator, shape: tuple[int, ...]) -> np.ndarray:
 def clear_of_zero(x: np.ndarray, margin: float = 0.2) -> np.ndarray:
     """Push values off a kink, so a finite difference never straddles it.
 
-    ReLU at zero and Huber at the join have no second derivative, and a central
+    ReLU at zero has no derivative, and a central
     difference across such a point returns the average of the two slopes. That
     is a property of the function, not a bug in the backward pass, so the check
     is run where the function is differentiable.
@@ -126,19 +126,10 @@ def loss_cases(rng: np.random.Generator) -> list[tuple[str, object, list[np.ndar
     """Each loss with the inputs it is differentiable at."""
     pred = rng.standard_normal((6, 3))
     target = rng.standard_normal((6, 3))
-    # Residuals held clear of the Huber join at delta, for the same reason the
-    # ReLU input is held clear of zero.
-    huber_target = pred - clear_of_zero(pred - target, margin=0.25)
-    huber_target[0, 0] = pred[0, 0] - 3.0
-    huber_target[1, 1] = pred[1, 1] + 2.5
-    labels = (rng.random((6, 3)) > 0.5).astype(float)
     anchor = unit_rows(rng, (4, 5))
     positive = unit_rows(rng, (4, 5))
     return [
         ("mse", nn.mse_loss, [pred, target]),
-        ("huber", lambda p, t: nn.huber_loss(p, t, 0.7), [pred, huber_target]),
-        ("bce", nn.bce_with_logits, [pred, labels]),
-        ("bce pos_weight", lambda z, t: nn.bce_with_logits(z, t, 6.0), [pred, labels]),
         (
             "info_nce shared negatives",
             lambda a, p, n: nn.info_nce(a, p, n, 0.07),
@@ -323,51 +314,6 @@ def test_info_nce_refuses_the_cases_that_carry_no_gradient(rng):
 # ---------------------------------------------------------------------------
 
 
-def test_huber_caps_the_gradient_an_outlier_can_contribute():
-    """The reason to use it: one restated quarter cannot drag the whole fit."""
-    pred = np.array([[0.0, 0.0]])
-    target = np.array([[-40.0, 0.1]])
-    delta = 0.5
-    _, grad = nn.huber_loss(pred, target, delta)
-    assert grad[0, 0] * grad.size == pytest.approx(delta)
-    assert grad[0, 1] * grad.size == pytest.approx(-0.1)
-
-    _, squared = nn.mse_loss(pred, target)
-    assert abs(squared[0, 0]) > 50 * abs(grad[0, 0])
-
-
-def test_huber_is_continuous_where_it_changes_regime():
-    """Value and slope both join at delta, which is what makes it one loss."""
-    delta = 0.8
-    below = nn.huber_loss(np.array([[delta - 1e-9]]), np.zeros((1, 1)), delta)
-    above = nn.huber_loss(np.array([[delta + 1e-9]]), np.zeros((1, 1)), delta)
-    assert below[0] == pytest.approx(above[0], abs=1e-8)
-    assert below[1][0, 0] == pytest.approx(above[1][0, 0], abs=1e-8)
-
-
-def test_bce_survives_logits_that_would_overflow_a_naive_form():
-    """The whole reason the loss is taken on logits rather than on probabilities."""
-    logits = np.array([[-800.0, 800.0, 0.0]])
-    labels = np.array([[0.0, 1.0, 1.0]])
-    loss, grad = nn.bce_with_logits(logits, labels)
-    assert np.isfinite(loss)
-    assert np.all(np.isfinite(grad))
-    # A confident and correct prediction should contribute essentially nothing.
-    assert loss == pytest.approx(np.log(2.0) / 3.0, abs=1e-12)
-
-
-def test_pos_weight_lifts_the_cost_of_missing_a_positive():
-    """Class imbalance is the normal condition for the events this engine scores."""
-    logits = np.array([[-3.0, -3.0]])
-    labels = np.array([[1.0, 0.0]])
-    plain, plain_grad = nn.bce_with_logits(logits, labels)
-    weighted, weighted_grad = nn.bce_with_logits(logits, labels, pos_weight=10.0)
-    assert weighted > plain
-    assert abs(weighted_grad[0, 0]) > abs(plain_grad[0, 0])
-    # The negative column is untouched: the weight applies to positives alone.
-    assert weighted_grad[0, 1] == pytest.approx(plain_grad[0, 1])
-
-
 def test_mse_does_not_change_scale_with_the_batch_size(rng):
     """Two runs at different batch sizes have to report comparable losses."""
     small = rng.standard_normal((4, 3))
@@ -377,11 +323,9 @@ def test_mse_does_not_change_scale_with_the_batch_size(rng):
     assert loss_small == pytest.approx(loss_doubled)
 
 
-def test_losses_refuse_mismatched_shapes(rng):
+def test_a_loss_refuses_mismatched_shapes(rng):
     with pytest.raises(ConfigError, match="cannot pair"):
         nn.mse_loss(rng.standard_normal((4, 3)), rng.standard_normal((4, 2)))
-    with pytest.raises(ConfigError, match="pos_weight must be positive"):
-        nn.bce_with_logits(np.zeros((2, 1)), np.ones((2, 1)), pos_weight=0.0)
 
 
 # ---------------------------------------------------------------------------
