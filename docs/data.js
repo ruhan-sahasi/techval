@@ -718,7 +718,7 @@ window.TECHVAL = {
       "key": "ebitda",
       "label": "EBITDA",
       "method": "EBIT plus D&A",
-      "source": "derived",
+      "source": "default",
       "unit": "usd",
       "value": null
      },
@@ -873,9 +873,9 @@ window.TECHVAL = {
       "note": "22.1mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.457047,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
+      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
       "source": "derived",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
       "unit": "usd",
       "value": -2466.29
      },
@@ -886,40 +886,7 @@ window.TECHVAL = {
       "label": "Diluted shares (mm)",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
-      "periods": [
-       {
-        "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
-        "end": "2026-01-31",
-        "filed": "2026-08-27",
-        "form": "10-K",
-        "operands": [
-         {
-          "end": "2026-01-31",
-          "filed": "2026-03-05",
-          "form": "10-K",
-          "start": "2025-02-01",
-          "value": 1002.3
-         },
-         {
-          "end": "2025-07-31",
-          "filed": "2026-08-27",
-          "form": "10-Q",
-          "start": "2025-02-01",
-          "value": 996.73
-         }
-        ],
-        "start": "2025-08-01",
-        "value": 5.574
-       },
-       {
-        "derived_from": null,
-        "end": "2026-07-31",
-        "filed": "2026-08-27",
-        "form": "10-Q",
-        "start": "2026-02-01",
-        "value": 1038.03
-       }
-      ],
+      "periods": [],
       "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
@@ -1224,13 +1191,14 @@ window.TECHVAL = {
       "method": "derived: current assets less cash and short-term investments, less current liabilities other than current debt and leases",
       "note": "22.1mm of current debt and leases taken back out of current liabilities",
       "period": "2026-07-31",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent"
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent"
      }
     ],
     "short_name": "CrowdStrike",
     "ticker": "CRWD",
     "ttm_end": "2026-07-31"
    },
+   "valued": true,
    "wacc": {
     "notes": [
      "Peer regressions: R-squared runs 0.11 to 0.20 and the slope standard error 0.29 to 0.39 across 3 names, each on at least 104 weekly observations. The median asset beta pools these estimates; it does not sharpen any one of them.",
@@ -2229,9 +2197,9 @@ window.TECHVAL = {
       "note": "44.2mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.203606,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
+      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
       "source": "derived",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
       "unit": "usd",
       "value": -807.648
      },
@@ -2242,40 +2210,7 @@ window.TECHVAL = {
       "label": "Diluted shares (mm)",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
-      "periods": [
-       {
-        "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
-        "end": "2025-12-31",
-        "filed": "2026-08-06",
-        "form": "10-K",
-        "operands": [
-         {
-          "end": "2025-12-31",
-          "filed": "2026-02-18",
-          "form": "10-K",
-          "start": "2025-01-01",
-          "value": 363.472
-         },
-         {
-          "end": "2025-06-30",
-          "filed": "2026-08-06",
-          "form": "10-Q",
-          "start": "2025-01-01",
-          "value": 361.289
-         }
-        ],
-        "start": "2025-07-01",
-        "value": 2.183
-       },
-       {
-        "derived_from": null,
-        "end": "2026-06-30",
-        "filed": "2026-08-06",
-        "form": "10-Q",
-        "start": "2026-01-01",
-        "value": 368.271
-       }
-      ],
+      "periods": [],
       "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
@@ -2580,13 +2515,14 @@ window.TECHVAL = {
       "method": "derived: current assets less cash and short-term investments, less current liabilities other than current debt and leases",
       "note": "44.2mm of current debt and leases taken back out of current liabilities",
       "period": "2026-06-30",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent"
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent"
      }
     ],
     "short_name": "Datadog",
     "ticker": "DDOG",
     "ttm_end": "2026-06-30"
    },
+   "valued": true,
    "wacc": {
     "notes": [
      "Peer regressions: R-squared runs 0.13 to 0.24 and the slope standard error 0.28 to 0.39 across 3 names, each on at least 104 weekly observations. The median asset beta pools these estimates; it does not sharpen any one of them.",
@@ -2688,293 +2624,9 @@ window.TECHVAL = {
    }
   },
   "DIS": {
-   "bridge": {
-    "convention": "operating leases excluded, EBITDA basis (ASC 842)",
-    "enterprise_value": 235893.0,
-    "notes": [],
-    "rows": [
-     [
-      "Share price",
-      105.82
-     ],
-     [
-      "Diluted shares (mm)",
-      1778.75
-     ],
-     [
-      "Equity value",
-      188227.0
-     ],
-     [
-      "+ Straight debt",
-      46041.0
-     ],
-     [
-      "+ Convertible notes",
-      0.0
-     ],
-     [
-      "+ Finance leases",
-      0.0
-     ],
-     [
-      "+ Operating leases",
-      0.0
-     ],
-     [
-      "+ Preferred stock",
-      0.0
-     ],
-     [
-      "+ Non-controlling interest",
-      6810.0
-     ],
-     [
-      "- Cash and equivalents",
-      -5185.0
-     ],
-     [
-      "- Short-term investments",
-      0.0
-     ],
-     [
-      "Enterprise value",
-      235893.0
-     ]
-    ]
-   },
-   "dcf": {
-    "checks": [
-     "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
-     "The Gordon terminal value implies an exit multiple of 11.4x terminal EBITDA of 39,861mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
-     "FLAG: Gordon terminal value is 77% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "Value driver terminal value is 71% of enterprise value.",
-     "FLAG: Steady-state reinvestment at 2.50% growth is 687mm on 27,602mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
-     "The value driver runs at ROIC equal to the 8.73% WACC, so its terminal value is NOPAT/WACC, 316,323mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
-     "Value-driver terminal value of 316,323mm against 432,316mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 687mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 7,908mm, being 2.50% growth at a 8.7% return on 27,602mm of NOPAT. The value driver reinvests 7,222mm more, which is 115,993mm off the terminal value.",
-     "Gordon as reported is 435,704mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
-     "Capex is assumed at 3.0% of revenue against a trailing 8.8%. The gap is deliberate or it is an oversight; it is not neutral.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry that carryforward forward."
-    ],
-    "enterprise_value": {
-     "exit_multiple": null,
-     "gordon": 388267.0,
-     "value_driver": 306338.0
-    },
-    "equity_value": {
-     "exit_multiple": null,
-     "gordon": 340601.0,
-     "value_driver": 258672.0
-    },
-    "headline": "gordon",
-    "notes": [
-     "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -6,771mm, -6.8% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
-     "No exit multiple is available, so only the Gordon value is reported. Set dcf.exit_multiple or run the comps to supply a peer median. A multiple is not invented here.",
-     "The value-driver terminal value uses a terminal ROIC of 8.73%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
-    ],
-    "per_share": {
-     "exit_multiple": null,
-     "gordon": 191.483,
-     "value_driver": 145.423
-    },
-    "projection": {
-     "columns": [
-      "Year 1",
-      "Year 2",
-      "Year 3",
-      "Year 4",
-      "Year 5"
-     ],
-     "index": [
-      "Revenue",
-      "Growth",
-      "EBIT",
-      "EBIT margin",
-      "Taxes",
-      "NOPAT",
-      "D&A",
-      "Capex",
-      "Change in NWC",
-      "SBC",
-      "FCFF",
-      "Discount factor",
-      "PV"
-     ],
-     "values": [
-      [
-       118633.0,
-       137911.0,
-       155150.0,
-       168726.0,
-       177162.0
-      ],
-      [
-       0.2,
-       0.1625,
-       0.125,
-       0.0875,
-       0.05
-      ],
-      [
-       21885.6,
-       25977.1,
-       29826.1,
-       33090.5,
-       35432.4
-      ],
-      [
-       0.184481,
-       0.188361,
-       0.192241,
-       0.19612,
-       0.2
-      ],
-      [
-       5252.54,
-       6234.49,
-       7158.27,
-       7941.72,
-       8503.77
-      ],
-      [
-       16633.1,
-       19742.6,
-       22667.9,
-       25148.8,
-       26928.6
-      ],
-      [
-       2965.83,
-       3447.78,
-       3878.75,
-       4218.14,
-       4429.05
-      ],
-      [
-       3559.0,
-       4137.33,
-       4654.5,
-       5061.77,
-       5314.86
-      ],
-      [
-       -988.61,
-       -963.895,
-       -861.944,
-       -678.781,
-       -421.814
-      ],
-      [
-       1822.8,
-       2119.01,
-       2383.88,
-       2592.47,
-       2722.09
-      ],
-      [
-       17028.5,
-       20016.9,
-       22754.1,
-       24983.9,
-       26464.6
-      ],
-      [
-       0.959033,
-       0.882065,
-       0.811275,
-       0.746166,
-       0.686282
-      ],
-      [
-       16330.9,
-       17656.2,
-       18459.8,
-       18642.2,
-       18162.2
-      ]
-     ]
-    },
-    "shares": 1778.75,
-    "wacc": 0.0872584
-   },
-   "football": {
-    "price": 105.82,
-    "rows": [
-     {
-      "high": 117.08,
-      "label": "52-week trading range",
-      "low": 92.42
-     },
-     {
-      "high": 327.138,
-      "label": "DCF: Gordon growth",
-      "low": 133.333
-     }
-    ],
-    "subtitle": "TTM to 2026-06-27. DCF bands span the sensitivity grids."
-   },
    "price": {
     "close": 105.82,
-    "date": "2026-09-10",
-    "high_52w": 117.08,
-    "low_52w": 92.42
-   },
-   "sensitivity": {
-    "exit": null,
-    "growth": {
-     "columns": [
-      "1.5%",
-      "2.0%",
-      "2.5%",
-      "3.0%",
-      "3.5%"
-     ],
-     "index": [
-      "7.2%",
-      "8.0%",
-      "8.7%",
-      "9.5%",
-      "10.2%"
-     ],
-     "values": [
-      [
-       217.876,
-       237.351,
-       260.947,
-       290.127,
-       327.138
-      ],
-      [
-       189.377,
-       204.072,
-       221.451,
-       242.323,
-       267.858
-      ],
-      [
-       166.806,
-       178.227,
-       191.483,
-       207.054,
-       225.605
-      ],
-      [
-       148.49,
-       157.578,
-       167.969,
-       179.965,
-       193.967
-      ],
-      [
-       133.333,
-       140.704,
-       149.029,
-       158.507,
-       169.394
-      ]
-     ]
-    }
+    "date": "2026-09-10"
    },
    "statements": {
     "cik": 1744489,
@@ -3296,9 +2948,9 @@ window.TECHVAL = {
       "note": "8,627.0mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.0684901,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/AssetsCurrent - LiabilitiesCurrent + LongTermDebtCurrent.json",
+      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + LongTermDebtCurrent.json",
       "source": "derived",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + LongTermDebtCurrent",
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + LongTermDebtCurrent",
       "unit": "usd",
       "value": -6771.0
      },
@@ -3309,40 +2961,7 @@ window.TECHVAL = {
       "label": "Diluted shares (mm)",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
-      "periods": [
-       {
-        "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
-        "end": "2025-09-27",
-        "filed": "2026-08-05",
-        "form": "10-K",
-        "operands": [
-         {
-          "end": "2025-09-27",
-          "filed": "2025-11-13",
-          "form": "10-K",
-          "start": "2024-09-29",
-          "value": 1811.0
-         },
-         {
-          "end": "2025-06-28",
-          "filed": "2026-08-05",
-          "form": "10-Q",
-          "start": "2024-09-29",
-          "value": 1812.0
-         }
-        ],
-        "start": "2025-06-29",
-        "value": -1.0
-       },
-       {
-        "derived_from": null,
-        "end": "2026-06-27",
-        "filed": "2026-08-05",
-        "form": "10-Q",
-        "start": "2025-09-28",
-        "value": 1769.0
-       }
-      ],
+      "periods": [],
       "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
@@ -3647,121 +3266,14 @@ window.TECHVAL = {
       "method": "derived: current assets less cash and short-term investments, less current liabilities other than current debt and leases",
       "note": "8,627.0mm of current debt and leases taken back out of current liabilities",
       "period": "2026-06-27",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + LongTermDebtCurrent"
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + LongTermDebtCurrent"
      }
     ],
     "short_name": "Disney",
     "ticker": "DIS",
     "ttm_end": "2026-06-27"
    },
-   "wacc": {
-    "notes": [],
-    "rows": [
-     {
-      "kind": "rate",
-      "label": "Risk-free rate",
-      "source": "assumptions file override",
-      "value": 0.0483
-     },
-     {
-      "kind": "rate",
-      "label": "Equity risk premium",
-      "source": "assumption: market.equity_risk_premium",
-      "value": 0.05
-     },
-     {
-      "kind": "beta",
-      "label": "Levered beta",
-      "source": "OLS of 103 weekly returns on SPY over 2y, s.e. 0.16, raw adjustment",
-      "value": 1.00081
-     },
-     {
-      "kind": "beta",
-      "label": "Unlevered beta",
-      "source": "Hamada at 0.24x D/E and a 24.0% tax rate",
-      "value": 0.843926
-     },
-     {
-      "kind": "ratio",
-      "label": "Regression R-squared",
-      "source": "share of DIS weekly variance explained by SPY",
-      "value": 0.272093
-     },
-     {
-      "kind": "count",
-      "label": "Regression observations",
-      "source": "weeks common to DIS and SPY",
-      "value": 103.0
-     },
-     {
-      "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
-      "label": "Pre-tax cost of debt",
-      "source": "synthetic: EBIT/interest of 10.2x maps to Aaa/AAA, 0.69% over the risk-free rate",
-      "value": 0.0552
-     },
-     {
-      "kind": "rate",
-      "label": "Tax rate",
-      "source": "assumption: tax.marginal_tax_rate",
-      "value": 0.24
-     },
-     {
-      "kind": "rate",
-      "label": "After-tax cost of debt",
-      "source": "5.52% x (1 - 24.0%)",
-      "value": 0.041952
-     },
-     {
-      "kind": "usd_mm",
-      "label": "Market value of equity",
-      "source": "105.82 x 1,778.8mm diluted shares",
-      "value": 188227.0
-     },
-     {
-      "kind": "usd_mm",
-      "label": "Total debt (book)",
-      "source": "EV bridge at book value, operating leases excluded, EBITDA basis (ASC 842)",
-      "value": 46041.0
-     },
-     {
-      "kind": "ratio",
-      "label": "Debt / equity",
-      "source": "book debt over market equity",
-      "value": 0.244603
-     },
-     {
-      "kind": "ratio",
-      "label": "Weight of equity",
-      "source": "E / (D + E) on 234,268mm",
-      "value": 0.803469
-     },
-     {
-      "kind": "ratio",
-      "label": "Weight of debt",
-      "source": "D / (D + E) on gross debt, not net",
-      "value": 0.196531
-     },
-     {
-      "kind": "rate",
-      "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
-      "value": 0.0983405
-     },
-     {
-      "kind": "rate",
-      "label": "WACC",
-      "source": "80.3% x 9.83% + 19.7% x 4.20%",
-      "value": 0.0872584
-     }
-    ],
-    "wacc": 0.0872584
-   }
+   "valued": false
   },
   "MDB": {
    "bridge": {
@@ -4668,9 +4180,9 @@ window.TECHVAL = {
       "note": "16.1mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": 0.0317759,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent.json",
+      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent.json",
       "source": "derived",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent",
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent",
       "unit": "usd",
       "value": 88.425
      },
@@ -4681,40 +4193,7 @@ window.TECHVAL = {
       "label": "Diluted shares (mm)",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
-      "periods": [
-       {
-        "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
-        "end": "2026-01-31",
-        "filed": "2026-09-01",
-        "form": "10-K",
-        "operands": [
-         {
-          "end": "2026-01-31",
-          "filed": "2026-03-11",
-          "form": "10-K",
-          "start": "2025-02-01",
-          "value": 81.2465
-         },
-         {
-          "end": "2025-07-31",
-          "filed": "2026-09-01",
-          "form": "10-Q",
-          "start": "2025-02-01",
-          "value": 81.3044
-         }
-        ],
-        "start": "2025-08-01",
-        "value": -0.057915
-       },
-       {
-        "derived_from": null,
-        "end": "2026-07-31",
-        "filed": "2026-09-01",
-        "form": "10-Q",
-        "start": "2026-02-01",
-        "value": 81.8506
-       }
-      ],
+      "periods": [],
       "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
@@ -5010,13 +4489,14 @@ window.TECHVAL = {
       "method": "derived: current assets less cash and short-term investments, less current liabilities other than current debt and leases",
       "note": "16.1mm of current debt and leases taken back out of current liabilities",
       "period": "2026-07-31",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent"
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent"
      }
     ],
     "short_name": "MongoDB",
     "ticker": "MDB",
     "ttm_end": "2026-07-31"
    },
+   "valued": true,
    "wacc": {
     "notes": [
      "Peer regressions: R-squared runs 0.11 to 0.24 and the slope standard error 0.28 to 0.37 across 3 names, each on at least 104 weekly observations. The median asset beta pools these estimates; it does not sharpen any one of them.",
@@ -5848,9 +5328,9 @@ window.TECHVAL = {
       "note": "64.9mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.399501,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
+      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
       "source": "derived",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
       "unit": "usd",
       "value": -1339.34
      },
@@ -5861,16 +5341,7 @@ window.TECHVAL = {
       "label": "Diluted shares (mm)",
       "method": "single filed annual period",
       "note": "day-weighted average, not a sum",
-      "periods": [
-       {
-        "derived_from": null,
-        "end": "2026-07-31",
-        "filed": "2026-09-03",
-        "form": "10-K",
-        "start": "2025-08-01",
-        "value": 160.219
-       }
-      ],
+      "periods": [],
       "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
@@ -6175,13 +5646,14 @@ window.TECHVAL = {
       "method": "derived: current assets less cash and short-term investments, less current liabilities other than current debt and leases",
       "note": "64.9mm of current debt and leases taken back out of current liabilities",
       "period": "2026-07-31",
-      "tag": "AssetsCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent"
+      "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent"
      }
     ],
     "short_name": "Zscaler",
     "ticker": "ZS",
     "ttm_end": "2026-07-31"
    },
+   "valued": true,
    "wacc": {
     "notes": [
      "Peer regressions: R-squared runs 0.11 to 0.24 and the slope standard error 0.28 to 0.39 across 3 names, each on at least 104 weekly observations. The median asset beta pools these estimates; it does not sharpen any one of them.",
@@ -6284,6 +5756,18 @@ window.TECHVAL = {
    }
   }
  },
+ "dcf_assumptions": {
+  "capex_pct_revenue": 0.03,
+  "da_pct_revenue": 0.025,
+  "ebit_margin_terminal": 0.2,
+  "equity_risk_premium": 0.05,
+  "nwc_pct_revenue": -0.05,
+  "projection_years": 5,
+  "revenue_growth_start": 0.2,
+  "revenue_growth_terminal": 0.05,
+  "sbc_treatment": "expense",
+  "terminal_growth": 0.025
+ },
  "encoder": {
   "cold": {
    "ndcg": 0.3702,
@@ -6350,6 +5834,9 @@ window.TECHVAL = {
   "groups": 220,
   "headline": {
    "companies": 54,
+   "company_lift": 0.3159,
+   "company_t": 9.63,
+   "company_win_rate": 0.8889,
    "embargo_days": 365,
    "encoder": 0.5407,
    "folds": 5,
@@ -6400,16 +5887,30 @@ window.TECHVAL = {
     "recall": 0.1311
    }
   ],
+  "misread": [
+   {
+    "groups": 8,
+    "name": "Global Technologies Ltd",
+    "ticker": "GTLL"
+   },
+   {
+    "groups": 5,
+    "name": "Avalon Holdings Corp",
+    "ticker": "AWX"
+   }
+  ],
   "model": {
    "batch_size": 128,
    "dim": 64,
    "dropout": 0.1,
    "fundamentals": 50,
+   "held_out_pairs": 356,
    "hidden": [
     128
    ],
    "learning_rate": 0.001,
    "missing_flags": 8,
+   "pairs_through": 2534,
    "parameters": 40576,
    "temperature": 0.07,
    "text_dim": 128,
@@ -6418,6 +5919,8 @@ window.TECHVAL = {
    "trained_through": "2026-09-08",
    "weight_decay": 0.0001
   },
+  "named_outside_universe": 372,
+  "named_peers": 2573,
   "names": {
    "A": "Agilent Technologies, Inc.",
    "AAPL": "Apple Inc.",
@@ -6595,6 +6098,32 @@ window.TECHVAL = {
    "ZM": "Zoom Communications, Inc.",
    "ZS": "Zscaler, Inc."
   },
+  "outside_most_named": [
+   {
+    "mentions": 32,
+    "ticker": "HUBS"
+   },
+   {
+    "mentions": 30,
+    "ticker": "INTC"
+   },
+   {
+    "mentions": 29,
+    "ticker": "MDB"
+   },
+   {
+    "mentions": 16,
+    "ticker": "KLAC"
+   },
+   {
+    "mentions": 15,
+    "ticker": "GOOGL"
+   },
+   {
+    "mentions": 13,
+    "ticker": "IBM"
+   }
+  ],
   "paired": [
    {
     "baseline": "popularity prior",
@@ -20233,7 +19762,7 @@ window.TECHVAL = {
   ],
   "recall_ceiling": 0.8554,
   "training": {
-   "best_epoch": 11,
+   "best_epoch": 12,
    "stopped_early": true,
    "train_loss": [
     4.5739,
@@ -20281,6 +19810,7 @@ window.TECHVAL = {
    ]
   },
   "universe": 175,
+  "universe_from_seed": 94,
   "warm": {
    "ndcg": 0.6307,
    "queries": 106
@@ -20546,7 +20076,8 @@ window.TECHVAL = {
   "as_of": "2026-09-10",
   "fixtures": "tests/fixtures",
   "repository": "https://github.com/ruhan-sahasi/techval",
-  "risk_free": 0.0483
+  "risk_free": 0.0483,
+  "settings": "examples/showcase.yaml"
  },
  "order": [
   "DDOG",
@@ -20702,5 +20233,11 @@ window.TECHVAL = {
     -4.97654
    ]
   ]
- }
+ },
+ "valued": [
+  "DDOG",
+  "CRWD",
+  "MDB",
+  "ZS"
+ ]
 };

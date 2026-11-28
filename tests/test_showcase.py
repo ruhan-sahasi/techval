@@ -93,9 +93,29 @@ def test_the_hero_rebuilds_datadogs_revenue_from_three_filed_figures(committed):
 def test_a_line_built_from_balances_is_not_marked_as_read(committed):
     lines = {l["key"]: l for l in committed["companies"]["DIS"]["statements"]["lines"]}
     assert lines["operating_working_capital"]["source"] == "derived"
+    # The formula names the cash and investments it takes out, as the value does.
+    assert "CashAndCashEquivalentsAtCarryingValue" in lines["operating_working_capital"]["tag"]
     assert lines["ebitda"]["source"] == "derived"
     # Disney tags no gross profit at all, and the page says so rather than inventing one.
     assert lines["gross_profit"]["value"] is None and lines["gross_profit"]["source"] == "default"
+    # CrowdStrike's D&A cannot be built for a full year, so no EBITDA is formed.
+    crwd = {l["key"]: l for l in committed["companies"]["CRWD"]["statements"]["lines"]}
+    assert crwd["ebitda"]["value"] is None and crwd["ebitda"]["source"] == "default"
+
+
+def test_a_share_count_is_not_shown_as_a_sum_of_periods(committed):
+    """Weighted-average counts combine as share-days; subtracting averages is nonsense."""
+    for company in committed["companies"].values():
+        line = next(l for l in company["statements"]["lines"] if l["key"] == "diluted_shares")
+        assert line["periods"] == []
+
+
+def test_only_the_software_companies_are_valued_on_the_software_defaults(committed):
+    assert committed["valued"] == ["DDOG", "CRWD", "MDB", "ZS"]
+    assert committed["companies"]["DIS"]["valued"] is False
+    assert "dcf" not in committed["companies"]["DIS"]
+    A = committed["dcf_assumptions"]
+    assert (A["revenue_growth_start"], A["revenue_growth_terminal"]) == (0.2, 0.05)
 
 
 def test_the_published_peer_scores_reproduce(committed):
@@ -120,6 +140,35 @@ def test_the_readme_quotes_what_the_page_reports(committed):
     assert f"NDCG@10 {H['encoder']:.2f} against {H['popularity']:.2f}" in flat
     assert f"{H['win_rate']:.0%} of those proxies" in flat
     assert f"{H['queries']} proxy statements from {H['companies']} companies" in flat
+
+
+def test_the_kept_epoch_is_the_one_with_the_lowest_held_out_loss(committed):
+    T = committed["encoder"]["training"]
+    assert T["val_loss"][T["best_epoch"] - 1] == min(T["val_loss"])
+    M = committed["encoder"]["model"]
+    assert M["trained_pairs"] + M["held_out_pairs"] == M["pairs_through"]
+
+
+def test_counting_each_company_once_is_reported_and_recomputes(committed):
+    E = committed["encoder"]
+    by: dict[str, list[float]] = {}
+    for q in E["queries"]:
+        by.setdefault(q["ticker"], []).append(q["ndcg"]["encoder"] - q["ndcg"]["popularity prior"])
+    means = [sum(v) / len(v) for v in by.values()]
+    assert sum(m > 0 for m in means) / len(means) == pytest.approx(E["headline"]["company_win_rate"], abs=1e-3)
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    H = E["headline"]
+    assert f"{H['company_win_rate']:.0%} of the {H['companies']} companies (t {H['company_t']:.1f})" in text
+
+
+def test_the_universe_and_the_recall_cap_are_described_by_what_they_are(committed):
+    E = committed["encoder"]
+    assert E["universe_from_seed"] < E["universe"]
+    assert E["named_peers"] - E["named_outside_universe"] == pytest.approx(E["recall_ceiling"] * E["named_peers"], abs=1)
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    assert f"{E['named_outside_universe']} of the {E['named_peers']:,} peers" in text
+    for m in E["misread"]:
+        assert m["ticker"] in text and m["groups"] > 0
 
 
 def test_a_query_is_a_proxy_statement_not_a_company(committed):

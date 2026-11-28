@@ -50,7 +50,7 @@ putting the models side by side.*
 SEC EDGAR XBRL ──► normalized statements ──┬─► DCF (three terminal values, sensitivities)
  (10-K, 10-Q)       with provenance         ├─► trading comps (and a regression on fundamentals)
                                             ├─► sum of the parts (segments from dimensioned XBRL)
-                                            └─► merger model (accretion/dilution, purchase accounting)
+                                            └─► merger model (accretion/dilution, purchase accounting on request)
 
 DEF 14A proxies ──► disclosed peer groups ──► two-tower NumPy encoder ──► ranked comparable companies
 ```
@@ -58,10 +58,10 @@ DEF 14A proxies ──► disclosed peer groups ──► two-tower NumPy encode
 | Command | What it prints |
 |---|---|
 | `techval fetch DDOG` | The normalized trailing-twelve-month statements, and the tag, periods, form and filing date behind every line |
-| `techval value DDOG` | Statements, enterprise value bridge, WACC build-up, DCF with three terminal values and sensitivity grids, comps, and the football field above |
-| `techval comps DDOG` | The comp table: multiples, peer statistics and the implied value range |
+| `techval value DDOG -c assumptions.yaml` | Statements, enterprise value bridge, WACC build-up, DCF with its terminal values and sensitivity grids, comps, and the football field above |
+| `techval comps DDOG -c assumptions.yaml` | The comp table: multiples, peer statistics and the implied value range |
 | `techval sotp DIS --plan examples/dis_sotp_plan.yaml` | Each reported segment on its own multiple, the corporate cost capitalised, and the walk down to a price per share |
-| `techval merger CRWD ZS` | Consideration, sources and uses, year-one accretion/dilution, breakeven synergies, contribution against ownership, and a premium-by-mix grid |
+| `techval merger CRWD ZS -c assumptions.yaml` | Consideration, sources and uses, year-one accretion/dilution, breakeven synergies, contribution against ownership, and a premium-by-mix grid |
 | `techval peers DDOG` | The comparable companies the encoder ranks for a target, beside the hand-written comp set and the walk-forward evaluation |
 
 Every command takes `--as-of YYYY-MM-DD`. That discards every fact filed after
@@ -137,9 +137,11 @@ EV/Revenue                                  103.1                271.7
 EV/Gross Profit                             109.4                288.6
 ```
 
-The DCF lands at a seventh of the market price because stock compensation,
-20.7% of revenue, is charged as the cost it is. The terminal value carries 78%
-of the answer, and the report says so in the same breath. Every multiple the
+The DCF runs on the engine's default path, growth fading from 20% to 5% and the
+EBIT margin rising to 20% over five years, and lands at a seventh of the market
+price because stock compensation, 20.7% of revenue, is charged as the cost it
+is. The terminal value carries 78% of the answer, and the report says so in the
+same breath. Every multiple the
 comps could not support (an EBITDA margin of 0.3%, a P/E of 496x) is printed as
 NM with the reason, rather than averaged in.
 
@@ -172,8 +174,10 @@ That table is a dated, auditable statement of comparability, so a model fitted
 to it is not a restatement of my own opinions.
 
 **Data.** 220 peer groups that 63 companies disclosed in their proxy
-statements, parsed out of the proxy text itself, over a universe of 175 US
-technology, media and telecom companies. Each company gets two inputs at each
+statements, parsed out of the proxy text itself. The universe is 175 companies:
+94 from a technology, media and telecom seed, and 81 that at least three of
+their proxies named, which brings in the odd utility or REIT. Each company gets
+two inputs at each
 of six dates: 50 point-in-time fundamentals built from its XBRL, and the
 business description in Item 1 of its 10-K.
 
@@ -200,14 +204,17 @@ universe of about 160 candidates:
 |---|---:|---:|---:|
 | **Two-tower encoder** | **0.541** | **0.480** | **0.301** |
 | Fundamentals cosine, no learning | 0.373 | 0.325 | 0.201 |
-| Text cosine, raw term frequency | 0.311 | 0.275 | 0.174 |
+| Text cosine on TF-IDF, no learning | 0.311 | 0.275 | 0.174 |
 | Text cosine after SVD, no learning | 0.282 | 0.240 | 0.151 |
 | Nearest by size and growth | 0.249 | 0.236 | 0.148 |
 | Popularity prior: the most-named companies, query ignored | 0.221 | 0.211 | 0.131 |
 | Random order, closed form | 0.080 | 0.078 | |
 
 Paired proxy by proxy on identical queries, the encoder beats the popularity
-prior on 84% of the 162 (mean lift +0.319, t 13.6). It
+prior on 84% of the 162 (mean lift +0.319, t 13.6). A company's proxies repeat
+most of one peer table, so counting each company once, by averaging its
+proxies, is the stricter reading: the model still wins for 89% of the 54
+companies (t 9.6). It
 beats the strongest baseline, fundamentals cosine, on 74% of them (+0.168,
 t 7.9). The two-tower fit adds real lift over each tower's raw inputs, and it
 does not win by imitating popularity: the rank correlation between its
@@ -220,8 +227,14 @@ What it does not do well is stated beside the result.
   target is before it prints the list.
 - The labels are compensation peer groups, which skew toward the filer's labour
   market and size band.
-- The universe is the set of companies listed today, so a peer acquired
-  mid-sample can never be ranked, which caps recall at 85.5%.
+- 372 of the 2,573 peers named in the scored proxies are outside the
+  universe. Most are listed companies whose features or business description
+  could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and some
+  were acquired mid-sample. No method can rank them, which caps recall at 85.5%.
+- The labels are parsed out of proxy text automatically, and a few names
+  resolve to the wrong company: GTLL, an over-the-counter shell, sits in 8 of
+  the groups the model learns from, and AWX, a waste-services company, in 5.
+  The scores are on the labels as parsed.
 
 Reproduce the table offline in about a minute from the committed artifacts:
 

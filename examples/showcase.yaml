@@ -1,0 +1,16 @@
+# The assumptions the showcase page in docs/ is built with.
+#
+#   python -m techval.showcase
+#
+# Everything not set here is the engine's default, which is what the page's
+# DCFs run on: revenue growth fading from 20% to 5% over five years, the EBIT
+# margin rising from today's to 20%, and so on, the same for every company. The
+# page prints those defaults beside the DCFs. Each company's comp set is the
+# other three software companies, set by the builder.
+market:
+  # Pinned so the page is the same on every machine and every day. A live run
+  # reads the ten-year Treasury yield on the valuation date instead.
+  risk_free_rate: 0.0483
+merger:
+  # CrowdStrike for Zscaler at a 30% premium; half cash, the engine's default.
+  offer_premium: 0.30

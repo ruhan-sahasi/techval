@@ -54,7 +54,7 @@
         statement, and every line keeps the tag, the periods and the filings it came
         from. Select a line to see them.</p>
       </div>
-      <div class="switcher" data-switcher role="tablist" aria-label="Company"></div>
+      <div class="switcher" data-switcher="all" role="group" aria-label="Company"></div>
       <div class="statements-grid">
         <div id="statement-table"></div>
         <aside class="provenance" id="provenance" aria-live="polite"></aside>
@@ -67,12 +67,13 @@
     <div class="wrap">
       <div class="section-head">
         <h2 id="valuation-title">What the statements are worth</h2>
-        <p>The same statements feed an enterprise value bridge, a cost of capital built
-        from peer betas, a five-year DCF with three terminal values, and a comp table.
-        The football field puts each method's range against the price the market
-        paid.</p>
+        <p>For the four software companies, the statements feed an enterprise value
+        bridge, a cost of capital from the other three's betas, a five-year DCF with a
+        Gordon growth and a value-driver terminal value, and a comp table of the other
+        three. The football field puts each method's range against the price the market
+        paid. Disney, a conglomerate, is valued in parts below.</p>
       </div>
-      <div class="switcher" data-switcher role="tablist" aria-label="Company"></div>
+      <div class="switcher" data-switcher="valued" role="group" aria-label="Company valued"></div>
       <div id="valuation-body"></div>
     </div>
   </section>
@@ -100,13 +101,16 @@
       <pre class="code"><code>git clone https://github.com/ruhan-sahasi/techval &amp;&amp; cd techval
 pip install -e ".[dev]"
 export TECHVAL_SEC_EMAIL=you@example.com   # the SEC asks for a contact address
+cp assumptions.example.yaml assumptions.yaml   # comps peers, a merger premium, every setting
 
-techval fetch DDOG          # the statements, and where every line came from
-techval value DDOG          # bridge, WACC, DCF, sensitivities, comps, football field
+techval fetch DDOG                     # the statements, and where every line came from
+techval value DDOG -c assumptions.yaml # bridge, WACC, DCF, sensitivities, comps, football field
 techval sotp DIS --plan examples/dis_sotp_plan.yaml --as-of 2025-11-14
-techval merger CRWD ZS      # accretion/dilution and a premium-by-mix grid
+techval merger CRWD ZS -c assumptions.yaml   # the example file pays 40% in cash
 techval peers DDOG --groups tests/fixtures/peer_groups_tmt.json \
-    --panel tests/fixtures/peer_panel_tmt.json --text tests/fixtures/peer_item1_tmt.json</code></pre>
+    --panel tests/fixtures/peer_panel_tmt.json --text tests/fixtures/peer_item1_tmt.json
+
+python -m techval.showcase             # rebuild this page's data, offline</code></pre>
     </div>
   </section>
 </main>

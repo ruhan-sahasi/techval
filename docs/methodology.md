@@ -2086,9 +2086,9 @@ still loses is a baseline that lost properly.
 
 The baselines are also chosen to be the ones a reader would actually run instead,
 not straw men. The peer encoder is scored against five alternatives, including
-the popularity prior, which names the companies every proxy names, and raw
-term-frequency cosine, which is the thing you get for free without any learning
-at all.
+the popularity prior, which ranks companies by how often earlier proxies named
+them whoever is asking, and plain TF-IDF cosine on the business descriptions,
+which is the thing you get for free without any learning at all.
 
 **Fold dispersion is the honest error bar and it is not a significance test.**
 `fold_sd` is the standard deviation across whatever `folds` holds, and the result
@@ -2145,7 +2145,7 @@ start and cold start separately (§13).
 
 ### 12.3 Everything fitted is fitted inside the fold
 
-The transforms are models too. The term-frequency vocabulary, the SVD basis, the
+The transforms are models too. The TF-IDF vocabulary, the SVD basis, the
 feature mean and standard deviation and the imputation value are all *estimated
 from data*, and estimating any of them on the full sample leaves no trace
 whatsoever in the output while lifting every fold.
@@ -2200,7 +2200,7 @@ a mean candidate universe of 162 names:
 |---|---:|---:|---:|
 | **Encoder** | **0.541** | **0.480** | **0.301** |
 | Fundamentals cosine | 0.373 | 0.325 | 0.201 |
-| Text cosine, raw term frequency | 0.311 | 0.275 | 0.174 |
+| Text cosine on TF-IDF, no SVD | 0.311 | 0.275 | 0.174 |
 | Text cosine after SVD, no learning | 0.282 | 0.240 | 0.151 |
 | Nearest by size and growth | 0.249 | 0.236 | 0.148 |
 | Popularity prior | 0.221 | 0.211 | 0.131 |
@@ -2239,7 +2239,7 @@ So yes, on the hardest comparison, on 74% of targets individually. Both readings
 are reported and neither is hidden.
 
 The middle rungs of that table hide a detail: **the SVD alone makes the ranking
-worse**, the reduced text cosine (0.282) losing to raw term-frequency cosine
+worse**, the reduced text cosine (0.282) losing to plain TF-IDF cosine
 (0.311), because projecting to 128 dimensions throws away ranking information.
 The contrastive fit on top of that same projection recovers all of it and then
 some, +0.258 over the projection it started from. The learning is doing real
