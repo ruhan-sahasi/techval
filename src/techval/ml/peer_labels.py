@@ -1990,6 +1990,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     import argparse
 
     from ..edgar import EdgarClient
+    from ..nlp.sections import item1_text
 
     parser = argparse.ArgumentParser(
         prog="python -m techval.ml.peer_labels",
@@ -2046,6 +2047,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         dates,
         lambda when: EdgarClient(knowledge_date=when),
         assumptions=assumptions,
+        section_loader=item1_text,
         proxies_per_ticker=args.proxies_per_ticker,
         also_named_at_least=args.also_named_at_least or None,
         item1_chars=args.item1_chars,
