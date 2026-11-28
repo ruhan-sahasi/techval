@@ -15,10 +15,16 @@ An open-source Python valuation engine for US-listed technology companies.
   **NDCG@10 0.54 against 0.22** for a popularity baseline and beats that
   baseline on **84% of the companies**.
 
+**[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
+shows each company's statements rebuilt line by line, with the filings behind
+every figure. Each company is valued, Disney in parts, and CrowdStrike buys
+Zscaler. For every company the peer model scored, its ranking sits beside the
+peers the company actually named, with a link to the proxy on sec.gov.
+
 Everything runs on free data: SEC EDGAR for fundamentals, Nasdaq's public
 quote API for prices, and the US Treasury yield curve for the risk-free rate.
 The test suite runs offline on filings committed as fixtures, so every figure
-on this page reproduces from the repository.
+here, and on the page, reproduces from the repository.
 
 ![Datadog football field](out/DDOG_football.png)
 
@@ -30,6 +36,7 @@ putting the models side by side.*
 [What it does](#what-it-does) ·
 [Sample output](#sample-output) ·
 [The peer encoder](#the-peer-encoder) ·
+[The showcase page](#the-showcase-page) ·
 [Reading XBRL](#reading-xbrl-is-most-of-the-work) ·
 [Install](#install) ·
 [Tests](#tests) ·
@@ -53,7 +60,7 @@ DEF 14A proxies ──► disclosed peer groups ──► two-tower NumPy encode
 | `techval fetch DDOG` | The normalized trailing-twelve-month statements, and the tag, periods, form and filing date behind every line |
 | `techval value DDOG` | Statements, enterprise value bridge, WACC build-up, DCF with three terminal values and sensitivity grids, comps, and the football field above |
 | `techval comps DDOG` | The comp table: multiples, peer statistics and the implied value range |
-| `techval sotp DIS --plan dis.yaml` | Each reported segment on its own multiple, the corporate cost capitalised, and the walk down to a price per share |
+| `techval sotp DIS --plan examples/dis_sotp_plan.yaml` | Each reported segment on its own multiple, the corporate cost capitalised, and the walk down to a price per share |
 | `techval merger CRWD ZS` | Consideration, sources and uses, year-one accretion/dilution, breakeven synergies, contribution against ownership, and a premium-by-mix grid |
 | `techval peers DDOG` | The comparable companies the encoder ranks for a target, beside the hand-written comp set and the walk-forward evaluation |
 
@@ -164,10 +171,11 @@ the compensation peer group a board discloses in its DEF 14A proxy statement.
 That table is a dated, auditable statement of comparability, so a model fitted
 to it is not a restatement of my own opinions.
 
-**Data.** 320 disclosed peer groups, parsed out of 75 filers' proxy text,
-over a universe of 173 US technology, media and telecom companies. Each company
-gets two inputs at each of six dates: 50 point-in-time fundamentals built from
-its XBRL, and the business description in Item 1 of its 10-K.
+**Data.** 220 peer groups that 63 companies disclosed in their proxy
+statements, parsed out of the proxy text itself, over a universe of 175 US
+technology, media and telecom companies. Each company gets two inputs at each
+of six dates: 50 point-in-time fundamentals built from its XBRL, and the
+business description in Item 1 of its 10-K.
 
 **Model.** Two towers in NumPy, one per input. The fundamentals tower takes the
 50 standardised features plus 8 missing-data indicators through a 128-unit tanh
@@ -223,6 +231,16 @@ techval peers DDOG --groups tests/fixtures/peer_groups_tmt.json \
 
 `python -m techval.ml.peer_labels OUT_DIR` rebuilds those three artifacts from
 live SEC filings.
+
+## The showcase page
+
+[`docs/`](docs/) is a static page, served by GitHub Pages, that draws whatever
+`python -m techval.showcase` writes to `docs/data.js`. That module runs the
+engine's own entry points offline on the committed fixtures: the statements and
+their provenance, the four models, the peer encoder's walk-forward evaluation,
+its training curve and a gradient check of every layer it trains with. Nothing
+on the page is typed by hand. `tests/test_showcase.py` holds the committed data
+to a fresh build and reruns the evaluation the page and this README quote.
 
 ## Reading XBRL is most of the work
 
