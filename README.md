@@ -16,10 +16,10 @@ An open-source Python valuation engine for US-listed technology companies.
   popularity baseline and beats that baseline on **84% of those proxies**.
 
 **[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
-shows each company's statements rebuilt line by line, with the filings behind
-every figure. Each company is valued, Disney in parts, and CrowdStrike buys
-Zscaler. For every company the peer model scored, its ranking sits beside the
-peers the company actually named, with a link to the proxy on sec.gov.
+shows five companies' statements rebuilt line by line, with the filings behind
+every figure. Four software companies are valued, Disney in parts, and
+CrowdStrike buys Zscaler. For every proxy the peer model scored, its ranking
+sits beside the peers that proxy named, with a link to the filing on sec.gov.
 
 Everything runs on free data: SEC EDGAR for fundamentals, Nasdaq's public
 quote API for prices, and the US Treasury yield curve for the risk-free rate.
