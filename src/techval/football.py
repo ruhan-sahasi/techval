@@ -34,6 +34,65 @@ class FootballRow:
     note: str = ""
 
 
+def grid_band(grid) -> tuple[float, float] | None:
+    """The span of a sensitivity grid, ignoring cells that were withheld."""
+    if grid is None:
+        return None
+    import pandas as pd
+
+    values = pd.to_numeric(grid.stack(), errors="coerce").dropna()
+    values = values[values > 0]
+    if values.empty:
+        return None
+    return float(values.min()), float(values.max())
+
+
+def valuation_rows(
+    trading_range: tuple[float, float],
+    dcf_result=None,
+    comps_result=None,
+    *,
+    growth_grid=None,
+    exit_grid=None,
+) -> tuple[list[FootballRow], str]:
+    """The bars a football field draws, and the sentence that says how the DCF bands were set.
+
+    Led by what the market says, the 52-week range, then the comps' implied
+    price ranges, then the DCF. The DCF bands are the full span of the
+    sensitivity grids, so a bar shows the same range the tables print rather
+    than a decorative percentage: a point estimate implies a precision the
+    inputs do not support.
+    """
+    import pandas as pd
+
+    rows: list[FootballRow] = [FootballRow("52-week trading range", *trading_range)]
+    if comps_result is not None:
+        for label in ("EV/Revenue", "EV/Gross Profit", "EV/EBITDA"):
+            if label not in comps_result.implied.index:
+                continue
+            r = comps_result.implied.loc[label]
+            low, high = r.get("Implied price low"), r.get("Implied price high")
+            if pd.notna(low) and pd.notna(high) and low > 0:
+                rows.append(FootballRow(f"Comps: {label}", float(low), float(high)))
+
+    how = ""
+    if dcf_result is not None:
+        for label, base, band in (
+            ("DCF: Gordon growth", dcf_result.per_share_gordon, grid_band(growth_grid)),
+            ("DCF: exit multiple", dcf_result.per_share_exit, grid_band(exit_grid)),
+        ):
+            if band is not None:
+                rows.append(FootballRow(label, band[0], band[1]))
+            elif base and base > 0:
+                rows.append(FootballRow(label, base * 0.85, base * 1.15))
+        how = (
+            " DCF bands span the sensitivity grids."
+            if (growth_grid is not None or exit_grid is not None)
+            else " DCF bands are the point estimate plus or minus 15%."
+        )
+    return rows, how
+
+
 def football_field(
     rows: list[FootballRow],
     current_price: float,
