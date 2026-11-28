@@ -55,11 +55,11 @@ raw TF-IDF cosine, so raw TF-IDF cosine is kept and exposed as the baseline
 through ``baseline_neighbours``: a model that does not beat it has not earned
 its place.
 
-**Dependency.** ``nlp/sections.py`` is the module that properly splits a filing
-into its Items, and where it is available it should be passed as
-``section_loader``, a callable ``(ticker, client) -> str`` returning Item 1.
-This module does not import it, and falls back to ``item1_window`` below, which
-is a deliberately small heuristic with a documented failure mode.
+**Item 1.** A splitter that properly divides a filing into its Items can be
+passed as ``section_loader``, a callable ``(ticker, client) -> str`` returning
+Item 1. Without one this module falls back to ``item1_window`` below, a
+deliberately small heuristic with a documented failure mode, and that is what
+built the committed peer corpus.
 """
 
 from __future__ import annotations
@@ -133,9 +133,8 @@ class FilingClient(Protocol):
     def filing_text(self, ticker: str, filing: dict) -> str: ...
 
 
-# ``nlp/sections.py`` is expected to provide something of this shape. It is
-# accepted as an argument rather than imported so the two modules can be built
-# and reviewed independently.
+# The shape of a section loader. It is accepted as an argument rather than
+# imported, so any Item splitter can be passed without this module knowing it.
 SectionLoader = Callable[[str, Any], str]
 
 
@@ -246,8 +245,8 @@ def item1_window(
 ) -> str:
     """Item 1 (Business) out of a filing's plain text, heuristically.
 
-    The fallback for when ``nlp/sections.py`` is not available. It is a
-    heuristic and the failure mode is named rather than hidden.
+    The fallback for when no section loader is passed. It is a heuristic and
+    the failure mode is named rather than hidden.
 
     The obvious rule, take the window after the last "Item 1." up to the next
     "Item 1A", is wrong, and Datadog's 2025 10-K shows why. The string "Item 1."
@@ -534,7 +533,7 @@ def build_corpus(
     once per panel date through a client pinned to that date and writes the
     result as the ``peer_item1.json`` the peer model reads.
 
-    ``section_loader`` is the hook for ``nlp/sections.py``, called as
+    ``section_loader`` is the hook for a proper Item splitter, called as
     ``loader(ticker, client)`` and expected to return Item 1 for that ticker
     honouring the same knowledge date. The accession recorded against the
     document is the one selected here, so a loader that reaches for a different
