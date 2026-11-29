@@ -75,6 +75,7 @@ from __future__ import annotations
 
 import json
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -756,19 +757,20 @@ def _next_name_at(
     stop: int,
 ) -> int | None:
     """The first boundary in ``start..stop`` at which a name reads, if any."""
-    for b in bounds:
-        if b < start:
-            continue
-        if b >= stop:
-            break
+    i = bisect_left(bounds, start)
+    while i < len(bounds) and bounds[i] < stop:
+        b = bounds[i]
+        i += 1
         # The text from ``start`` on would be unresolved, so a word there that
         # only continues it is not a name, exactly as in the main loop.
         if b > start and _continues_unread_name(text, b):
             continue
-        ends = {x for x in bounds if b < x <= stop and x - b <= _MAX_NAME_CHARS}
+        ends = list(bounds[bisect_right(bounds, b) : bisect_right(bounds, min(stop, b + _MAX_NAME_CHARS))])
         if stop - b <= _MAX_NAME_CHARS:
-            ends.add(stop)
-        for e in sorted(ends, reverse=True):
+            ends.append(stop)
+        # Any span that reads will do, and the next company's name is usually
+        # short, so the shortest spans are tried first.
+        for e in ends:
             if _span_reads(text, index, rich, prefer_ciks, b, e):
                 return b
     return None
@@ -961,8 +963,6 @@ def _segment(
         if hit_ticker is None and rich is not None and hit_collision == ():
             best: tuple[int, int, str, int] | None = None
             for e in ends:
-                if _cut_from_a_name(text, index, rich, prefer_ciks, bounds, p, e):
-                    continue
                 raw = text[p:e]
                 trimmed = raw.strip(_DELIMITERS)
                 floor = (
@@ -974,6 +974,8 @@ def _segment(
                     continue
                 hits = rich.fuzzy(_tokens(raw))
                 if len(hits) != 1:
+                    continue
+                if _cut_from_a_name(text, index, rich, prefer_ciks, bounds, p, e):
                     continue
                 ticker, extra = hits[0]
                 key = (extra, -(e - p), ticker, e)
