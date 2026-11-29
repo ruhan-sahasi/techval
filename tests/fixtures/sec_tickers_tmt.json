@@ -1,5 +1,5 @@
 {
- "_note": "A pruned copy of the SEC company_tickers.json payload, shaped exactly like the original so build_name_index reads it unchanged. Trimmed to the registrants the peer-label tests name, plus the collisions those tests rely on: STEM for the suffix-bridging trap, Team Inc for the parenthesised-ticker trap, the share classes of one CIK, NVIDIA and SAP SE, whose names begin with the corporate suffix words NV and SA, Global Technologies and Avalon Holdings, whose names stripped of their suffix words are the bare words Global and Avalon, which the tails of Paramount Global and J2 Global and the head of AvalonBay Communities spell, Ormat, On Holding and E.ON, whose names a running header in capitals spells out of INFORMATION, CONCERNING and RAYTHEON, and Inter & Co, whose stripped name is the front of InterActiveCorp.",
+ "_note": "A pruned copy of the SEC company_tickers.json payload, shaped exactly like the original so build_name_index reads it unchanged. Trimmed to the registrants the peer-label tests name, plus the collisions those tests rely on: STEM for the suffix-bridging trap, Team Inc for the parenthesised-ticker trap, the share classes of one CIK, NVIDIA and SAP SE, whose names begin with the corporate suffix words NV and SA, Global Technologies and Avalon Holdings, whose names stripped of their suffix words are the bare words Global and Avalon, which the tails of Paramount Global and J2 Global and the head of AvalonBay Communities spell, Ormat, On Holding and E.ON, whose names a running header in capitals spells out of INFORMATION, CONCERNING and RAYTHEON, Inter & Co, whose stripped name is the front of InterActiveCorp, Frontier Group Holdings, whose stripped name is the first word of Frontier Communications, Lifeloc, which sits inside NortonLifeLock, and Senior plc, which a heading in capitals names.",
  "_retrieved": "2026-09-11",
  "_source": "https://www.sec.gov/files/company_tickers.json",
  "data": {
@@ -392,6 +392,21 @@
    "cik_str": 1864163,
    "ticker": "INTR",
    "title": "Inter & Co, Inc."
+  },
+  "78": {
+   "cik_str": 1670076,
+   "ticker": "ULCC",
+   "title": "Frontier Group Holdings, Inc."
+  },
+  "79": {
+   "cik_str": 1493137,
+   "ticker": "LCTC",
+   "title": "Lifeloc Technologies, Inc"
+  },
+  "80": {
+   "cik_str": 1329213,
+   "ticker": "SNIRF",
+   "title": "SENIOR PLC"
   }
  }
 }

@@ -461,6 +461,107 @@ def test_a_word_that_ends_in_its_own_suffix_is_one_name(index):
     assert index["inter"] == "INTR"
 
 
+def test_a_first_word_is_not_a_company_whose_own_words_say_otherwise(index):
+    """"Frontier Communications" is not Frontier Group Holdings, the airline.
+
+    The first word of a name is usually the part that says which company it is,
+    which is why "Sinclair Broadcast Group" still reaches Sinclair, Inc. and
+    "Hitachi Data Systems" Hitachi. Frontier Communications has left the ticker
+    file, though, and "Frontier" is what remains of FRONTIER GROUP HOLDINGS once
+    "Group" and "Holdings" are stripped, so Crown Castle's and T-Mobile's groups
+    named an airline. The two cases differ in what the match threw away: Sinclair
+    lost only its "Inc.", while the airline lost words that describe it, and the
+    disclosed name then goes on with a different word of its own. When both
+    hold, the names disagree about what the company is.
+    """
+    tickers, leftovers = segment_names(
+        "Frontier Communications Corporation\nNetflix, Inc.", index
+    )
+    assert tickers == ["NFLX"]
+    assert leftovers == ["Frontier Communications Corporation"]
+    assert index["frontier"] == "ULCC"
+    tickers, _ = segment_names("Sinclair Broadcast Group, Inc.\nNetflix, Inc.", index)
+    assert tickers == ["SBGI", "NFLX"]
+
+
+def test_a_heading_inside_the_list_is_not_a_company(index):
+    """"SENIOR EXECUTIVE PEER GROUP" is a heading, and Senior plc is not in it.
+
+    Expedia discloses two groups, one for its chairman and one for its other
+    executives, and the second heading sits inside the list. Its first word is
+    the whole of SENIOR PLC once "plc" goes, so a British aerospace supplier was
+    read as Expedia's peer four years running. No company's name runs on into
+    the words "peer group", so a word that does is the start of a heading.
+    """
+    tickers, leftovers = segment_names(
+        "CHAIRMAN PEER GROUP\nAirbnb, Inc.\nNetflix, Inc.\n"
+        "SENIOR EXECUTIVE PEER GROUP\nAirbnb, Inc.\nUber Technologies, Inc.",
+        index,
+    )
+    assert tickers == ["ABNB", "NFLX", "ABNB", "UBER"]
+    assert leftovers == ["CHAIRMAN PEER GROUP", "SENIOR EXECUTIVE PEER GROUP"]
+    assert index["senior"] == "SNIRF"
+
+
+def test_a_seam_at_a_lowercase_letter_is_real_only_where_a_name_starts_on_it(index):
+    """"NortonLifeLock" is not "Norton", Lifeloc Technologies and a stray "k".
+
+    A single lowercase letter in front of a capital is allowed to start a name,
+    because that is how "eBay" follows "Adobe" in a run of joined cells. The same
+    allowance let "LifeLoc" end before the "k" of "LifeLock", and "LifeLoc" is
+    Lifeloc Technologies, a breathalyser maker, once its suffix goes. The seam
+    is there for the eBays, so a name may end on one only where a name begins.
+    """
+    tickers, leftovers = segment_names("NortonLifeLockDatadogOkta", index)
+    assert tickers == ["DDOG", "OKTA"]
+    assert leftovers == ["NortonLifeLock"]
+    assert index["lifeloc"] == "LCTC"
+    # And the case the seam exists for still reads.
+    assert segment_names("AdobeeBayOracle", index)[0] == ["ADBE", "EBAY", "ORCL"]
+
+
+_LIST = (
+    "Adobe Inc.\nAutodesk, Inc.\nIntuit Inc.\nServiceNow, Inc.\nWorkday, Inc.\n"
+    "Datadog, Inc.\nOkta, Inc.\nSnowflake Inc.\nCloudflare, Inc.\n"
+    "The Committee reviews the peer group every year."
+)
+
+
+def test_the_year_is_the_one_the_group_is_for(index):
+    """A year that says when something was done is not the year a group served.
+
+    Motorola Solutions' 2026 proxy introduces its list with "For 2025, the
+    Committee approved a peer group ... consisting of the following 12 remaining
+    companies from the 2024 peer group:". Taking the last year in sight read
+    2024 out of the group the list was carried over from, and the rule meant for
+    a heading such as "2025 Peer Group" fired in the middle of that sentence.
+    Playtika's 2024 proxy says its group "was selected in January 2022", and the
+    same rule stamped the group with the month it was chosen in, colliding with
+    the 2023 proxy's group and pushing one of the two out of the labels.
+    """
+    motorola = (
+        "Secondary Criteria: companies with comparable revenue growth, TSR, and "
+        "business mix.\n2025 Peer Group Companies\nFor 2025, the Committee approved "
+        "a peer group removing Agilent Technologies, Inc., the only peer company in "
+        "the Life Sciences Tools and Services Industry, and consisting of the "
+        "following 9 remaining companies from the 2024 peer group:\n" + _LIST
+    )
+    group = extract_peer_group(motorola, index, "MSI", filed=date(2026, 4, 2))
+    assert group is not None and len(group.peers) == 9
+    assert group.fiscal_year == 2025
+    playtika = (
+        "Our TTM revenue was positioned near the 36th percentile of the peers at the "
+        "time the peer group was selected in January 2022.\nThe following companies "
+        "were in our compensation peer group:\n" + _LIST
+    )
+    group = extract_peer_group(playtika, index, "PLTK", filed=date(2024, 4, 26))
+    assert group is not None and len(group.peers) == 9
+    assert group.fiscal_year == 2023
+    # A year a phrase states as the year the group served still wins outright.
+    stated = "Our peer group for fiscal 2024, which was approved in 2023, was as follows:\n"
+    assert extract_peer_group(stated + _LIST, index, "MSI", filed=date(2025, 4, 2)).fiscal_year == 2024
+
+
 def test_a_renamed_company_is_reached_through_its_current_name(index):
     """The proxy says "Zoom Video Communications"; the ticker file says "Zoom
     Communications, Inc.". The registrant name sits inside the disclosed one,

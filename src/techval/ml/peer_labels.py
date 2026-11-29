@@ -54,8 +54,14 @@ documented where it is applied: a word joined by a single space to an unread
 word continues that name (``_continues_unread_name``); a name may not end inside
 a word when what it leaves behind is the rest of its own line, or finishes in a
 corporate suffix of its own (``_cut_from_a_name``); and inside a word in
-capitals a capital does not start a name (``_boundaries``). A name that cannot
-be read whole goes to ``unresolved`` whole.
+capitals a capital does not start a name (``_boundaries``). Three more close
+what those leave open: a name's first word does not stand for a registrant
+that reached it only by losing the words that describe it, as Frontier
+Communications is not the airline FRONTIER GROUP HOLDINGS
+(``_first_word_of_another_name``); a word that runs on into "peer group" opens
+a heading, not a company (``_opens_a_heading``); and the seam that lets "eBay"
+follow "Adobe" is a seam only where a name starts on it. A name that cannot be
+read whole goes to ``unresolved`` whole.
 
 **Ambiguity is never guessed.** Roughly eight thousand distinct registrant names
 normalise into a space where collisions happen. Where a span matches more than
@@ -88,7 +94,7 @@ from techval.errors import ConfigError, DataSourceError, MissingDataError
 
 # Bumped when the parser changes in a way that would alter a cached result, so a
 # stale cache from an older parser is re-read rather than trusted.
-PARSER_VERSION = 5
+PARSER_VERSION = 6
 
 # Plausibility band for a disclosed compensation peer group. Consultants build
 # these to give a defensible median, which needs enough names to be stable and
@@ -802,6 +808,11 @@ def _cut_from_a_name(
     finishes with a corporate suffix of its own. "InterActiveCorp" is one name
     with "Corp" written onto it, and the "Inter" at its front is Inter & Co.
 
+    Or the seam is at a lowercase letter. That seam exists so that "eBay" can
+    follow "Adobe" in a run of joined cells, and it is a seam only where a name
+    actually starts on it; elsewhere it cuts a word in two, as "LifeLoc" and "k"
+    out of NortonLifeLock, and "LifeLoc" is Lifeloc Technologies.
+
     A span that reaches its own corporate suffix is a complete name and is never
     questioned.
     """
@@ -813,6 +824,8 @@ def _cut_from_a_name(
         return False
     stop = min((j for j in (text.find(c, end) for c in _LINE_BREAKS) if j != -1), default=n)
     resumes = _next_name_at(text, index, rich, prefer_ciks, bounds, end, stop)
+    if text[end].islower() and resumes != end:
+        return True
     if resumes is None:
         opens = max(text.rfind(c, 0, start) for c in _LINE_BREAKS) + 1
         if not text[opens:start].strip(_DELIMITERS):
@@ -822,6 +835,108 @@ def _cut_from_a_name(
         word_end += 1
     rest = _tokens(text[end : min(word_end, stop if resumes is None else resumes)])
     return len(rest) >= 2 and rest[-1] in _SUFFIX_TOKENS
+
+
+# A heading inside the list, "CHAIRMAN PEER GROUP" or "Media Industry Peers":
+# capitalised words running on by single spaces into "peer group", "peer
+# companies" or "peers". No company's name runs on into those words.
+_HEADING_TAIL = re.compile(r"(?:[A-Z][\w&'.-]* )*(?i:peer\s+(?:group|companies)|peers)\b")
+
+
+def _opens_a_heading(text: str, end: int) -> bool:
+    """Whether the span is the first word of a peer-group heading in the list.
+
+    Expedia's table carries a second heading, "SENIOR EXECUTIVE PEER GROUP", and
+    its first word is the whole of SENIOR PLC once "plc" goes.
+    """
+    return (
+        2 <= end < len(text)
+        and text[end - 1] == " "
+        and text[end - 2].isalnum()
+        and _HEADING_TAIL.match(text, end) is not None
+    )
+
+
+# The words a registrant's name can end in that describe the company rather
+# than its legal form. Stripping them is what lets "Veeva Systems" meet "VEEVA
+# SYSTEMS INC", and it is also what can leave a registrant's name as nothing but
+# a first word another company shares: FRONTIER GROUP HOLDINGS is "frontier".
+_DESCRIPTIVE_SUFFIXES = frozenset(
+    {"holdings", "holding", "technologies", "technology", "systems", "software", "networks", "group"}
+)
+
+
+def _describes_itself_away(title: str) -> bool:
+    """Whether reaching a registrant's core form strips words that describe it."""
+    toks = _tokens(_STATE_OF_INCORPORATION.sub("", title))
+    while toks and toks[0] in _ARTICLE_TOKENS:
+        toks = toks[1:]
+    return any(t in _DESCRIPTIVE_SUFFIXES for t in toks[len(_core(toks)) :])
+
+
+def _first_word_of_another_name(
+    text: str,
+    index: dict[str, str],
+    rich: "NameIndex | None",
+    prefer_ciks: set[int],
+    bounds: Sequence[int],
+    start: int,
+    end: int,
+    ticker: str,
+) -> bool:
+    """Whether the span is a name's first word that its registrant's name contradicts.
+
+    A first word read on its own is usually right, because the first word is the
+    part of a name that says which company it is: "Sinclair Broadcast Group" is
+    Sinclair, Inc. and "Hitachi Data Systems" is Hitachi. It goes wrong when the
+    registrant reached that word only by having its own descriptive words
+    stripped and the disclosed name goes on, by a single space, with a different
+    word of its own that reads as nothing. Frontier Communications has left the
+    ticker file, and "Frontier" is FRONTIER GROUP HOLDINGS, the airline, once
+    "Group Holdings" goes: the two names disagree about what the company is.
+    """
+    n = len(text)
+    if rich is None or not 2 <= end < n or text[end - 1] != " " or not text[end - 2].isalnum():
+        return False
+    k = end
+    while k < n and text[k] not in _DELIMITERS:
+        k += 1
+    word = text[end:k]
+    low = word.lower().rstrip(".")
+    if (
+        not word[:1].isupper()
+        or low in _SUFFIX_TOKENS
+        or low in _ARTICLE_TOKENS
+        or low in _SENTENCE_OPENERS
+    ):
+        return False
+    title = rich.title_of.get(ticker)
+    if not title or normalise_name(text[start:end])[0] == normalise_name(title)[0]:
+        return False
+    if not _describes_itself_away(title):
+        return False
+    stop = min((j for j in (text.find(c, end) for c in _LINE_BREAKS) if j != -1), default=n)
+    return _next_name_at(text, index, rich, prefer_ciks, bounds, end, stop) != end
+
+
+def _not_a_name(
+    text: str,
+    index: dict[str, str],
+    rich: "NameIndex | None",
+    prefer_ciks: set[int],
+    bounds: Sequence[int],
+    start: int,
+    end: int,
+    ticker: str,
+) -> bool:
+    """Whether a span that resolves is still not a company named in the list."""
+    return (
+        _opens_a_heading(text, end)
+        or _cut_from_a_name(text, index, rich, prefer_ciks, bounds, start, end)
+        or _first_word_of_another_name(
+            text, index, rich, prefer_ciks, bounds, start, end, ticker
+        )
+    )
 
 
 def _resolve_candidates(
@@ -955,9 +1070,9 @@ def _segment(
         if (
             hit_ticker is not None
             and hit_end is not None
-            and _cut_from_a_name(text, index, rich, prefer_ciks, bounds, p, hit_end)
+            and _not_a_name(text, index, rich, prefer_ciks, bounds, p, hit_end, hit_ticker)
         ):
-            # A piece of a longer name, not a name: see _cut_from_a_name.
+            # A piece of a longer name or of a heading, not a name: see _not_a_name.
             hit_ticker, hit_end = None, collision_end
 
         if hit_ticker is None and rich is not None and hit_collision == ():
@@ -975,9 +1090,9 @@ def _segment(
                 hits = rich.fuzzy(_tokens(raw))
                 if len(hits) != 1:
                     continue
-                if _cut_from_a_name(text, index, rich, prefer_ciks, bounds, p, e):
-                    continue
                 ticker, extra = hits[0]
+                if _not_a_name(text, index, rich, prefer_ciks, bounds, p, e, ticker):
+                    continue
                 key = (extra, -(e - p), ticker, e)
                 if best is None or key < best:
                     best = key
@@ -1301,6 +1416,48 @@ def _truncate(text: str, limit: int) -> str:
     return text[: cut if cut > limit // 2 else limit].rstrip(" ,;") + " ..."
 
 
+# A year written as part of a date says when something was done: "selected in
+# January 2022", "market capitalization as of September 30, 2021".
+_MONTH = (
+    r"(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|"
+    r"aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?)"
+)
+_DATED_YEAR = re.compile(_MONTH + r"\.?\s+(?:\d{1,2},?\s+)?((?:19|20)\d{2})\b", re.I)
+# A year introduced as the one a group is for: "For 2025", "for fiscal 2024",
+# "for fiscal years 2024 and 2025". A range reads as its last year, as a bare
+# run of years always has.
+_FOR_YEAR = re.compile(
+    r"\bfor\s+(?:the\s+)?(?:fiscal\s+)?(?:years?\s+)?((?:19|20)\d{2})"
+    r"(?:\s*(?:and|&|through|to|-|–)\s*(?:fiscal\s+)?((?:19|20)\d{2}))?\b",
+    re.I,
+)
+
+
+def _served_year(text: str) -> int | None:
+    """The year a phrase says a peer group served, or None if it says none.
+
+    The rule this replaced took the last year in sight, which is right for "Our
+    2025 peer group" and wrong in two ways that both occur. A date is the year
+    something was done, not the year it served: Playtika's group "was selected
+    in January 2022" and served 2023 pay, so a dated year is set aside unless it
+    closes a fiscal year, "the fiscal year ended January 31, 2025", where it is
+    the year. And a phrase can name the group it came from after the year it
+    serves: "For 2025, the Committee approved a peer group ... from the 2024
+    peer group". A year introduced by "for" says what it serves outright, so the
+    last such year wins, and only without one does the last undated year decide.
+    """
+    served = [int(m.group(2) or m.group(1)) for m in _FOR_YEAR.finditer(text)]
+    if served:
+        return served[-1]
+    dated = {
+        m.start(1)
+        for m in _DATED_YEAR.finditer(text)
+        if not re.search(r"(?:ended|ending)\s+$", text[: m.start()], re.I)
+    }
+    years = [m for m in _YEAR.finditer(text) if m.start() not in dated]
+    return int(years[-1].group(0)) if years else None
+
+
 def _fiscal_year(anchor_text: str, before: str, filed: date | None) -> tuple[int | None, str]:
     """The fiscal year the disclosed group applied to, and how it was determined.
 
@@ -1308,14 +1465,16 @@ def _fiscal_year(anchor_text: str, before: str, filed: date | None) -> tuple[int
     pay decisions, and stamping the label with the filing year would move every
     relationship a year into the future, which is exactly the leak the
     point-in-time rule exists to prevent.
+
+    Which year in a phrase is meant is decided by how it is written, not by
+    where it falls: see ``_served_year``.
     """
-    years = _YEAR.findall(anchor_text)
-    if years:
-        return int(years[-1]), "stated in the introducing phrase"
-    tail = before[-260:]
-    near = _YEAR.findall(tail)
-    if near:
-        return int(near[-1]), "read from the sentence introducing the list"
+    year = _served_year(anchor_text)
+    if year is not None:
+        return year, "stated in the introducing phrase"
+    year = _served_year(before[-260:])
+    if year is not None:
+        return year, "read from the sentence introducing the list"
     if filed is not None:
         return filed.year - 1, (
             "no year stated beside the list, so the year before the filing date "
@@ -1432,6 +1591,14 @@ def extract_peer_group(
     best: tuple[tuple[int, int, float, int], PeerGroup] | None = None
     for label, pattern in _ANCHORS:
         for m in pattern.finditer(cleaned):
+            # "2025 Peer Group" is a heading where it starts a line or a
+            # sentence. After a lowercase word it is a phrase in a sentence,
+            # "from the 2024 peer group", naming another group than the one
+            # listed, and its year is not the list's.
+            if label == "year peer group heading" and re.search(
+                r"[a-z,] $", cleaned[max(0, m.start() - 2) : m.start()]
+            ):
+                continue
             group = _candidate_from_anchor(
                 cleaned, m, label, index, filer, prefer, accession, filed
             )
