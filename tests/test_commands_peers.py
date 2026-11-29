@@ -423,7 +423,7 @@ def _groups(*groups) -> SimpleNamespace:
 def test_label_sources_counts_filers_and_not_mentions():
     """Four mentions from one committee is one source, which is the whole point.
 
-    Procter and Gamble is in Disney's top eight in the committed fit on four
+    Procter and Gamble is in Disney's top ten in the committed fit on four
     labelled appearances, and all four are Microsoft's proxy across four years.
     Counting mentions would report four and read as corroboration.
     """
@@ -459,7 +459,7 @@ def test_a_single_source_candidate_is_named_loudly_and_kept_at_its_rank(capsys):
     """The row stays where the model put it and carries the reason it is suspect.
 
     Dropping it would be the worse answer: a reader who cannot see that the model
-    puts a consumer staples company in a media conglomerate's top eight has been
+    puts a consumer staples company in a media conglomerate's top ten has been
     given a comp set with its most informative fact removed.
     """
     ranked = [("CMCSA", 0.9361), ("PG", 0.9161), ("NFLX", 0.9076)]
@@ -536,6 +536,8 @@ def disney_run(tmp_path_factory) -> str:
             "--text",
             str(TMT_TEXT),
             "--no-evaluate",
+            "--n",
+            "10",
         ],
     )
     assert result.exit_code == 0, result.output
@@ -545,23 +547,23 @@ def disney_run(tmp_path_factory) -> str:
 def test_procter_and_gamble_in_disneys_comp_set_is_flagged(disney_run):
     """The finding, on the filings it was found on.
 
-    ``peers DIS`` puts PROCTER & GAMBLE eighth at 0.8895, in a list whose other
-    seven all appear in Disney's own proxy, NETFLIX fourth among them at 0.9006.
-    That is a real output of a model fitted on 219
-    compensation peer groups, and it discredits the other seven rows unless the
-    reader is told something about it. What the reader is told is the
-    measurement: every labelled appearance P&G has in this fit comes from
+    ``peers DIS --n 10`` puts PROCTER & GAMBLE ninth at 0.8764, a ten-thousandth
+    behind Microsoft, in a list whose other nine all appear in Disney's own
+    proxy, NETFLIX sixth among them at 0.8978. That is a real output of a model
+    fitted on 218 compensation peer groups, and it discredits the rows around it
+    unless the reader is told something about it. What the reader is told is
+    the measurement: every labelled appearance P&G has in this fit comes from
     Microsoft's proxy.
 
-    The ranking is not touched. The row is still eighth and still at 0.8895,
-    because the argument for capping or filtering it is an argument for hiding
-    the single most useful thing this page can say about the model's reach.
-    Before the labels were corrected on 2026-11-28 the same fit put it fifth,
-    above Netflix, and the flag read the same.
+    The ranking is not touched: the row stays ninth at 0.8764, because the
+    argument for capping or filtering it is an argument for hiding the single
+    most useful thing this page can say about the model's reach. The labels were
+    corrected twice on 2026-11-28, and each refit moved the row (fifth, then
+    eighth, now ninth) while the flag read the same.
     """
-    assert "PROCTER & GAMBLE Co 0.8895 1" in disney_run
-    assert "NETFLIX INC 0.9006 13" in disney_run
-    assert "OUT OF ITS DEPTH. PG (PROCTER & GAMBLE Co) is ranked 8 of 8 for DIS" in disney_run
+    assert "PROCTER & GAMBLE Co 0.8764 1" in disney_run
+    assert "NETFLIX INC 0.8978 13" in disney_run
+    assert "OUT OF ITS DEPTH. PG (PROCTER & GAMBLE Co) is ranked 9 of 10 for DIS" in disney_run
     assert "comes from one filer's proxy (MSFT)" in disney_run
     assert "33 of the 171 companies in the candidate universe" in disney_run
 
@@ -726,8 +728,9 @@ def test_a_tower_is_only_shown_to_help_when_it_clears_the_fold_noise(capsys):
     A tower whose absence costs less than the run-to-run spread has not been
     shown to help, and a ratio is printed rather than a yes so that 1.01 is
     distinguishable from 3.0. All three cases are here because all three happen:
-    on the committed TMT universe the text tower clears the noise by a hair and
-    the fundamentals tower does not clear it at all.
+    on the committed TMT universe the text tower clears the noise by a hair on
+    one cut of the folds and misses it by a hair on the other, and the
+    fundamentals tower does not clear it on either.
     """
     frame = pd.DataFrame(
         [

@@ -1,6 +1,6 @@
 {
  "_contents": "Every group that passed the plausibility band and resolved a fiscal year. Groups whose parse failed are not carried: they are what a training set must not contain.",
- "_corrections": "2026-11-28, by hand and without re-reading the proxies, which are no longer cached: labels read out of a fragment of a longer name are removed, each shown by the unresolved remainder its parse recorded beside it, and each now refused by techval.ml.peer_labels. GTLL (Global Technologies) was the end of Paramount Global and J2 Global; AWX (Avalon Holdings) the front of AvalonBay Communities; INTR (Inter & Co) the front of IAC/InterActiveCorp and of INTERNATIONAL in capitals; ORA (Ormat) and ONON (On Holding) pieces of a running header in capitals; EONGY, STEM, PRG, CPSH and CINT pieces of other words in capitals. Confidence is recomputed as the peers kept over the spans read, with the unresolved count left as the parse recorded it. NXST's fiscal 2021 group falls to seven peers and is dropped, as the parser drops any group outside the 8 to 30 band. Two fiscal years are corrected where the proxy contradicts the year read: Comcast's 2026 proxy lists its core peer group for 2025, and Motorola Solutions' 2026 proxy its 2025 group, read as 2024 from \"the 2024 peer group\" the list was carried over from. Comcast's 2025 proxy's fiscal 2024 group, which the misdated one displaced, is restored. Three misreads the parser still makes are left as recorded, none in the candidate universe: ULCC for Frontier Communications, SNIRF for a heading reading SENIOR EXECUTIVE, and LCTC out of NortonLifeLock.",
+ "_corrections": "2026-11-28, by hand and without re-reading the proxies, which are no longer cached: labels read out of a fragment of a longer name are removed, each shown by the unresolved remainder its parse recorded beside it, and each now refused by techval.ml.peer_labels. GTLL (Global Technologies) was the end of Paramount Global and J2 Global; AWX (Avalon Holdings) the front of AvalonBay Communities; INTR (Inter & Co) the front of IAC/InterActiveCorp and of INTERNATIONAL in capitals; ORA (Ormat) and ONON (On Holding) pieces of a running header in capitals; EONGY, STEM, PRG, CPSH and CINT pieces of other words in capitals. Confidence is recomputed as the peers kept over the spans read, with the unresolved count left as the parse recorded it. NXST's fiscal 2021 group falls to seven peers and is dropped, as the parser drops any group outside the 8 to 30 band. Two fiscal years are corrected where the proxy contradicts the year read: Comcast's 2026 proxy lists its core peer group for 2025, and Motorola Solutions' 2026 proxy its 2025 group, read as 2024 from \"the 2024 peer group\" the list was carried over from. Comcast's 2025 proxy's fiscal 2024 group, which the misdated one displaced, is restored. A second pass the same day removes three more the parser now refuses, none in the candidate universe: ULCC (Frontier Group Holdings, the airline) for the first word of Frontier Communications, SNIRF (Senior plc) for the first word of a heading reading SENIOR EXECUTIVE PEER GROUP, and LCTC (Lifeloc Technologies) out of NortonLifeLock. EXPE's fiscal 2022 group falls to seven peers and is dropped. The parser's fiscal-year rule now sets aside dates and the years of groups a list was carried over from; the years recorded here were read by the old rule and stay as recorded except the two corrected above, because the proxies cannot be read again.",
  "_retrieved": "2026-09-11",
  "_source": "DEF 14A proxy statements of the techval.tmt.taxonomy.SEED universe, read by techval.ml.peer_labels.collect_peer_groups with proxies_per_ticker=8.",
  "groups": [
@@ -1261,7 +1261,7 @@
   {
    "accession": "0001051470-18-000098",
    "cik": 1051470,
-   "confidence": 0.7,
+   "confidence": 0.6842,
    "filed": "2018-04-02",
    "fiscal_year": 2017,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -1274,7 +1274,6 @@
     "EQIX",
     "FFIV",
     "TMUS",
-    "ULCC",
     "VTR",
     "VZ",
     "VNO",
@@ -1287,7 +1286,7 @@
   {
    "accession": "0001051470-19-000099",
    "cik": 1051470,
-   "confidence": 0.6667,
+   "confidence": 0.6471,
    "filed": "2019-04-01",
    "fiscal_year": 2018,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -1297,7 +1296,6 @@
     "PSA",
     "EQIX",
     "SBAC",
-    "ULCC",
     "SPG",
     "BN",
     "VTR",
@@ -2566,29 +2564,9 @@
    "ticker": "EQIX"
   },
   {
-   "accession": "0001324424-23-000018",
-   "cik": 1324424,
-   "confidence": 0.7273,
-   "filed": "2023-04-21",
-   "fiscal_year": 2022,
-   "method": "def14a/longest-match-segmentation (anchor: the following companies)",
-   "peers": [
-    "SNIRF",
-    "LUMN",
-    "ABNB",
-    "MAR",
-    "RCL",
-    "BKNG",
-    "TRIP",
-    "CCL"
-   ],
-   "selection_criteria": "In the fourth quarter of 2021, the Company's compensation consultant conducted a review of our prior-year peer groups to ensure they remain in general alignment with previously agreed selection criteria, including industry compatibility, annual revenues, and market capitalization, and made recommendations for changes to the Committee.",
-   "ticker": "EXPE"
-  },
-  {
    "accession": "0001324424-24-000017",
    "cik": 1324424,
-   "confidence": 0.7727,
+   "confidence": 0.7619,
    "filed": "2024-04-29",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -2608,7 +2586,6 @@
     "LYV",
     "ZG",
     "LUMN",
-    "SNIRF",
     "CZR"
    ],
    "selection_criteria": "Diller's compensation. 43Expedia Group 2023 Peer GroupsIn the fourth quarter of 2022, the Compensation Committee's compensation consultant conducted a review of our prior-year peer groups to ensure they remain in general alignment with previously agreed selection criteria, including industry compatibility, annual revenues and market capitalization, and made recommendations for changes to the Compensation Committee.",
@@ -2617,7 +2594,7 @@
   {
    "accession": "0001324424-25-000019",
    "cik": 1324424,
-   "confidence": 0.8077,
+   "confidence": 0.8,
    "filed": "2025-04-21",
    "fiscal_year": 2024,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -2638,7 +2615,6 @@
     "PINS",
     "ZG",
     "RKT",
-    "SNIRF",
     "CZR",
     "EL",
     "NFLX",
@@ -2650,7 +2626,7 @@
   {
    "accession": "0001324424-26-000022",
    "cik": 1324424,
-   "confidence": 0.8519,
+   "confidence": 0.8462,
    "filed": "2026-04-29",
    "fiscal_year": 2025,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -2673,7 +2649,6 @@
     "PINS",
     "ZM",
     "RKT",
-    "SNIRF",
     "CAR",
     "FOXA",
     "H",
@@ -5028,13 +5003,12 @@
   {
    "accession": "0001308179-23-000928",
    "cik": 1002047,
-   "confidence": 0.7143,
+   "confidence": 0.7,
    "filed": "2023-07-28",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
    "peers": [
     "ANET",
-    "LCTC",
     "NOW",
     "AKAM",
     "CVLT",
@@ -7409,7 +7383,7 @@
   {
    "accession": "0001193125-20-113504",
    "cik": 1283699,
-   "confidence": 0.8462,
+   "confidence": 0.8333,
    "filed": "2020-04-21",
    "fiscal_year": 2019,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -7419,7 +7393,6 @@
     "CHTR",
     "CSCO",
     "CMCSA",
-    "ULCC",
     "INTC",
     "LBTYA",
     "MSFT",

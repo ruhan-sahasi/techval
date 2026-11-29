@@ -11,9 +11,10 @@ An open-source Python valuation engine for US-listed technology companies.
 - **It learns who a company's peers are.** A two-tower neural network,
   written from scratch in NumPy with every gradient checked against finite
   differences, predicts which peer companies a firm lists in its own SEC
-  proxy statement. Walked forward through time over 162 proxy statements
-  from 54 companies, it reaches **NDCG@10 0.54 against 0.22** for a
-  popularity baseline and beats that baseline on **85% of those proxies**.
+  proxy statement. Walked forward through time over 161 proxy statements
+  from 54 companies, it reaches **NDCG@10 0.52 against 0.22** for a
+  popularity baseline, 0.52 to 0.54 across eight training seeds, and beats that
+  baseline on **85% of those proxies**.
 
 **[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
 shows five companies' statements rebuilt line by line, with the filings behind
@@ -173,7 +174,7 @@ the compensation peer group a board discloses in its DEF 14A proxy statement.
 That table is a dated, auditable statement of comparability, so a model fitted
 to it is not a restatement of my own opinions.
 
-**Data.** 219 peer groups that 63 companies disclosed in their proxy
+**Data.** 218 peer groups that 63 companies disclosed in their proxy
 statements, parsed out of the proxy text itself. The universe is 172 companies:
 94 from a technology, media and telecom seed, and 78 that at least three of
 their proxies named, which brings in the odd utility or REIT. Each company gets
@@ -196,41 +197,44 @@ purpose to prove the check catches it.
 
 **Evaluation.** Walk-forward by proxy filing date over five folds with a
 365-day embargo, so nothing in a fold's training window could have seen its
-test proxies, and every transform is refitted inside each fold. 162 proxy
+test proxies, and every transform is refitted inside each fold. 161 proxy
 statements are scored, filed by 54 companies over several years, each ranking a
 universe of about 160 candidates:
 
 | Method | NDCG@10 | Precision@10 | Recall@10 |
 |---|---:|---:|---:|
-| **Two-tower encoder** | **0.541** | **0.482** | **0.305** |
-| Fundamentals cosine, no learning | 0.370 | 0.322 | 0.201 |
-| Text cosine on TF-IDF, no learning | 0.311 | 0.275 | 0.176 |
-| Text cosine after SVD, no learning | 0.286 | 0.243 | 0.155 |
-| Nearest by size and growth | 0.250 | 0.237 | 0.149 |
-| Popularity prior: the most-named companies, query ignored | 0.221 | 0.210 | 0.131 |
+| **Two-tower encoder** | **0.524** | **0.469** | **0.298** |
+| Fundamentals cosine, no learning | 0.371 | 0.327 | 0.202 |
+| Text cosine on TF-IDF, no learning | 0.315 | 0.280 | 0.178 |
+| Text cosine after SVD, no learning | 0.288 | 0.245 | 0.156 |
+| Nearest by size and growth | 0.250 | 0.238 | 0.150 |
+| Popularity prior: the most-named companies, query ignored | 0.221 | 0.209 | 0.130 |
 | Random order, closed form | 0.081 | 0.079 | |
 
 Paired proxy by proxy on identical queries, the encoder beats the popularity
-prior on 85% of the 162 (mean lift +0.320, t 13.8). A company's proxies repeat
+prior on 85% of the 161 (mean lift +0.303, t 13.0). A company's proxies repeat
 most of one peer table, so counting each company once, by averaging its
-proxies, is the stricter reading: the model still wins for 93% of the 54
-companies (t 9.7). It
-beats the strongest baseline, fundamentals cosine, on 73% of the proxies
-(+0.171, t 8.7). The two-tower fit adds real lift over each tower's raw inputs, and it
+proxies, is the stricter reading: the model still wins for 91% of the 54
+companies (t 9.4). It
+beats the strongest baseline, fundamentals cosine, on 74% of the proxies
+(+0.153, t 7.9). The two-tower fit adds real lift over each tower's raw inputs, and it
 does not win by imitating popularity: the rank correlation between its
-orderings and the global popularity order is 0.164.
+orderings and the global popularity order is 0.155. Refitted under
+eight training seeds on the same labels, the headline runs from 0.52 to 0.54
+(mean 0.53); the figures here are from the configured seed, the lowest of the
+eight.
 
 What it does not do well is stated beside the result.
 
 - A company that never disclosed a peer group in its training window scores
-  0.40, against 0.62 for one that did. `techval peers` says which case a
+  0.38, against 0.60 for one that did. `techval peers` says which case a
   target is before it prints the list.
 - The labels are compensation peer groups, which skew toward the filer's labour
   market and size band.
-- 364 of the 2,552 peers named in the scored proxies are outside the
+- 356 of the 2,540 peers named in the scored proxies are outside the
   universe. Most are listed companies whose features or business description
   could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and some
-  were acquired mid-sample. No method can rank them, which caps recall at 85.7%.
+  were acquired mid-sample. No method can rank them, which caps recall at 86.0%.
 
 Reproduce the table offline in about a minute from the committed artifacts:
 

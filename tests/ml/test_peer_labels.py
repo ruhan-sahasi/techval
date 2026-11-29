@@ -1271,15 +1271,18 @@ def test_the_universe_widens_to_the_companies_the_filings_name_often(client, ind
 def test_the_committed_labels_name_no_company_read_out_of_another_name():
     """The recorded labels, held to the correction made to them.
 
-    Ten tickers in the committed groups had been read out of pieces of other
-    companies' names, the cases the four segmentation tests above reproduce.
-    The proxies are no longer cached to be read again, so the labels were
-    corrected by hand on 2026-11-28 and the file says so in its header. Five of
-    the ten were in the candidate universe only because those labels named them,
-    and they leave the panel and the corpus with the labels.
+    Thirteen tickers in the committed groups had been read out of pieces of other
+    companies' names or out of a heading, the cases the segmentation tests above
+    reproduce. The proxies are no longer cached to be read again, so the labels
+    were corrected by hand on 2026-11-28 and the file says so in its header. Five
+    of the thirteen were in the candidate universe only because those labels
+    named them, and they leave the panel and the corpus with the labels.
     """
     groups = json.loads((FIXTURES / "peer_groups_tmt.json").read_text())
-    misread = {"GTLL", "AWX", "INTR", "ORA", "ONON", "EONGY", "STEM", "PRG", "CPSH", "CINT"}
+    misread = {
+        "GTLL", "AWX", "INTR", "ORA", "ONON", "EONGY", "STEM", "PRG", "CPSH", "CINT",
+        "ULCC", "SNIRF", "LCTC",
+    }
     assert not misread & {p for g in groups["groups"] for p in g["peers"]}
     assert "2026-11-28" in groups["_corrections"]
     for g in groups["groups"]:
