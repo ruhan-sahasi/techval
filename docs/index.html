@@ -5,9 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>techval: valuation from SEC filings</title>
 <meta name="description" content="An open-source Python valuation engine that parses SEC XBRL into normalized statements for DCF, comps, sum-of-the-parts and merger models, with a NumPy two-tower model that predicts which peers a company names in its proxy.">
+<meta name="theme-color" content="#f1f4ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#121a15" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Public+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400&amp;family=Source+Sans+3:ital,wght@0,400;0,600;1,400&amp;family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&amp;display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -30,25 +32,23 @@
 <main id="top">
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="hero-copy">
-      <h1 id="hero-title">Values US tech companies from what they file with the SEC.</h1>
-      <p class="lede">techval reads the XBRL inside 10-K and 10-Q filings, rebuilds each
-      company's trailing statements line by line, and values it four ways: a discounted
-      cash flow, trading comps, a sum of the parts and a merger model. Beside them, a
-      two-tower neural network written from scratch in NumPy learns which companies a
-      firm names as its peers.</p>
-      <p class="hero-claim" id="hero-claim"></p>
-      <p class="hero-actions">
-        <a class="button" href="#peers">See the peer model</a>
-        <a class="button button-quiet" href="https://github.com/ruhan-sahasi/techval">Read the code</a>
-      </p>
+      <h1 id="hero-title">techval values US tech companies from what they file with the SEC.</h1>
+      <p class="lede">It reads the XBRL inside their 10-K and 10-Q filings, rebuilds each
+      company’s trailing statements line by line, and values it four ways: a discounted
+      cash flow, trading comps, a sum of the parts and a merger model.</p>
+      <p id="hero-peers">Beside the valuations, a two-tower neural network written from
+      scratch in NumPy learns which companies a firm names as its peers.</p>
+      <p>The <a href="https://github.com/ruhan-sahasi/techval">code is on GitHub</a>, and
+      the <a href="https://github.com/ruhan-sahasi/techval/blob/main/docs/methodology.md">methodology</a>
+      sets out every step.</p>
     </div>
     <figure class="specimen" id="specimen" aria-label="A revenue figure rebuilt from filed facts"></figure>
   </section>
 
-  <section class="band" id="statements" aria-labelledby="statements-title">
+  <section class="part" id="statements" aria-labelledby="statements-title">
     <div class="wrap">
       <div class="section-head">
-        <h2 id="statements-title">Statements, rebuilt line by line</h2>
+        <h2 id="statements-title">Each line keeps its source</h2>
         <p>Companies report overlapping periods, retire tags, split their stock and leave
         quarters unfiled. techval resolves all of that into one trailing-twelve-month
         statement, and every line keeps the tag, the periods and the filings it came
@@ -63,34 +63,33 @@
     </div>
   </section>
 
-  <section class="band band-alt" id="valuation" aria-labelledby="valuation-title">
+  <section class="part" id="valuation" aria-labelledby="valuation-title">
     <div class="wrap">
       <div class="section-head">
         <h2 id="valuation-title">What the statements are worth</h2>
         <p>For the four software companies, the statements feed an enterprise value
-        bridge, a cost of capital from the other three's betas, a five-year DCF with a
+        bridge, a cost of capital from the other three’s betas, a five-year DCF with a
         Gordon growth and a value-driver terminal value, and a comp table of the other
-        three. The football field puts each method's range against the price the market
-        paid. Disney, a conglomerate, is valued in parts below.</p>
+        three. Disney, a conglomerate, is valued in parts further down.</p>
       </div>
       <div class="switcher" data-switcher="valued" role="group" aria-label="Company valued"></div>
       <div id="valuation-body"></div>
     </div>
   </section>
 
-  <section class="band" id="sotp" aria-labelledby="sotp-title">
+  <section class="part" id="sotp" aria-labelledby="sotp-title">
     <div class="wrap" id="sotp-body"></div>
   </section>
 
-  <section class="band band-alt" id="merger" aria-labelledby="merger-title">
+  <section class="part" id="merger" aria-labelledby="merger-title">
     <div class="wrap" id="merger-body"></div>
   </section>
 
-  <section class="band" id="peers" aria-labelledby="peers-title">
+  <section class="part" id="peers" aria-labelledby="peers-title">
     <div class="wrap" id="peers-body"></div>
   </section>
 
-  <section class="band band-alt" id="run" aria-labelledby="run-title">
+  <section class="part" id="run" aria-labelledby="run-title">
     <div class="wrap">
       <div class="section-head">
         <h2 id="run-title">Run it yourself</h2>
@@ -123,6 +122,7 @@ python -m techval.showcase             # rebuild this page's data, offline</code
 same figures are in <a href="data.js">data.js</a>, and the engine that produced them is on
 <a href="https://github.com/ruhan-sahasi/techval">GitHub</a>.</p></noscript>
 
+<p class="sr-only" id="chart-live" aria-live="polite"></p>
 <script src="data.js"></script>
 <script src="app.js"></script>
 </body>
