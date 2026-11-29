@@ -1166,3 +1166,25 @@ def test_the_universe_widens_to_the_companies_the_filings_name_often(client, ind
     once = most_named_peers(groups, exclude=UNIVERSE, minimum=1)
     assert set(widened) < set(once)
 
+
+def test_the_committed_labels_name_no_company_read_out_of_another_name():
+    """The recorded labels, held to the correction made to them.
+
+    Ten tickers in the committed groups had been read out of pieces of other
+    companies' names, the cases the four segmentation tests above reproduce.
+    The proxies are no longer cached to be read again, so the labels were
+    corrected by hand on 2026-11-28 and the file says so in its header. Five of
+    the ten were in the candidate universe only because those labels named them,
+    and they leave the panel and the corpus with the labels.
+    """
+    groups = json.loads((FIXTURES / "peer_groups_tmt.json").read_text())
+    misread = {"GTLL", "AWX", "INTR", "ORA", "ONON", "EONGY", "STEM", "PRG", "CPSH", "CINT"}
+    assert not misread & {p for g in groups["groups"] for p in g["peers"]}
+    assert "2026-11-28" in groups["_corrections"]
+    for g in groups["groups"]:
+        assert MIN_PLAUSIBLE_PEERS <= len(g["peers"]) <= MAX_PLAUSIBLE_PEERS, g["accession"]
+    widened = {"GTLL", "AWX", "INTR", "ORA", "ONON"}
+    panel = json.loads((FIXTURES / "peer_panel_tmt.json").read_text())
+    assert not widened & {r["ticker"] for r in panel["rows"]}
+    item1 = json.loads((FIXTURES / "peer_item1_tmt.json").read_text())
+    assert not widened & {t for docs in item1["by_date"].values() for t in docs}

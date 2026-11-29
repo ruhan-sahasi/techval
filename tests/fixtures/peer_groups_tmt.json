@@ -1,5 +1,6 @@
 {
  "_contents": "Every group that passed the plausibility band and resolved a fiscal year. Groups whose parse failed are not carried: they are what a training set must not contain.",
+ "_corrections": "2026-11-28, by hand and without re-reading the proxies, which are no longer cached: labels read out of a fragment of a longer name are removed, each shown by the unresolved remainder its parse recorded beside it, and each now refused by techval.ml.peer_labels. GTLL (Global Technologies) was the end of Paramount Global and J2 Global; AWX (Avalon Holdings) the front of AvalonBay Communities; INTR (Inter & Co) the front of IAC/InterActiveCorp and of INTERNATIONAL in capitals; ORA (Ormat) and ONON (On Holding) pieces of a running header in capitals; EONGY, STEM, PRG, CPSH and CINT pieces of other words in capitals. Confidence is recomputed as the peers kept over the spans read, with the unresolved count left as the parse recorded it. NXST's fiscal 2021 group falls to seven peers and is dropped, as the parser drops any group outside the 8 to 30 band. Two fiscal years are corrected where the proxy contradicts the year read: Comcast's 2026 proxy lists its core peer group for 2025, and Motorola Solutions' 2026 proxy its 2025 group, read as 2024 from \"the 2024 peer group\" the list was carried over from. Comcast's 2025 proxy's fiscal 2024 group, which the misdated one displaced, is restored. Three misreads the parser still makes are left as recorded, none in the candidate universe: ULCC for Frontier Communications, SNIRF for a heading reading SENIOR EXECUTIVE, and LCTC out of NortonLifeLock.",
  "_retrieved": "2026-09-11",
  "_source": "DEF 14A proxy statements of the techval.tmt.taxonomy.SEED universe, read by techval.ml.peer_labels.collect_peer_groups with proxies_per_ticker=8.",
  "groups": [
@@ -709,7 +710,7 @@
   {
    "accession": "0001193125-19-102393",
    "cik": 1053507,
-   "confidence": 0.6667,
+   "confidence": 0.6364,
    "filed": "2019-04-10",
    "fiscal_year": 2018,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -727,9 +728,7 @@
     "INTU",
     "MSI",
     "CRM",
-    "VNO",
-    "ORA",
-    "ONON"
+    "VNO"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -737,7 +736,7 @@
   {
    "accession": "0001053507-20-000081",
    "cik": 1053507,
-   "confidence": 0.64,
+   "confidence": 0.6087,
    "filed": "2020-04-06",
    "fiscal_year": 2019,
    "method": "def14a/longest-match-segmentation (anchor: peer group heading for a year)",
@@ -755,9 +754,7 @@
     "SPG",
     "VTR",
     "VNO",
-    "WELL",
-    "ORA",
-    "ONON"
+    "WELL"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -765,7 +762,7 @@
   {
    "accession": "0001053507-21-000075",
    "cik": 1053507,
-   "confidence": 0.7778,
+   "confidence": 0.76,
    "filed": "2021-04-14",
    "fiscal_year": 2020,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -788,9 +785,7 @@
     "VTR",
     "LHX",
     "WELL",
-    "MA",
-    "ORA",
-    "ONON"
+    "MA"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -798,7 +793,7 @@
   {
    "accession": "0001053507-22-000059",
    "cik": 1053507,
-   "confidence": 0.7778,
+   "confidence": 0.76,
    "filed": "2022-04-06",
    "fiscal_year": 2021,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -821,9 +816,7 @@
     "VTR",
     "LHX",
     "WELL",
-    "MA",
-    "ORA",
-    "ONON"
+    "MA"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -831,7 +824,7 @@
   {
    "accession": "0001053507-23-000107",
    "cik": 1053507,
-   "confidence": 0.7778,
+   "confidence": 0.76,
    "filed": "2023-04-12",
    "fiscal_year": 2022,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -854,9 +847,7 @@
     "VTR",
     "LHX",
     "WELL",
-    "MA",
-    "ORA",
-    "ONON"
+    "MA"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -864,7 +855,7 @@
   {
    "accession": "0001053507-24-000075",
    "cik": 1053507,
-   "confidence": 0.7931,
+   "confidence": 0.7778,
    "filed": "2024-04-10",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -889,9 +880,7 @@
     "VTR",
     "LHX",
     "WELL",
-    "MA",
-    "ORA",
-    "ONON"
+    "MA"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -899,7 +888,7 @@
   {
    "accession": "0001053507-25-000092",
    "cik": 1053507,
-   "confidence": 0.8214,
+   "confidence": 0.8077,
    "filed": "2025-04-02",
    "fiscal_year": 2024,
    "method": "def14a/longest-match-segmentation (anchor: peer group heading for a year)",
@@ -924,9 +913,7 @@
     "SPG",
     "TXN",
     "VTR",
-    "WELL",
-    "ORA",
-    "ONON"
+    "WELL"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -934,7 +921,7 @@
   {
    "accession": "0001053507-26-000088",
    "cik": 1053507,
-   "confidence": 0.8148,
+   "confidence": 0.8,
    "filed": "2026-04-08",
    "fiscal_year": 2025,
    "method": "def14a/longest-match-segmentation (anchor: peer group heading for a year)",
@@ -958,9 +945,7 @@
     "SPG",
     "TXN",
     "VTR",
-    "WELL",
-    "ORA",
-    "ONON"
+    "WELL"
    ],
    "selection_criteria": null,
    "ticker": "AMT"
@@ -1213,7 +1198,7 @@
   {
    "accession": "0001308179-19-000158",
    "cik": 1075531,
-   "confidence": 0.7692,
+   "confidence": 0.75,
    "filed": "2019-04-23",
    "fiscal_year": 2018,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -1224,7 +1209,6 @@
     "META",
     "NFLX",
     "GOOGL",
-    "INTR",
     "PYPL",
     "AMZN",
     "INTU"
@@ -1235,7 +1219,7 @@
   {
    "accession": "0001308179-20-000206",
    "cik": 1075531,
-   "confidence": 0.7692,
+   "confidence": 0.75,
    "filed": "2020-04-24",
    "fiscal_year": 2019,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -1246,7 +1230,6 @@
     "META",
     "NFLX",
     "GOOGL",
-    "INTR",
     "PYPL",
     "AMZN",
     "INTU"
@@ -1257,7 +1240,7 @@
   {
    "accession": "0001308179-21-000239",
    "cik": 1075531,
-   "confidence": 0.7692,
+   "confidence": 0.75,
    "filed": "2021-04-20",
    "fiscal_year": 2020,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -1268,7 +1251,6 @@
     "META",
     "NFLX",
     "GOOGL",
-    "INTR",
     "PYPL",
     "AMZN",
     "INTU"
@@ -1305,7 +1287,7 @@
   {
    "accession": "0001051470-19-000099",
    "cik": 1051470,
-   "confidence": 0.6842,
+   "confidence": 0.6667,
    "filed": "2019-04-01",
    "fiscal_year": 2018,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -1321,8 +1303,7 @@
     "VTR",
     "VNO",
     "WELL",
-    "NTAP",
-    "INTR"
+    "NTAP"
    ],
    "selection_criteria": null,
    "ticker": "CCI"
@@ -1543,7 +1524,7 @@
   {
    "accession": "0001308179-23-000809",
    "cik": 1166691,
-   "confidence": 0.9231,
+   "confidence": 0.9167,
    "filed": "2023-04-28",
    "fiscal_year": 2022,
    "method": "def14a/longest-match-segmentation (anchor: peer group for year)",
@@ -1556,7 +1537,6 @@
     "LUMN",
     "META",
     "NFLX",
-    "GTLL",
     "TMUS",
     "DIS",
     "VZ"
@@ -1567,7 +1547,7 @@
   {
    "accession": "0001308179-24-000600",
    "cik": 1166691,
-   "confidence": 0.9231,
+   "confidence": 0.9167,
    "filed": "2024-04-26",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: peer group for year)",
@@ -1580,7 +1560,6 @@
     "LUMN",
     "META",
     "NFLX",
-    "GTLL",
     "TMUS",
     "DIS",
     "VZ"
@@ -1589,11 +1568,33 @@
    "ticker": "CMCSA"
   },
   {
+   "accession": "0001308179-25-000504",
+   "cik": 1166691,
+   "confidence": 0.9091,
+   "filed": "2025-04-25",
+   "fiscal_year": 2024,
+   "method": "def14a/longest-match-segmentation (anchor: peer group for year)",
+   "peers": [
+    "GOOGL",
+    "T",
+    "CHTR",
+    "FOXA",
+    "META",
+    "NFLX",
+    "TMUS",
+    "DIS",
+    "VZ",
+    "WBD"
+   ],
+   "selection_criteria": "The Compensation Committee, advised by Korn Ferry, reviewed the criteria for selecting members of our peer groups and determined that Lumen Technologies, Inc. was no longer a suitable peer company for comparison.",
+   "ticker": "CMCSA"
+  },
+  {
    "accession": "0001193125-26-177138",
    "cik": 1166691,
    "confidence": 1.0,
    "filed": "2026-04-24",
-   "fiscal_year": 2024,
+   "fiscal_year": 2025,
    "method": "def14a/longest-match-segmentation (anchor: peer group for year)",
    "peers": [
     "GOOGL",
@@ -1991,7 +1992,7 @@
   {
    "accession": "0001744489-25-000059",
    "cik": 1744489,
-   "confidence": 0.8,
+   "confidence": 0.7895,
    "filed": "2025-01-23",
    "fiscal_year": 2024,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -2002,7 +2003,6 @@
     "CMCSA",
     "META",
     "NFLX",
-    "GTLL",
     "WBD",
     "T",
     "CHTR",
@@ -2049,7 +2049,7 @@
   {
    "accession": "0001308179-19-000084",
    "cik": 1297996,
-   "confidence": 0.7333,
+   "confidence": 0.7143,
    "filed": "2019-04-01",
    "fiscal_year": 2017,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
@@ -2059,7 +2059,6 @@
     "SBAC",
     "AMT",
     "VTR",
-    "AWX",
     "VNO",
     "PLD",
     "WELL",
@@ -2072,7 +2071,7 @@
   {
    "accession": "0001308179-20-000238",
    "cik": 1297996,
-   "confidence": 0.5,
+   "confidence": 0.4815,
    "filed": "2020-04-29",
    "fiscal_year": 2019,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -2081,7 +2080,6 @@
     "PLD",
     "AMT",
     "O",
-    "AWX",
     "PSA",
     "SPG",
     "CCI",
@@ -2098,7 +2096,7 @@
   {
    "accession": "0001308179-21-000254",
    "cik": 1297996,
-   "confidence": 0.4815,
+   "confidence": 0.4615,
    "filed": "2021-04-23",
    "fiscal_year": 2020,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -2107,7 +2105,6 @@
     "PLD",
     "AMT",
     "PSA",
-    "AWX",
     "O",
     "SPG",
     "CCI",
@@ -2123,12 +2120,11 @@
   {
    "accession": "0001308179-23-000815",
    "cik": 1297996,
-   "confidence": 0.5,
+   "confidence": 0.48,
    "filed": "2023-04-28",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: peer group heading for a year)",
    "peers": [
-    "AWX",
     "AKAM",
     "DOC",
     "ANET",
@@ -2385,15 +2381,13 @@
   {
    "accession": "0001047469-20-002602",
    "cik": 1101239,
-   "confidence": 0.8095,
+   "confidence": 0.7895,
    "filed": "2020-04-27",
    "fiscal_year": 2018,
    "method": "def14a/longest-match-segmentation (anchor: compensation peer group)",
    "peers": [
     "AMT",
     "SPG",
-    "AWX",
-    "CPSH",
     "HST",
     "GEO",
     "CXW",
@@ -2711,7 +2705,7 @@
   {
    "accession": "0001193125-21-111542",
    "cik": 1136893,
-   "confidence": 0.4815,
+   "confidence": 0.4615,
    "filed": "2021-04-09",
    "fiscal_year": 2019,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -2721,7 +2715,6 @@
     "ADP",
     "CTSH",
     "DXC",
-    "CINT",
     "FISV",
     "GPN",
     "ICE",
@@ -2736,7 +2729,7 @@
   {
    "accession": "0001193125-23-101385",
    "cik": 1136893,
-   "confidence": 0.4722,
+   "confidence": 0.4571,
    "filed": "2023-04-14",
    "fiscal_year": 2021,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -2748,7 +2741,6 @@
     "BR",
     "CTSH",
     "DXC",
-    "CINT",
     "FISV",
     "GPN",
     "INTU",
@@ -4392,7 +4384,7 @@
   {
    "accession": "0001193125-20-087568",
    "cik": 68505,
-   "confidence": 0.65,
+   "confidence": 0.5882,
    "filed": "2020-03-27",
    "fiscal_year": 2019,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -4404,10 +4396,7 @@
     "ITW",
     "PH",
     "TRMB",
-    "INTR",
-    "EONGY",
     "TEL",
-    "STEM",
     "IR",
     "ROK"
    ],
@@ -4417,7 +4406,7 @@
   {
    "accession": "0001193125-21-103275",
    "cik": 68505,
-   "confidence": 0.6522,
+   "confidence": 0.6,
    "filed": "2021-04-01",
    "fiscal_year": 2020,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -4426,12 +4415,9 @@
     "IR",
     "TT",
     "PH",
-    "ONON",
     "ADSK",
     "ITW",
-    "EONGY",
     "TRMB",
-    "STEM",
     "INTU",
     "ROK",
     "DOV",
@@ -4519,7 +4505,7 @@
    "cik": 68505,
    "confidence": 0.9231,
    "filed": "2026-04-02",
-   "fiscal_year": 2024,
+   "fiscal_year": 2025,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
    "peers": [
     "ADBE",
@@ -4770,14 +4756,13 @@
   {
    "accession": "0001193125-24-100913",
    "cik": 1065280,
-   "confidence": 0.8095,
+   "confidence": 0.8,
    "filed": "2024-04-18",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
    "peers": [
     "ORCL",
     "ADBE",
-    "GTLL",
     "T",
     "PYPL",
     "BKNG",
@@ -4799,13 +4784,12 @@
   {
    "accession": "0001193125-25-084425",
    "cik": 1065280,
-   "confidence": 0.8636,
+   "confidence": 0.8571,
    "filed": "2025-04-17",
    "fiscal_year": 2024,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
    "peers": [
     "ADBE",
-    "GTLL",
     "T",
     "PYPL",
     "BKNG",
@@ -4830,13 +4814,12 @@
   {
    "accession": "0001193125-26-159286",
    "cik": 1065280,
-   "confidence": 0.8636,
+   "confidence": 0.8571,
    "filed": "2026-04-16",
    "fiscal_year": 2025,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
    "peers": [
     "ADBE",
-    "GTLL",
     "T",
     "PYPL",
     "BKNG",
@@ -5519,26 +5502,6 @@
    ],
    "selection_criteria": null,
    "ticker": "NXPI"
-  },
-  {
-   "accession": "0001564590-22-016408",
-   "cik": 1142417,
-   "confidence": 0.5333,
-   "filed": "2022-04-28",
-   "fiscal_year": 2021,
-   "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
-   "peers": [
-    "SIRI",
-    "CNK",
-    "CCO",
-    "SBGI",
-    "WBD",
-    "SSP",
-    "GTLL",
-    "FOXA"
-   ],
-   "selection_criteria": null,
-   "ticker": "NXST"
   },
   {
    "accession": "0001142417-26-000016",
@@ -6323,7 +6286,7 @@
   {
    "accession": "0001828016-23-000015",
    "cik": 1828016,
-   "confidence": 0.5882,
+   "confidence": 0.5625,
    "filed": "2023-04-27",
    "fiscal_year": 2022,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -6336,7 +6299,6 @@
     "DKNG",
     "XPER",
     "ZD",
-    "INTR",
     "MTCH"
    ],
    "selection_criteria": "Represents a range of 0.2x to 5.0x of our market capitalization at the time the peer group was established (approximately $7 billion).; Our market capitalization was positioned near the 36th percentile of the peers at the time the peer group was selected in January 2022.SECTOR; Represents a range of 0.3x to 3.0x our trailing twelve month (TTM) revenues at the time the peer group was established (approximately $2.5 billion).; Our TTM revenue was positioned near the 36th percentile of the peers at the time the peer group was selected in January 2022.GEOGRAPHIC LOCATION",
@@ -6345,7 +6307,7 @@
   {
    "accession": "0001828016-25-000018",
    "cik": 1828016,
-   "confidence": 0.625,
+   "confidence": 0.6,
    "filed": "2025-04-25",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: the following companies)",
@@ -6357,7 +6319,6 @@
     "DKNG",
     "TTWO",
     "XPER",
-    "INTR",
     "ZD",
     "LNWO"
    ],
@@ -6367,7 +6328,7 @@
   {
    "accession": "0001828016-26-000024",
    "cik": 1828016,
-   "confidence": 0.7368,
+   "confidence": 0.7222,
    "filed": "2026-04-29",
    "fiscal_year": 2025,
    "method": "def14a/longest-match-segmentation (anchor: consisted of the following)",
@@ -6384,7 +6345,6 @@
     "TTWO",
     "HAS",
     "YELP",
-    "INTR",
     "ZD"
    ],
    "selection_criteria": null,
@@ -6511,7 +6471,7 @@
   {
    "accession": "0001193125-21-103972",
    "cik": 1034054,
-   "confidence": 0.7391,
+   "confidence": 0.7273,
    "filed": "2021-04-01",
    "fiscal_year": 2020,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
@@ -6531,8 +6491,7 @@
     "UNIT",
     "VTR",
     "VSAT",
-    "WELL",
-    "PRG"
+    "WELL"
    ],
    "selection_criteria": "these criteria, it recognizes that it cannot develop a peer group in which all companies satisfy all criteria.",
    "ticker": "SBAC"
@@ -6596,13 +6555,12 @@
   {
    "accession": "0001193125-24-094748",
    "cik": 1034054,
-   "confidence": 0.8095,
+   "confidence": 0.8,
    "filed": "2024-04-12",
    "fiscal_year": 2023,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
    "peers": [
     "AMT",
-    "AWX",
     "CPT",
     "CCI",
     "DLR",
@@ -6625,13 +6583,12 @@
   {
    "accession": "0001193125-25-074669",
    "cik": 1034054,
-   "confidence": 0.8571,
+   "confidence": 0.85,
    "filed": "2025-04-07",
    "fiscal_year": 2024,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
    "peers": [
     "AMT",
-    "AWX",
     "CPT",
     "CCI",
     "DLR",
@@ -6655,13 +6612,12 @@
   {
    "accession": "0001193125-26-149656",
    "cik": 1034054,
-   "confidence": 0.8182,
+   "confidence": 0.8095,
    "filed": "2026-04-09",
    "fiscal_year": 2025,
    "method": "def14a/longest-match-segmentation (anchor: year peer group heading)",
    "peers": [
     "AMT",
-    "AWX",
     "CPT",
     "CCI",
     "DLR",
@@ -7592,7 +7548,7 @@
   {
    "accession": "0001564590-21-018698",
    "cik": 1671933,
-   "confidence": 0.6522,
+   "confidence": 0.6364,
    "filed": "2021-04-13",
    "fiscal_year": 2020,
    "method": "def14a/longest-match-segmentation (anchor: peer group for year)",
@@ -7609,7 +7565,6 @@
     "SHOP",
     "HUBS",
     "SNAP",
-    "GTLL",
     "RAMP",
     "TWLO"
    ],
@@ -7619,7 +7574,7 @@
   {
    "accession": "0001564590-22-014237",
    "cik": 1671933,
-   "confidence": 0.76,
+   "confidence": 0.75,
    "filed": "2022-04-12",
    "fiscal_year": 2021,
    "method": "def14a/longest-match-segmentation (anchor: peer group for year)",
@@ -7637,7 +7592,6 @@
     "GWRE",
     "TWLO",
     "HUBS",
-    "GTLL",
     "VEEV",
     "RAMP",
     "OKTA",
@@ -7769,14 +7723,13 @@
   {
    "accession": "0001308179-22-000343",
    "cik": 946581,
-   "confidence": 0.6429,
+   "confidence": 0.6154,
    "filed": "2022-07-27",
    "fiscal_year": 2022,
    "method": "def14a/longest-match-segmentation (anchor: the following companies)",
    "peers": [
     "ADSK",
     "FICO",
-    "INTR",
     "MTCH",
     "PTON",
     "ROKU",
