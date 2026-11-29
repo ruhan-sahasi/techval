@@ -58,7 +58,7 @@ def _same(a, b, path="data") -> list[str]:
 
 def test_the_committed_valuations_are_a_fresh_build(committed, fresh):
     """Rebuild with ``python -m techval.showcase`` when this fails."""
-    for part in ("meta", "order", "companies", "sotp", "merger"):
+    for part in ("meta", "order", "companies", "sotp", "merger", "upload"):
         diffs = _same(committed[part], fresh[part], part)
         assert not diffs, "docs/data.js is stale:\n  " + "\n  ".join(diffs[:20])
 
@@ -197,6 +197,26 @@ def test_the_gradient_checks_pass_and_the_broken_layers_fail(committed):
                 assert row["max_relative_error"] < 1e-6, row
 
 
+def test_the_engine_the_page_loads_is_the_upload_path_as_committed(committed):
+    """docs/engine.zip carries techval.upload and every module it reaches, as
+    they stand in src/, and data.js names that archive, so the page cannot
+    pair one build's data with another's engine. Rebuild with
+    ``python -m techval.showcase`` when this fails."""
+    files = showcase.engine_files()
+    assert showcase.read_engine() == files, "docs/engine.zip is stale"
+    assert committed["upload"]["engine"] == showcase.engine_hash(files)
+    assert {"techval/upload.py", "techval/pagedata.py", "showcase.yaml"} <= set(files)
+    # Only the valuation path: the browser has no scikit-learn, and no need of it.
+    assert not any(n.startswith(("techval/ml", "techval/comps", "techval/merger", "techval/showcase")) for n in files)
+
+
+def test_an_upload_is_valued_on_all_four_software_betas(committed):
+    betas = committed["upload"]["peer_betas"]
+    assert [b["ticker"] for b in betas] == list(showcase.SOFTWARE)
+    for b in betas:
+        assert b["unlevered_beta"] > 0 and b["n_observations"] >= 52
+
+
 def test_the_page_loads_only_files_that_are_committed():
     html = (DOCS / "index.html").read_text(encoding="utf-8")
     local = re.findall(r'(?:src|href)="(?!https?:|#|mailto:)([^"]+)"', html)
@@ -205,7 +225,16 @@ def test_the_page_loads_only_files_that_are_committed():
         assert (DOCS / path).exists(), path
 
 
+def test_the_files_the_script_loads_are_committed():
+    """app.js starts the upload worker and fetches the engine archive by name."""
+    script = (DOCS / "app.js").read_text(encoding="utf-8")
+    for name in ("upload-worker.js", "engine.zip"):
+        assert f'"{name}' in script, name
+        assert (DOCS / name).exists(), name
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-def test_the_page_script_parses():
-    result = subprocess.run(["node", "--check", str(DOCS / "app.js")], capture_output=True, text=True)
+@pytest.mark.parametrize("name", ["app.js", "upload-worker.js"])
+def test_the_page_scripts_parse(name):
+    result = subprocess.run(["node", "--check", str(DOCS / name)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr

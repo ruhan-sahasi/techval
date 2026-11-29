@@ -415,8 +415,13 @@
           "aria-pressed": String(t === current),
           "data-switch": which + "-" + t,
           on: { click: () => choose(t) },
-        }, companies[t].statements.short_name, h("span", { class: "tk" }, t)));
+        }, companies[t].statements.short_name, companies[t].upload
+          ? h("span", { class: "tk keep" }, "uploaded")
+          : h("span", { class: "tk" }, companies[t].statements.ticker || t)));
       }
+      // On a phone the row scrolls sideways; keep the chosen company in view.
+      const on = box.querySelector('[aria-pressed="true"]');
+      if (on && box.scrollWidth > box.clientWidth) box.scrollLeft = Math.max(0, on.offsetLeft - 16);
     }
   }
 
@@ -602,9 +607,10 @@
     });
     const px = x(fb.price), flip = px > W - 140;
     kids.push(s("line", { x1: px, x2: px, y1: top - 12, y2: H - 26, stroke: "var(--price)", "stroke-width": 2 }));
-    kids.push(s("text", { class: "strong halo", x: flip ? px - 6 : px + 6, y: top - 16, "text-anchor": flip ? "end" : "start" }, "Close " + dollars(fb.price)));
+    const priceLabel = opts.priceLabel || "Close";
+    kids.push(s("text", { class: "strong halo", x: flip ? px - 6 : px + 6, y: top - 16, "text-anchor": flip ? "end" : "start" }, priceLabel + " " + dollars(fb.price)));
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
-    rover(svg, "football", items, "Value per share by method against the close of " + dollars(fb.price) + ": " +
+    rover(svg, "football", items, "Value per share by method against the " + priceLabel.toLowerCase() + " of " + dollars(fb.price) + ": " +
       rows.map((r) => r.label + ", " + dollars(r.low) + " to " + dollars(r.high)).join("; ") + ".");
     return svg;
   }
@@ -678,14 +684,23 @@
     const ps = dcf.per_share || {};
     const name = c.statements.short_name;
     const formed = !dcf.refused && isNum(ps[dcf.headline]);
+    const upload = !!c.upload;
+    const how = [
+      comps ? "the comps apply the peers’ 25th to 75th percentile multiples" : null,
+      formed ? "each DCF bar spans its sensitivity grid" : null,
+    ].filter(Boolean).join(", and ");
+    const drawn = c.football && c.football.rows.some((r) => isNum(r.low) && isNum(r.high));
     box.append(h("div", { class: "block" }, chart({
       title: formed
-        ? "The DCF puts " + name + " at " + cash(ps[dcf.headline]) + " a share, against a close of " + cash(c.price.close) + "."
-        : "No DCF could be formed for " + name + ", which closed at " + cash(c.price.close) + ".",
-      sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) +
-        ". The comps apply the peers’ 25th to 75th percentile multiples" + (formed ? ", and each DCF bar spans its sensitivity grid." : "."),
-      svg: football(c.football, { width: widthOf("valuation-body") }),
-      source: "techval, on SEC filings and the " + day(c.price.date) + " close, as recorded on " + day(D.meta.as_of) + ".",
+        ? "The DCF puts " + name + " at " + cash(ps[dcf.headline]) + " a share, against " +
+          (upload ? "the " + cash(c.price.close) + " you entered." : "a close of " + cash(c.price.close) + ".")
+        : "No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + "."),
+      sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) + "." +
+        (how ? " " + how.charAt(0).toUpperCase() + how.slice(1) + "." : ""),
+      svg: drawn ? football(c.football, { width: widthOf("valuation-body"), priceLabel: upload ? "Price" : "Close" }) : null,
+      source: upload
+        ? "techval, on the companyfacts file you uploaded and the price you entered."
+        : "techval, on SEC filings and the " + day(c.price.date) + " close, as recorded on " + day(D.meta.as_of) + ".",
     })));
 
     if (dcf.refused) {
@@ -715,7 +730,9 @@
           h("div", null, cap("Five-year projection", "USD millions"), table(["", ...P.columns], rows)),
           h("div", null, cap("Terminal values on the same cash flows", "USD millions"),
             table(["", "Enterprise value", "Equity value", "Per share"], summary),
-            isNum(ps.exit_multiple) ? null : h("p", { class: "note" }, "No exit-multiple value: none of the peers has an EV/EBITDA the comps can use, so the engine leaves that method out.")),
+            isNum(ps.exit_multiple) ? null : h("p", { class: "note" }, comps
+              ? "No exit-multiple value: none of the peers has an EV/EBITDA the comps can use, so the engine leaves that method out."
+              : "No exit-multiple value: an upload has no peers to take an EV/EBITDA multiple from, so the engine leaves that method out.")),
           assumptionsTable()),
         h("div", { class: "stack" },
           c.sensitivity && c.sensitivity.growth
@@ -789,7 +806,7 @@
       ["Equity risk premium", pct(A.equity_risk_premium, 1)],
     ];
     return h("div", null,
-      cap("The assumptions, the same for all four"),
+      cap("The assumptions, the same for every company valued here"),
       h("p", { class: "sub" }, "The engine’s defaults, written for a growth software company. Each is one line in the assumptions file, so a different view is a one-line change."),
       table(["", ""], rows.map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "desc" }, b)))));
   }
@@ -1247,6 +1264,177 @@
     return wrap;
   }
 
+  // --------------------------------------------------------------- uploads
+
+  // An upload is valued by the same engine, run in the reader's browser by a
+  // worker so the page stays responsive, and joins the page as one more
+  // company in both switchers.
+  const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
+  const UPLOAD = "UPLOAD";
+  let worker = null;
+  let calls = 0;
+  let onProgress = null;
+  const pending = new Map();
+
+  function engineWorker() {
+    if (worker) return worker;
+    worker = new Worker("upload-worker.js?v=" + D.upload.engine);
+    worker.onmessage = (ev) => {
+      const m = ev.data;
+      if (m.progress) {
+        if (onProgress) onProgress(m.progress);
+        return;
+      }
+      const p = pending.get(m.id);
+      if (!p) return;
+      pending.delete(m.id);
+      if (m.error) p.reject(new Error(m.error));
+      else p.resolve(JSON.parse(m.result));
+    };
+    worker.onerror = (ev) => {
+      for (const p of pending.values()) p.reject(new Error(ev.message || "The engine stopped."));
+      pending.clear();
+      worker.terminate();
+      worker = null;
+    };
+    return worker;
+  }
+
+  function valueInWorker(text, args, label) {
+    return new Promise((resolve, reject) => {
+      const id = ++calls;
+      pending.set(id, { resolve, reject });
+      engineWorker().postMessage({ id, text, args, label, pyodide: PYODIDE, engine: "engine.zip?v=" + D.upload.engine });
+    });
+  }
+
+  // What went wrong, said once: a failed download, or the last line of a traceback.
+  function reason(err) {
+    const text = String((err && err.message) || err);
+    if (/importScripts|NetworkError|Failed to fetch|Load failed|pyodide/i.test(text) && !/Error: |Traceback/.test(text)) {
+      return "Python could not be loaded from cdn.jsdelivr.net. Check the connection and try again.";
+    }
+    const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
+    return lines[lines.length - 1] || text;
+  }
+
+  // "$1,234.50" and "1234.5" are the same price; a blank is no answer at all.
+  function amount(text) {
+    const raw = String(text || "").replace(/[$,\s]/g, "");
+    if (!raw) return null;
+    const v = Number(raw);
+    return isFinite(v) ? v : NaN;
+  }
+
+  function addUpload(c) {
+    companies[UPLOAD] = c;
+    for (const list of [D.order, D.valued]) {
+      const i = list.indexOf(UPLOAD);
+      if (i >= 0) list.splice(i, 1);
+    }
+    D.order.push(UPLOAD);
+    if (c.valued) D.valued.push(UPLOAD);
+    lineKey = "revenue";
+    choose(UPLOAD);
+  }
+
+  function wireUpload() {
+    const form = byId("upload-form");
+    if (!form) return;
+    if (!D.upload || typeof Worker === "undefined") {
+      byId("upload").hidden = true;
+      return;
+    }
+    form.hidden = false;
+    const cik = byId("upload-cik"), link = byId("upload-link"), input = byId("upload-file"), drop = byId("upload-drop");
+    const fileName = byId("upload-file-name"), status = byId("upload-status"), go = byId("upload-go");
+    const field = (id) => byId(id).value;
+    let picked = null;
+    const tell = (...kids) => append(clear(status), kids);
+
+    cik.addEventListener("input", () => {
+      const digits = cik.value.replace(/\D/g, "").slice(0, 10);
+      link.href = "https://data.sec.gov/api/xbrl/companyfacts/CIK" + (digits || "1561550").padStart(10, "0") + ".json";
+      link.textContent = digits ? "Open the companyfacts file for CIK " + Number(digits) : "Open Datadog’s companyfacts file";
+    });
+
+    async function take(file) {
+      if (!file) return;
+      picked = null;
+      fileName.textContent = "";
+      tell();
+      try {
+        const text = await file.text();
+        let json;
+        try {
+          json = JSON.parse(text);
+        } catch (e) {
+          throw new Error("That file is not JSON. The file to upload is the companyfacts JSON from data.sec.gov.");
+        }
+        const gaap = json && json.facts && json.facts["us-gaap"];
+        if (!gaap) throw new Error("That file is not a companyfacts file: it has no facts.us-gaap section.");
+        picked = { text, entity: json.entityName || "the company" };
+        const n = Object.keys(gaap).length;
+        fileName.textContent = picked.entity + ", CIK " + json.cik + ": " + n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "." : "s.");
+      } catch (err) {
+        tell(h("strong", null, "Can’t use that file. "), err.message);
+      }
+    }
+    input.addEventListener("change", () => take(input.files[0]));
+    drop.addEventListener("dragover", (ev) => { ev.preventDefault(); drop.classList.add("is-over"); });
+    drop.addEventListener("dragleave", () => drop.classList.remove("is-over"));
+    drop.addEventListener("drop", (ev) => {
+      ev.preventDefault();
+      drop.classList.remove("is-over");
+      take(ev.dataTransfer.files[0]);
+    });
+
+    form.addEventListener("submit", async (ev) => {
+      ev.preventDefault();
+      const price = amount(field("upload-price"));
+      const low = amount(field("upload-low")), high = amount(field("upload-high"));
+      if (!picked) {
+        tell(h("strong", null, "Choose a file first. "), "The companyfacts file from step 2 is what gets valued.");
+        return;
+      }
+      if (!(price > 0)) {
+        tell(h("strong", null, "Type a share price. "), "The engine needs it for the market value of the equity.");
+        byId("upload-price").focus();
+        return;
+      }
+      if ((low === null) !== (high === null) || (low !== null && !(low > 0 && high >= low))) {
+        tell(h("strong", null, "Give both ends of the 52-week range, low then high, or neither."));
+        return;
+      }
+      go.disabled = true;
+      onProgress = (text) => tell(text);
+      try {
+        const out = await valueInWorker(picked.text, {
+          price,
+          ticker: field("upload-ticker").trim() || null,
+          range: low !== null ? [low, high] : null,
+          betas: D.upload.peer_betas,
+        }, picked.entity);
+        if (out.refused) {
+          tell(h("strong", null, "The engine refused it. "), out.refused.charAt(0).toUpperCase() + out.refused.slice(1));
+          return;
+        }
+        const c = out.ok;
+        addUpload(c);
+        const ps = c.dcf && c.dcf.per_share;
+        const per = ps && isNum(ps[c.dcf.headline]);
+        tell(h("strong", null, "Done. "),
+          per ? "The DCF puts " + c.statements.short_name + " at " + cash(ps[c.dcf.headline]) + " a share. " : "",
+          "It is now in the ", h("a", { href: "#statements" }, "statements"), " and the ", h("a", { href: "#valuation" }, "valuation"), " above.");
+      } catch (err) {
+        tell(h("strong", null, "It couldn’t be valued. "), reason(err));
+      } finally {
+        go.disabled = false;
+        onProgress = null;
+      }
+    });
+  }
+
   // ---------------------------------------------------------------- footer
 
   function renderFooter() {
@@ -1287,5 +1475,6 @@
   renderMerger();
   renderPeers();
   renderFooter();
+  wireUpload();
   markScrollers();
 })();

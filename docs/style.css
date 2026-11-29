@@ -288,7 +288,7 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 /* A company switch is a row of tabs. Selection changes colour and rule,
    never weight, so the row never shifts. */
 .switcher {
-  display: flex; flex-wrap: wrap; gap: 0 var(--s5);
+  position: relative; display: flex; flex-wrap: wrap; gap: 0 var(--s5);
   margin: 0 0 var(--s6); border-bottom: 1px solid var(--rule);
 }
 .switch {
@@ -309,7 +309,7 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
   .switcher { flex-wrap: nowrap; overflow-x: auto; gap: 0 var(--s3); scrollbar-width: none; }
   .switcher::-webkit-scrollbar { display: none; }
   .switch { flex: none; }
-  .switch .tk { display: none; }
+  .switch .tk:not(.keep) { display: none; }
 }
 
 /* A redraw after a switch settles in rather than jumping. */
@@ -538,6 +538,56 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .list li .nm { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .list li .tick { color: var(--ink); text-align: center; }
 .list li.hit { background: var(--tint); }
+
+/* ----------------------------------------------------------------- upload */
+
+/* Three steps in order, so they are numbered. */
+.upload { max-width: 54rem; }
+.upload-steps { list-style: none; margin: 0; padding: 0; counter-reset: step; }
+.upload-steps > li { counter-increment: step; position: relative; padding-left: var(--s7); }
+.upload-steps > li + li { margin-top: var(--s6); }
+.upload-steps > li::before {
+  content: counter(step); position: absolute; left: 0; top: 0;
+  font-family: var(--serif); font-weight: 600; font-size: var(--t-lg); line-height: 1; color: var(--ink-3);
+}
+.field-row { display: flex; flex-wrap: wrap; gap: var(--s3) var(--s4); align-items: end; }
+.field { display: flex; flex-direction: column; gap: var(--s1); color: var(--ink-2); flex: 0 1 11rem; }
+.field .opt { color: var(--ink-3); }
+.field input {
+  font: inherit; color: var(--ink); background: var(--sheet);
+  border: 1px solid var(--rule-strong); border-radius: var(--radius);
+  padding: var(--s2) var(--s3); min-height: 44px; width: 100%;
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.field input:focus-visible { outline: 2px solid var(--focus); outline-offset: 1px; }
+.file-link { display: inline-block; padding-block: var(--s2); min-height: 44px; }
+.drop {
+  position: relative; display: flex; flex-direction: column; gap: var(--s1);
+  padding: var(--s5); border: 1px dashed var(--rule-strong); border-radius: var(--radius);
+  background: var(--sheet); cursor: pointer;
+}
+.drop input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
+.drop.is-over { background: var(--tint); border-color: var(--ink-2); }
+.drop-choose { text-decoration: underline; text-underline-offset: 0.2em; }
+.drop-file { color: var(--ink-2); }
+.drop-file:empty { display: none; }
+@media (hover: hover) and (pointer: fine) {
+  .drop { transition: background-color 120ms var(--ease), border-color 120ms var(--ease); }
+  .drop:hover { border-color: var(--ink-2); }
+}
+.upload-go { margin-top: var(--s6); }
+.step.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
+@media (hover: hover) and (pointer: fine) {
+  .step.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--paper)); border-color: var(--ink); }
+}
+.step:disabled { opacity: 0.55; cursor: progress; }
+.upload-status { margin-top: var(--s3); color: var(--ink-2); max-width: var(--measure); min-height: 1.5em; white-space: pre-line; }
+.upload-status strong { color: var(--ink); font-weight: 600; }
+@media (max-width: 560px) {
+  .field { flex: 1 1 9.5rem; }
+  .upload-steps > li { padding-left: var(--s6); }
+}
 
 /* ------------------------------------------------------------------- code */
 

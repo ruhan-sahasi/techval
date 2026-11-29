@@ -256,6 +256,14 @@ its training curve and a gradient check of every layer it trains with. Nothing
 on the page is typed by hand. `tests/test_showcase.py` holds the committed data
 to a fresh build and reruns the evaluation the page and this README quote.
 
+A reader can also value a company of their own there. They drop in its
+companyfacts JSON from `data.sec.gov` and type a share price, and the page runs
+`techval.upload` on it in their browser under Pyodide, with the engine modules
+`docs/engine.zip` carries; the file never leaves their machine. With no price
+history to regress, the upload's beta is the median of the four software
+companies' unlevered betas, relevered at its own leverage. Section 14 of the
+[methodology](docs/methodology.md) sets out what else an upload changes.
+
 ## Reading XBRL is most of the work
 
 Turning `companyfacts` into an income statement is most of the engine, and

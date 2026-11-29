@@ -48,7 +48,7 @@ def grid_band(grid) -> tuple[float, float] | None:
 
 
 def valuation_rows(
-    trading_range: tuple[float, float],
+    trading_range: tuple[float, float] | None,
     dcf_result=None,
     comps_result=None,
     *,
@@ -62,10 +62,15 @@ def valuation_rows(
     sensitivity grids, so a bar shows the same range the tables print rather
     than a decorative percentage: a point estimate implies a precision the
     inputs do not support.
+
+    ``trading_range`` is None where no price history is held, as for a company
+    valued from an uploaded filing, and the field then starts at the comps.
     """
     import pandas as pd
 
-    rows: list[FootballRow] = [FootballRow("52-week trading range", *trading_range)]
+    rows: list[FootballRow] = []
+    if trading_range is not None:
+        rows.append(FootballRow("52-week trading range", *trading_range))
     if comps_result is not None:
         for label in ("EV/Revenue", "EV/Gross Profit", "EV/EBITDA"):
             if label not in comps_result.implied.index:

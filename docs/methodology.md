@@ -2418,3 +2418,37 @@ measured coverage is **86.0%**, which caps recall at any k for every ranker at
 once. And the saved model is 74MB, almost entirely the SVD basis over a
 50,000-term vocabulary.
 
+
+## 14. Valuing an uploaded company
+
+The showcase page values a company a reader uploads: they download its
+companyfacts JSON from `data.sec.gov`, drop it into the page and type a share
+price. The page runs `techval.upload` on it in their browser, under Pyodide, and
+the file never leaves their machine. The modules it runs are the ones every
+other valuation here runs, carried to the browser in `docs/engine.zip`, which
+`python -m techval.showcase` writes from the source tree and a test holds to it.
+What an upload lacks changes three things, and each is stated on the page where
+it shows.
+
+**The beta is pooled from the page's four software companies.** An upload brings
+no price history, so there is no regression of its own to run. Each of Datadog,
+CrowdStrike, MongoDB and Zscaler is regressed on its recorded weekly returns and
+unlevered at its own leverage, exactly as it enters the others' cost of capital
+as a peer, and the median of the four is relevered at the uploaded company's
+debt to equity. That is the engine's ordinary peer path with these four as the
+peers, and the cost of capital table names them on its beta line. It is a
+software beta, and it suits a software company; for anything else it is a
+placeholder the table makes visible rather than a measurement.
+
+**There are no trading comps and no exit multiple.** An upload carries one
+company's filings, so there are no peer multiples to apply. The DCF stands on its
+Gordon growth and value-driver terminal values, and the football field on the
+DCF, led by a 52-week range only if the reader types one.
+
+**The share count is the trailing diluted weighted average.** That is the count
+the page's own companies are valued on, since the point-in-time count needs the
+instance documents, which the companyfacts file does not carry.
+
+The DCF itself runs on the same settings as the page's own companies, the
+engine's defaults written for a growth software company, and the page prints
+them beside it.

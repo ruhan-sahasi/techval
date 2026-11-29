@@ -24,6 +24,7 @@
       <a href="#sotp">Sum of the parts</a>
       <a href="#merger">Merger</a>
       <a href="#peers">Peer model</a>
+      <a href="#upload">Value a company</a>
       <a class="nav-source" href="https://github.com/ruhan-sahasi/techval">Source</a>
     </nav>
   </div>
@@ -38,8 +39,9 @@
       cash flow, trading comps, a sum of the parts and a merger model.</p>
       <p id="hero-peers">Beside the valuations, a two-tower neural network written from
       scratch in NumPy learns which companies a firm names as its peers.</p>
-      <p>The <a href="https://github.com/ruhan-sahasi/techval">code is on GitHub</a>, and
-      the <a href="https://github.com/ruhan-sahasi/techval/blob/main/docs/methodology.md">methodology</a>
+      <p>To value a company of your own, <a href="#upload">bring its SEC filings to the page</a>.
+      The <a href="https://github.com/ruhan-sahasi/techval">code is on GitHub</a>, and the
+      <a href="https://github.com/ruhan-sahasi/techval/blob/main/docs/methodology.md">methodology</a>
       sets out every step.</p>
     </div>
     <figure class="specimen" id="specimen" aria-label="A revenue figure rebuilt from filed facts"></figure>
@@ -87,6 +89,60 @@
 
   <section class="part" id="peers" aria-labelledby="peers-title">
     <div class="wrap" id="peers-body"></div>
+  </section>
+
+  <section class="part" id="upload" aria-labelledby="upload-title">
+    <div class="wrap">
+      <div class="section-head">
+        <h2 id="upload-title">Value a company yourself</h2>
+        <p>Download a company’s XBRL facts from the SEC, drop the file in below and type
+        its share price. techval values it in your browser, with the code that built this
+        page, and adds it to the statements and the valuation above. The file stays on
+        your computer.</p>
+        <p>An upload brings no price history and no peers, so its beta is the median of the
+        four software companies’ unlevered betas, relevered at its own leverage, and it has
+        no trading comps. The DCF runs on the same defaults as the others, which are written
+        for a growth software company.</p>
+      </div>
+      <form class="upload" id="upload-form" novalidate hidden>
+        <ol class="upload-steps">
+          <li>
+            <h3 class="caption">Download its facts</h3>
+            <p class="sub">Find the company’s CIK with
+            <a href="https://www.sec.gov/edgar/searchedgar/companysearch">EDGAR’s company search</a>,
+            type it here, then open its file and save it.</p>
+            <div class="field-row">
+              <label class="field"><span>CIK</span>
+                <input id="upload-cik" name="cik" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="1561550"></label>
+              <a class="file-link" id="upload-link" href="https://data.sec.gov/api/xbrl/companyfacts/CIK0001561550.json" target="_blank" rel="noopener">Open Datadog’s companyfacts file</a>
+            </div>
+          </li>
+          <li>
+            <h3 class="caption">Drop it in</h3>
+            <label class="drop" id="upload-drop">
+              <input type="file" id="upload-file" accept=".json,application/json">
+              <span class="drop-text">Drop the companyfacts file here, or <span class="drop-choose">choose it</span></span>
+              <span class="drop-file" id="upload-file-name"></span>
+            </label>
+          </li>
+          <li>
+            <h3 class="caption">Price it</h3>
+            <div class="field-row">
+              <label class="field"><span>Share price, $</span>
+                <input id="upload-price" name="price" inputmode="decimal" autocomplete="off" required></label>
+              <label class="field"><span>Ticker <span class="opt">(optional)</span></span>
+                <input id="upload-ticker" name="ticker" autocomplete="off" spellcheck="false"></label>
+              <label class="field"><span>52-week low <span class="opt">(optional)</span></span>
+                <input id="upload-low" name="low" inputmode="decimal" autocomplete="off"></label>
+              <label class="field"><span>52-week high <span class="opt">(optional)</span></span>
+                <input id="upload-high" name="high" inputmode="decimal" autocomplete="off"></label>
+            </div>
+          </li>
+        </ol>
+        <p class="upload-go"><button type="submit" class="step primary" id="upload-go">Value it</button></p>
+        <div class="upload-status" id="upload-status" role="status" aria-live="polite"></div>
+      </form>
+    </div>
   </section>
 
   <section class="part" id="run" aria-labelledby="run-title">
