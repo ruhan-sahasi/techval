@@ -1196,7 +1196,11 @@ window.TECHVAL = {
     ],
     "short_name": "CrowdStrike",
     "ticker": "CRWD",
-    "ttm_end": "2026-07-31"
+    "ttm_end": "2026-07-31",
+    "warnings": [
+     "operating lease cost: only reported annually, so the figure shown is 2025-02-01..2026-01-31, not the trailing twelve months",
+     "4-for-1 share split in effect by the filing of 2026-08-27. Share counts and per-share figures from earlier filings have been restated into current units before any period was aggregated"
+    ]
    },
    "valued": true,
    "wacc": {
@@ -2520,7 +2524,8 @@ window.TECHVAL = {
     ],
     "short_name": "Datadog",
     "ticker": "DDOG",
-    "ttm_end": "2026-06-30"
+    "ttm_end": "2026-06-30",
+    "warnings": []
    },
    "valued": true,
    "wacc": {
@@ -3271,7 +3276,10 @@ window.TECHVAL = {
     ],
     "short_name": "Disney",
     "ticker": "DIS",
-    "ttm_end": "2026-06-27"
+    "ttm_end": "2026-06-27",
+    "warnings": [
+     "operating lease cost: only reported annually, so the figure shown is 2024-09-29..2025-09-27, not the trailing twelve months"
+    ]
    },
    "valued": false
   },
@@ -4494,7 +4502,8 @@ window.TECHVAL = {
     ],
     "short_name": "MongoDB",
     "ticker": "MDB",
-    "ttm_end": "2026-07-31"
+    "ttm_end": "2026-07-31",
+    "warnings": []
    },
    "valued": true,
    "wacc": {
@@ -5651,7 +5660,8 @@ window.TECHVAL = {
     ],
     "short_name": "Zscaler",
     "ticker": "ZS",
-    "ttm_end": "2026-07-31"
+    "ttm_end": "2026-07-31",
+    "warnings": []
    },
    "valued": true,
    "wacc": {
@@ -20113,7 +20123,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "0ab61175c1cb4310",
+  "engine": "91dec1062523b977",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

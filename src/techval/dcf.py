@@ -413,6 +413,16 @@ def _tax_rate(fin: Financials, assumptions: Assumptions) -> tuple[float, str | N
     )
 
 
+def _require_revenue(fin: Financials) -> None:
+    """Refuse a zero or negative revenue base before anything divides by it."""
+    if fin.revenue <= 0:
+        raise NotMeaningfulError(
+            f"{fin.ticker} reports {fin.revenue:,.1f}mm of trailing revenue. Every "
+            "assumption in the projection is a percentage of revenue, so a "
+            "revenue-driven forecast cannot be started from a zero or negative base."
+        )
+
+
 def _sbc_ratio(fin: Financials, assumptions: Assumptions) -> tuple[float, str | None]:
     if fin.sbc is not None:
         return fin.sbc / fin.revenue, None
@@ -538,12 +548,7 @@ def project(
     equity value was bridged on.
     """
     cfg = assumptions.dcf
-    if fin.revenue <= 0:
-        raise NotMeaningfulError(
-            f"{fin.ticker} reports {fin.revenue:,.1f}mm of trailing revenue. Every "
-            "assumption in the projection is a percentage of revenue, so a "
-            "revenue-driven forecast cannot be started from a zero or negative base."
-        )
+    _require_revenue(fin)
 
     n = cfg.projection_years
     tax_rate, _ = _tax_rate(fin, assumptions)
@@ -929,6 +934,9 @@ def run_dcf(
             hint="a per-share value cannot be formed without a share count.",
         )
 
+    # The notes below divide by revenue, so the projection's own refusal is
+    # given first rather than a division by zero.
+    _require_revenue(fin)
     wacc = _discount_rate(cfg, wacc_result)
     if cfg.wacc_override is not None:
         notes.append(

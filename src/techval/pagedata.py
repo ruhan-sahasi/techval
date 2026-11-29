@@ -196,6 +196,10 @@ def statement_section(fin: Financials, facts: CompanyFacts, short_name: str | No
         "ttm_end": str(fin.as_of),
         "lines": lines,
         "provenance": provenance,
+        # What the engine flagged while reading the filings, which the command
+        # line prints under "Data quality": for an upload, the first sign that a
+        # statement was misread.
+        "warnings": list(fin.warnings),
         "edgar_url": f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={fin.cik}&type=10-&dateb=&owner=include&count=40",
     }
 

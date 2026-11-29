@@ -709,12 +709,29 @@ def _module_file(name: str) -> Path | None:
     return None
 
 
+def _imports(tree: ast.AST):
+    """Every import statement that can run: those under ``if TYPE_CHECKING:`` never do."""
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.If) and (
+            (isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING")
+            or (isinstance(node.test, ast.Attribute) and node.test.attr == "TYPE_CHECKING")
+        ):
+            stack.extend(node.orelse)
+            continue
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            yield node
+        stack.extend(ast.iter_child_nodes(node))
+
+
 def engine_files() -> dict[str, bytes]:
     """The engine the page loads into a reader's browser to value an upload.
 
     ``techval.upload`` and every module of the package it reaches, followed
     through its imports, plus the settings the page values with. Read off the
     source tree, so a change to any of those files is a change to the archive.
+    Line endings are normalised, so a checkout's settings cannot change it.
     """
     seen: dict[str, Path] = {}
     todo = ["techval", "techval.upload"]
@@ -726,20 +743,30 @@ def engine_files() -> dict[str, bytes]:
         if path is None:
             continue
         seen[name] = path
-        package = name.split(".") if path.name == "__init__.py" else name.split(".")[:-1]
-        for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
-            if isinstance(node, ast.ImportFrom) and node.level:
-                base = package[: len(package) - node.level + 1]
-                if node.module:
-                    todo.append(".".join(base + node.module.split(".")))
+        parts = name.split(".")
+        todo.extend(".".join(parts[:i]) for i in range(1, len(parts)))
+        package = parts if path.name == "__init__.py" else parts[:-1]
+        for node in _imports(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom):
+                if node.level:
+                    base = package[: len(package) - node.level + 1]
+                    root = ".".join(base + (node.module.split(".") if node.module else []))
+                elif node.module and node.module.split(".")[0] == "techval":
+                    root = node.module
                 else:
-                    todo.extend(".".join(base + [a.name]) for a in node.names)
-            elif isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] == "techval":
-                todo.append(node.module)
-            elif isinstance(node, ast.Import):
-                todo.extend(a.name for a in node.names if a.name.split(".")[0] == "techval")
-    files = {path.relative_to(PACKAGE.parent).as_posix(): path.read_bytes() for path in seen.values()}
-    files["showcase.yaml"] = SETTINGS.read_bytes()
+                    continue
+                todo.append(root)
+                # "from .pkg import mod" can import a module as well as a name.
+                todo.extend(f"{root}.{a.name}" for a in node.names if a.name != "*")
+            else:
+                for a in node.names:
+                    if a.name.split(".")[0] == "techval":
+                        todo.append(a.name)
+    files = {
+        path.relative_to(PACKAGE.parent).as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
+        for path in seen.values()
+    }
+    files["showcase.yaml"] = SETTINGS.read_bytes().replace(b"\r\n", b"\n")
     return dict(sorted(files.items()))
 
 

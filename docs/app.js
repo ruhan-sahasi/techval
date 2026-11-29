@@ -456,6 +456,10 @@
     append(clear(byId("statement-table")), [
       h("p", { class: "sub" }, st.name + ", CIK " + st.cik + ". Twelve months to " + day(st.ttm_end) + ", USD millions."),
       table(["", "TTM", "% of revenue"], rows, { class: "statement" }),
+      st.warnings && st.warnings.length
+        ? h("div", { class: "mt" }, cap("What the engine flagged while reading the filings"),
+          notes(st.warnings.map((w) => w.charAt(0).toUpperCase() + w.slice(1))))
+        : null,
       h("details", { class: "more" },
         h("summary", null, "All " + st.provenance.length + " concepts the statements read, and their tags"),
         table(["Concept", "Tag", "Method", "Last filed"], st.provenance.map((p) =>
@@ -687,7 +691,7 @@
     const upload = !!c.upload;
     const how = [
       comps ? "the comps apply the peers’ 25th to 75th percentile multiples" : null,
-      formed ? "each DCF bar spans its sensitivity grid" : null,
+      c.football && c.football.rows.some((r) => /^DCF/.test(r.label)) ? "each DCF bar spans its sensitivity grid" : null,
     ].filter(Boolean).join(", and ");
     const drawn = c.football && c.football.rows.some((r) => isNum(r.low) && isNum(r.high));
     box.append(h("div", { class: "block" }, chart({
@@ -791,7 +795,7 @@
 
     box.append(h("details", { class: "more" },
       h("summary", null, "Everything the engine noted while valuing " + name),
-      notes([...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])])));
+      notes([...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])])));
   }
 
   function assumptionsTable() {
@@ -1288,7 +1292,7 @@
       const p = pending.get(m.id);
       if (!p) return;
       pending.delete(m.id);
-      if (m.error) p.reject(new Error(m.error));
+      if (m.error) p.reject(Object.assign(new Error(m.error), { kind: m.kind }));
       else p.resolve(JSON.parse(m.result));
     };
     worker.onerror = (ev) => {
@@ -1308,22 +1312,26 @@
     });
   }
 
-  // What went wrong, said once: a failed download, or the last line of a traceback.
+  // What went wrong, said once: the worker names the kind of failure, and an
+  // engine bug is told by the last line of its traceback.
   function reason(err) {
+    const kind = err && err.kind;
     const text = String((err && err.message) || err);
-    if (/importScripts|NetworkError|Failed to fetch|Load failed|pyodide/i.test(text) && !/Error: |Traceback/.test(text)) {
-      return "Python could not be loaded from cdn.jsdelivr.net. Check the connection and try again.";
-    }
+    if (kind === "download") return "Python could not be downloaded from cdn.jsdelivr.net. Check the connection and try again.";
+    if (kind === "engine") return text;
+    if (kind === "fatal") return "Python stopped in a way it cannot recover from. Try again, and it will start afresh.";
     const lines = text.split("\n").map((l) => l.trim()).filter(Boolean);
-    return lines[lines.length - 1] || text;
+    return lines[lines.length - 1] || "The engine stopped without saying why.";
   }
 
-  // "$1,234.50" and "1234.5" are the same price; a blank is no answer at all.
+  // "$1,234.50" and "1234.5" are the same price, and so is "1234,50" where a
+  // comma marks the decimals. A blank is no answer at all.
   function amount(text) {
-    const raw = String(text || "").replace(/[$,\s]/g, "");
+    let raw = String(text || "").trim().replace(/^\$\s*/, "").replace(/\s/g, "");
     if (!raw) return null;
-    const v = Number(raw);
-    return isFinite(v) ? v : NaN;
+    if (/^\d+,\d{1,2}$/.test(raw)) raw = raw.replace(",", ".");
+    else if (/^\d{1,3}(,\d{3})+(\.\d+)?$/.test(raw)) raw = raw.replace(/,/g, "");
+    return /^\d*\.?\d+$/.test(raw) ? Number(raw) : NaN;
   }
 
   function addUpload(c) {
@@ -1350,6 +1358,7 @@
     const fileName = byId("upload-file-name"), status = byId("upload-status"), go = byId("upload-go");
     const field = (id) => byId(id).value;
     let picked = null;
+    let reading = 0;
     const tell = (...kids) => append(clear(status), kids);
 
     cik.addEventListener("input", () => {
@@ -1360,24 +1369,32 @@
 
     async function take(file) {
       if (!file) return;
+      const mine = ++reading;
       picked = null;
       fileName.textContent = "";
       tell();
       try {
         const text = await file.text();
+        // A file chosen while this one was read replaces it.
+        if (mine !== reading) return;
         let json;
         try {
           json = JSON.parse(text);
         } catch (e) {
           throw new Error("That file is not JSON. The file to upload is the companyfacts JSON from data.sec.gov.");
         }
-        const gaap = json && json.facts && json.facts["us-gaap"];
+        const facts = json && json.facts;
+        const gaap = facts && facts["us-gaap"];
+        if (!gaap && facts && facts["ifrs-full"]) throw new Error("That company reports under IFRS, and techval reads US GAAP tags only.");
         if (!gaap) throw new Error("That file is not a companyfacts file: it has no facts.us-gaap section.");
         picked = { text, entity: json.entityName || "the company" };
         const n = Object.keys(gaap).length;
         fileName.textContent = picked.entity + ", CIK " + json.cik + ": " + n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "." : "s.");
       } catch (err) {
-        tell(h("strong", null, "Can’t use that file. "), err.message);
+        if (mine === reading) tell(h("strong", null, "Can’t use that file. "), err.message);
+      } finally {
+        // Cleared so choosing the same file again reads it again.
+        input.value = "";
       }
     }
     input.addEventListener("change", () => take(input.files[0]));
@@ -1412,6 +1429,7 @@
         const out = await valueInWorker(picked.text, {
           price,
           ticker: field("upload-ticker").trim() || null,
+          name: field("upload-name").trim() || null,
           range: low !== null ? [low, high] : null,
           betas: D.upload.peer_betas,
         }, picked.entity);

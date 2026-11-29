@@ -14,17 +14,37 @@ function progress(text) {
   self.postMessage({ progress: text });
 }
 
+// Each failure says what kind it is, so the page can say what to do about it.
+function failure(kind, text) {
+  return Object.assign(new Error(text), { kind });
+}
+
 function start(msg) {
   if (!ready) {
     ready = (async () => {
-      progress("Starting Python in your browser. The first run downloads about 30 MB.");
-      importScripts(msg.pyodide + "pyodide.js");
-      const py = await self.loadPyodide({ indexURL: msg.pyodide });
+      progress("Starting Python in your browser. The first run downloads about 15 MB.");
+      let py;
+      try {
+        importScripts(msg.pyodide + "pyodide.js");
+        py = await self.loadPyodide({ indexURL: msg.pyodide });
+      } catch (err) {
+        throw failure("download", String((err && err.message) || err));
+      }
       progress("Loading numpy, pandas and pydantic.");
-      await py.loadPackage(["numpy", "pandas", "pydantic", "pyyaml", "requests"]);
+      // loadPackage reports a failed download to its callback and carries on.
+      const missed = [];
+      await py.loadPackage(["numpy", "pandas", "pydantic", "pyyaml", "requests"], { errorCallback: (m) => missed.push(m) });
+      if (missed.length) throw failure("download", missed[0]);
       progress("Loading the techval engine.");
-      const res = await fetch(msg.engine);
-      if (!res.ok) throw new Error("The engine archive could not be fetched (HTTP " + res.status + ").");
+      let res = null;
+      try {
+        res = await fetch(msg.engine);
+      } catch (err) {
+        res = null;
+      }
+      if (!res || !res.ok) {
+        throw failure("engine", "The engine archive could not be downloaded from this site" + (res ? " (HTTP " + res.status + ")." : "."));
+      }
       py.unpackArchive(await res.arrayBuffer(), "zip", { extractDir: "/home/pyodide/engine" });
       py.runPython("import sys\nsys.path.insert(0, '/home/pyodide/engine')\nimport techval.upload");
       return py;
@@ -44,7 +64,8 @@ const RUN = [
   "_a = json.loads(upload_args)",
   "try:",
   "    _out = json.dumps({'ok': value(json.loads(upload_text), _a['price'], peer_betas=_a['betas'],",
-  "        settings='/home/pyodide/engine/showcase.yaml', ticker=_a.get('ticker'), trading_range=_a.get('range'))})",
+  "        settings='/home/pyodide/engine/showcase.yaml', ticker=_a.get('ticker'), name=_a.get('name'),",
+  "        trading_range=_a.get('range'))})",
   "except TechvalError as exc:",
   "    _out = json.dumps({'refused': str(exc)})",
   "finally:",
@@ -63,6 +84,9 @@ self.onmessage = async (ev) => {
   } catch (err) {
     const text = String((err && err.message) || err);
     console.error(text);
-    self.postMessage({ id: msg.id, error: text });
+    // A fatal error leaves the interpreter dead; the next upload starts a new one.
+    const kind = (err && err.kind) || (/fatal/i.test(text) ? "fatal" : "python");
+    if (kind === "fatal") ready = null;
+    self.postMessage({ id: msg.id, error: text, kind });
   }
 };

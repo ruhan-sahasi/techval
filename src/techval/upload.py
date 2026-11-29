@@ -14,6 +14,10 @@ share price. It is the engine the page's own companies run on, given less:
   values, and the football field on the DCF alone, with a 52-week range only
   if the reader types one.
 
+A file the engine cannot value as it stands is refused with a sentence that
+says why: one that is not companyfacts, one filed under IFRS, one whose figures
+are in another currency, one damaged on the way.
+
 The result has the shape ``techval.showcase`` writes for each company in
 ``docs/data.js``, so the page draws an upload with the code it draws its own
 companies with.
@@ -32,7 +36,7 @@ from typing import Any
 from .config import Assumptions
 from .dcf import run_dcf, sensitivity_wacc_growth
 from .edgar import CompanyFacts
-from .errors import ConfigError, MissingDataError, TechvalError
+from .errors import ConfigError, DataSourceError, MissingDataError, TechvalError
 from .ev_bridge import build_ev_bridge
 from .financials import build_financials
 from .football import valuation_rows
@@ -65,8 +69,9 @@ class UploadedFacts:
 
     def instance_facts(self, ticker: str, forms=("10-K", "10-Q")):
         raise MissingDataError(
-            "an upload carries the companyfacts file alone, not the instance "
-            "documents that tag shares outstanding by class"
+            "the instance document",
+            ticker=ticker,
+            hint="an upload carries the companyfacts file alone",
         )
 
     def filings(self, ticker, forms=("10-K",), since=None, limit=20):
@@ -93,7 +98,9 @@ class TypedPrice:
 
     def prices(self, ticker: str):
         raise MissingDataError(
-            f"an upload carries no price history for {ticker}, only the price typed in"
+            "price history",
+            ticker=ticker,
+            hint="an upload carries only the price typed in",
         )
 
 
@@ -131,19 +138,62 @@ def beta_estimates(rows: Sequence[Mapping[str, Any]]) -> list[BetaEstimate]:
 # One company, valued from an upload
 # --------------------------------------------------------------------------- #
 
-_SUFFIXES = re.compile(
-    r"(?:,?\s+(?:inc|incorporated|corp|corporation|co|company|ltd|limited|plc|llc|"
-    r"lp|l\.p|holdings?|group|n\.v|s\.a|ag|se)\.?)+$",
+# EDGAR registers names in capitals, often with the state of incorporation
+# after a slash: "WALT DISNEY CO/", "WELLS FARGO & COMPANY/MN".
+_STATE = re.compile(r"\s*/[A-Za-z.]*/?$")
+_SUFFIX = re.compile(
+    r"[\s,]+(?:inc|incorporated|corp|corporation|ltd|limited|plc|llc|lp|l\.p|"
+    r"n\.v|s\.a|ag|se|holdings?|group)\.?$",
     re.IGNORECASE,
 )
+# "Co" is a suffix to drop, except in "& Co", where it is part of the name.
+_CO = re.compile(r"(?<!&)[\s,]+(?:co|company)\.?$", re.IGNORECASE)
 
 
 def short_name(entity_name: str) -> str:
-    """What the page calls a company: its registered name without the corporate suffix."""
-    name = _SUFFIXES.sub("", entity_name.strip()).strip(" ,.")
+    """What the page calls a company: its registered name without the corporate suffix.
+
+    A name registered in capitals is set in title case, except "US"; the page
+    has no way to know "JPMorgan" from "Jpmorgan", so the form takes a name.
+    """
+    name = " ".join(str(entity_name).split())[:160]
+    name = _STATE.sub("", name)
+    for _ in range(4):
+        cut = _CO.sub("", _SUFFIX.sub("", name))
+        if cut == name:
+            break
+        name = cut
+    name = name.strip(" ,.")
     if name.isupper() and len(name) > 4:
-        name = name.title()
-    return name or entity_name
+        name = " ".join(w if w == "US" else w.title() for w in name.split(" "))
+    return name or str(entity_name)
+
+
+def _dollar_figures(gaap: Mapping[str, Any], fin) -> None:
+    """Refuse a filer whose statement lines are in another currency.
+
+    The engine reads a concept's only unit when it has no USD one, which is
+    right for a filer that tags in dollars and wrong for one that reports in
+    yuan or yen: those figures would be valued against a dollar price.
+    """
+    used: set[str] = set()
+    for prov in fin.provenance.values():
+        used.update(t for t in re.findall(r"[A-Z][A-Za-z0-9]+", prov.as_row().get("tag") or "") if t in gaap)
+    foreign: dict[str, list[str]] = {}
+    for tag in sorted(used):
+        units = (gaap.get(tag) or {}).get("units") or {}
+        if isinstance(units, Mapping) and "USD" not in units:
+            codes = sorted(u for u in units if re.fullmatch(r"[A-Z]{3}", str(u)))
+            if codes:
+                foreign[tag] = codes
+    if foreign:
+        codes = sorted({c for cs in foreign.values() for c in cs})
+        raise DataSourceError(
+            f"{fin.entity_name} reports in {', '.join(codes)}, not US dollars "
+            f"({', '.join(list(foreign)[:3])}{', and others' if len(foreign) > 3 else ''}). "
+            "The engine values dollar figures against a dollar share price, so the "
+            "file would need converting first."
+        )
 
 
 def _positive(value: Any, what: str) -> float:
@@ -175,12 +225,22 @@ def value(
     optional 52-week low and high, which the football field leads with.
     """
     facts_block = payload.get("facts") if isinstance(payload, Mapping) else None
-    if not isinstance(facts_block, Mapping) or not facts_block.get("us-gaap"):
-        raise MissingDataError(
+    gaap = facts_block.get("us-gaap") if isinstance(facts_block, Mapping) else None
+    if isinstance(facts_block, Mapping) and not gaap and facts_block.get("ifrs-full"):
+        raise DataSourceError(
+            "That company reports under IFRS, and techval reads US GAAP tags only, "
+            "so its figures cannot be read here."
+        )
+    if not isinstance(gaap, Mapping) or not gaap:
+        raise DataSourceError(
             "That file is not a companyfacts file: it has no facts.us-gaap section. "
             "The file to upload is data.sec.gov/api/xbrl/companyfacts/CIK##########.json, "
             "with the company's ten-digit CIK."
         )
+    try:
+        cik = int(payload.get("cik") or 0)
+    except (TypeError, ValueError):
+        raise DataSourceError(f"The file's cik, {payload.get('cik')!r}, is not a number.") from None
     price = _positive(price, "share price")
     band = None
     if trading_range is not None:
@@ -190,13 +250,26 @@ def value(
             raise ConfigError(f"The 52-week low, {low:,.2f}, is above the high, {high:,.2f}.")
         band = (low, high)
 
-    cik = int(payload.get("cik") or 0)
     label = (ticker or "").strip().upper() or f"CIK{cik}"
-    facts = CompanyFacts(dict(payload), label)
+    entity = payload.get("entityName")
     a = Assumptions.load(settings)
     a.comps.peers = []
 
-    fin = build_financials(label, client=UploadedFacts(facts))
+    # A file saved straight from data.sec.gov reads cleanly. One edited or cut
+    # short can break the reader in ways it never sees in a real filing, and
+    # the reader is told that rather than shown a traceback.
+    try:
+        facts = CompanyFacts({**payload, "cik": cik, "entityName": entity if isinstance(entity, str) else label}, label)
+        fin = build_financials(label, client=UploadedFacts(facts))
+    except TechvalError:
+        raise
+    except (TypeError, ValueError, AttributeError, IndexError, KeyError) as exc:
+        raise DataSourceError(
+            f"The file's facts could not be read ({type(exc).__name__}: {exc}). A file "
+            "saved straight from data.sec.gov reads cleanly; this one may have been "
+            "edited or cut short."
+        ) from exc
+    _dollar_figures(gaap, fin)
     bridge = build_ev_bridge(fin, price, a)
     w = compute_wacc(fin, bridge, TypedPrice(label, price), a, peer_betas=beta_estimates(peer_betas))
 

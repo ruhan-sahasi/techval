@@ -131,3 +131,69 @@ def test_the_upload_path_needs_none_of_the_heavy_dependencies():
     env = {**os.environ, "PYTHONPATH": str(src)}
     result = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, env=env)
     assert result.returncode == 0, result.stderr
+
+
+def _rename_units(node, old: str, new: str):
+    if isinstance(node, dict):
+        return {(new if k == old else k): _rename_units(v, old, new) for k, v in node.items()}
+    if isinstance(node, list):
+        return [_rename_units(v, old, new) for v in node]
+    return node
+
+
+def test_a_filer_reporting_in_another_currency_is_refused_not_valued_as_dollars(ddog_payload, committed):
+    """The engine reads a concept's only unit when it has no USD one, so a filer
+    that reports in yuan was valued as if its yuan were dollars, against a
+    dollar price, under a page that says USD millions."""
+    yuan = _rename_units(ddog_payload, "USD", "CNY")
+    with pytest.raises(TechvalError, match="CNY"):
+        _value(yuan, committed)
+
+
+def test_an_ifrs_file_is_named_as_ifrs(committed):
+    payload = {"cik": 1, "entityName": "Abroad plc", "facts": {"ifrs-full": {"Revenue": {}}}}
+    with pytest.raises(TechvalError, match="IFRS"):
+        _value(payload, committed)
+
+
+def test_an_empty_facts_file_is_refused_in_a_plain_sentence(committed):
+    with pytest.raises(TechvalError) as err:
+        _value({"cik": 1, "entityName": "Nothing Inc.", "facts": {"us-gaap": {}}}, committed)
+    assert str(err.value).startswith("That file is not a companyfacts file")
+
+
+@pytest.mark.parametrize("damage", [
+    lambda p: p.update(cik=None),
+    lambda p: p.update(cik="abc"),
+    lambda p: p.update(entityName=None),
+    lambda p: p["facts"]["us-gaap"].update(Revenues=["not", "a", "concept"]),
+    lambda p: p["facts"]["us-gaap"][next(iter(p["facts"]["us-gaap"]))].update(units=["USD"]),
+])
+def test_a_damaged_file_is_refused_rather_than_raising_a_traceback(ddog_payload, committed, damage):
+    payload = json.loads(json.dumps(ddog_payload))
+    damage(payload)
+    try:
+        _value(payload, committed)
+    except TechvalError:
+        pass
+
+
+@pytest.mark.parametrize("registered, shown", [
+    ("Datadog, Inc.", "Datadog"),
+    ("WALT DISNEY CO/", "Walt Disney"),
+    ("MERCK & CO., INC.", "Merck & Co"),
+    ("WELLS FARGO & COMPANY/MN", "Wells Fargo & Company"),
+    ("CROWDSTRIKE HOLDINGS, INC.", "Crowdstrike"),
+    ("T-MOBILE US, INC.", "T-Mobile US"),
+    ("VERIZON COMMUNICATIONS INC", "Verizon Communications"),
+])
+def test_a_registered_name_is_shortened_the_way_a_reader_would_say_it(registered, shown):
+    assert upload.short_name(registered) == shown
+
+
+def test_shortening_a_pathological_name_is_quick():
+    import time
+
+    start = time.perf_counter()
+    upload.short_name("A" + " " * 16000 + "INC")
+    assert time.perf_counter() - start < 0.5

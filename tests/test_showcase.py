@@ -9,10 +9,13 @@ the same evaluation the page reports.
 
 from __future__ import annotations
 
+import json
 import math
 import re
 import shutil
 import subprocess
+import sys
+import zipfile
 from pathlib import Path
 
 import pytest
@@ -208,6 +211,30 @@ def test_the_engine_the_page_loads_is_the_upload_path_as_committed(committed):
     assert {"techval/upload.py", "techval/pagedata.py", "showcase.yaml"} <= set(files)
     # Only the valuation path: the browser has no scikit-learn, and no need of it.
     assert not any(n.startswith(("techval/ml", "techval/comps", "techval/merger", "techval/showcase")) for n in files)
+
+
+def test_the_engine_archive_values_a_company_on_its_own(tmp_path, committed):
+    """Extracted alone, ahead of src/ on the path, the archive imports
+    techval.upload and values a company, so a module the import walk missed
+    fails here rather than in a reader's browser."""
+    with zipfile.ZipFile(showcase.ENGINE) as z:
+        z.extractall(tmp_path)
+    root = str(tmp_path)
+    code = "\n".join([
+        "import json, sys",
+        f"sys.path.insert(0, {root!r})",
+        "import techval, techval.upload",
+        f"assert techval.__file__.startswith({root!r}), techval.__file__",
+        "out = techval.upload.value(json.load(open(sys.argv[1])), 225.27,",
+        f"    peer_betas=json.loads(sys.argv[2]), settings={str(tmp_path / 'showcase.yaml')!r})",
+        "assert out['dcf']['per_share']['gordon'] > 0",
+        "heavy = [m for m in sys.modules if m.split('.')[0] in ('sklearn', 'matplotlib', 'lxml', 'typer', 'rich')]",
+        "assert not heavy, heavy",
+    ])
+    betas = json.dumps(committed["upload"]["peer_betas"])
+    fixture = str(showcase.FIXTURES / "companyfacts_DDOG.json")
+    result = subprocess.run([sys.executable, "-I", "-c", code, fixture, betas], capture_output=True, text=True)
+    assert result.returncode == 0, result.stderr
 
 
 def test_an_upload_is_valued_on_all_four_software_betas(committed):
