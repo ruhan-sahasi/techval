@@ -2,11 +2,12 @@
  *
  * Ledger paper and navy ink, set the way a filing sets its figures: tabular
  * digits in columns, parentheses for negatives, a single rule above a subtotal
- * and a double rule under a total, drawn under the figures alone. One device
- * is carried everywhere: a figure read straight from a tagged fact in a filing
- * wears a highlighter mark, the way the SEC's inline XBRL viewer marks tagged
- * values. A figure formed from other figures does not. The mark is
- * information, so it is never used as decoration.
+ * and a double rule under a total, drawn under the figures alone and only
+ * where the rows above add up to it. One device is carried everywhere: a
+ * figure that is itself a tagged fact in a filing wears a highlighter mark,
+ * the way the SEC's inline XBRL viewer marks tagged values. A figure techval
+ * works out from those facts, a trailing-twelve-month sum included, does not.
+ * The mark is information, so it is never used as decoration.
  *
  * Seven type sizes, two weights, one spacing scale. Motion answers what the
  * reader does, in 120 to 200 ms, with one exception: the hero's highlighter
@@ -20,7 +21,7 @@
   --tint: #e3eadf;
   --ink: #14213d;
   --ink-2: #46546a;
-  --ink-3: #5d6a78;
+  --ink-3: #596673;
   --rule: #c8d4c4;
   --rule-strong: #9fb09b;
   --mark: rgba(243, 214, 76, 0.55);
@@ -70,7 +71,7 @@
     --tint: #24332a;
     --ink: #e4ebe2;
     --ink-2: #b4c0b6;
-    --ink-3: #8b998e;
+    --ink-3: #94a297;
     --rule: #2f3e34;
     --rule-strong: #4a5d50;
     --mark: rgba(214, 183, 52, 0.32);
@@ -214,7 +215,8 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 .specimen .what { padding-right: var(--s4); }
 .specimen .src { display: block; color: var(--ink-3); font-size: var(--t-xs); }
 .specimen .val { width: 1%; padding-left: var(--s3); text-align: right; white-space: nowrap; font-size: var(--t-md); }
-.specimen tr.sub .val { border-top: 1px solid var(--ink); }
+.specimen td.val.pad::after { content: ")"; visibility: hidden; }
+.specimen tr.subtotal .val { border-top: 1px solid var(--ink); }
 .specimen tr.total td { font-weight: 600; }
 .specimen tr.total .val { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
 .specimen-tag {
@@ -222,7 +224,7 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 }
 .specimen figcaption { margin-top: var(--s2); font-size: var(--t-xs); color: var(--ink-2); }
 
-/* The mark. Read from a tagged fact: highlighted. Formed: not. */
+/* The mark: a tagged fact, exactly as filed. */
 .tagged {
   background-image: linear-gradient(var(--mark), var(--mark));
   background-repeat: no-repeat;
@@ -231,7 +233,6 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
   padding-inline: 0.2em; margin-inline: -0.2em; border-radius: 2px;
   -webkit-box-decoration-break: clone; box-decoration-break: clone;
 }
-.formed { text-decoration: underline dotted var(--ink-3); text-decoration-thickness: 1px; text-underline-offset: 0.25em; }
 .defaulted { color: var(--ink-3); }
 
 @media (prefers-reduced-motion: no-preference) {
@@ -300,10 +301,16 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 .switch[aria-pressed="true"] { color: var(--ink); border-bottom-color: var(--ink); }
 .switch[aria-pressed="true"] .tk { color: var(--ink-2); }
 @media (hover: hover) and (pointer: fine) {
-  .switch { transition: color 120ms var(--ease), border-color 120ms var(--ease), transform 120ms var(--ease); }
+  .switch { transition: color 120ms var(--ease), border-color 120ms var(--ease); }
   .switch:hover { color: var(--ink); }
 }
-@media (prefers-reduced-motion: no-preference) { .switch:active { transform: scale(0.97); } }
+/* On a phone the five names fit on one line without their tickers. */
+@media (max-width: 560px) {
+  .switcher { flex-wrap: nowrap; overflow-x: auto; gap: 0 var(--s3); scrollbar-width: none; }
+  .switcher::-webkit-scrollbar { display: none; }
+  .switch { flex: none; }
+  .switch .tk { display: none; }
+}
 
 /* A redraw after a switch settles in rather than jumping. */
 .settle { animation: settle 180ms var(--ease); }
@@ -327,7 +334,7 @@ table.ledger {
 .ledger thead th.num { text-align: right; }
 /* A short table keeps its columns together instead of spreading them out. */
 table.ledger.fit { width: auto; }
-.ledger.fit th, .ledger.fit td { padding-inline: var(--s5); }
+.ledger.fit tr > :not(:first-child) { padding-left: var(--s5); }
 .ledger tbody tr:first-child > * { padding-top: var(--s2); }
 .ledger .num { text-align: right; white-space: nowrap; }
 .ledger th[scope="row"] { white-space: nowrap; }
@@ -337,21 +344,23 @@ table.ledger.fit { width: auto; }
 /* A positive figure carries an invisible ")" so its digits line up with the
    negatives beside it, as they do in a filing. */
 .ledger td.num.pad::after,
-.ledger thead th.num::after { content: ")"; visibility: hidden; }
+.ledger thead th.num::after,
+.provenance .periods td.num.pad::after { content: ")"; visibility: hidden; }
 .ledger tr.key > * { font-weight: 600; }
 
-/* Subtotals take a single rule above, totals a double rule below as well.
-   The rules run under the figures only, one per column. */
-.ledger tr.sub > *, .ledger tr.total > * { font-weight: 600; padding-top: var(--s2); }
+/* A subtotal takes a single rule above, a total a double rule below as well,
+   and only where the rows above add up to it. The rules run under each
+   column's figures alone, inside the cell's padding. */
+.ledger tr.subtotal > *, .ledger tr.total > * { font-weight: 600; padding-top: var(--s2); }
 .ledger tr.total > * { padding-bottom: var(--s2); }
-.ledger tr.sub > td.num {
-  background: linear-gradient(var(--ink), var(--ink)) right top / calc(100% - var(--s3)) 1px no-repeat;
+.ledger tr.subtotal > td.num, .ledger tr.total > td.num {
+  background-image: linear-gradient(var(--ink), var(--ink));
+  background-origin: content-box; background-clip: content-box;
+  background-repeat: no-repeat; background-size: 100% 1px; background-position: right top;
 }
 .ledger tr.total > td.num {
-  background:
-    linear-gradient(var(--ink), var(--ink)) right top / calc(100% - var(--s3)) 1px no-repeat,
-    linear-gradient(var(--ink), var(--ink)) right bottom / calc(100% - var(--s3)) 1px no-repeat,
-    linear-gradient(var(--ink), var(--ink)) right calc(100% - 3px) / calc(100% - var(--s3)) 1px no-repeat;
+  background-image: linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink)), linear-gradient(var(--ink), var(--ink));
+  background-position: right top, right bottom, right calc(100% - 3px);
 }
 .ledger tr.total + tr > * { padding-top: var(--s3); }
 /* The comps table is wide enough to need a guide for the eye. */
@@ -359,7 +368,9 @@ table.ledger.fit { width: auto; }
 /* On a phone the columns close up and heads wrap; wide tables scroll inside
    their own box. */
 @media (max-width: 560px) {
-  .ledger th, .ledger td, .ledger.fit th, .ledger.fit td { padding-inline: var(--s2); }
+  .ledger th, .ledger td, .ledger.fit tr > :not(:first-child) { padding-inline: var(--s2); }
+  .ledger tr > :first-child { padding-left: 0; }
+  .ledger tr > :last-child { padding-right: 0; }
   .ledger thead th, .ledger thead th.num, .statement th[scope="row"] { white-space: normal; }
 }
 
@@ -370,8 +381,10 @@ table.ledger.fit { width: auto; }
   .statement tr.line:hover > * { background: color-mix(in srgb, var(--tint) 55%, transparent); }
 }
 .statement tr.line.is-selected > * { background: var(--tint); }
-.statement tr.line > :first-child { padding-left: var(--s2); }
-.statement tr.line > :last-child { padding-right: var(--s2); }
+/* The selected row's tint needs an inset; the head keeps the same one so
+   it stays over its figures. */
+.ledger.statement tr > :first-child { padding-left: var(--s2); }
+.ledger.statement tr > :last-child { padding-right: var(--s2); }
 .statement th button { all: unset; cursor: pointer; display: block; width: 100%; }
 .statement th button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 

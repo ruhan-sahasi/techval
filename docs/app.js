@@ -27,6 +27,7 @@
   const isNum = (v) => typeof v === "number" && isFinite(v);
   // A true minus sign, as a typesetter would set it, not a hyphen.
   const signed = (text) => text.replace(/^-/, MINUS);
+  // In a table a negative takes an accountant's brackets.
   function money(v, dp = 1) {
     if (!isNum(v)) return "NM";
     const s = nf(dp).format(Math.abs(v));
@@ -36,6 +37,10 @@
     if (!isNum(v)) return "NM";
     const s = "$" + nf(dp).format(Math.abs(v));
     return v < 0 ? "(" + s + ")" : s;
+  }
+  // In a sentence it takes a minus sign instead.
+  function cash(v, dp = 2) {
+    return isNum(v) ? (v < 0 ? MINUS : "") + "$" + nf(dp).format(Math.abs(v)) : "NM";
   }
   function pct(v, dp = 1) {
     return isNum(v) ? signed(nf(dp).format(v * 100)) + "%" : "NM";
@@ -61,6 +66,15 @@
     const left = ds + " " + MONTHS[ms - 1] + (ys !== ye ? " " + ys : "");
     return left + " to " + de + " " + MONTHS[me - 1] + " " + ye;
   }
+
+  // Rows rounded one by one need not add to their rounded total. Where they
+  // don't, the table says so rather than let its rules imply that they do.
+  function foots(parts, total, dp) {
+    const k = Math.pow(10, dp);
+    const r = (v) => Math.sign(v) * Math.round(Math.abs(v) * k);
+    return parts.reduce((a, v) => a + r(v), 0) === r(total);
+  }
+  const ROUNDING = "Each figure is rounded on its own, so the rows can miss the total in the last digit.";
 
   // ----------------------------------------------------------------- DOM
 
@@ -101,6 +115,8 @@
     return node;
   }
   const byId = (id) => document.getElementById(id);
+  const live = byId("chart-live");
+  const say = (text) => { if (live) live.textContent = text; };
 
   // XBRL tags run to sixty letters with no spaces; they may break between words.
   function tagText(tag) {
@@ -113,18 +129,40 @@
   }
 
   // Charts are drawn at the width they will occupy, so a 13px label stays
-  // 13px on a phone instead of being scaled down with the whole drawing.
+  // 13px instead of being scaled with the whole drawing. A half-width chart
+  // sits in a two-column grid that the stylesheet folds to one column at 900px.
+  const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
   function widthOf(id, share) {
     const full = (byId(id) && byId(id).clientWidth) || 1080;
-    const w = share === "half" && full > 900 ? (full - 48) / 2 : full;
-    return Math.max(300, Math.min(Math.round(w), share === "half" ? 560 : 1080));
+    const w = share === "half" && !oneColumn.matches ? (full - 48) / 2 : full;
+    return Math.max(280, Math.min(Math.round(w), 1080));
   }
   const narrow = (W) => W < 520;
+  // Room for a chart's longest row label, at about 6.6px a character of 13px text.
+  function labelRoom(labels, W) {
+    const longest = Math.max(...labels.map((l) => String(l).length));
+    return Math.min(Math.round(longest * 6.6) + 18, Math.round(W * 0.48));
+  }
 
-  // A figure the engine read straight from a tagged fact wears the mark.
+  // The mark: a tagged fact, exactly as filed. A figure techval works out from
+  // such facts is set plain, and a line no filing supports is set grey.
   function mark(text, source, n) {
-    const cls = source === "filing" ? "tagged" : source === "default" ? "defaulted" : "formed";
-    return h("span", { class: cls, style: n === undefined ? null : "--n:" + n }, text);
+    if (source === "filing") return h("span", { class: "tagged", style: n === undefined ? null : "--n:" + n }, text);
+    if (source === "default") return h("span", { class: "defaulted" }, text);
+    return text;
+  }
+  // A twelve-month figure is itself a tagged fact only when one filed period
+  // covers the year. A sum of periods, or a day-weighted share count, is not.
+  const asFiled = (l) => l.source === "filing" && (l.periods || []).length === 1 && !l.periods[0].operands;
+  const lineFigure = (l) => isNum(l.value) ? mark(money(l.value), asFiled(l) ? "filing" : "worked") : mark("not reported", "default");
+
+  // A positive figure in a column carries an invisible ")" so its digits line
+  // up with the bracketed negatives beside it, as they do in a filing.
+  function padNumbers(root, selector) {
+    for (const cell of root.querySelectorAll(selector)) {
+      if (!/\)$/.test(cell.textContent.trim())) cell.classList.add("pad");
+    }
+    return root;
   }
 
   // A column head sits over its figures: right-aligned where the first row's
@@ -135,11 +173,8 @@
       ? h("thead", null, h("tr", null, columns.map((c, i) =>
         h("th", { scope: "col", class: first[i] && first[i].classList.contains("num") ? "num" : null }, c))))
       : null;
-    const t = h("table", { class: "ledger" + (opts.class ? " " + opts.class : "") },
-      head, h("tbody", null, rows));
-    for (const td of t.querySelectorAll("td.num")) {
-      if (!/\)$/.test(td.textContent.trim())) td.classList.add("pad");
-    }
+    const t = h("table", { class: "ledger" + (opts.class ? " " + opts.class : "") }, head, h("tbody", null, rows));
+    padNumbers(t, "td.num");
     return h("div", { class: "scroll" }, t);
   }
   function cap(title, unit) {
@@ -165,18 +200,37 @@
       o.source ? h("p", { class: "chart-source" }, "Source: " + o.source) : null);
   }
 
+  // A table wider than its box scrolls inside it. The box is then reachable
+  // from the keyboard, so the scroll is not for the mouse alone.
+  function markScrollers() {
+    for (const box of document.querySelectorAll(".scroll, pre.code")) {
+      if (box.scrollWidth > box.clientWidth + 1) {
+        box.setAttribute("tabindex", "0");
+        box.setAttribute("role", "region");
+        box.setAttribute("aria-label", box.tagName === "PRE" ? "Commands to run techval" : "Table, scrolls sideways");
+      } else {
+        box.removeAttribute("tabindex");
+        box.removeAttribute("role");
+        box.removeAttribute("aria-label");
+      }
+    }
+  }
+
   // ------------------------------------------------------------- tooltips
 
   // One tooltip serves every chart. It enhances and never gates: each value it
-  // shows is also printed on the chart or in a table beside it.
+  // shows is also printed on the chart, in its label, or in a table beside it.
   const tip = h("div", { class: "tip", "aria-hidden": "true" });
   document.body.append(tip);
-  const live = byId("chart-live");
   let tipTimer = null;
+  let litOff = null;
   function showTip(rect, lines) {
     clearTimeout(tipTimer);
     clear(tip);
     lines.forEach((line, i) => tip.append(h(i ? "span" : "strong", null, line)));
+    // Measured at the origin, so its last position cannot squeeze it.
+    tip.style.left = "0px";
+    tip.style.top = "0px";
     tip.classList.add("on");
     const tw = tip.offsetWidth, th = tip.offsetHeight;
     const x = Math.max(8, Math.min(rect.left + rect.width / 2 - tw / 2, window.innerWidth - tw - 8));
@@ -188,27 +242,36 @@
     clearTimeout(tipTimer);
     tipTimer = setTimeout(() => tip.classList.remove("on"), 60);
   }
-  window.addEventListener("scroll", () => tip.classList.remove("on"), { passive: true });
+  window.addEventListener("scroll", () => {
+    tip.classList.remove("on");
+    if (litOff) litOff();
+  }, { passive: true });
 
   // A chart is one stop for the keyboard: the arrow keys step through its
-  // marks and the tooltip follows, as it follows the pointer.
-  function rover(svg, items, label, opts = {}) {
+  // marks and the tooltip follows, as it follows the pointer. A screen reader
+  // reads the chart's label, which carries the values.
+  function rover(svg, name, items, label, opts = {}) {
     svg.setAttribute("tabindex", "0");
-    svg.setAttribute("role", "group");
-    svg.setAttribute("aria-label", label + ". The arrow keys step through the values.");
-    let at = -1;
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", label);
+    svg.setAttribute("data-chart", name);
+    let at = -1, last = 0;
     const off = () => {
       if (at >= 0 && items[at]) items[at].el.classList.remove("is-hot");
+      if (at >= 0) last = at;
       at = -1;
       hideTip();
+      if (litOff === off) litOff = null;
     };
     const on = (i, announce) => {
       if (i < 0 || i >= items.length) return;
       if (at >= 0 && at !== i && items[at]) items[at].el.classList.remove("is-hot");
       at = i;
+      last = i;
       items[i].el.classList.add("is-hot");
       showTip(items[i].anchor(), items[i].lines);
-      if (announce && live) live.textContent = items[i].lines.join(". ");
+      litOff = off;
+      if (announce) say(items[i].lines.join(". "));
     };
     if (opts.pick) {
       opts.overlay.addEventListener("pointermove", (ev) => on(opts.pick(ev)));
@@ -219,14 +282,14 @@
         it.el.addEventListener("pointerleave", off);
       });
     }
-    svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) on(at < 0 ? 0 : at, true); });
+    svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) on(last, true); });
     svg.addEventListener("blur", off);
     svg.addEventListener("keydown", (ev) => {
       const n = items.length;
-      let i = at;
+      let i;
       switch (ev.key) {
-        case "ArrowRight": case "ArrowDown": i = at < 0 ? 0 : Math.min(n - 1, at + 1); break;
-        case "ArrowLeft": case "ArrowUp": i = at < 0 ? 0 : Math.max(0, at - 1); break;
+        case "ArrowRight": case "ArrowDown": i = at < 0 ? last : Math.min(n - 1, at + 1); break;
+        case "ArrowLeft": case "ArrowUp": i = at < 0 ? last : Math.max(0, at - 1); break;
         case "Home": i = 0; break;
         case "End": i = n - 1; break;
         case "Escape": off(); return;
@@ -286,6 +349,7 @@
     });
     if (was[0] !== ticker) settle("statement-table", "provenance", "statement-legend");
     if (was[1] !== valued) settle("valuation-body");
+    markScrollers();
   }
 
   // -------------------------------------------------------------- the hero
@@ -298,34 +362,40 @@
         fixed(H.encoder, 2) + ", against " + fixed(H.popularity, 2) + " for always naming the most-named companies.");
     }
 
+    // Set in whole millions, the figures foot as printed; if a rebuild ever
+    // rounds them apart, the caption says so.
     const c = companies.DDOG || companies[D.order[0]];
     const line = c.statements.lines.find((l) => l.key === "revenue");
+    const dp = 0;
     const filedAs = (q) => q.form + " filed " + day(q.filed);
     const row = (cls, op, period, note, value) => h("tr", { class: cls },
       h("td", { class: "op" }, op), h("td", { class: "what" }, period, note ? h("span", { class: "src" }, note) : null),
       h("td", { class: "val" }, value));
     const rows = [];
-    let first = true, n = 0;
+    let first = true, n = 0, adds = true;
     for (const p of line.periods || []) {
       if (p.operands) {
         const [whole, part] = p.operands;
-        rows.push(row(null, first ? "" : "plus", span(whole.start, whole.end), filedAs(whole), mark(money(whole.value), "filing", n++)));
-        rows.push(row(null, "less", span(part.start, part.end), filedAs(part), mark(money(part.value), "filing", n++)));
-        rows.push(row("sub", "", span(p.start, p.end), "never filed on its own, recovered by subtraction", mark(money(p.value), "formed")));
+        rows.push(row(null, first ? "" : "plus", span(whole.start, whole.end), filedAs(whole), mark(money(whole.value, dp), "filing", n++)));
+        rows.push(row(null, "less", span(part.start, part.end), filedAs(part), mark(money(part.value, dp), "filing", n++)));
+        rows.push(row("subtotal", "", span(p.start, p.end), "never filed on its own, recovered by subtraction", money(p.value, dp)));
+        adds = adds && foots([whole.value, -part.value], p.value, dp);
       } else {
-        rows.push(row(null, first ? "" : "plus", span(p.start, p.end), filedAs(p), mark(money(p.value), "filing", n++)));
+        rows.push(row(null, first ? "" : "plus", span(p.start, p.end), filedAs(p), mark(money(p.value, dp), "filing", n++)));
       }
       first = false;
     }
-    rows.push(row("total", "", "Twelve months to " + day(c.statements.ttm_end), null, money(line.value)));
+    adds = adds && foots((line.periods || []).map((p) => p.value), line.value, dp);
+    rows.push(row("total", "", "Twelve months to " + day(c.statements.ttm_end), null, money(line.value, dp)));
     append(clear(byId("specimen")), [
       h("div", { class: "specimen-head" },
         h("p", { class: "specimen-title" }, c.statements.short_name + "’s revenue, rebuilt from its filings"),
         h("p", { class: "specimen-unit" }, "USD millions")),
-      h("table", null, h("tbody", null, rows)),
+      padNumbers(h("table", null, h("tbody", null, rows)), "td.val"),
       h("p", { class: "specimen-tag" }, tagText("us-gaap:" + line.tag)),
       h("figcaption", null,
-        "Highlighted figures are read straight from tagged facts; the others are formed from them. ",
+        "Highlighted figures are tagged facts, exactly as filed; techval works out the others from them. ",
+        adds ? null : ROUNDING + " ",
         h("a", { href: line.raw_url }, "See the raw facts on data.sec.gov"), "."),
     ]);
   }
@@ -358,7 +428,12 @@
     if (!st.lines.some((l) => l.key === lineKey)) lineKey = "revenue";
     const rows = st.lines.map((l) => {
       const selected = l.key === lineKey;
-      const pick = (ev) => { if (ev) ev.stopPropagation(); keepFocus(() => { lineKey = l.key; renderStatements(); }); };
+      const pick = (ev) => {
+        if (ev) ev.stopPropagation();
+        keepFocus(() => { lineKey = l.key; renderStatements(); });
+        markScrollers();
+        say(l.label + ", " + (isNum(l.value) ? money(l.value) : "not reported") + (l.method ? ". " + l.method : ""));
+      };
       return h("tr", {
         class: "line" + (selected ? " is-selected" : ""),
         on: { click: () => pick() },
@@ -370,7 +445,7 @@
           "aria-label": l.label + ": show where it came from",
           on: { click: pick },
         }, l.label)),
-        h("td", { class: "num" }, isNum(l.value) ? mark(money(l.value), l.source) : mark("not reported", "default")),
+        h("td", { class: "num" }, lineFigure(l)),
         h("td", { class: "num desc" }, isNum(l.pct_of_revenue) ? pct(l.pct_of_revenue) : ""));
     });
     append(clear(byId("statement-table")), [
@@ -383,7 +458,7 @@
             h("th", { scope: "row" }, p.concept),
             h("td", { class: "mono small" }, p.tag ? tagText(p.tag) : "none"),
             h("td", { class: "desc small" }, p.method + (p.note ? ". " + p.note : "")),
-            h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))), { numeric: false })),
+            h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))))),
     ]);
     renderProvenance(st.lines.find((l) => l.key === lineKey), st);
     renderLegend(st);
@@ -391,16 +466,16 @@
 
   function renderProvenance(l, st) {
     const box = clear(byId("provenance"));
-    box.append(h("h3", null, l.unit === "shares"
-      ? l.label.replace(/ \(mm\)$/, "") + ", " + money(l.value) + " million"
-      : l.label + ", " + money(l.value)));
+    const name = l.label.replace(/ \(mm\)$/, "");
+    box.append(h("h3", null, !isNum(l.value) ? name + ", not reported"
+      : l.unit === "shares" ? name + ", " + money(l.value) + " million"
+        : l.label + ", " + money(l.value)));
     if (l.key === "ebitda") {
       const ebit = st.lines.find((x) => x.key === "ebit");
       const da = st.lines.find((x) => x.key === "da");
-      box.append(h("p", { class: "tag" }, isNum(l.value) ? "formed from two tagged lines" : "not formed"));
+      box.append(h("p", { class: "tag" }, isNum(l.value) ? "formed from two lines" : "not formed"));
       box.append(isNum(l.value)
-        ? h("p", null, "EBITDA has no GAAP tag of its own. It is EBIT of ",
-          mark(money(ebit.value), ebit.source), " plus D&A of ", mark(money(da.value), da.source), ".")
+        ? h("p", null, "EBITDA has no GAAP tag of its own. It is EBIT of ", lineFigure(ebit), " plus D&A of ", lineFigure(da), ".")
         : h("p", null, "EBITDA is EBIT plus D&A, and no twelve-month D&A could be built from the filings, so the line is left empty."));
       return;
     }
@@ -428,7 +503,7 @@
           rows.push(h("tr", null,
             h("td", null, span(p.start, p.end),
               h("small", null, "recovered: " + span(whole.start, whole.end) + " (" + whole.form + ") less " + span(part.start, part.end) + " (" + part.form + "), " + money(whole.value) + " less " + money(part.value))),
-            h("td", { class: "num" }, mark(money(p.value), "formed"))));
+            h("td", { class: "num" }, money(p.value))));
         } else {
           rows.push(h("tr", null,
             h("td", null, span(p.start, p.end), h("small", null, p.form + " filed " + day(p.filed))),
@@ -438,7 +513,8 @@
       if (l.periods.length > 1) {
         rows.push(h("tr", { class: "total" }, h("td", null, "Twelve months"), h("td", { class: "num" }, money(l.value))));
       }
-      box.append(h("table", { class: "periods" }, h("tbody", null, rows)));
+      box.append(padNumbers(h("table", { class: "periods" }, h("tbody", null, rows)), "td.num"));
+      if (l.periods.length > 1 && !foots(l.periods.map((p) => p.value), l.value, 1)) box.append(h("p", { class: "note" }, ROUNDING));
     }
     if (l.unit === "shares") {
       box.append(h("p", null, "A weighted-average share count can’t be added or subtracted across periods, so the engine combines the periods as share-days and divides by the days in the year."));
@@ -450,13 +526,18 @@
     box.append(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
   }
 
-  // The key uses the company's own figures, so it always matches the table.
+  // The key uses the company's own figures, so it always matches the table
+  // and the panel beside it.
   function renderLegend(st) {
-    const read = st.lines.find((l) => l.source === "filing" && isNum(l.value));
-    const formed = st.lines.find((l) => l.source === "derived" && isNum(l.value));
+    const whole = st.lines.find(asFiled);
+    let fact = whole ? whole.value : null;
+    for (const l of st.lines) {
+      for (const p of l.periods || []) if (fact === null && !p.operands && isNum(p.value)) fact = p.value;
+    }
+    const worked = st.lines.find((l) => isNum(l.value) && !asFiled(l));
     append(clear(byId("statement-legend")), [
-      read ? h("span", null, mark(money(read.value), "filing"), " read from a tagged fact in a filing") : null,
-      formed ? h("span", null, mark(money(formed.value), "formed"), " formed from other figures") : null,
+      isNum(fact) ? h("span", null, mark(money(fact), "filing"), " a tagged fact, exactly as filed") : null,
+      worked ? h("span", null, money(worked.value), " worked out from tagged facts; select a line to see how") : null,
       h("span", null, mark("not reported", "default"), " left empty when no twelve months can be built"),
     ]);
   }
@@ -483,10 +564,10 @@
   }
 
   function football(fb, opts = {}) {
-    const rows = fb.rows;
+    const rows = fb.rows.filter((r) => isNum(r.low) && isNum(r.high));
     const W = opts.width || 760, rowH = 40, top = 32, right = 56, barH = 16;
-    const left = narrow(W) ? 112 : 196;
     const shortLabel = (l) => narrow(W) ? l.replace("52-week trading range", "52-week range").replace("Comps: ", "").replace("DCF: Gordon growth", "DCF, Gordon").replace("DCF: exit multiple", "DCF, exit") : l;
+    const left = labelRoom(rows.map((r) => shortLabel(r.label)), W);
     const H = top + rows.length * rowH + 30;
     const vals = rows.flatMap((r) => [r.low, r.high]).concat([fb.price]).filter(isNum);
     const hi = Math.max(...vals) * 1.08;
@@ -523,7 +604,8 @@
     kids.push(s("line", { x1: px, x2: px, y1: top - 12, y2: H - 26, stroke: "var(--price)", "stroke-width": 2 }));
     kids.push(s("text", { class: "strong halo", x: flip ? px - 6 : px + 6, y: top - 16, "text-anchor": flip ? "end" : "start" }, "Close " + dollars(fb.price)));
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
-    rover(svg, items, "Football field: each method’s value per share against the close of " + dollars(fb.price));
+    rover(svg, "football", items, "Value per share by method against the close of " + dollars(fb.price) + ": " +
+      rows.map((r) => r.label + ", " + dollars(r.low) + " to " + dollars(r.high)).join("; ") + ".");
     return svg;
   }
 
@@ -556,7 +638,7 @@
 
   function bars(items, opts) {
     const W = opts.width || 560, rowH = 32, right = 56, top = 4, barH = 14;
-    const left = narrow(W) ? 124 : 206;
+    const left = labelRoom(items.map((d) => d.label), W);
     const plotBottom = top + items.length * rowH;
     const H = plotBottom + (opts.ref ? 30 : 8);
     const max = opts.max || Math.max(...items.map((d) => d.value));
@@ -581,7 +663,8 @@
       kids.push(s("text", { x: rx - 4, y: H - 8, "text-anchor": "start" }, opts.ref.label + ", " + fixed(opts.ref.value, 3)));
     }
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
-    rover(svg, rows, opts.label);
+    rover(svg, opts.name, rows, opts.label + ": " + items.map((d) => d.label + " " + fixed(d.value, 3)).join("; ") +
+      (opts.ref ? "; " + opts.ref.label + " " + fixed(opts.ref.value, 3) : "") + ".");
     return svg;
   }
 
@@ -594,13 +677,13 @@
     const comps = c.comps;
     const ps = dcf.per_share || {};
     const name = c.statements.short_name;
-    const title = !dcf.refused && isNum(ps[dcf.headline])
-      ? "The DCF puts " + name + " at " + dollars(ps[dcf.headline]) + " a share, against a close of " + dollars(c.price.close) + "."
-      : "No DCF could be formed for " + name + ", which closed at " + dollars(c.price.close) + ".";
+    const formed = !dcf.refused && isNum(ps[dcf.headline]);
     box.append(h("div", { class: "block" }, chart({
-      title,
+      title: formed
+        ? "The DCF puts " + name + " at " + cash(ps[dcf.headline]) + " a share, against a close of " + cash(c.price.close) + "."
+        : "No DCF could be formed for " + name + ", which closed at " + cash(c.price.close) + ".",
       sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) +
-        ". The comps apply the peers’ 25th to 75th percentile multiples, and each DCF bar spans its sensitivity grid.",
+        ". The comps apply the peers’ 25th to 75th percentile multiples" + (formed ? ", and each DCF bar spans its sensitivity grid." : "."),
       svg: football(c.football, { width: widthOf("valuation-body") }),
       source: "techval, on SEC filings and the " + day(c.price.date) + " close, as recorded on " + day(D.meta.as_of) + ".",
     })));
@@ -611,9 +694,12 @@
       const P = dcf.projection;
       const pctRows = new Set(["Growth", "EBIT margin"]);
       const shown = ["Revenue", "Growth", "EBIT", "EBIT margin", "NOPAT", "D&A", "Capex", "Change in NWC", "FCFF", "Discount factor", "PV"];
+      // Free cash flow is NOPAT plus D&A less capex and the working capital
+      // build, so the rows above it are signed as printed, not added: it is set
+      // in bold, without the subtotal rule that would say they foot.
       const rows = shown.filter((r) => P.index.includes(r)).map((r) => {
         const vals = P.values[P.index.indexOf(r)];
-        return h("tr", { class: r === "FCFF" ? "sub" : null },
+        return h("tr", { class: r === "FCFF" ? "key" : null },
           h("th", { scope: "row" }, r),
           vals.map((v) => h("td", { class: "num" }, pctRows.has(r) ? pct(v) : r === "Discount factor" ? fixed(v, 3) : money(v, Math.abs(v) >= 100 ? 0 : 1))));
       });
@@ -641,19 +727,25 @@
             ? h("div", null, cap("Price per share as the WACC and exit multiple move", "dollars"),
               heat(c.sensitivity.exit, { corner: "WACC", format: (v) => fixed(v, 1), markBase: true }))
             : null,
-          h("div", null, cap("What the DCF checked"), notes(dcf.checks.slice(0, 4))))));
+          h("div", null, cap("What the DCF checked"), notes((dcf.checks || []).slice(0, 4))))));
     }
 
-    const bridgeRows = c.bridge.rows.map(([label, v]) => h("tr", { class: /^Enterprise value/.test(label) ? "total" : /^Equity value/.test(label) ? "sub" : null },
+    // The bridge adds from the equity value down to the enterprise value; the
+    // equity value itself is a price times a count, so it is bold, not ruled.
+    const B = c.bridge.rows;
+    const iEq = B.findIndex(([l]) => /^Equity value/.test(l)), iEv = B.findIndex(([l]) => /^Enterprise value/.test(l));
+    const bridgeAdds = iEq < 0 || iEv < 0 || foots(B.slice(iEq, iEv).map(([, v]) => v), B[iEv][1], 1);
+    const bridgeRows = B.map(([label, v]) => h("tr", { class: /^Enterprise value/.test(label) ? "total" : /^Equity value/.test(label) ? "key" : null },
       h("th", { scope: "row" }, label.replace(/^- /, MINUS + " ")),
       h("td", { class: "num" }, label === "Share price" ? dollars(v) : money(v))));
-    const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" ? "total" : r.label === "Cost of equity" ? "key" : null },
+    // The cost of capital is built up, not added up: its results are bold.
+    const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" || r.label === "Cost of equity" ? "key" : null },
       h("th", { scope: "row" }, r.label),
       h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
       h("td", { class: "desc small" }, r.source)));
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("Enterprise value bridge", "USD millions"), table(["", ""], bridgeRows),
-        h("p", { class: "note" }, "Convention: " + c.bridge.convention + ".")),
+        h("p", { class: "note" }, "Convention: " + c.bridge.convention + "." + (bridgeAdds ? "" : " " + ROUNDING))),
       h("div", null, cap("Cost of capital"), table(["Input", "Value", "Source"], waccRows))));
 
     if (comps) {
@@ -677,7 +769,7 @@
         table(["", ...cols], rows, { class: "wide" }),
         h("div", { class: "mt" }, cap("What the peers’ multiples imply", "dollars per share"),
           table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied, { class: "fit" })),
-        h("details", { class: "more" }, h("summary", null, "Why each NM is NM"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag)))));
+        h("details", { class: "more" }, h("summary", null, "What the comps flagged"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag)))));
     }
 
     box.append(h("details", { class: "more" },
@@ -699,7 +791,7 @@
     return h("div", null,
       cap("The assumptions, the same for all four"),
       h("p", { class: "sub" }, "The engine’s defaults, written for a growth software company. Each is one line in the assumptions file, so a different view is a one-line change."),
-      table(["", ""], rows.map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "desc" }, b))), { numeric: false }));
+      table(["", ""], rows.map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "desc" }, b)))));
   }
 
   // ------------------------------------------------------- sum of the parts
@@ -714,8 +806,8 @@
       h("p", null, "The multiples are typed into a plan, each with the sentence that justifies it; the engine has no default multiple, and these are illustrative. The run uses the filings known on " + day(S.as_of) + ", the day after the fiscal 2025 10-K, so the segments and the trailing twelve months cover the same year.")));
 
     const gap = isNum(S.gap.per_share_gap) ? S.gap.per_share_gap : S.per_share - S.price;
-    box.append(h("p", { class: "finding" }, "Valued in parts, " + who + " comes to " + dollars(S.per_share) + " a share, " +
-      dollars(Math.abs(gap)) + (gap < 0 ? " below" : " above") + " its close of " + dollars(S.price) + " on " + day(S.as_of) + "."));
+    box.append(h("p", { class: "finding" }, "Valued in parts, " + who + " comes to " + cash(S.per_share) + " a share, " +
+      cash(Math.abs(gap)) + (gap < 0 ? " below" : " above") + " its close of " + cash(S.price) + " on " + day(S.as_of) + "."));
 
     const total = S.reported.reduce((a, r) => a + (r.revenue || 0), 0);
     const econ = S.reported.map((r) => h("tr", null, h("th", { scope: "row" }, r.name),
@@ -724,6 +816,9 @@
       h("td", { class: "num" }, pct(r.margin)),
       h("td", { class: "num" }, pct(r.revenue / total))));
     const walk = new Map(S.walk);
+    const discount = walk.get("Conglomerate discount");
+    const hasDiscount = isNum(discount) && Math.abs(discount) >= 0.5;
+    const evParts = walk.get("Enterprise value, sum of the parts");
     const parts = S.parts.map((p) => h("tr", null, h("th", { scope: "row" }, p.name),
       h("td", { class: "num" }, money(p.metric_value, 0)),
       h("td", { class: "num" }, mult(p.multiple)),
@@ -734,11 +829,14 @@
       h("td", { class: "num" }, mult(S.corporate.multiple)),
       h("td", { class: "num" }, money(S.corporate.value, 0)),
       h("td", { class: "desc small" }, S.corporate.source)));
-    if (isNum(walk.get("Enterprise value, sum of the parts"))) {
+    if (hasDiscount) {
+      parts.push(h("tr", null, h("th", { scope: "row" }, "Conglomerate discount"), h("td"), h("td"),
+        h("td", { class: "num" }, money(discount, 0)), h("td")));
+    }
+    const partsAdd = isNum(evParts) && foots([...S.parts.map((p) => p.enterprise_value), S.corporate.value, hasDiscount ? discount : 0], evParts, 0);
+    if (isNum(evParts)) {
       parts.push(h("tr", { class: "total" }, h("th", { scope: "row" }, "Enterprise value"),
-        h("td"), h("td"),
-        h("td", { class: "num" }, money(walk.get("Enterprise value, sum of the parts"), 0)),
-        h("td")));
+        h("td"), h("td"), h("td", { class: "num" }, money(evParts, 0)), h("td")));
     }
 
     const exp = S.reported.find((r) => r.name === "Experiences"), ent = S.reported.find((r) => r.name === "Entertainment");
@@ -747,26 +845,29 @@
         table(["", "Revenue", "Operating income", "Margin", "Share of revenue"], econ),
         exp && ent ? h("p", { class: "note" }, "Experiences earns " + pct(exp.margin) + " on its revenue and Entertainment " + pct(ent.margin) + "; no single multiple describes both.") : null),
       chart({
-        title: "Corporate cost and net debt take " + billions(walk.get("Gross value of the parts")) + " of parts down to " + billions(walk.get("Equity value")) + " of equity",
-        sub: "From each part’s value to the equity, USD millions. Over the diluted share count the equity is " + dollars(S.per_share) + " a share.",
-        svg: waterfall(S, walk, widthOf("sotp-body", "half")),
+        title: "Corporate cost" + (hasDiscount ? ", a conglomerate discount" : "") + " and net debt take " + billions(walk.get("Gross value of the parts")) +
+          " of parts down to " + billions(walk.get("Equity value")) + " of equity",
+        sub: "From each part’s value to the equity, USD millions. Over the diluted share count the equity is " + cash(S.per_share) + " a share.",
+        svg: waterfall(S, walk, hasDiscount ? discount : 0, widthOf("sotp-body", "half")),
         source: "techval, on " + who + "’s filings known on " + day(S.as_of) + " and the plan in examples/dis_sotp_plan.yaml.",
       })));
     box.append(h("div", { class: "block" }, cap("Each part on its own multiple", "USD millions"),
-      table(["", "EBITDA", "Multiple", "Enterprise value", "Where the multiple came from"], parts)));
+      table(["", "EBITDA", "Multiple", "Enterprise value", "Where the multiple came from"], parts),
+      partsAdd ? null : h("p", { class: "note" }, ROUNDING)));
     box.append(h("details", { class: "more" }, h("summary", null, "What the sum of the parts checked"), notes([...S.checks, ...S.flags, ...S.notes])));
   }
 
-  function waterfall(S, walk, W = 520) {
+  function waterfall(S, walk, discount, W = 520) {
     const steps = [
       ...S.parts.map((p) => ({ label: p.name, value: p.enterprise_value, kind: "part" })),
       { label: "Corporate cost", value: S.corporate.value, kind: "less" },
+      discount ? { label: "Conglomerate discount", value: discount, kind: "less" } : null,
       { label: "Enterprise value", value: walk.get("Enterprise value, sum of the parts"), kind: "total" },
       { label: "Net debt and other claims", value: walk.get("Equity value") - walk.get("Enterprise value, sum of the parts"), kind: "less" },
       { label: "Equity value", value: walk.get("Equity value"), kind: "total" },
-    ];
+    ].filter(Boolean);
     const rowH = 34, right = 64, top = 2, barH = 16;
-    const left = narrow(W) ? 140 : 172;
+    const left = labelRoom(steps.map((d) => d.label), W);
     const H = top + steps.length * rowH + 4;
     const max = Math.max(...steps.map((d) => d.kind === "total" ? d.value : 0), walk.get("Gross value of the parts"));
     const x = (v) => left + (v / max) * (W - left - right);
@@ -793,7 +894,7 @@
       items.push({ el: g, lines: [money(d.value, 0) + " million", d.label], anchor: () => bar.getBoundingClientRect() });
     });
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
-    rover(svg, items, "Waterfall from segment values to equity value, USD millions");
+    rover(svg, "waterfall", items, "From the parts to the equity, USD millions: " + steps.map((d) => d.label + " " + money(d.value, 0)).join("; ") + ".");
     return svg;
   }
 
@@ -803,45 +904,68 @@
     const M = D.merger;
     const box = clear(byId("merger-body"));
     const C = new Map(M.consideration), A = new Map(M.accretion);
+    const acq = M.acquirer, tgt = M.target;
+    const cashMix = C.get("Mix: cash"), stockMix = C.get("Mix: stock");
+    const debt = C.get("New debt raised") || 0, onHand = C.get("Balance sheet cash used") || 0;
+    const funding = debt > 0 && onHand > 0 ? " in cash, from new debt and its own balance sheet,"
+      : debt > 0 ? " in cash raised as new debt" : " in cash from its balance sheet";
+    const terms = cashMix > 0
+      ? ", " + pct(cashMix, 0) + funding + (stockMix > 0 ? " and " + pct(stockMix, 0) + " in its own stock" : "")
+      : ", all in its own stock";
     box.append(h("div", { class: "section-head" },
-      h("h2", { id: "merger-title" }, "If " + M.acquirer.name + " bought " + M.target.name),
-      h("p", null, "The merger model runs on the same statements. In this example " + M.acquirer.ticker + " pays a " + pct(C.get("Premium to unaffected price"), 0) + " premium for " + M.target.ticker + ", " + pct(C.get("Mix: cash"), 0) + " in cash raised as new debt and " + pct(C.get("Mix: stock"), 0) + " in its own stock. The figures are for year one, on trailing results, before any synergies.")));
+      h("h2", { id: "merger-title" }, "If " + acq.name + " bought " + tgt.name),
+      h("p", null, "The merger model runs on the same statements. In this example " + acq.ticker + " pays a " + pct(C.get("Premium to unaffected price"), 0) + " premium for " + tgt.ticker + terms + ". The figures are for year one, on trailing results, before any synergies.")));
 
     const before = A.get("Acquirer standalone EPS"), after = A.get("Pro forma EPS");
-    const eps = (v) => v < 0 ? "a loss of " + dollars(-v) : dollars(v);
-    const offer = "Paying " + dollars(C.get("Offer price per share")) + " a share for " + M.target.name;
+    const eps = (v) => v < 0 ? "a loss of " + cash(-v) : cash(v);
+    const offer = "Paying " + cash(C.get("Offer price per share")) + " a share for " + tgt.name;
     box.append(h("p", { class: "finding" },
       isNum(before) && isNum(after)
-        ? offer + (after < before ? " cuts " : " lifts ") + M.acquirer.name + "’s year-one EPS from " + eps(before) + " to " + eps(after) + ". "
-        : offer + " changes " + M.acquirer.name + "’s year-one EPS by " + dollars(A.get("Accretion / (dilution), $"), 3) + ". ",
+        ? offer + (after < before ? " cuts " : " lifts ") + acq.name + "’s year-one EPS from " + eps(before) + " to " + eps(after) + ". "
+        : offer + " changes " + acq.name + "’s year-one EPS by " + cash(A.get("Accretion / (dilution), $"), 3) + ". ",
       isNum(M.breakeven_synergies) && M.breakeven_synergies > 0
-        ? "Breaking even would take " + dollars(M.breakeven_synergies, 0) + " million a year of pre-tax synergies."
+        ? "Breaking even would take " + cash(M.breakeven_synergies, 0) + " million a year of pre-tax synergies."
         : null));
 
-    const accRows = M.accretion.map(([label, v]) => h("tr", { class: /^Accretion/.test(label) ? "total" : /^Pro forma net income/.test(label) ? "sub" : null },
+    // Pro forma net income adds up the rows above it; the per-share lines
+    // below are divisions, so the accretion is bold rather than ruled.
+    const iPf = M.accretion.findIndex(([l]) => /^Pro forma net income/.test(l));
+    const accAdds = iPf < 0 || foots(M.accretion.slice(0, iPf).map(([, v]) => v), M.accretion[iPf][1], 1);
+    const accRows = M.accretion.map(([label, v]) => h("tr", { class: /^Accretion/.test(label) ? "key" : /^Pro forma net income/.test(label) ? "subtotal" : null },
       h("th", { scope: "row" }, label.replace(/^- /, MINUS + " ")),
       h("td", { class: "num" }, /EPS|Accretion/.test(label) ? dollars(v, 3) : money(v, 1))));
+    const sideSum = (side) => M.sources_uses.filter(([s]) => s === side).map(([, , v]) => v);
+    const totals = M.sources_uses.filter(([s]) => s === "Total").map(([, , v]) => v);
+    const suAdds = totals.length !== 2 || (foots(sideSum("Use"), totals[0], 0) && foots(sideSum("Source"), totals[1], 0));
     const su = M.sources_uses.map(([side, label, v]) => h("tr", { class: side === "Total" ? "total" : null },
       h("th", { scope: "row" }, label), h("td", { class: "desc" }, side === "Total" ? "" : side), h("td", { class: "num" }, money(v, 0))));
-    // The cell for the deal as modelled sits in the grid; outline it if it is there.
-    const S = M.sensitivity, dealCents = A.get("Accretion / (dilution), $") * 100;
-    let base = null;
-    S.values.forEach((row, i) => row.forEach((v, j) => { if (isNum(v) && Math.abs(v - dealCents) < 0.05) base = [i, j]; }));
+
+    // The deal as modelled, found in the grid by its labels.
+    const S = M.sensitivity;
+    const bi = S.index.indexOf(nf(1).format(C.get("Premium to unaffected price") * 100) + "%");
+    const bj = S.columns.indexOf(nf(0).format(stockMix * 100) + "% stock");
+    const base = bi >= 0 && bj >= 0 ? [bi, bj] : null;
+    const interest = -A.get("- After-tax interest on new debt"), income = A.get(acq.ticker + " net income (standalone)");
+    const row = base ? S.values[base[0]] : null;
+    const stockCheaper = row && isNum(row[0]) && isNum(row[row.length - 1]) && row[row.length - 1] > row[0];
+    const why = isNum(interest) && interest > 0 && isNum(income) && stockCheaper
+      ? " Debt is the dearer currency here: the after-tax interest on the new debt is " + cash(interest, 0) + " million a year, against " +
+        (income >= 0 ? acq.ticker + "’s " + cash(income, 0) + " million of net income" : "a net loss of " + cash(-income, 0) + " million at " + acq.ticker) +
+        ", so paying in stock dilutes far less."
+      : "";
     box.append(h("div", { class: "grid-2 block" },
-      h("div", null, cap("Year-one accretion", "USD millions, per share in dollars"), table(["", ""], accRows)),
+      h("div", null, cap("Year-one accretion", "USD millions, per share in dollars"), table(["", ""], accRows),
+        accAdds ? null : h("p", { class: "note" }, ROUNDING)),
       h("div", null, cap(S.label.replace(/, cents per share$/, ""), "cents per share, by premium and the share paid in stock"),
         heat(S, { corner: "Premium", diverging: true, format: (v) => fixed(v, 1), base }),
-        h("p", { class: "note" }, "Orange cells dilute earnings and blue ones would add to them" + (base ? "; the deal as modelled is outlined" : "") +
-          ". Debt is the dearer currency here: the after-tax interest on the new debt is " + dollars(-A.get("- After-tax interest on new debt"), 0) +
-          " million a year against " + M.acquirer.ticker + "’s " + dollars(A.get(M.acquirer.ticker + " net income (standalone)"), 0) +
-          " million of net income, so paying in stock dilutes far less."))));
+        h("p", { class: "note" }, "Orange cells dilute earnings and blue ones would add to them" + (base ? "; the deal as modelled is outlined" : "") + "." + why))));
     const contrib = M.contribution.map((r) => h("tr", null, h("th", { scope: "row" }, r.metric),
       h("td", { class: "num" }, money(r.acquirer, 0)), h("td", { class: "num" }, pct(r.acquirer_pct)),
       h("td", { class: "num" }, money(r.target, 0)), h("td", { class: "num" }, pct(r.target_pct))));
     box.append(h("div", { class: "grid-2 block" },
-      h("div", null, cap("Sources and uses", "USD millions"), table(["", "", ""], su)),
-      h("div", null, cap("Contribution against ownership", "USD millions"), table(["", M.acquirer.ticker, "%", M.target.ticker, "%"], contrib),
-        h("p", { class: "note" }, M.target.ticker + "’s holders end up with " + pct(M.ownership.target) + " of the combined shares for " + pct(M.contribution[0].target_pct) + " of the combined revenue, because " + pct(C.get("Mix: cash"), 0) + " of the price is paid in cash."))));
+      h("div", null, cap("Sources and uses", "USD millions"), table(["", "", ""], su), suAdds ? null : h("p", { class: "note" }, ROUNDING)),
+      h("div", null, cap("Contribution against ownership", "USD millions"), table(["", acq.ticker, "%", tgt.ticker, "%"], contrib),
+        h("p", { class: "note" }, tgt.ticker + "’s holders end up with " + pct(M.ownership.target) + " of the combined shares for " + pct(M.contribution[0].target_pct) + " of the combined " + M.contribution[0].metric.toLowerCase() + "."))));
     box.append(h("details", { class: "more" }, h("summary", null, "What the merger model checked"), notes([...M.checks, ...M.notes])));
   }
 
@@ -858,9 +982,8 @@
       h("h2", { id: "peers-title" }, "Who are a company’s peers?"),
       h("p", null, "Every year a company’s proxy statement names the peer group its board benchmarks pay against: a dated, signed statement of whom it considers comparable. The model learns from " + E.groups + " of those groups, disclosed by " + E.filers + " companies, and ranks a universe of " + E.universe + " companies by similarity to each one: " + E.universe_from_seed + " from a technology, media and telecom seed, and " + (E.universe - E.universe_from_seed) + " more that at least three of their proxies named, which brings in the odd utility or REIT."),
       h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its 10-K. Training pulls a company toward the peers it named, with the InfoNCE loss. The score is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo: each of the " + H.queries + " proxy statements scored, filed by " + H.companies + " companies over several years, is ranked by a model that had not seen it.")));
-    box.append(h("p", { class: "finding" }, "Ranked before each proxy statement was filed, the model finds the peers it names with an NDCG@" + E.k + " of " +
-      fixed(H.encoder, 2) + ", against " + fixed(H.popularity, 2) + " for always naming the most-named companies, and beats that list on " +
-      pct(H.win_rate, 0) + " of the " + H.queries + " proxies."));
+    box.append(h("p", { class: "finding" }, "Across the " + H.queries + " proxy statements, the model’s ten picks beat the most-named list on " +
+      pct(H.win_rate, 0) + " of them, and for " + pct(H.company_win_rate, 0) + " of the " + H.companies + " companies when each company is counted once."));
 
     const order = [...E.methods].sort((a, b) => b.ndcg - a.ndcg);
     const short = widthOf("peers-body", "half") < 520;
@@ -882,40 +1005,39 @@
     const items = order.map((m) => ({ label: label[m.method] || m.method, value: m.ndcg, color: m.method === "encoder" ? "var(--blue)" : "var(--grey)", strong: m.method === "encoder" }));
     const scored = E.queries.map((q) => ({ q, d: q.ndcg.encoder - q.ndcg["popularity prior"] })).sort((a, b) => b.d - a.d);
     const wins = scored.filter((o) => o.d > 0).length;
-    const source = "techval’s walk-forward evaluation, " + H.folds + " folds with a " + H.embargo_days + "-day embargo.";
-    box.append(h("div", { class: "grid-2 block" },
-      chart({
-        title: order[0].method === "encoder" ? "The two towers together beat every input on its own" : "How each method ranks the named peers",
-        sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. The middle rows score each input with no learning on top; the dashed line is a random order.",
-        svg: bars(items, { label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half"), ref: { value: H.random, label: "random order" } }),
-        source,
-      }),
-      chart({
-        title: "The model beats the most-named list on " + wins + " of " + H.queries + " proxies",
-        sub: "The model’s NDCG@" + E.k + " less the baseline’s, one bar per proxy statement, sorted. The paired mean lift is " + fixed(H.lift, 3) + ", with a standard error of " + fixed(H.standard_error, 3) + ".",
-        svg: strip(scored, E, widthOf("peers-body", "half")),
-        source,
-      })));
+    box.append(h("div", { class: "block" },
+      h("div", { class: "grid-2" },
+        chart({
+          title: order[0].method === "encoder" ? "The two-tower model beats every simpler method" : "How each method ranks the named peers",
+          sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. The middle rows score each input with no learning on top; the dashed line is a random order.",
+          svg: bars(items, { name: "methods", label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half"), ref: { value: H.random, label: "random order" } }),
+        }),
+        chart({
+          title: "The model beats the most-named list on " + wins + " of " + H.queries + " proxies",
+          sub: "The model’s NDCG@" + E.k + " less the baseline’s, one bar per proxy statement, sorted. The paired mean lift is " + fixed(H.lift, 3) + ", with a standard error of " + fixed(H.standard_error, 3) + ".",
+          svg: strip(scored, E, widthOf("peers-body", "half")),
+        })),
+      h("p", { class: "chart-source" }, "Source: techval’s walk-forward evaluation, " + H.folds + " folds with a " + H.embargo_days + "-day embargo.")));
 
     box.append(explorer(E));
 
     const T = E.training, M = E.model;
-    box.append(h("div", { class: "grid-2 block" },
-      T ? chart({
-        title: "Held-out loss bottoms out at epoch " + T.best_epoch + ", and that fit is the one kept",
-        sub: "InfoNCE loss by epoch for the production fit of " + M.parameters.toLocaleString("en-US") + " parameters.",
-        keys: [["var(--blue)", "held-out pairs"], ["var(--grey)", "training pairs"]],
-        svg: lossChart(T, widthOf("peers-body", "half")),
-        note: "It trains on " + M.trained_pairs.toLocaleString("en-US") + " of the " + M.pairs_through.toLocaleString("en-US") + " pairs disclosed through " + day(M.trained_through) +
-          " and holds out the most recent " + M.held_out_pairs.toLocaleString("en-US") + " to decide when to stop. The held-out loss sits lower because its batches are smaller, and InfoNCE scores each pair against everything else in its batch.",
-        source: "techval’s production fit, run when the page was built.",
-      }) : null,
-      chart({
-        title: "Every hand-written gradient matches finite differences, and both planted bugs fail",
-        sub: "The largest relative gap between each gradient and a central finite difference, on a log scale. The test suite holds every one under 1e" + MINUS + "6.",
-        svg: gradChart(E.gradient_checks, widthOf("peers-body", "half")),
-        source: "techval’s gradient checks, run when the page was built.",
-      })));
+    box.append(h("div", { class: "block" },
+      h("div", { class: "grid-2" },
+        T ? chart({
+          title: "Held-out loss bottoms out at epoch " + T.best_epoch + ", and that fit is the one kept",
+          sub: "InfoNCE loss by epoch for the production fit of " + M.parameters.toLocaleString("en-US") + " parameters.",
+          keys: [["var(--blue)", "held-out pairs"], ["var(--grey)", "training pairs"]],
+          svg: lossChart(T, widthOf("peers-body", "half")),
+          note: "It trains on " + M.trained_pairs.toLocaleString("en-US") + " of the " + M.pairs_through.toLocaleString("en-US") + " pairs disclosed through " + day(M.trained_through) +
+            " and holds out the most recent " + M.held_out_pairs.toLocaleString("en-US") + " to decide when to stop. The held-out loss sits lower because its batches are smaller, and InfoNCE scores each pair against everything else in its batch.",
+        }) : null,
+        chart({
+          title: "Every hand-written gradient matches finite differences, and both planted bugs fail",
+          sub: "The largest relative gap between each gradient and a central finite difference, on a log scale. The test suite holds every one under 1e" + MINUS + "6.",
+          svg: gradChart(E.gradient_checks, widthOf("peers-body", "half")),
+        })),
+      h("p", { class: "chart-source" }, "Source: techval’s production fit and gradient checks, run when the page was built.")));
 
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("The model"), table(["", ""], [
@@ -925,7 +1047,7 @@
         ["Optimiser", "Adam, learning rate " + M.learning_rate + ", decoupled weight decay " + M.weight_decay + ", dropout " + M.dropout],
         ["Inputs", M.fundamentals + " fundamentals and " + M.missing_flags + " missing-data flags, and a " + M.text_dim + "-dimension SVD of the 10-K’s Item 1"],
         ["Parameters", M.parameters.toLocaleString("en-US")],
-      ].map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "desc" }, b))), { numeric: false })),
+      ].map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "desc" }, b))))),
       h("div", null, cap("Where it is weak"), notes([
         "A company that had disclosed a peer group inside its training window scores " + fixed(E.warm.ndcg, 2) + "; one that had not scores " + fixed(E.cold.ndcg, 2) + ". techval peers says which case a company is before it prints the list.",
         "The labels are compensation peer groups, which lean toward the filer’s labour market and size band, and the model inherits both.",
@@ -959,11 +1081,12 @@
     kids.push(overlay);
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
     const name = (t) => E.names[t] || t;
-    rover(svg, scored.map((o, i) => ({
+    rover(svg, "strip", scored.map((o, i) => ({
       el: marks[i],
       lines: [plus(o.d, 2), name(o.q.ticker) + ", proxy filed " + day(o.q.filed), "model " + fixed(o.q.ndcg.encoder, 2) + ", most-named " + fixed(o.q.ndcg["popularity prior"], 2)],
       anchor: () => marks[i].getBoundingClientRect(),
-    })), wins + " of " + diffs.length + " proxies where the model beats the baseline", {
+    })), "The model’s NDCG at 10 less the baseline’s for each of " + diffs.length + " proxy statements, sorted: " + wins + " above zero, from " +
+      plus(diffs[0], 2) + " down to " + plus(diffs[diffs.length - 1], 2) + ".", {
       overlay,
       pick: (ev) => Math.max(0, Math.min(diffs.length - 1, Math.floor((svgX(svg, ev, W) - left) / bw))),
     });
@@ -1012,11 +1135,12 @@
     const overlay = s("rect", { class: "hit", x: left, y: top, width: W - left - right, height: H - top - bottom });
     kids.push(overlay);
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
-    rover(svg, epochs.map((g, i) => ({
+    rover(svg, "loss", epochs.map((g, i) => ({
       el: g,
       lines: ["Epoch " + (i + 1) + (i === best ? ", kept" : ""), fixed(T.val_loss[i], 3) + " held-out", fixed(T.train_loss[i], 3) + " training"],
       anchor: () => (g.querySelector(".anchor") || g).getBoundingClientRect(),
-    })), "Training and held-out loss by epoch", {
+    })), "InfoNCE loss over " + n + " epochs: held-out loss is lowest at epoch " + T.best_epoch + ", " + fixed(T.val_loss[best], 3) +
+      ", against " + fixed(T.train_loss[best], 3) + " on the training pairs.", {
       overlay,
       pick: (ev) => Math.max(0, Math.min(n - 1, Math.round(((svgX(svg, ev, W) - left) / (W - left - right)) * (n - 1)))),
     });
@@ -1025,7 +1149,7 @@
 
   function gradChart(checks, W = 560) {
     const rowH = 28, right = 60, top = 24;
-    const left = narrow(W) ? 150 : 196;
+    const left = labelRoom(checks.map((c) => c.component), W);
     const H = top + checks.length * rowH + 24;
     const lo = -12, hi = 0;
     const x = (v) => left + ((Math.log10(Math.max(v, 1e-12)) - lo) / (hi - lo)) * (W - left - right);
@@ -1051,7 +1175,8 @@
       items.push({ el: g, lines: [sci(c.max_relative_error), c.component + ": " + c.what], anchor: () => dot.getBoundingClientRect() });
     });
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
-    rover(svg, items, "Largest relative gradient error per component, log scale");
+    rover(svg, "grad", items, "Largest relative gradient error per component, log scale: " +
+      checks.map((c) => c.component + " " + sci(c.max_relative_error)).join("; ") + ".");
     return svg;
   }
 
@@ -1064,21 +1189,24 @@
       queryIndex = start >= 0 ? start : 0;
     }
     const name = (t) => E.names[t] || "";
-    const select = h("select", { id: "query", on: { change: (ev) => { queryIndex = Number(ev.target.value); draw(); } } },
+    const select = h("select", { id: "query", "data-control": "query", on: { change: (ev) => { queryIndex = Number(ev.target.value); draw(true); } } },
       queries.map((q, i) => h("option", { value: String(i) }, name(q.ticker) + " (" + q.ticker + "), proxy filed " + day(q.filed))));
     const body = h("div");
+    const status = h("p", { class: "sr-only", "aria-live": "polite" });
+    const step = (by) => { queryIndex = (queryIndex + by + queries.length) % queries.length; draw(true); };
     const wrap = h("div", { class: "explorer block" },
       h("h3", { class: "chart-title" }, "Pick a company and compare the lists"),
       h("p", { class: "chart-sub" }, "For each company, the peers its proxy named, beside the ten the model ranked highest before that proxy was filed, and the baseline’s ten: the companies earlier proxies named most often, in the same order whoever is asking. A tick marks a named peer the list found."),
       h("div", { class: "explorer-controls" },
         h("label", { for: "query" }, "Company and proxy", select),
-        h("button", { class: "step", type: "button", on: { click: () => { queryIndex = (queryIndex - 1 + queries.length) % queries.length; draw(); } } }, "Previous"),
-        h("button", { class: "step", type: "button", on: { click: () => { queryIndex = (queryIndex + 1) % queries.length; draw(); } } }, "Next")),
+        h("button", { class: "step", type: "button", "data-control": "previous", on: { click: () => step(-1) } }, "Previous"),
+        h("button", { class: "step", type: "button", "data-control": "next", on: { click: () => step(1) } }, "Next")),
+      status,
       body);
 
     const tick = (yes, what) => h("span", { class: "tick" }, yes ? [h("span", { "aria-hidden": "true" }, "✓"), h("span", { class: "sr-only" }, what)] : null);
 
-    function draw() {
+    function draw(announce) {
       select.value = String(queryIndex);
       const q = queries[queryIndex];
       const disclosed = new Set(q.disclosed);
@@ -1110,8 +1238,12 @@
             h("h4", null, "Most-named companies"),
             h("p", { class: "score" }, hits("popularity prior") + " of 10 named, NDCG@10 " + fixed(q.ndcg["popularity prior"], 2)),
             h("ol", null, ranked("popularity prior")))));
+      if (announce) {
+        status.textContent = (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed) + ": the model found " + hits("encoder") +
+          " of its " + q.disclosed.length + " named peers in its top 10, the most-named list " + hits("popularity prior") + ".";
+      }
     }
-    draw();
+    draw(false);
     return wrap;
   }
 
@@ -1125,15 +1257,25 @@
     ]);
   }
 
+  // A width change big enough to need new charts redraws three sections; the
+  // reader keeps their focus, their open notes and no stray tooltip.
   let drawnAt = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(window.__techvalResize);
     window.__techvalResize = setTimeout(() => {
       if (Math.abs(window.innerWidth - drawnAt) < 40) return;
       drawnAt = window.innerWidth;
-      renderValuation();
-      renderSotp();
-      renderPeers();
+      tip.classList.remove("on");
+      const open = new Set(Array.from(document.querySelectorAll("details[open] > summary"), (el) => el.textContent));
+      keepFocus(() => {
+        renderValuation();
+        renderSotp();
+        renderPeers();
+      });
+      for (const el of document.querySelectorAll("details > summary")) {
+        if (open.has(el.textContent)) el.parentElement.open = true;
+      }
+      markScrollers();
     }, 150);
   });
 
@@ -1145,4 +1287,5 @@
   renderMerger();
   renderPeers();
   renderFooter();
+  markScrollers();
 })();
