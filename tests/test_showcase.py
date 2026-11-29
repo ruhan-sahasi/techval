@@ -167,8 +167,6 @@ def test_the_universe_and_the_recall_cap_are_described_by_what_they_are(committe
     assert E["named_peers"] - E["named_outside_universe"] == pytest.approx(E["recall_ceiling"] * E["named_peers"], abs=1)
     text = " ".join(README.read_text(encoding="utf-8").split())
     assert f"{E['named_outside_universe']} of the {E['named_peers']:,} peers" in text
-    for m in E["misread"]:
-        assert m["ticker"] in text and m["groups"] > 0
 
 
 def test_a_query_is_a_proxy_statement_not_a_company(committed):

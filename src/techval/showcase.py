@@ -75,10 +75,6 @@ SHORT_NAMES = {
     "DIS": "Disney",
 }
 ACQUIRER, TARGET = "CRWD", "ZS"
-# Two tickers the proxy parser resolved wrongly in the committed peer groups,
-# found in review on 2026-11-28. They stay in the labels, because correcting
-# them moves the published score; the page names them instead.
-MISREAD_TICKERS = ("GTLL", "AWX")
 
 PREAMBLE = (
     "// Written by `python -m techval.showcase` from the fixtures under tests/fixtures.\n"
@@ -809,14 +805,6 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
         "outside_most_named": [
             {"ticker": t, "mentions": n}
             for t, n in sorted(outside.items(), key=lambda kv: (-kv[1], kv[0]))[:6]
-        ],
-        "misread": [
-            {
-                "ticker": t,
-                "name": names.get(t),
-                "groups": sum(1 for g in dataset.groups if t in g.peers),
-            }
-            for t in MISREAD_TICKERS
         ],
         "panel_dates": [str(d) for d in dataset.panel_dates],
         "queries": queries,

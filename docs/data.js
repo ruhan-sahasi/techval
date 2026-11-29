@@ -5770,10 +5770,10 @@ window.TECHVAL = {
  },
  "encoder": {
   "cold": {
-   "ndcg": 0.3702,
-   "queries": 56
+   "ndcg": 0.3984,
+   "queries": 57
   },
-  "collapse": 0.146,
+  "collapse": 0.164,
   "filers": 63,
   "gradient_checks": [
    {
@@ -5831,72 +5831,60 @@ window.TECHVAL = {
     "what": "broken on purpose"
    }
   ],
-  "groups": 220,
+  "groups": 219,
   "headline": {
    "companies": 54,
-   "company_lift": 0.3159,
-   "company_t": 9.63,
-   "company_win_rate": 0.8889,
+   "company_lift": 0.3174,
+   "company_t": 9.72,
+   "company_win_rate": 0.9259,
    "embargo_days": 365,
-   "encoder": 0.5407,
+   "encoder": 0.5409,
    "folds": 5,
-   "lift": 0.3193,
+   "lift": 0.3196,
    "popularity": 0.2213,
    "queries": 162,
-   "random": 0.08021,
-   "standard_error": 0.02354,
-   "t": 13.6,
-   "win_rate": 0.8395
+   "random": 0.081,
+   "standard_error": 0.02319,
+   "t": 13.8,
+   "win_rate": 0.8519
   },
   "k": 10,
   "methods": [
    {
     "method": "encoder",
-    "ndcg": 0.5407,
-    "precision": 0.4796,
-    "recall": 0.3015
+    "ndcg": 0.5409,
+    "precision": 0.4821,
+    "recall": 0.3052
    },
    {
     "method": "fundamentals cosine",
-    "ndcg": 0.3729,
-    "precision": 0.3253,
-    "recall": 0.2015
+    "ndcg": 0.3698,
+    "precision": 0.3222,
+    "recall": 0.2007
    },
    {
     "method": "text cosine",
-    "ndcg": 0.3108,
-    "precision": 0.2747,
-    "recall": 0.1738
+    "ndcg": 0.3113,
+    "precision": 0.2753,
+    "recall": 0.1757
    },
    {
     "method": "text lsa cosine",
-    "ndcg": 0.2824,
-    "precision": 0.2395,
-    "recall": 0.1511
+    "ndcg": 0.2865,
+    "precision": 0.2426,
+    "recall": 0.1546
    },
    {
     "method": "size and growth",
-    "ndcg": 0.2486,
-    "precision": 0.2364,
-    "recall": 0.1483
+    "ndcg": 0.2496,
+    "precision": 0.237,
+    "recall": 0.1494
    },
    {
     "method": "popularity prior",
     "ndcg": 0.2213,
-    "precision": 0.2111,
-    "recall": 0.1311
-   }
-  ],
-  "misread": [
-   {
-    "groups": 8,
-    "name": "Global Technologies Ltd",
-    "ticker": "GTLL"
-   },
-   {
-    "groups": 5,
-    "name": "Avalon Holdings Corp",
-    "ticker": "AWX"
+    "precision": 0.2105,
+    "recall": 0.1313
    }
   ],
   "model": {
@@ -5904,23 +5892,23 @@ window.TECHVAL = {
    "dim": 64,
    "dropout": 0.1,
    "fundamentals": 50,
-   "held_out_pairs": 356,
+   "held_out_pairs": 355,
    "hidden": [
     128
    ],
    "learning_rate": 0.001,
    "missing_flags": 8,
-   "pairs_through": 2534,
+   "pairs_through": 2520,
    "parameters": 40576,
    "temperature": 0.07,
    "text_dim": 128,
    "text_weight": 0.5,
-   "trained_pairs": 2178,
+   "trained_pairs": 2165,
    "trained_through": "2026-09-08",
    "weight_decay": 0.0001
   },
-  "named_outside_universe": 372,
-  "named_peers": 2573,
+  "named_outside_universe": 364,
+  "named_peers": 2552,
   "names": {
    "A": "Agilent Technologies, Inc.",
    "AAPL": "Apple Inc.",
@@ -5938,7 +5926,6 @@ window.TECHVAL = {
    "ANET": "Arista Networks, Inc.",
    "APP": "AppLovin Corp",
    "AVGO": "Broadcom Inc.",
-   "AWX": "Avalon Holdings Corp",
    "BKNG": "Booking Holdings Inc.",
    "BR": "Broadridge Financial Solutions, Inc.",
    "BSX": "Boston Scientific Corp",
@@ -5989,7 +5976,6 @@ window.TECHVAL = {
    "GEN": "Gen Digital Inc.",
    "GLW": "Corning Inc /ny",
    "GPN": "Global Payments Inc",
-   "GTLL": "Global Technologies Ltd",
    "GTM": "ZoomInfo Technologies Inc.",
    "GWRE": "Guidewire Software, Inc.",
    "HPE": "Hewlett Packard Enterprise Co",
@@ -6029,7 +6015,6 @@ window.TECHVAL = {
    "OKTA": "Okta, Inc.",
    "OMC": "Omnicom Group Inc.",
    "ON": "On Semiconductor Corp",
-   "ORA": "Ormat Technologies, Inc.",
    "ORCL": "Oracle Corp",
    "OTEX": "Open Text Corp",
    "OUT": "OUTFRONT Media Inc.",
@@ -6127,38 +6112,38 @@ window.TECHVAL = {
   "paired": [
    {
     "baseline": "popularity prior",
-    "lift": 0.3193,
-    "standard_error": 0.02354,
-    "t": 13.6,
-    "win_rate": 0.8395
+    "lift": 0.3196,
+    "standard_error": 0.02319,
+    "t": 13.8,
+    "win_rate": 0.8519
    },
    {
     "baseline": "size and growth",
-    "lift": 0.2921,
-    "standard_error": 0.02312,
-    "t": 12.6,
-    "win_rate": 0.8333
+    "lift": 0.2913,
+    "standard_error": 0.02163,
+    "t": 13.5,
+    "win_rate": 0.821
    },
    {
     "baseline": "text lsa cosine",
-    "lift": 0.2583,
-    "standard_error": 0.0238,
-    "t": 10.9,
-    "win_rate": 0.7654
+    "lift": 0.2544,
+    "standard_error": 0.02279,
+    "t": 11.2,
+    "win_rate": 0.8148
    },
    {
     "baseline": "text cosine",
-    "lift": 0.2298,
-    "standard_error": 0.02369,
-    "t": 9.7,
-    "win_rate": 0.7716
+    "lift": 0.2296,
+    "standard_error": 0.02259,
+    "t": 10.2,
+    "win_rate": 0.784
    },
    {
     "baseline": "fundamentals cosine",
-    "lift": 0.1678,
-    "standard_error": 0.02134,
-    "t": 7.86,
-    "win_rate": 0.7407
+    "lift": 0.1711,
+    "standard_error": 0.01962,
+    "t": 8.72,
+    "win_rate": 0.7284
    }
   ],
   "panel_dates": [
@@ -6189,39 +6174,39 @@ window.TECHVAL = {
     "filed": "2025-04-25",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.3882,
-     "fundamentals cosine": 0.611,
+     "encoder": 0.4409,
+     "fundamentals cosine": 0.5424,
      "popularity prior": 0.2489,
      "size and growth": 0.2462,
      "text cosine": 0.11,
-     "text lsa cosine": 0.7116
+     "text lsa cosine": 0.7223
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1559720/000119312525096938/0001193125-25-096938-index.htm",
     "ranked": {
      "encoder": [
       "BKNG",
-      "EXPE",
-      "TRIP",
-      "XYZ",
-      "PLD",
-      "WBD",
-      "UBER",
       "U",
-      "LYV",
-      "EBAY"
+      "DBX",
+      "WBD",
+      "NOW",
+      "EXPE",
+      "TOST",
+      "INTU",
+      "ADBE",
+      "GEN"
      ],
      "fundamentals cosine": [
       "INTU",
       "NOW",
       "BKNG",
       "WBD",
-      "DDOG",
-      "DASH",
       "MRVL",
       "AVGO",
+      "DASH",
+      "DDOG",
       "ROP",
-      "ADBE"
+      "SIRI"
      ],
      "popularity prior": [
       "ADSK",
@@ -6230,9 +6215,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -6270,39 +6255,39 @@ window.TECHVAL = {
     "filed": "2026-04-24",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.4226,
+     "encoder": 0.2863,
      "fundamentals cosine": 0.5101,
      "popularity prior": 0.224,
      "size and growth": 0.1732,
-     "text cosine": 0.06625,
-     "text lsa cosine": 0.1737
+     "text cosine": 0.06943,
+     "text lsa cosine": 0.1518
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1559720/000119312526175062/0001193125-26-175062-index.htm",
     "ranked": {
      "encoder": [
-      "DASH",
       "XYZ",
-      "LYFT",
-      "EXPE",
-      "WDAY",
-      "EQIX",
+      "FIS",
       "EBAY",
-      "LYV",
-      "GTLL",
-      "INTU"
+      "EQIX",
+      "PYPL",
+      "WDAY",
+      "WBD",
+      "TOST",
+      "DASH",
+      "U"
      ],
      "fundamentals cosine": [
       "INTU",
       "WDAY",
-      "CRM",
       "ADBE",
+      "CRM",
       "NOW",
       "CSCO",
       "AVGO",
-      "ADSK",
+      "PYPL",
       "FIS",
-      "PYPL"
+      "ADSK"
      ],
      "popularity prior": [
       "ADSK",
@@ -6312,20 +6297,20 @@ window.TECHVAL = {
       "INTU",
       "QCOM",
       "AMD",
-      "MRVL",
+      "TWLO",
       "AVGO",
       "CRWD"
      ],
      "text cosine": [
       "TOST",
       "ETSY",
-      "TRIP",
       "YELP",
+      "TRIP",
       "ZG",
       "EBAY",
       "EXPE",
-      "RBLX",
       "XYZ",
+      "RBLX",
       "BSX"
      ]
     },
@@ -6356,12 +6341,12 @@ window.TECHVAL = {
     "filed": "2024-03-01",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.1389,
+     "encoder": 0.3031,
      "fundamentals cosine": 0.6025,
-     "popularity prior": 0.1514,
+     "popularity prior": 0.2298,
      "size and growth": 0.2201,
      "text cosine": 0.2837,
-     "text lsa cosine": 0.2051
+     "text lsa cosine": 0.2083
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/796343/000079634324000051/0000796343-24-000051-index.htm",
@@ -6369,14 +6354,14 @@ window.TECHVAL = {
      "encoder": [
       "EXPE",
       "INTU",
-      "NTAP",
-      "CRWD",
-      "CTSH",
-      "DBX",
       "ACN",
-      "COIN",
-      "MU",
-      "TRIP"
+      "MSFT",
+      "TRIP",
+      "DIS",
+      "PLTK",
+      "ADSK",
+      "UBER",
+      "FLEX"
      ],
      "fundamentals cosine": [
       "CSCO",
@@ -6396,19 +6381,19 @@ window.TECHVAL = {
       "ADI",
       "AVGO",
       "INTU",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "CSCO",
       "FFIV",
       "EBAY",
       "SNPS",
-      "ACN",
       "T",
+      "ACN",
       "PH",
       "LRCX",
       "LUMN",
@@ -6443,12 +6428,12 @@ window.TECHVAL = {
     "filed": "2025-02-28",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.5101,
+     "encoder": 0.4983,
      "fundamentals cosine": 0.6521,
-     "popularity prior": 0.5677,
+     "popularity prior": 0.5965,
      "size and growth": 0.1389,
      "text cosine": 0.07336,
-     "text lsa cosine": 0.2533
+     "text lsa cosine": 0.2736
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/796343/000079634325000048/0000796343-25-000048-index.htm",
@@ -6456,14 +6441,14 @@ window.TECHVAL = {
      "encoder": [
       "CRM",
       "EXPE",
-      "INTU",
       "NFLX",
-      "ADSK",
-      "PH",
+      "INTU",
       "XYZ",
-      "MSI",
+      "HPE",
+      "ORCL",
+      "ACN",
       "UBER",
-      "HPE"
+      "BKNG"
      ],
      "fundamentals cosine": [
       "ADSK",
@@ -6472,15 +6457,15 @@ window.TECHVAL = {
       "CSCO",
       "MSFT",
       "ORCL",
-      "ACN",
       "AMAT",
+      "ACN",
       "BSX",
       "INTU"
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -6531,12 +6516,12 @@ window.TECHVAL = {
     "filed": "2026-02-27",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5907,
+     "encoder": 0.63,
      "fundamentals cosine": 0.6208,
-     "popularity prior": 0.767,
+     "popularity prior": 0.7631,
      "size and growth": 0.161,
      "text cosine": 0.137,
-     "text lsa cosine": 0.3757
+     "text lsa cosine": 0.3977
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/796343/000079634326000043/0000796343-26-000043-index.htm",
@@ -6544,14 +6529,14 @@ window.TECHVAL = {
      "encoder": [
       "CRM",
       "INTU",
-      "ACN",
+      "ABNB",
       "NOW",
-      "XYZ",
-      "CTSH",
-      "PYPL",
-      "PH",
       "EXPE",
-      "ABNB"
+      "UBER",
+      "MA",
+      "ACN",
+      "NFLX",
+      "XYZ"
      ],
      "fundamentals cosine": [
       "ADSK",
@@ -6562,8 +6547,8 @@ window.TECHVAL = {
       "AAPL",
       "CSCO",
       "EXPE",
-      "ACN",
-      "NTAP"
+      "NTAP",
+      "ACN"
      ],
      "popularity prior": [
       "ADSK",
@@ -6572,15 +6557,15 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "NVDA",
       "TXN",
-      "AVGO",
-      "WDAY"
+      "NVDA",
+      "WDAY",
+      "AVGO"
      ],
      "text cosine": [
       "DLB",
-      "DOCU",
       "GEN",
+      "DOCU",
       "PINS",
       "TWLO",
       "HPE",
@@ -6615,27 +6600,27 @@ window.TECHVAL = {
     "filed": "2024-01-19",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.6521,
+     "encoder": 0.8263,
      "fundamentals cosine": 0.4441,
-     "popularity prior": 0.7506,
+     "popularity prior": 0.7574,
      "size and growth": 0.2212,
      "text cosine": 0.2782,
-     "text lsa cosine": 0.09479
+     "text lsa cosine": 0.1737
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/6281/000000628124000014/0000006281-24-000014-index.htm",
     "ranked": {
      "encoder": [
       "AVGO",
-      "ON",
-      "A",
-      "AMAT",
       "MRVL",
+      "ON",
+      "AMAT",
+      "MCHP",
+      "NXPI",
       "BSX",
-      "WOLF",
-      "GLW",
-      "KEYS",
-      "NXPI"
+      "SWKS",
+      "A",
+      "GLW"
      ],
      "fundamentals cosine": [
       "NXPI",
@@ -6654,12 +6639,12 @@ window.TECHVAL = {
       "MRVL",
       "AVGO",
       "INTU",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
-      "ADSK",
       "MCHP",
-      "NVDA"
+      "ADSK",
+      "LRCX",
+      "TXN"
      ],
      "text cosine": [
       "KEYS",
@@ -6699,27 +6684,27 @@ window.TECHVAL = {
     "filed": "2025-01-27",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.8701,
+     "encoder": 0.785,
      "fundamentals cosine": 0.5384,
-     "popularity prior": 0.4452,
+     "popularity prior": 0.4164,
      "size and growth": 0.1389,
-     "text cosine": 0.2462,
-     "text lsa cosine": 0.0784
+     "text cosine": 0.2614,
+     "text lsa cosine": 0.06362
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/6281/000000628125000016/0000006281-25-000016-index.htm",
     "ranked": {
      "encoder": [
       "MCHP",
-      "NXPI",
       "TXN",
-      "AMD",
+      "NXPI",
       "AMAT",
-      "MRVL",
-      "QCOM",
-      "LRCX",
       "GLW",
-      "KEYS"
+      "LRCX",
+      "AMD",
+      "MRVL",
+      "KEYS",
+      "TEL"
      ],
      "fundamentals cosine": [
       "MCHP",
@@ -6735,21 +6720,21 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
       "AVGO",
       "NVDA",
       "PANW",
-      "NTAP"
+      "WDAY"
      ],
      "text cosine": [
       "QRVO",
       "KEYS",
-      "MPWR",
       "NXPI",
+      "MPWR",
       "AVGO",
       "SNPS",
       "EPAM",
@@ -6783,39 +6768,39 @@ window.TECHVAL = {
     "filed": "2026-01-23",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5017,
-     "fundamentals cosine": 0.3597,
-     "popularity prior": 0.3169,
+     "encoder": 0.4658,
+     "fundamentals cosine": 0.3667,
+     "popularity prior": 0.322,
      "size and growth": 0.3933,
      "text cosine": 0.2247,
-     "text lsa cosine": 0.1396
+     "text lsa cosine": 0.1737
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/6281/000000628126000010/0000006281-26-000010-index.htm",
     "ranked": {
      "encoder": [
-      "MCHP",
       "TXN",
       "FLEX",
-      "GLW",
-      "JBL",
+      "MCHP",
       "SWKS",
-      "AMD",
+      "JBL",
+      "GLW",
+      "ZBRA",
+      "MRVL",
       "A",
-      "KEYS",
       "TEL"
      ],
      "fundamentals cosine": [
       "GLW",
       "TXN",
       "ZBRA",
-      "KEYS",
       "AMD",
+      "KEYS",
       "GPN",
       "SSNC",
       "BSX",
-      "NXPI",
-      "CSCO"
+      "CSCO",
+      "NXPI"
      ],
      "popularity prior": [
       "ADSK",
@@ -6823,10 +6808,10 @@ window.TECHVAL = {
       "INTU",
       "AMD",
       "MRVL",
-      "NVDA",
       "TXN",
-      "AVGO",
+      "NVDA",
       "WDAY",
+      "AVGO",
       "MCHP"
      ],
      "text cosine": [
@@ -6867,27 +6852,27 @@ window.TECHVAL = {
     "filed": "2024-01-24",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.7538,
+     "encoder": 0.6962,
      "fundamentals cosine": 0.3188,
-     "popularity prior": 0.6749,
+     "popularity prior": 0.6691,
      "size and growth": 0.11,
      "text cosine": 0.463,
-     "text lsa cosine": 0.2837
+     "text lsa cosine": 0.3558
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/6951/000119312524014287/0001193125-24-014287-index.htm",
     "ranked": {
      "encoder": [
-      "MU",
-      "NXPI",
-      "QCOM",
-      "ON",
-      "MRVL",
-      "WDC",
       "GLW",
-      "LRCX",
-      "TEL",
-      "TXN"
+      "MU",
+      "WDC",
+      "ON",
+      "QCOM",
+      "NXPI",
+      "TSLA",
+      "DXC",
+      "CTSH",
+      "CSCO"
      ],
      "fundamentals cosine": [
       "TEL",
@@ -6907,11 +6892,11 @@ window.TECHVAL = {
       "MRVL",
       "AVGO",
       "INTU",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "SNPS",
@@ -6951,12 +6936,12 @@ window.TECHVAL = {
     "filed": "2025-01-22",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.858,
-     "fundamentals cosine": 0.3571,
-     "popularity prior": 0.4263,
+     "encoder": 0.753,
+     "fundamentals cosine": 0.2719,
+     "popularity prior": 0.3975,
      "size and growth": 0.06362,
      "text cosine": 0.4229,
-     "text lsa cosine": 0.1635
+     "text lsa cosine": 0.1546
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/6951/000119312525010409/0001193125-25-010409-index.htm",
@@ -6964,31 +6949,31 @@ window.TECHVAL = {
      "encoder": [
       "NXPI",
       "LRCX",
+      "TEL",
       "ADI",
       "AMD",
       "GLW",
       "HPQ",
-      "CSCO",
       "QCOM",
-      "TXN",
-      "BSX"
+      "CSCO",
+      "JBL"
      ],
      "fundamentals cosine": [
-      "NXPI",
       "TEL",
+      "NXPI",
       "DELL",
       "HPQ",
       "DOV",
       "FLEX",
-      "LRCX",
       "JBL",
+      "LRCX",
       "TSLA",
       "GLW"
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -7033,9 +7018,9 @@ window.TECHVAL = {
     "filed": "2026-01-28",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.785,
-     "fundamentals cosine": 0.3933,
-     "popularity prior": 0.3822,
+     "encoder": 0.6628,
+     "fundamentals cosine": 0.3031,
+     "popularity prior": 0.3796,
      "size and growth": 0.0,
      "text cosine": 0.3223,
      "text lsa cosine": 0.1795
@@ -7044,28 +7029,28 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/6951/000119312526027307/0001193125-26-027307-index.htm",
     "ranked": {
      "encoder": [
-      "AMD",
       "NXPI",
-      "QCOM",
+      "AMD",
+      "HPQ",
       "GLW",
+      "FLEX",
       "BSX",
-      "AVGO",
       "LRCX",
       "CSCO",
-      "FLEX",
-      "ITW"
+      "AVGO",
+      "JBL"
      ],
      "fundamentals cosine": [
-      "NXPI",
       "DELL",
+      "NXPI",
       "HPQ",
       "TXN",
       "XYZ",
-      "GLW",
-      "MSI",
-      "NFLX",
       "JBL",
-      "AAPL"
+      "MSI",
+      "GLW",
+      "AAPL",
+      "FLEX"
      ],
      "popularity prior": [
       "ADSK",
@@ -7074,10 +7059,10 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "NVDA",
       "TXN",
-      "AVGO",
-      "WDAY"
+      "NVDA",
+      "WDAY",
+      "AVGO"
      ],
      "text cosine": [
       "SNPS",
@@ -7121,11 +7106,11 @@ window.TECHVAL = {
     "filed": "2024-03-25",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.3133,
+     "encoder": 0.3539,
      "fundamentals cosine": 0.0,
-     "popularity prior": 0.8454,
+     "popularity prior": 0.8522,
      "size and growth": 0.1795,
-     "text cosine": 0.09479,
+     "text cosine": 0.11,
      "text lsa cosine": 0.0
     },
     "panel_date": "2024-01-01",
@@ -7133,15 +7118,15 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "MPWR",
-      "TER",
-      "MRVL",
-      "KEYS",
-      "CVLT",
-      "SWKS",
       "TXN",
-      "DOCU",
-      "MU",
-      "NXPI"
+      "QRVO",
+      "SWKS",
+      "MRVL",
+      "TER",
+      "WOLF",
+      "WDC",
+      "QCOM",
+      "LRCX"
      ],
      "fundamentals cosine": [
       "WDAY",
@@ -7160,24 +7145,24 @@ window.TECHVAL = {
       "MRVL",
       "AVGO",
       "INTU",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
-      "ADSK",
       "MCHP",
-      "NVDA"
+      "ADSK",
+      "LRCX",
+      "TXN"
      ],
      "text cosine": [
       "MSFT",
       "CDNS",
-      "GTLL",
       "MCHP",
       "ON",
       "PLTR",
       "MA",
       "TER",
       "CCI",
-      "QLYS"
+      "QLYS",
+      "DOCU"
      ]
     },
     "ticker": "AMD",
@@ -7207,7 +7192,7 @@ window.TECHVAL = {
     "filed": "2025-03-28",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.8512,
+     "encoder": 0.7818,
      "fundamentals cosine": 0.4035,
      "popularity prior": 0.5112,
      "size and growth": 0.2048,
@@ -7218,16 +7203,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/2488/000119312525067170/0001193125-25-067170-index.htm",
     "ranked": {
      "encoder": [
-      "QCOM",
-      "NXPI",
-      "ADI",
-      "AMAT",
-      "BSX",
-      "MRVL",
-      "AVGO",
       "TXN",
-      "LRCX",
-      "GLW"
+      "AMAT",
+      "QCOM",
+      "ADI",
+      "GLW",
+      "NXPI",
+      "MRVL",
+      "BSX",
+      "AVGO",
+      "TEL"
      ],
      "fundamentals cosine": [
       "QCOM",
@@ -7251,7 +7236,7 @@ window.TECHVAL = {
       "NVDA",
       "ADI",
       "PANW",
-      "NTAP"
+      "WDAY"
      ],
      "text cosine": [
       "MSFT",
@@ -7259,10 +7244,10 @@ window.TECHVAL = {
       "WOLF",
       "DLR",
       "TER",
-      "QLYS",
       "ROP",
-      "MA",
+      "QLYS",
       "CSGP",
+      "MA",
       "ANET"
      ]
     },
@@ -7293,9 +7278,9 @@ window.TECHVAL = {
     "filed": "2026-03-27",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.4951,
-     "fundamentals cosine": 0.3972,
-     "popularity prior": 0.3063,
+     "encoder": 0.7354,
+     "fundamentals cosine": 0.3922,
+     "popularity prior": 0.233,
      "size and growth": 0.2466,
      "text cosine": 0.0,
      "text lsa cosine": 0.0
@@ -7304,16 +7289,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/2488/000119312526129057/0001193125-26-129057-index.htm",
     "ranked": {
      "encoder": [
-      "BSX",
       "TXN",
       "QCOM",
+      "BSX",
       "LRCX",
-      "CSCO",
-      "FLEX",
       "GLW",
-      "STX",
+      "CSCO",
+      "AMAT",
+      "FLEX",
       "MRVL",
-      "DELL"
+      "AVGO"
      ],
      "fundamentals cosine": [
       "GLW",
@@ -7321,8 +7306,8 @@ window.TECHVAL = {
       "BSX",
       "INTU",
       "MRVL",
-      "AVGO",
       "MSFT",
+      "AVGO",
       "TMUS",
       "DIS",
       "PYPL"
@@ -7334,10 +7319,10 @@ window.TECHVAL = {
       "PANW",
       "INTU",
       "QCOM",
-      "MRVL",
+      "TWLO",
       "AVGO",
       "CRWD",
-      "TWLO"
+      "NTAP"
      ],
      "text cosine": [
       "CDNS",
@@ -7370,8 +7355,6 @@ window.TECHVAL = {
      "MSI",
      "NEE",
      "NVDA",
-     "ONON",
-     "ORA",
      "PSA",
      "SBAC",
      "SPG",
@@ -7382,27 +7365,27 @@ window.TECHVAL = {
     "filed": "2023-04-12",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.5541,
+     "encoder": 0.5036,
      "fundamentals cosine": 0.3301,
-     "popularity prior": 0.3733,
+     "popularity prior": 0.3183,
      "size and growth": 0.54,
-     "text cosine": 0.4226,
-     "text lsa cosine": 0.3301
+     "text cosine": 0.4252,
+     "text lsa cosine": 0.3938
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1053507/000105350723000107/0001053507-23-000107-index.htm",
     "ranked": {
      "encoder": [
-      "CCI",
-      "NEE",
       "SBAC",
-      "LBTYA",
-      "ORA",
-      "VSAT",
+      "NEE",
       "MSFT",
       "IRM",
-      "DLR",
-      "SIRI"
+      "LBTYA",
+      "CCI",
+      "CMCSA",
+      "EXR",
+      "FIS",
+      "ORCL"
      ],
      "fundamentals cosine": [
       "CCI",
@@ -7418,14 +7401,14 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -7433,12 +7416,12 @@ window.TECHVAL = {
       "CCI",
       "LUMN",
       "CSGP",
-      "AWX",
       "CIEN",
       "CMCSA",
       "OUT",
       "PLD",
-      "SPG"
+      "SPG",
+      "ZG"
      ]
     },
     "ticker": "AMT",
@@ -7460,8 +7443,6 @@ window.TECHVAL = {
      "MSI",
      "NEE",
      "NVDA",
-     "ONON",
-     "ORA",
      "PLD",
      "PSA",
      "SBAC",
@@ -7473,39 +7454,39 @@ window.TECHVAL = {
     "filed": "2024-04-10",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.5175,
-     "fundamentals cosine": 0.3246,
-     "popularity prior": 0.2494,
-     "size and growth": 0.137,
-     "text cosine": 0.4226,
+     "encoder": 0.5077,
+     "fundamentals cosine": 0.3594,
+     "popularity prior": 0.2583,
+     "size and growth": 0.1357,
+     "text cosine": 0.4252,
      "text lsa cosine": 0.3301
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1053507/000105350724000075/0001053507-24-000075-index.htm",
     "ranked": {
      "encoder": [
-      "PLD",
       "DLR",
-      "LUMN",
-      "GTLL",
-      "INTU",
-      "XYZ",
-      "FIS",
-      "CSGP",
+      "PLD",
       "EXR",
-      "T"
+      "OUT",
+      "FIS",
+      "LUMN",
+      "NXST",
+      "CSGP",
+      "LBTYA",
+      "INTU"
      ],
      "fundamentals cosine": [
       "EXR",
       "LBTYA",
-      "GTLL",
       "CCI",
       "FIS",
       "PLD",
       "ESS",
       "WOLF",
       "SBAC",
-      "MU"
+      "MU",
+      "LUMN"
      ],
      "popularity prior": [
       "AMD",
@@ -7513,11 +7494,11 @@ window.TECHVAL = {
       "MRVL",
       "AVGO",
       "INTU",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "SBAC",
@@ -7526,10 +7507,10 @@ window.TECHVAL = {
       "CSGP",
       "OUT",
       "CIEN",
-      "AWX",
       "CMCSA",
       "NXST",
-      "FIS"
+      "FIS",
+      "CHTR"
      ]
     },
     "ticker": "AMT",
@@ -7551,8 +7532,6 @@ window.TECHVAL = {
      "MSI",
      "NEE",
      "NVDA",
-     "ONON",
-     "ORA",
      "PLD",
      "PSA",
      "SBAC",
@@ -7564,7 +7543,7 @@ window.TECHVAL = {
     "filed": "2025-04-02",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.6367,
+     "encoder": 0.6505,
      "fundamentals cosine": 0.359,
      "popularity prior": 0.316,
      "size and growth": 0.2835,
@@ -7577,31 +7556,31 @@ window.TECHVAL = {
      "encoder": [
       "SBAC",
       "CCI",
-      "OUT",
       "ESS",
       "EXR",
-      "ORA",
-      "NXST",
-      "PLD",
+      "SPG",
+      "OUT",
       "NEE",
-      "SPG"
+      "EQIX",
+      "NXST",
+      "DLR"
      ],
      "fundamentals cosine": [
       "CCI",
       "SBAC",
       "ESS",
       "EXR",
-      "GTLL",
       "OUT",
       "COIN",
       "LUMN",
       "MU",
-      "VSAT"
+      "VSAT",
+      "APP"
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -7613,8 +7592,8 @@ window.TECHVAL = {
      "text cosine": [
       "SBAC",
       "CCI",
-      "CIEN",
       "CSGP",
+      "CIEN",
       "OUT",
       "VZ",
       "LUMN",
@@ -7641,8 +7620,6 @@ window.TECHVAL = {
      "MA",
      "MSI",
      "NEE",
-     "ONON",
-     "ORA",
      "PLD",
      "PSA",
      "SBAC",
@@ -7654,10 +7631,10 @@ window.TECHVAL = {
     "filed": "2026-04-08",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5894,
+     "encoder": 0.7273,
      "fundamentals cosine": 0.2489,
      "popularity prior": 0.1514,
-     "size and growth": 0.1447,
+     "size and growth": 0.2083,
      "text cosine": 0.4284,
      "text lsa cosine": 0.359
     },
@@ -7666,15 +7643,15 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "NEE",
-      "ORA",
-      "EXR",
-      "ADBE",
-      "OUT",
-      "TSLA",
-      "EBAY",
-      "MSI",
+      "PLD",
       "SPG",
-      "PH"
+      "DLR",
+      "TXN",
+      "EQIX",
+      "EXR",
+      "OUT",
+      "DOV",
+      "DXC"
      ],
      "fundamentals cosine": [
       "EXR",
@@ -7684,8 +7661,8 @@ window.TECHVAL = {
       "LBTYA",
       "ORCL",
       "GEN",
-      "MPWR",
       "MRVL",
+      "MPWR",
       "APP"
      ],
      "popularity prior": [
@@ -7694,9 +7671,9 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
+      "TWLO",
       "AVGO",
       "CRWD"
      ],
@@ -7733,27 +7710,27 @@ window.TECHVAL = {
     "filed": "2024-04-24",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.1799,
+     "encoder": 0.2588,
      "fundamentals cosine": 0.1389,
-     "popularity prior": 0.1447,
+     "popularity prior": 0.1396,
      "size and growth": 0.1331,
      "text cosine": 0.5541,
-     "text lsa cosine": 0.4284
+     "text lsa cosine": 0.4946
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1596532/000119312524110073/0001193125-24-110073-index.htm",
     "ranked": {
      "encoder": [
-      "DT",
       "FFIV",
-      "CRWD",
-      "FTNT",
+      "DT",
       "AKAM",
       "SNOW",
-      "CVLT",
+      "FTNT",
       "ESTC",
+      "CRWD",
       "PATH",
-      "VRSN"
+      "VRSN",
+      "NTAP"
      ],
      "fundamentals cosine": [
       "NVDA",
@@ -7773,11 +7750,11 @@ window.TECHVAL = {
       "MRVL",
       "AVGO",
       "INTU",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "FTNT",
@@ -7785,8 +7762,8 @@ window.TECHVAL = {
       "CIEN",
       "MU",
       "NTAP",
-      "AVGO",
       "CRWD",
+      "AVGO",
       "MRVL",
       "TDC",
       "DT"
@@ -7815,9 +7792,9 @@ window.TECHVAL = {
     "filed": "2025-04-16",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.3024,
-     "fundamentals cosine": 0.161,
-     "popularity prior": 0.3938,
+     "encoder": 0.4409,
+     "fundamentals cosine": 0.1514,
+     "popularity prior": 0.4226,
      "size and growth": 0.5294,
      "text cosine": 0.2895,
      "text lsa cosine": 0.359
@@ -7826,23 +7803,23 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1596532/000119312525082860/0001193125-25-082860-index.htm",
     "ranked": {
      "encoder": [
-      "VSAT",
       "FTNT",
+      "VSAT",
       "NVDA",
+      "QLYS",
+      "NTAP",
       "LYV",
+      "SMCI",
       "CDNS",
       "SNPS",
-      "QLYS",
-      "PTC",
-      "OTEX",
       "WEX"
      ],
      "fundamentals cosine": [
       "VEEV",
       "ON",
       "QLYS",
-      "CDNS",
       "LRCX",
+      "CDNS",
       "MPWR",
       "AVGO",
       "SMCI",
@@ -7851,8 +7828,8 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -7898,27 +7875,27 @@ window.TECHVAL = {
     "filed": "2026-04-16",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.457,
+     "encoder": 0.634,
      "fundamentals cosine": 0.1732,
-     "popularity prior": 0.7058,
+     "popularity prior": 0.7008,
      "size and growth": 0.1799,
      "text cosine": 0.469,
-     "text lsa cosine": 0.5135
+     "text lsa cosine": 0.4946
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1596532/000119312526158942/0001193125-26-158942-index.htm",
     "ranked": {
      "encoder": [
-      "NTAP",
-      "CVLT",
-      "ZG",
-      "YELP",
-      "PANW",
       "SNPS",
+      "ZG",
       "CDNS",
-      "TRIP",
-      "NTNX",
-      "ETSY"
+      "ADSK",
+      "CVLT",
+      "LYFT",
+      "CIEN",
+      "NTAP",
+      "FTNT",
+      "IOT"
      ],
      "fundamentals cosine": [
       "LRCX",
@@ -7938,9 +7915,9 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
+      "TWLO",
       "AVGO",
       "CRWD"
      ],
@@ -7948,8 +7925,8 @@ window.TECHVAL = {
       "CIEN",
       "FTNT",
       "PANW",
-      "CRM",
       "ROP",
+      "CRM",
       "AVGO",
       "MCHP",
       "FLEX",
@@ -7982,27 +7959,27 @@ window.TECHVAL = {
     "filed": "2023-04-25",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.1682,
+     "encoder": 0.0,
      "fundamentals cosine": 0.0784,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.11,
-     "text lsa cosine": 0.06362
+     "text lsa cosine": 0.0
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100823000033/0001751008-23-000033-index.htm",
     "ranked": {
      "encoder": [
-      "FFIV",
-      "CVLT",
-      "YELP",
-      "DBX",
-      "ETSY",
-      "PATH",
-      "AKAM",
-      "NTAP",
+      "EXLS",
+      "PCTY",
       "ROKU",
-      "TWLO"
+      "PAYX",
+      "PATH",
+      "FFIV",
+      "TOST",
+      "EPAM",
+      "PAYC",
+      "MTCH"
      ],
      "fundamentals cosine": [
       "DLB",
@@ -8014,18 +7991,18 @@ window.TECHVAL = {
       "EXPE",
       "COIN",
       "XYZ",
-      "INTU"
+      "NXST"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -8066,7 +8043,7 @@ window.TECHVAL = {
     "filed": "2024-04-23",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.1447,
+     "encoder": 0.2646,
      "fundamentals cosine": 0.1584,
      "popularity prior": 0.0,
      "size and growth": 0.0,
@@ -8079,13 +8056,13 @@ window.TECHVAL = {
      "encoder": [
       "MTCH",
       "ZS",
-      "SNOW",
-      "TWLO",
-      "GWRE",
       "OKTA",
+      "SNOW",
+      "CRWD",
       "ESTC",
       "TRIP",
-      "FTNT",
+      "ZG",
+      "TWLO",
       "PATH"
      ],
      "fundamentals cosine": [
@@ -8094,9 +8071,9 @@ window.TECHVAL = {
       "MTCH",
       "RNG",
       "YELP",
-      "INTU",
       "TRIP",
       "SWKS",
+      "INTU",
       "ROKU",
       "TTD"
      ],
@@ -8106,11 +8083,11 @@ window.TECHVAL = {
       "MRVL",
       "AVGO",
       "INTU",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "TTD",
@@ -8145,39 +8122,39 @@ window.TECHVAL = {
     "filed": "2025-04-22",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.3811,
+     "encoder": 0.1428,
      "fundamentals cosine": 0.0,
      "popularity prior": 0.0,
      "size and growth": 0.3341,
      "text cosine": 0.224,
-     "text lsa cosine": 0.1389
+     "text lsa cosine": 0.09479
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1751008/000175100825000041/0001751008-25-000041-index.htm",
     "ranked": {
      "encoder": [
-      "DBX",
-      "ZM",
-      "PINS",
-      "DOCU",
+      "NXST",
       "ROKU",
-      "ZG",
-      "WDAY",
-      "NTNX",
-      "OKTA",
-      "MTCH"
+      "PLTK",
+      "PINS",
+      "FTNT",
+      "YELP",
+      "DBX",
+      "DOCU",
+      "AKAM",
+      "ZG"
      ],
      "fundamentals cosine": [
       "MA",
-      "MSI",
       "MU",
+      "MSI",
       "NVDA",
       "COIN",
       "CHWY",
       "NTAP",
-      "ACIW",
       "LYFT",
-      "AAPL"
+      "ACIW",
+      "CVLT"
      ],
      "popularity prior": [
       "ADSK",
@@ -8186,9 +8163,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -8225,9 +8202,9 @@ window.TECHVAL = {
     "filed": "2023-03-22",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.7722,
-     "fundamentals cosine": 0.06943,
-     "popularity prior": 0.11,
+     "encoder": 0.6489,
+     "fundamentals cosine": 0.07336,
+     "popularity prior": 0.09479,
      "size and growth": 0.0,
      "text cosine": 0.0,
      "text lsa cosine": 0.0
@@ -8239,36 +8216,36 @@ window.TECHVAL = {
       "DLB",
       "PTC",
       "SNPS",
-      "OTEX",
-      "ADSK",
       "FTNT",
       "KEYS",
-      "AKAM",
-      "SWKS",
-      "ETSY"
+      "NXST",
+      "FSLR",
+      "OTEX",
+      "VRSN",
+      "AKAM"
      ],
      "fundamentals cosine": [
       "FICO",
       "EEFT",
-      "ADBE",
       "JKHY",
+      "ADBE",
       "QLYS",
       "TDC",
-      "AKAM",
       "PTC",
+      "AKAM",
       "TYL",
       "G"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -8308,34 +8285,34 @@ window.TECHVAL = {
     "filed": "2024-03-21",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.6458,
+     "encoder": 0.4915,
      "fundamentals cosine": 0.0,
-     "popularity prior": 0.2399,
-     "size and growth": 0.2173,
+     "popularity prior": 0.2457,
+     "size and growth": 0.224,
      "text cosine": 0.0784,
-     "text lsa cosine": 0.08514
+     "text lsa cosine": 0.07336
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/813672/000119312524073902/0001193125-24-073902-index.htm",
     "ranked": {
      "encoder": [
-      "PTC",
       "DLB",
+      "PTC",
       "SNPS",
       "ADSK",
+      "DOCU",
       "KEYS",
-      "EPAM",
       "TDC",
       "SWKS",
-      "FTNT",
-      "FFIV"
+      "YELP",
+      "AKAM"
      ],
      "fundamentals cosine": [
       "EEFT",
       "NYT",
       "FICO",
-      "ADBE",
       "EXLS",
+      "ADBE",
       "MTCH",
       "TDC",
       "QLYS",
@@ -8348,11 +8325,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "MSFT",
@@ -8392,8 +8369,8 @@ window.TECHVAL = {
     "filed": "2025-03-25",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.791,
-     "fundamentals cosine": 0.06943,
+     "encoder": 0.7184,
+     "fundamentals cosine": 0.07336,
      "popularity prior": 0.6178,
      "size and growth": 0.3125,
      "text cosine": 0.1389,
@@ -8406,13 +8383,13 @@ window.TECHVAL = {
       "FTNT",
       "SNPS",
       "ANET",
-      "PANW",
-      "ADSK",
       "PTC",
+      "ADSK",
       "OTEX",
-      "FFIV",
-      "QLYS",
-      "WDAY"
+      "GEN",
+      "PANW",
+      "VSAT",
+      "LYV"
      ],
      "fundamentals cosine": [
       "WEX",
@@ -8421,15 +8398,15 @@ window.TECHVAL = {
       "EEFT",
       "BR",
       "PCTY",
-      "A",
       "KEYS",
-      "ADBE",
-      "QLYS"
+      "A",
+      "QLYS",
+      "DLB"
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -8476,9 +8453,9 @@ window.TECHVAL = {
     "filed": "2026-03-25",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7632,
+     "encoder": 0.8166,
      "fundamentals cosine": 0.3882,
-     "popularity prior": 0.7779,
+     "popularity prior": 0.7034,
      "size and growth": 0.6489,
      "text cosine": 0.1389,
      "text lsa cosine": 0.11
@@ -8488,15 +8465,15 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "SNPS",
-      "PANW",
       "FTNT",
-      "CVLT",
-      "ADSK",
       "ZS",
-      "PTC",
+      "ADSK",
+      "PANW",
+      "VEEV",
+      "DOCU",
+      "NOW",
       "WDAY",
-      "KEYS",
-      "AKAM"
+      "PTC"
      ],
      "fundamentals cosine": [
       "VEEV",
@@ -8508,7 +8485,7 @@ window.TECHVAL = {
       "KEYS",
       "AKAM",
       "EXLS",
-      "TWLO"
+      "EPAM"
      ],
      "popularity prior": [
       "ADSK",
@@ -8516,11 +8493,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
+      "TWLO",
       "CRWD",
-      "TWLO"
+      "NTAP"
      ],
      "text cosine": [
       "MSFT",
@@ -8544,7 +8521,6 @@ window.TECHVAL = {
      "DIS",
      "FOXA",
      "GOOGL",
-     "GTLL",
      "LUMN",
      "META",
      "NFLX",
@@ -8556,7 +8532,7 @@ window.TECHVAL = {
     "filed": "2023-04-28",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.3854,
+     "encoder": 0.5414,
      "fundamentals cosine": 0.7054,
      "popularity prior": 0.0,
      "size and growth": 0.5319,
@@ -8567,16 +8543,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1166691/000130817923000809/0001308179-23-000809-index.htm",
     "ranked": {
      "encoder": [
-      "PG",
-      "LUMN",
-      "AMZN",
+      "TMUS",
       "MSFT",
+      "OMC",
       "ORCL",
-      "DIS",
-      "SIRI",
+      "LUMN",
+      "NEE",
+      "PG",
       "LBTYA",
-      "AAPL",
-      "ADBE"
+      "AMT",
+      "AMZN"
      ],
      "fundamentals cosine": [
       "PYPL",
@@ -8592,14 +8568,14 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -8624,7 +8600,6 @@ window.TECHVAL = {
      "DIS",
      "FOXA",
      "GOOGL",
-     "GTLL",
      "LUMN",
      "META",
      "NFLX",
@@ -8636,12 +8611,12 @@ window.TECHVAL = {
     "filed": "2024-04-26",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.5857,
-     "fundamentals cosine": 0.5857,
+     "encoder": 0.6238,
+     "fundamentals cosine": 0.6448,
      "popularity prior": 0.0,
-     "size and growth": 0.637,
-     "text cosine": 0.2713,
-     "text lsa cosine": 0.5039
+     "size and growth": 0.7013,
+     "text cosine": 0.2987,
+     "text lsa cosine": 0.5504
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1166691/000130817924000600/0001308179-24-000600-index.htm",
@@ -8649,14 +8624,14 @@ window.TECHVAL = {
      "encoder": [
       "TMUS",
       "CHTR",
-      "DIS",
-      "SIRI",
-      "PG",
       "MSFT",
-      "NEE",
+      "DIS",
+      "PG",
       "FISV",
+      "SIRI",
+      "CSCO",
       "OMC",
-      "AMZN"
+      "ACN"
      ],
      "fundamentals cosine": [
       "CHTR",
@@ -8676,11 +8651,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "NXST",
@@ -8713,9 +8688,9 @@ window.TECHVAL = {
      "WBD"
     ],
     "filed": "2026-04-24",
-    "fiscal_year": 2024,
+    "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7458,
+     "encoder": 0.727,
      "fundamentals cosine": 0.738,
      "popularity prior": 0.0,
      "size and growth": 0.6959,
@@ -8727,15 +8702,15 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "VZ",
-      "TMUS",
-      "CHTR",
       "T",
-      "DIS",
+      "TMUS",
       "LUMN",
-      "MSFT",
+      "DIS",
+      "CHTR",
       "AAPL",
-      "AMZN",
-      "OMC"
+      "MSFT",
+      "OMC",
+      "PG"
      ],
      "fundamentals cosine": [
       "DIS",
@@ -8746,8 +8721,8 @@ window.TECHVAL = {
       "CHTR",
       "PG",
       "LHX",
-      "FISV",
-      "AMZN"
+      "AMZN",
+      "FISV"
      ],
      "popularity prior": [
       "ADSK",
@@ -8755,11 +8730,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
+      "TWLO",
       "CRWD",
-      "TWLO"
+      "NTAP"
      ],
      "text cosine": [
       "DIS",
@@ -8800,27 +8775,27 @@ window.TECHVAL = {
     "filed": "2023-05-05",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.4537,
+     "encoder": 0.316,
      "fundamentals cosine": 0.7543,
      "popularity prior": 0.0,
      "size and growth": 0.3341,
-     "text cosine": 0.2876,
-     "text lsa cosine": 0.1952
+     "text cosine": 0.224,
+     "text lsa cosine": 0.2337
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1535527/000110465923056548/0001104659-23-056548-index.htm",
     "ranked": {
      "encoder": [
-      "ZS",
-      "FTNT",
       "DT",
-      "PANW",
-      "VRSN",
-      "PATH",
-      "INTU",
+      "QLYS",
       "AKAM",
-      "PCTY",
-      "EQIX"
+      "ZS",
+      "PATH",
+      "PANW",
+      "FTNT",
+      "SNOW",
+      "FFIV",
+      "VRSN"
      ],
      "fundamentals cosine": [
       "ZS",
@@ -8830,20 +8805,20 @@ window.TECHVAL = {
       "NET",
       "FTNT",
       "TWLO",
-      "WDAY",
       "RNG",
+      "WDAY",
       "U"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -8856,7 +8831,7 @@ window.TECHVAL = {
       "ESTC",
       "FIVN",
       "NTNX",
-      "OKTA"
+      "ORCL"
      ]
     },
     "ticker": "CRWD",
@@ -8890,27 +8865,27 @@ window.TECHVAL = {
     "filed": "2024-05-06",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.09479,
+     "encoder": 0.492,
      "fundamentals cosine": 0.7184,
      "popularity prior": 0.0,
      "size and growth": 0.5631,
      "text cosine": 0.3647,
-     "text lsa cosine": 0.1396
+     "text lsa cosine": 0.1447
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1535527/000110465924057449/0001104659-24-057449-index.htm",
     "ranked": {
      "encoder": [
-      "DT",
-      "AKAM",
-      "ANET",
       "SNOW",
-      "QLYS",
-      "ESTC",
-      "FFIV",
-      "BR",
+      "ZS",
+      "AKAM",
+      "DT",
+      "ANET",
+      "APP",
       "NTAP",
-      "TDC"
+      "NOW",
+      "FFIV",
+      "OKTA"
      ],
      "fundamentals cosine": [
       "ZS",
@@ -8921,8 +8896,8 @@ window.TECHVAL = {
       "NTNX",
       "DT",
       "PANW",
-      "QLYS",
-      "ESTC"
+      "ESTC",
+      "QLYS"
      ],
      "popularity prior": [
       "AMD",
@@ -8930,11 +8905,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "PANW",
@@ -8981,12 +8956,12 @@ window.TECHVAL = {
     "filed": "2025-05-06",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.8454,
+     "encoder": 0.9266,
      "fundamentals cosine": 0.6204,
-     "popularity prior": 0.2122,
+     "popularity prior": 0.2051,
      "size and growth": 0.5834,
-     "text cosine": 0.3689,
-     "text lsa cosine": 0.3647
+     "text cosine": 0.3715,
+     "text lsa cosine": 0.4351
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1535527/000110465925045047/0001104659-25-045047-index.htm",
@@ -8996,12 +8971,12 @@ window.TECHVAL = {
       "DDOG",
       "OKTA",
       "NET",
+      "PANW",
+      "NOW",
       "NTNX",
       "PLTR",
       "TTD",
-      "VEEV",
-      "FTNT",
-      "PANW"
+      "FTNT"
      ],
      "fundamentals cosine": [
       "ZS",
@@ -9022,9 +8997,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -9036,8 +9011,8 @@ window.TECHVAL = {
       "NTAP",
       "CVLT",
       "IOT",
-      "CRM",
-      "PLTR"
+      "PLTR",
+      "CRM"
      ]
     },
     "ticker": "CRWD",
@@ -9071,26 +9046,26 @@ window.TECHVAL = {
     "filed": "2026-05-05",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.9266,
+     "encoder": 0.8415,
      "fundamentals cosine": 0.7936,
      "popularity prior": 0.3437,
-     "size and growth": 0.3569,
+     "size and growth": 0.3601,
      "text cosine": 0.4,
-     "text lsa cosine": 0.5619
+     "text lsa cosine": 0.5737
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1535527/000110465926055599/0001104659-26-055599-index.htm",
     "ranked": {
      "encoder": [
       "SNOW",
-      "WDAY",
+      "NOW",
       "TTD",
-      "PANW",
-      "NET",
       "PLTR",
       "DOCU",
-      "SNAP",
+      "NET",
+      "PATH",
       "ZS",
+      "PANW",
       "OKTA"
      ],
      "fundamentals cosine": [
@@ -9111,11 +9086,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
       "TWLO",
-      "NTAP"
+      "NTAP",
+      "MRVL"
      ],
      "text cosine": [
       "PANW",
@@ -9126,8 +9101,8 @@ window.TECHVAL = {
       "CRM",
       "NTAP",
       "CVLT",
-      "TDC",
-      "IOT"
+      "IOT",
+      "TDC"
      ]
     },
     "ticker": "CRWD",
@@ -9154,26 +9129,26 @@ window.TECHVAL = {
     "filed": "2025-04-29",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.3783,
+     "encoder": 0.3301,
      "fundamentals cosine": 0.3471,
      "popularity prior": 0.0,
-     "size and growth": 0.06943,
+     "size and growth": 0.06625,
      "text cosine": 0.5763,
-     "text lsa cosine": 0.5101
+     "text lsa cosine": 0.4221
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1792789/000162828025020666/0001628280-25-020666-index.htm",
     "ranked": {
      "encoder": [
-      "LYFT",
-      "UBER",
-      "U",
-      "EXPE",
-      "TWLO",
       "ABNB",
+      "INTU",
+      "TOST",
+      "BKNG",
+      "ETSY",
       "NOW",
+      "U",
       "WDAY",
-      "XYZ",
+      "TWLO",
       "ADBE"
      ],
      "fundamentals cosine": [
@@ -9185,8 +9160,8 @@ window.TECHVAL = {
       "TOST",
       "LYFT",
       "NOW",
-      "ABNB",
-      "UBER"
+      "UBER",
+      "ABNB"
      ],
      "popularity prior": [
       "ADSK",
@@ -9195,9 +9170,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -9207,8 +9182,8 @@ window.TECHVAL = {
       "TOST",
       "EBAY",
       "YELP",
-      "BKNG",
       "MA",
+      "BKNG",
       "COIN",
       "AMZN"
      ]
@@ -9235,26 +9210,26 @@ window.TECHVAL = {
     "filed": "2026-04-20",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.41,
-     "fundamentals cosine": 0.06362,
+     "encoder": 0.3562,
+     "fundamentals cosine": 0.06943,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.4,
-     "text lsa cosine": 0.4946
+     "text lsa cosine": 0.5017
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1792789/000179278926000018/0001792789-26-000018-index.htm",
     "ranked": {
      "encoder": [
       "LYFT",
-      "ABNB",
-      "EXPE",
-      "XYZ",
       "TRIP",
-      "MTCH",
-      "CSGP",
-      "ETSY",
+      "XYZ",
+      "EXPE",
       "UBER",
+      "EBAY",
+      "MTCH",
+      "ETSY",
+      "ABNB",
       "WDAY"
      ],
      "fundamentals cosine": [
@@ -9265,9 +9240,9 @@ window.TECHVAL = {
       "TEL",
       "BKNG",
       "AMD",
-      "CIEN",
+      "TOST",
       "NFLX",
-      "TOST"
+      "CIEN"
      ],
      "popularity prior": [
       "ADSK",
@@ -9275,11 +9250,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
       "TWLO",
-      "NTAP"
+      "NTAP",
+      "MRVL"
      ],
      "text cosine": [
       "PYPL",
@@ -9320,27 +9295,27 @@ window.TECHVAL = {
     "filed": "2025-04-18",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.5798,
-     "fundamentals cosine": 0.3984,
+     "encoder": 0.7124,
+     "fundamentals cosine": 0.4016,
      "popularity prior": 0.0,
      "size and growth": 0.634,
      "text cosine": 0.2719,
-     "text lsa cosine": 0.3629
+     "text lsa cosine": 0.3558
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1561550/000156155025000108/0001561550-25-000108-index.htm",
     "ranked": {
      "encoder": [
-      "CRWD",
       "OKTA",
       "NTNX",
-      "RNG",
+      "TWLO",
       "ZS",
-      "NOW",
-      "WDAY",
-      "NET",
+      "RNG",
+      "CRWD",
+      "DT",
       "PLTR",
-      "PANW"
+      "NET",
+      "NOW"
      ],
      "fundamentals cosine": [
       "WDAY",
@@ -9349,9 +9324,9 @@ window.TECHVAL = {
       "NOW",
       "NET",
       "PINS",
+      "CRWD",
       "OKTA",
       "ESTC",
-      "CRWD",
       "ZS"
      ],
      "popularity prior": [
@@ -9361,9 +9336,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -9405,27 +9380,27 @@ window.TECHVAL = {
     "filed": "2026-04-29",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5716,
+     "encoder": 0.6995,
      "fundamentals cosine": 0.4521,
      "popularity prior": 0.2048,
      "size and growth": 0.6372,
      "text cosine": 0.5299,
-     "text lsa cosine": 0.4944
+     "text lsa cosine": 0.4748
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1561550/000162828026028118/0001628280-26-028118-index.htm",
     "ranked": {
      "encoder": [
-      "ESTC",
-      "ZS",
       "NET",
-      "DT",
-      "PLTR",
-      "NOW",
+      "ZS",
       "SNOW",
-      "CRWD",
-      "CDNS",
-      "PTC"
+      "DT",
+      "ESTC",
+      "TWLO",
+      "NTNX",
+      "PLTR",
+      "OKTA",
+      "NOW"
      ],
      "fundamentals cosine": [
       "PATH",
@@ -9445,11 +9420,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
       "TWLO",
-      "NTAP"
+      "NTAP",
+      "MRVL"
      ],
      "text cosine": [
       "DT",
@@ -9475,7 +9450,6 @@ window.TECHVAL = {
      "CMCSA",
      "CRM",
      "GOOGL",
-     "GTLL",
      "META",
      "MSFT",
      "NFLX",
@@ -9489,7 +9463,7 @@ window.TECHVAL = {
     "filed": "2025-01-23",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7885,
+     "encoder": 0.7479,
      "fundamentals cosine": 0.5474,
      "popularity prior": 0.0,
      "size and growth": 0.678,
@@ -9500,16 +9474,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1744489/000174448925000059/0001744489-25-000059-index.htm",
     "ranked": {
      "encoder": [
-      "CHTR",
-      "VZ",
       "MSFT",
-      "NFLX",
-      "AAPL",
+      "VZ",
       "PG",
+      "NFLX",
+      "CHTR",
+      "TSLA",
+      "AAPL",
+      "TMUS",
       "ORCL",
-      "CSCO",
-      "T",
-      "TSLA"
+      "CSCO"
      ],
      "fundamentals cosine": [
       "VZ",
@@ -9525,8 +9499,8 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -9575,7 +9549,7 @@ window.TECHVAL = {
     "filed": "2026-01-22",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7722,
+     "encoder": 0.9216,
      "fundamentals cosine": 0.6962,
      "popularity prior": 0.0,
      "size and growth": 0.5469,
@@ -9588,14 +9562,14 @@ window.TECHVAL = {
      "encoder": [
       "CMCSA",
       "VZ",
+      "TMUS",
+      "MSFT",
       "CHTR",
       "PG",
       "NFLX",
-      "MSFT",
-      "TMUS",
-      "TSLA",
       "AAPL",
-      "ACN"
+      "AMZN",
+      "UBER"
      ],
      "fundamentals cosine": [
       "CMCSA",
@@ -9616,8 +9590,8 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "NVDA",
       "TXN",
+      "NVDA",
       "WDAY",
       "AVGO"
      ],
@@ -9642,7 +9616,6 @@ window.TECHVAL = {
      "ADSK",
      "AKAM",
      "ANET",
-     "AWX",
      "DOC",
      "FTNT",
      "NOW",
@@ -9656,9 +9629,9 @@ window.TECHVAL = {
     "filed": "2023-04-28",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.1089,
+     "encoder": 0.0,
      "fundamentals cosine": 0.0,
-     "popularity prior": 0.09785,
+     "popularity prior": 0.09163,
      "size and growth": 0.0,
      "text cosine": 0.0,
      "text lsa cosine": 0.0
@@ -9667,16 +9640,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1297996/000130817923000815/0001308179-23-000815-index.htm",
     "ranked": {
      "encoder": [
-      "SPG",
-      "PLD",
       "CCI",
-      "AWX",
-      "AMT",
-      "ORA",
       "ESS",
-      "LBTYA",
+      "SPG",
+      "SBAC",
+      "PLD",
       "EXR",
-      "SBAC"
+      "AMT",
+      "IRM",
+      "DIS",
+      "TXN"
      ],
      "fundamentals cosine": [
       "PLD",
@@ -9686,27 +9659,27 @@ window.TECHVAL = {
       "ROP",
       "FIS",
       "TMUS",
-      "EQIX",
       "NXST",
+      "EQIX",
       "PYPL"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
       "VSAT",
       "ESS",
-      "MRVL",
       "SPG",
+      "MRVL",
       "EQIX",
       "LBTYA",
       "TTWO",
@@ -9740,27 +9713,27 @@ window.TECHVAL = {
     "filed": "2023-04-18",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.2436,
+     "encoder": 0.08514,
      "fundamentals cosine": 0.382,
      "popularity prior": 0.0,
      "size and growth": 0.3098,
      "text cosine": 0.1952,
-     "text lsa cosine": 0.11
+     "text lsa cosine": 0.1834
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1261333/000126133323000052/0001261333-23-000052-index.htm",
     "ranked": {
      "encoder": [
-      "PATH",
-      "FFIV",
       "ROKU",
-      "TWLO",
-      "ADSK",
-      "GWRE",
+      "PATH",
+      "ADBE",
       "APP",
-      "CVLT",
-      "YELP",
-      "VEEV"
+      "ADSK",
+      "ZS",
+      "FFIV",
+      "TOST",
+      "EXLS",
+      "CTSH"
      ],
      "fundamentals cosine": [
       "ZS",
@@ -9776,14 +9749,14 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -9825,27 +9798,27 @@ window.TECHVAL = {
     "filed": "2024-04-17",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.0,
+     "encoder": 0.06625,
      "fundamentals cosine": 0.3569,
      "popularity prior": 0.06625,
      "size and growth": 0.1389,
-     "text cosine": 0.2318,
-     "text lsa cosine": 0.0
+     "text cosine": 0.2344,
+     "text lsa cosine": 0.06943
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1261333/000126133324000059/0001261333-24-000059-index.htm",
     "ranked": {
      "encoder": [
-      "MPWR",
-      "AMD",
-      "MRVL",
-      "CVLT",
-      "NOW",
+      "SNPS",
       "TDC",
+      "PTC",
       "KEYS",
-      "FFIV",
-      "TER",
-      "SNPS"
+      "CDNS",
+      "AKAM",
+      "EPAM",
+      "NOW",
+      "ADSK",
+      "DLB"
      ],
      "fundamentals cosine": [
       "CVLT",
@@ -9865,11 +9838,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "NOW",
@@ -9880,8 +9853,8 @@ window.TECHVAL = {
       "GWRE",
       "DBX",
       "MU",
-      "TMUS",
-      "OKTA"
+      "OKTA",
+      "TMUS"
      ]
     },
     "ticker": "DOCU",
@@ -9908,8 +9881,8 @@ window.TECHVAL = {
     "filed": "2025-04-16",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6055,
-     "fundamentals cosine": 0.2212,
+     "encoder": 0.5728,
+     "fundamentals cosine": 0.2279,
      "popularity prior": 0.2201,
      "size and growth": 0.09479,
      "text cosine": 0.1331,
@@ -9920,23 +9893,23 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "ZM",
-      "OKTA",
-      "PATH",
+      "ESTC",
       "TWLO",
+      "OKTA",
       "GWRE",
-      "DBX",
-      "TTD",
-      "WDAY",
-      "ZG",
-      "DT"
+      "RNG",
+      "DDOG",
+      "CSGP",
+      "TDC",
+      "WDAY"
      ],
      "fundamentals cosine": [
       "CVLT",
       "ESTC",
       "PANW",
       "DT",
-      "WDAY",
       "OKTA",
+      "WDAY",
       "ADSK",
       "ZM",
       "DDOG",
@@ -9944,8 +9917,8 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -9958,8 +9931,8 @@ window.TECHVAL = {
       "NOW",
       "DXC",
       "ADBE",
-      "EXLS",
       "PATH",
+      "EXLS",
       "CRM",
       "HPE",
       "DBX",
@@ -9992,9 +9965,9 @@ window.TECHVAL = {
     "filed": "2026-04-16",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.5115,
+     "encoder": 0.5271,
      "fundamentals cosine": 0.4477,
-     "popularity prior": 0.06625,
+     "popularity prior": 0.06943,
      "size and growth": 0.1389,
      "text cosine": 0.0,
      "text lsa cosine": 0.11
@@ -10003,16 +9976,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1261333/000126133326000043/0001261333-26-000043-index.htm",
     "ranked": {
      "encoder": [
-      "GWRE",
-      "VEEV",
-      "WDAY",
-      "ADSK",
       "ZS",
+      "VEEV",
+      "ADSK",
+      "OKTA",
+      "PANW",
+      "WDAY",
       "TTD",
-      "TWLO",
-      "TOST",
-      "RNG",
-      "CRWD"
+      "CRWD",
+      "NOW",
+      "SNOW"
      ],
      "fundamentals cosine": [
       "ESTC",
@@ -10032,11 +10005,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
       "TWLO",
-      "NTAP"
+      "NTAP",
+      "MRVL"
      ],
      "text cosine": [
       "NOW",
@@ -10076,27 +10049,27 @@ window.TECHVAL = {
     "filed": "2024-06-14",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.0784,
+     "encoder": 0.142,
      "fundamentals cosine": 0.07336,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.1299,
-     "text lsa cosine": 0.08514
+     "text lsa cosine": 0.09479
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1688568/000168856824000060/0001688568-24-000060-index.htm",
     "ranked": {
      "encoder": [
-      "WDC",
-      "AMAT",
-      "NTAP",
-      "MRVL",
+      "CTSH",
       "MU",
-      "CSCO",
+      "AMAT",
+      "GLW",
       "STX",
-      "QCOM",
-      "NXPI",
-      "GLW"
+      "CSCO",
+      "ACN",
+      "JBL",
+      "WDC",
+      "HPE"
      ],
      "fundamentals cosine": [
       "STX",
@@ -10116,11 +10089,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "BSX",
@@ -10155,9 +10128,9 @@ window.TECHVAL = {
     "filed": "2023-04-12",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.233,
+     "encoder": 0.3149,
      "fundamentals cosine": 0.2201,
-     "popularity prior": 0.07336,
+     "popularity prior": 0.06943,
      "size and growth": 0.07336,
      "text cosine": 0.2837,
      "text lsa cosine": 0.06943
@@ -10166,16 +10139,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1101239/000110465923044487/0001104659-23-044487-index.htm",
     "ranked": {
      "encoder": [
-      "PAYC",
-      "ZS",
-      "GEN",
-      "CRWD",
-      "ADSK",
       "AKAM",
-      "PATH",
+      "GEN",
+      "FTNT",
       "INTU",
+      "CRWD",
+      "ETSY",
       "DT",
-      "PCTY"
+      "VRSN",
+      "SSNC",
+      "FFIV"
      ],
      "fundamentals cosine": [
       "AKAM",
@@ -10186,19 +10159,19 @@ window.TECHVAL = {
       "DIS",
       "CHTR",
       "NXST",
-      "CMCSA",
+      "PH",
       "BSX"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -10237,7 +10210,7 @@ window.TECHVAL = {
     "filed": "2024-04-12",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.06362,
+     "encoder": 0.08514,
      "fundamentals cosine": 0.2201,
      "popularity prior": 0.161,
      "size and growth": 0.4284,
@@ -10248,16 +10221,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1101239/000162828024016094/0001628280-24-016094-index.htm",
     "ranked": {
      "encoder": [
-      "EXPE",
-      "SNOW",
-      "PAYX",
-      "APP",
-      "MTCH",
+      "FFIV",
+      "FTNT",
       "ANET",
-      "ADI",
+      "CSCO",
+      "PANW",
+      "SNOW",
+      "OKTA",
       "NTAP",
-      "TRIP",
-      "ADBE"
+      "PAYX",
+      "VSAT"
      ],
      "fundamentals cosine": [
       "AKAM",
@@ -10268,8 +10241,8 @@ window.TECHVAL = {
       "HPE",
       "DIS",
       "GLW",
-      "ORA",
-      "FISV"
+      "FISV",
+      "CMCSA"
      ],
      "popularity prior": [
       "AMD",
@@ -10277,11 +10250,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "DLR",
@@ -10322,27 +10295,27 @@ window.TECHVAL = {
     "filed": "2025-04-10",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.52,
+     "encoder": 0.2201,
      "fundamentals cosine": 0.1952,
-     "popularity prior": 0.4885,
+     "popularity prior": 0.5174,
      "size and growth": 0.2048,
      "text cosine": 0.3558,
-     "text lsa cosine": 0.448
+     "text lsa cosine": 0.4595
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1101239/000162828025017318/0001628280-25-017318-index.htm",
     "ranked": {
      "encoder": [
-      "INTU",
       "PLD",
-      "XYZ",
-      "ADBE",
-      "ORCL",
-      "EXPE",
       "NEE",
-      "NFLX",
-      "PANW",
-      "WEX"
+      "EXPE",
+      "SPG",
+      "XYZ",
+      "GEN",
+      "ORCL",
+      "WEX",
+      "ROP",
+      "NVDA"
      ],
      "fundamentals cosine": [
       "CHTR",
@@ -10350,16 +10323,16 @@ window.TECHVAL = {
       "PYPL",
       "LHX",
       "AKAM",
-      "DIS",
       "NEE",
+      "DIS",
       "HPE",
-      "SSNC",
-      "GPN"
+      "GPN",
+      "LBTYA"
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -10410,27 +10383,27 @@ window.TECHVAL = {
     "filed": "2026-04-02",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.8454,
+     "encoder": 0.8669,
      "fundamentals cosine": 0.1952,
      "popularity prior": 0.6489,
      "size and growth": 0.1447,
      "text cosine": 0.2201,
-     "text lsa cosine": 0.2985
+     "text lsa cosine": 0.3571
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1101239/000110123926000073/0001101239-26-000073-index.htm",
     "ranked": {
      "encoder": [
-      "XYZ",
+      "PANW",
+      "INTU",
       "WDAY",
       "ADBE",
-      "INTU",
-      "ABNB",
-      "CCI",
-      "NOW",
-      "EXR",
       "PLD",
-      "PANW"
+      "NOW",
+      "FTNT",
+      "ABNB",
+      "EBAY",
+      "NEE"
      ],
      "fundamentals cosine": [
       "IRM",
@@ -10441,8 +10414,8 @@ window.TECHVAL = {
       "NEE",
       "LHX",
       "CMCSA",
-      "T",
-      "OMC"
+      "OMC",
+      "DIS"
      ],
      "popularity prior": [
       "ADSK",
@@ -10450,11 +10423,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
       "TWLO",
-      "NTAP"
+      "NTAP",
+      "MRVL"
      ],
      "text cosine": [
       "DLR",
@@ -10465,8 +10438,8 @@ window.TECHVAL = {
       "LUMN",
       "DELL",
       "OKTA",
-      "SNOW",
-      "FFIV"
+      "FFIV",
+      "SNOW"
      ]
     },
     "ticker": "EQIX",
@@ -10499,14 +10472,14 @@ window.TECHVAL = {
      "encoder": [
       "BKNG",
       "TRIP",
-      "NEE",
       "IRM",
       "ZG",
-      "SBAC",
-      "PLD",
+      "NEE",
       "AMD",
-      "WEX",
-      "GEN"
+      "UBER",
+      "ON",
+      "MCHP",
+      "OUT"
      ],
      "fundamentals cosine": [
       "TRIP",
@@ -10522,14 +10495,14 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -10571,8 +10544,8 @@ window.TECHVAL = {
     "filed": "2024-04-29",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.3301,
-     "fundamentals cosine": 0.5669,
+     "encoder": 0.5072,
+     "fundamentals cosine": 0.4857,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.359,
@@ -10582,20 +10555,20 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1324424/000132442424000017/0001324424-24-000017-index.htm",
     "ranked": {
      "encoder": [
-      "TRIP",
       "ADBE",
+      "TRIP",
       "BKNG",
-      "EQIX",
+      "ZG",
+      "UBER",
+      "LYV",
       "APP",
-      "COIN",
-      "MTCH",
       "NTAP",
-      "ORCL",
-      "CRWD"
+      "MTCH",
+      "ADSK"
      ],
      "fundamentals cosine": [
-      "TRIP",
       "IRM",
+      "TRIP",
       "LYV",
       "BKNG",
       "WBD",
@@ -10611,11 +10584,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "TRIP",
@@ -10660,39 +10633,39 @@ window.TECHVAL = {
     "filed": "2025-04-21",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7601,
-     "fundamentals cosine": 0.2935,
-     "popularity prior": 0.07336,
+     "encoder": 0.4888,
+     "fundamentals cosine": 0.3052,
+     "popularity prior": 0.06625,
      "size and growth": 0.247,
      "text cosine": 0.5135,
-     "text lsa cosine": 0.6047
+     "text lsa cosine": 0.6021
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1324424/000132442425000019/0001324424-25-000019-index.htm",
     "ranked": {
      "encoder": [
-      "ABNB",
+      "UBER",
       "BKNG",
       "ADBE",
-      "UBER",
-      "XYZ",
-      "LYV",
-      "TRIP",
-      "DASH",
-      "PLD",
-      "TSLA"
+      "WBD",
+      "INTU",
+      "PH",
+      "IRM",
+      "EQIX",
+      "ABNB",
+      "WDAY"
      ],
      "fundamentals cosine": [
       "LYV",
       "PAYX",
       "INTU",
-      "MSI",
-      "AAPL",
       "PAYC",
       "BKNG",
+      "MSI",
+      "AAPL",
       "ORCL",
-      "PH",
-      "PG"
+      "PG",
+      "PH"
      ],
      "popularity prior": [
       "ADSK",
@@ -10701,9 +10674,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -10716,7 +10689,7 @@ window.TECHVAL = {
       "APP",
       "ETSY",
       "AKAM",
-      "DELL"
+      "CSGP"
      ]
     },
     "ticker": "EXPE",
@@ -10751,7 +10724,7 @@ window.TECHVAL = {
     "filed": "2026-04-29",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7818,
+     "encoder": 0.7008,
      "fundamentals cosine": 0.2201,
      "popularity prior": 0.11,
      "size and growth": 0.2337,
@@ -10763,15 +10736,15 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "LYV",
-      "ABNB",
+      "LUMN",
       "DASH",
       "UBER",
       "EBAY",
-      "LUMN",
-      "TRIP",
       "ADBE",
       "LYFT",
-      "TSLA"
+      "T",
+      "OMC",
+      "BKNG"
      ],
      "fundamentals cosine": [
       "LYV",
@@ -10782,8 +10755,8 @@ window.TECHVAL = {
       "AAPL",
       "EBAY",
       "ITW",
-      "PG",
-      "CHTR"
+      "CHTR",
+      "PG"
      ],
      "popularity prior": [
       "ADSK",
@@ -10791,11 +10764,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
       "TWLO",
-      "NTAP"
+      "NTAP",
+      "MRVL"
      ],
      "text cosine": [
       "TRIP",
@@ -10819,7 +10792,6 @@ window.TECHVAL = {
      "ADP",
      "AXP",
      "BR",
-     "CINT",
      "CRM",
      "CTSH",
      "DXC",
@@ -10836,26 +10808,26 @@ window.TECHVAL = {
     "filed": "2023-04-14",
     "fiscal_year": 2021,
     "ndcg": {
-     "encoder": 0.6325,
+     "encoder": 0.5767,
      "fundamentals cosine": 0.3038,
-     "popularity prior": 0.07336,
+     "popularity prior": 0.06943,
      "size and growth": 0.4323,
      "text cosine": 0.5638,
-     "text lsa cosine": 0.4944
+     "text lsa cosine": 0.4937
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1136893/000119312523101385/0001193125-23-101385-index.htm",
     "ranked": {
      "encoder": [
-      "GPN",
-      "PYPL",
-      "FISV",
-      "SIRI",
       "ADBE",
-      "MA",
       "LUMN",
-      "PLTK",
-      "EBAY",
+      "FISV",
+      "CTSH",
+      "OMC",
+      "DXC",
+      "XYZ",
+      "PLTR",
+      "PG",
       "MSFT"
      ],
      "fundamentals cosine": [
@@ -10865,21 +10837,21 @@ window.TECHVAL = {
       "GPN",
       "LUMN",
       "NEE",
-      "SSNC",
       "FISV",
+      "SSNC",
       "PYPL",
       "ORCL"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -10891,8 +10863,8 @@ window.TECHVAL = {
       "G",
       "EXLS",
       "BSX",
-      "JKHY",
-      "AKAM"
+      "AKAM",
+      "JKHY"
      ]
     },
     "ticker": "FIS",
@@ -10915,39 +10887,39 @@ window.TECHVAL = {
     "filed": "2024-04-26",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.07979,
+     "encoder": 0.0,
      "fundamentals cosine": 0.0,
      "popularity prior": 0.1089,
      "size and growth": 0.0,
      "text cosine": 0.2166,
-     "text lsa cosine": 0.08431
+     "text lsa cosine": 0.1776
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1136893/000119312524118098/0001193125-24-118098-index.htm",
     "ranked": {
      "encoder": [
-      "CRWD",
-      "ANET",
-      "NTAP",
       "LUMN",
+      "YELP",
+      "AMT",
       "CVLT",
-      "QLYS",
-      "AKAM",
-      "BR",
-      "TRMB",
-      "DT"
+      "CSGP",
+      "OUT",
+      "DLR",
+      "KEYS",
+      "SNPS",
+      "MRVL"
      ],
      "fundamentals cosine": [
       "LUMN",
       "LBTYA",
       "OUT",
-      "GTLL",
       "T",
       "MU",
       "EXR",
       "STX",
       "PLD",
-      "ROKU"
+      "ROKU",
+      "AMT"
      ],
      "popularity prior": [
       "AMD",
@@ -10955,11 +10927,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "CTSH",
@@ -11000,27 +10972,27 @@ window.TECHVAL = {
     "filed": "2023-05-01",
     "fiscal_year": 2021,
     "ndcg": {
-     "encoder": 0.5063,
+     "encoder": 0.3854,
      "fundamentals cosine": 0.312,
-     "popularity prior": 0.1952,
+     "popularity prior": 0.1682,
      "size and growth": 0.0,
      "text cosine": 0.5225,
-     "text lsa cosine": 0.5934
+     "text lsa cosine": 0.558
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1262039/000117494723000676/0001174947-23-000676-index.htm",
     "ranked": {
      "encoder": [
       "VRSN",
-      "CRWD",
-      "OTEX",
       "PANW",
-      "INTU",
-      "DT",
-      "ZS",
-      "SNPS",
+      "SSNC",
       "AKAM",
-      "CDNS"
+      "FFIV",
+      "CDNS",
+      "CRWD",
+      "GEN",
+      "INTU",
+      "TYL"
      ],
      "fundamentals cosine": [
       "DT",
@@ -11036,14 +11008,14 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -11085,27 +11057,27 @@ window.TECHVAL = {
     "filed": "2024-04-26",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.4983,
+     "encoder": 0.4288,
      "fundamentals cosine": 0.1732,
-     "popularity prior": 0.2547,
+     "popularity prior": 0.2497,
      "size and growth": 0.06625,
      "text cosine": 0.469,
-     "text lsa cosine": 0.5984
+     "text lsa cosine": 0.6021
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1262039/000117494724000602/0001174947-24-000602-index.htm",
     "ranked": {
      "encoder": [
-      "ANET",
       "VRSN",
+      "ANET",
       "ZS",
       "AKAM",
-      "FFIV",
-      "APP",
       "PANW",
-      "OTEX",
-      "SNOW",
-      "ESTC"
+      "FFIV",
+      "DT",
+      "NET",
+      "APP",
+      "SNOW"
      ],
      "fundamentals cosine": [
       "MSI",
@@ -11125,11 +11097,11 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "PANW",
@@ -11170,27 +11142,27 @@ window.TECHVAL = {
     "filed": "2025-04-25",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.63,
+     "encoder": 0.7183,
      "fundamentals cosine": 0.4537,
-     "popularity prior": 0.5175,
+     "popularity prior": 0.5104,
      "size and growth": 0.478,
      "text cosine": 0.4035,
-     "text lsa cosine": 0.6047
+     "text lsa cosine": 0.5326
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1262039/000117494725000618/0001174947-25-000618-index.htm",
     "ranked": {
      "encoder": [
-      "PANW",
-      "SNPS",
-      "NTAP",
       "DDOG",
-      "PTC",
-      "KEYS",
+      "DT",
+      "PANW",
+      "NTAP",
+      "SNPS",
+      "ANET",
       "TDC",
       "NTNX",
-      "CDNS",
-      "PAYX"
+      "CRWD",
+      "AKAM"
      ],
      "fundamentals cosine": [
       "PANW",
@@ -11211,9 +11183,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -11221,12 +11193,12 @@ window.TECHVAL = {
       "AVGO",
       "ZS",
       "NTNX",
-      "CIEN",
       "NET",
+      "CIEN",
       "ANET",
       "HPE",
-      "MCHP",
-      "CHTR"
+      "MU",
+      "MCHP"
      ]
     },
     "ticker": "FTNT",
@@ -11256,27 +11228,27 @@ window.TECHVAL = {
     "filed": "2026-04-29",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7606,
+     "encoder": 0.7728,
      "fundamentals cosine": 0.2974,
-     "popularity prior": 0.6968,
+     "popularity prior": 0.6937,
      "size and growth": 0.1546,
      "text cosine": 0.5068,
-     "text lsa cosine": 0.4912
+     "text lsa cosine": 0.4819
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1262039/000207709626000106/0002077096-26-000106-index.htm",
     "ranked": {
      "encoder": [
       "AKAM",
-      "CDNS",
       "PANW",
-      "SSNC",
-      "ADSK",
-      "OTEX",
+      "CDNS",
       "SNPS",
-      "NOW",
-      "DLR",
-      "ZS"
+      "SSNC",
+      "OTEX",
+      "ADSK",
+      "ZS",
+      "WDAY",
+      "GEN"
      ],
      "fundamentals cosine": [
       "MSI",
@@ -11296,11 +11268,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
-      "MRVL",
+      "AMD",
       "TWLO",
-      "NTAP"
+      "NTAP",
+      "MRVL"
      ],
      "text cosine": [
       "PANW",
@@ -11338,9 +11310,9 @@ window.TECHVAL = {
     "filed": "2024-02-21",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.7503,
+     "encoder": 0.7084,
      "fundamentals cosine": 0.08514,
-     "popularity prior": 0.0784,
+     "popularity prior": 0.07336,
      "size and growth": 0.2201,
      "text cosine": 0.0,
      "text lsa cosine": 0.06943
@@ -11349,16 +11321,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559024000044/0001645590-24-000044-index.htm",
     "ranked": {
      "encoder": [
-      "CSCO",
       "HPQ",
-      "BSX",
+      "CSCO",
       "JBL",
       "DXC",
+      "BSX",
       "ACN",
-      "ORCL",
+      "CTSH",
+      "AMAT",
       "NTAP",
-      "PG",
-      "WDC"
+      "TSLA"
      ],
      "fundamentals cosine": [
       "CMCSA",
@@ -11378,18 +11350,18 @@ window.TECHVAL = {
       "MRVL",
       "INTU",
       "AVGO",
+      "NVDA",
       "NTAP",
-      "LRCX",
-      "TXN",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "LRCX"
      ],
      "text cosine": [
       "OTEX",
-      "IOT",
       "G",
-      "WDAY",
+      "IOT",
       "ZS",
+      "WDAY",
       "TDC",
       "EXLS",
       "NOW",
@@ -11420,27 +11392,27 @@ window.TECHVAL = {
     "filed": "2025-02-12",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.1952,
+     "encoder": 0.2809,
      "fundamentals cosine": 0.06943,
      "popularity prior": 0.0,
      "size and growth": 0.2083,
      "text cosine": 0.06362,
-     "text lsa cosine": 0.1514
+     "text lsa cosine": 0.1546
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559025000024/0001645590-25-000024-index.htm",
     "ranked": {
      "encoder": [
       "CRM",
-      "DELL",
       "CSCO",
-      "NFLX",
-      "JBL",
+      "DELL",
       "ORCL",
       "ADBE",
-      "DIS",
-      "CHTR",
-      "AMAT"
+      "NTAP",
+      "AMAT",
+      "NFLX",
+      "AVGO",
+      "HPQ"
      ],
      "fundamentals cosine": [
       "DIS",
@@ -11451,13 +11423,13 @@ window.TECHVAL = {
       "FISV",
       "PYPL",
       "CSCO",
-      "OMC",
-      "PG"
+      "PG",
+      "OMC"
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -11471,8 +11443,8 @@ window.TECHVAL = {
       "G",
       "DELL",
       "IOT",
-      "TDC",
       "FTNT",
+      "TDC",
       "NOW",
       "ZS",
       "DT",
@@ -11502,27 +11474,27 @@ window.TECHVAL = {
     "filed": "2026-02-11",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5965,
+     "encoder": 0.2863,
      "fundamentals cosine": 0.2201,
      "popularity prior": 0.0,
      "size and growth": 0.142,
      "text cosine": 0.2122,
-     "text lsa cosine": 0.1389
+     "text lsa cosine": 0.09479
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1645590/000164559026000019/0001645590-26-000019-index.htm",
     "ranked": {
      "encoder": [
       "HPQ",
+      "CRM",
       "DELL",
       "AMAT",
-      "JBL",
-      "AMD",
-      "DXC",
-      "FLEX",
       "BSX",
-      "NTAP",
-      "CSCO"
+      "LRCX",
+      "UBER",
+      "AMD",
+      "CSCO",
+      "GLW"
      ],
      "fundamentals cosine": [
       "CSCO",
@@ -11532,8 +11504,8 @@ window.TECHVAL = {
       "CMCSA",
       "CRM",
       "VZ",
-      "MSFT",
       "PYPL",
+      "MSFT",
       "FISV"
      ],
      "popularity prior": [
@@ -11543,8 +11515,8 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "NVDA",
       "TXN",
+      "NVDA",
       "WDAY",
       "AVGO"
      ],
@@ -11585,27 +11557,27 @@ window.TECHVAL = {
     "filed": "2024-11-27",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.5728,
+     "encoder": 0.52,
      "fundamentals cosine": 0.3633,
-     "popularity prior": 0.4722,
+     "popularity prior": 0.5384,
      "size and growth": 0.2201,
      "text cosine": 0.3125,
-     "text lsa cosine": 0.2115
+     "text lsa cosine": 0.2394
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/896878/000089687824000061/0000896878-24-000061-index.htm",
     "ranked": {
      "encoder": [
       "ADBE",
-      "EXPE",
       "UBER",
-      "ADSK",
-      "EQIX",
-      "XYZ",
       "BKNG",
-      "PANW",
-      "TRIP",
-      "DASH"
+      "XYZ",
+      "EXPE",
+      "EQIX",
+      "COIN",
+      "WEX",
+      "PYPL",
+      "IRM"
      ],
      "fundamentals cosine": [
       "ADI",
@@ -11617,7 +11589,7 @@ window.TECHVAL = {
       "PYPL",
       "TMUS",
       "BSX",
-      "TTD"
+      "NXPI"
      ],
      "popularity prior": [
       "ADSK",
@@ -11628,7 +11600,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP",
+      "PANW",
       "WDAY"
      ],
      "text cosine": [
@@ -11669,39 +11641,39 @@ window.TECHVAL = {
     "filed": "2025-11-26",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7779,
-     "fundamentals cosine": 0.4,
-     "popularity prior": 0.5672,
+     "encoder": 0.863,
+     "fundamentals cosine": 0.3933,
+     "popularity prior": 0.4946,
      "size and growth": 0.2973,
      "text cosine": 0.3996,
-     "text lsa cosine": 0.3437
+     "text lsa cosine": 0.4374
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/896878/000089687825000057/0000896878-25-000057-index.htm",
     "ranked": {
      "encoder": [
       "ADBE",
-      "WDAY",
       "CRM",
+      "WDAY",
       "NOW",
-      "DXC",
-      "PYPL",
-      "CTSH",
       "XYZ",
+      "UBER",
+      "EXPE",
+      "PYPL",
       "PANW",
-      "GPN"
+      "MSI"
      ],
      "fundamentals cosine": [
       "CRM",
       "FISV",
       "DIS",
       "PYPL",
-      "ADBE",
       "BSX",
+      "ADBE",
       "TMUS",
-      "AMD",
       "GPN",
-      "MSFT"
+      "AMD",
+      "VZ"
      ],
      "popularity prior": [
       "ADSK",
@@ -11709,11 +11681,11 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO",
-      "QCOM"
+      "NTAP"
      ],
      "text cosine": [
       "PYPL",
@@ -11751,50 +11723,50 @@ window.TECHVAL = {
     "filed": "2023-10-05",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.8669,
-     "fundamentals cosine": 0.501,
+     "encoder": 0.9306,
+     "fundamentals cosine": 0.4748,
      "popularity prior": 0.0,
      "size and growth": 0.08514,
-     "text cosine": 0.6547,
-     "text lsa cosine": 0.2867
+     "text cosine": 0.6521,
+     "text lsa cosine": 0.2686
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/779152/000077915223000087/0000779152-23-000087-index.htm",
     "ranked": {
      "encoder": [
+      "ACIW",
       "EEFT",
+      "BR",
+      "WEX",
       "FICO",
       "GPN",
-      "FISV",
-      "TYL",
       "EXLS",
-      "G",
       "NYT",
       "SSNC",
-      "WDAY"
+      "TYL"
      ],
      "fundamentals cosine": [
       "FICO",
-      "EEFT",
       "NYT",
+      "EEFT",
       "CDNS",
       "SIRI",
       "G",
-      "AWX",
       "A",
       "STX",
-      "ACIW"
+      "ACIW",
+      "VRSN"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
-      "ADI",
-      "INTU",
       "MCHP",
-      "TXN",
+      "ADI",
+      "NTAP",
+      "INTU",
+      "LRCX",
       "QCOM"
      ],
      "text cosine": [
@@ -11806,8 +11778,8 @@ window.TECHVAL = {
       "BR",
       "COIN",
       "ORCL",
-      "EEFT",
-      "OTEX"
+      "OTEX",
+      "EEFT"
      ]
     },
     "ticker": "JKHY",
@@ -11833,12 +11805,12 @@ window.TECHVAL = {
     "filed": "2024-10-03",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.8522,
+     "encoder": 0.9266,
      "fundamentals cosine": 0.5442,
      "popularity prior": 0.0,
      "size and growth": 0.07336,
      "text cosine": 0.08514,
-     "text lsa cosine": 0.1389
+     "text lsa cosine": 0.2201
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/779152/000077915224000102/0000779152-24-000102-index.htm",
@@ -11846,26 +11818,26 @@ window.TECHVAL = {
      "encoder": [
       "ACIW",
       "EEFT",
-      "BR",
+      "EXLS",
       "TYL",
       "FICO",
+      "BR",
       "GPN",
       "SSNC",
-      "AWX",
-      "EXLS",
+      "WEX",
       "G"
      ],
      "fundamentals cosine": [
       "FICO",
       "NYT",
       "ACIW",
-      "AWX",
+      "MTCH",
       "A",
-      "G",
-      "CDNS",
       "EEFT",
+      "CDNS",
       "EXLS",
-      "MTCH"
+      "G",
+      "SIRI"
      ],
      "popularity prior": [
       "ADSK",
@@ -11877,7 +11849,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "PANW"
      ],
      "text cosine": [
       "FISV",
@@ -11915,11 +11887,11 @@ window.TECHVAL = {
     "filed": "2025-10-02",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.863,
-     "fundamentals cosine": 0.4761,
+     "encoder": 0.7846,
+     "fundamentals cosine": 0.3972,
      "popularity prior": 0.0,
      "size and growth": 0.0784,
-     "text cosine": 0.2248,
+     "text cosine": 0.218,
      "text lsa cosine": 0.06943
     },
     "panel_date": "2025-01-01",
@@ -11927,27 +11899,27 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "EEFT",
-      "BR",
       "ACIW",
       "FICO",
-      "TYL",
-      "G",
-      "FIS",
+      "BR",
       "EXLS",
-      "SSNC",
-      "PLTK"
+      "FIS",
+      "PLTK",
+      "G",
+      "TYL",
+      "FISV"
      ],
      "fundamentals cosine": [
       "NYT",
       "FICO",
-      "BR",
       "MTCH",
+      "BR",
       "EEFT",
       "ACIW",
       "DBD",
       "A",
       "VRSN",
-      "G"
+      "PLTK"
      ],
      "popularity prior": [
       "ADSK",
@@ -11956,9 +11928,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -11966,8 +11938,8 @@ window.TECHVAL = {
       "TOST",
       "DELL",
       "ZM",
-      "EEFT",
       "MA",
+      "EEFT",
       "BR",
       "VZ",
       "TYL",
@@ -12002,27 +11974,27 @@ window.TECHVAL = {
     "filed": "2026-05-13",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.9266,
-     "fundamentals cosine": 0.4422,
+     "encoder": 1.0,
+     "fundamentals cosine": 0.3786,
      "popularity prior": 0.3128,
      "size and growth": 0.4331,
      "text cosine": 0.3149,
-     "text lsa cosine": 0.3149
+     "text lsa cosine": 0.3301
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1835632/000110465926060253/0001104659-26-060253-index.htm",
     "ranked": {
      "encoder": [
-      "TXN",
       "SWKS",
       "KEYS",
       "MCHP",
-      "AMD",
-      "ADI",
-      "MPWR",
-      "CDNS",
       "TER",
-      "SNPS"
+      "TXN",
+      "SNPS",
+      "ON",
+      "AMD",
+      "CDNS",
+      "ADI"
      ],
      "fundamentals cosine": [
       "AMD",
@@ -12034,7 +12006,7 @@ window.TECHVAL = {
       "MU",
       "AVGO",
       "GPN",
-      "WDC"
+      "APP"
      ],
      "popularity prior": [
       "ADSK",
@@ -12042,8 +12014,8 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "TWLO",
       "NTAP",
       "AVGO"
@@ -12087,27 +12059,27 @@ window.TECHVAL = {
     "filed": "2023-10-19",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.5422,
+     "encoder": 0.6755,
      "fundamentals cosine": 0.691,
-     "popularity prior": 0.0,
+     "popularity prior": 0.06794,
      "size and growth": 0.5895,
      "text cosine": 0.0,
-     "text lsa cosine": 0.07835
+     "text lsa cosine": 0.07076
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312523259247/0001193125-23-259247-index.htm",
     "ranked": {
      "encoder": [
-      "CMCSA",
       "ORCL",
-      "LUMN",
-      "SIRI",
-      "ADBE",
+      "PG",
+      "CMCSA",
       "AMT",
-      "AMZN",
-      "XYZ",
-      "PYPL",
-      "PG"
+      "ADBE",
+      "DIS",
+      "TMUS",
+      "LUMN",
+      "FIS",
+      "PYPL"
      ],
      "fundamentals cosine": [
       "CSCO",
@@ -12123,15 +12095,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
       "ADI",
-      "MCHP",
+      "NTAP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "EXPE",
@@ -12143,7 +12115,7 @@ window.TECHVAL = {
       "BR",
       "DBX",
       "PLD",
-      "ETSY"
+      "OTEX"
      ]
     },
     "ticker": "MSFT",
@@ -12173,7 +12145,7 @@ window.TECHVAL = {
     "filed": "2024-10-24",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7779,
+     "encoder": 0.7721,
      "fundamentals cosine": 0.6055,
      "popularity prior": 0.06943,
      "size and growth": 0.4199,
@@ -12184,16 +12156,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/789019/000119312524242883/0001193125-24-242883-index.htm",
     "ranked": {
      "encoder": [
-      "AAPL",
       "CMCSA",
       "DIS",
-      "CSCO",
-      "AMZN",
-      "ORCL",
-      "CHTR",
+      "AAPL",
       "TSLA",
+      "TMUS",
+      "PG",
+      "CHTR",
+      "T",
       "ADBE",
-      "PYPL"
+      "CSCO"
      ],
      "fundamentals cosine": [
       "CSCO",
@@ -12217,7 +12189,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "PANW"
      ],
      "text cosine": [
       "CDNS",
@@ -12260,9 +12232,9 @@ window.TECHVAL = {
     "filed": "2025-10-21",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6902,
-     "fundamentals cosine": 0.4448,
-     "popularity prior": 0.1299,
+     "encoder": 0.6621,
+     "fundamentals cosine": 0.4479,
+     "popularity prior": 0.137,
      "size and growth": 0.4205,
      "text cosine": 0.0,
      "text lsa cosine": 0.07336
@@ -12273,25 +12245,25 @@ window.TECHVAL = {
      "encoder": [
       "DIS",
       "AAPL",
-      "PG",
-      "AMZN",
       "VZ",
-      "NFLX",
-      "TSLA",
+      "AMZN",
       "ORCL",
-      "CHTR",
-      "TMUS"
+      "PG",
+      "NFLX",
+      "TMUS",
+      "ACN",
+      "NEE"
      ],
      "fundamentals cosine": [
       "DIS",
       "VZ",
       "TMUS",
       "CRM",
-      "CHTR",
       "AMZN",
+      "CHTR",
       "HPE",
-      "PYPL",
       "ORCL",
+      "PYPL",
       "PG"
      ],
      "popularity prior": [
@@ -12301,9 +12273,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -12340,12 +12312,12 @@ window.TECHVAL = {
     "filed": "2023-03-30",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.7041,
+     "encoder": 0.7715,
      "fundamentals cosine": 0.4025,
-     "popularity prior": 0.08671,
+     "popularity prior": 0.09163,
      "size and growth": 0.4483,
      "text cosine": 0.1184,
-     "text lsa cosine": 0.09791
+     "text lsa cosine": 0.1063
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/68505/000119312523084527/0001193125-23-084527-index.htm",
@@ -12353,14 +12325,14 @@ window.TECHVAL = {
      "encoder": [
       "DOV",
       "TRMB",
-      "A",
       "ROP",
-      "STX",
       "AMAT",
-      "ZBRA",
+      "A",
       "GLW",
+      "ZBRA",
+      "STX",
       "WDC",
-      "CIEN"
+      "ADSK"
      ],
      "fundamentals cosine": [
       "ZBRA",
@@ -12371,20 +12343,20 @@ window.TECHVAL = {
       "WDC",
       "A",
       "SSNC",
-      "GLW",
-      "SIRI"
+      "SIRI",
+      "GLW"
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
-      "NTAP",
       "ADI",
-      "MCHP",
+      "NTAP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "CVLT",
@@ -12394,8 +12366,8 @@ window.TECHVAL = {
       "CIEN",
       "FTNT",
       "PANW",
-      "ZM",
       "EXLS",
+      "ZM",
       "TYL"
      ]
     },
@@ -12421,9 +12393,9 @@ window.TECHVAL = {
     "filed": "2025-03-27",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.7859,
+     "encoder": 0.7273,
      "fundamentals cosine": 0.06362,
-     "popularity prior": 0.4249,
+     "popularity prior": 0.4537,
      "size and growth": 0.1795,
      "text cosine": 0.0,
      "text lsa cosine": 0.0
@@ -12432,16 +12404,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/68505/000119312525064714/0001193125-25-064714-index.htm",
     "ranked": {
      "encoder": [
-      "A",
       "ADSK",
-      "TRMB",
-      "ADBE",
+      "A",
+      "ROP",
       "PH",
+      "LHX",
+      "TRMB",
       "CRM",
-      "INTU",
       "NTAP",
-      "EXPE",
-      "DOV"
+      "HPE",
+      "EXPE"
      ],
      "fundamentals cosine": [
       "AAPL",
@@ -12457,8 +12429,8 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -12499,41 +12471,41 @@ window.TECHVAL = {
      "TRMB"
     ],
     "filed": "2026-04-02",
-    "fiscal_year": 2024,
+    "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7156,
-     "fundamentals cosine": 0.247,
+     "encoder": 0.7601,
+     "fundamentals cosine": 0.1682,
      "popularity prior": 0.4441,
      "size and growth": 0.0,
      "text cosine": 0.07336,
-     "text lsa cosine": 0.0
+     "text lsa cosine": 0.06943
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/68505/000119312526139004/0001193125-26-139004-index.htm",
     "ranked": {
      "encoder": [
-      "DOV",
       "PH",
-      "ADSK",
-      "ROP",
+      "DOV",
       "A",
+      "INTU",
       "TRMB",
-      "ROK",
-      "SSNC",
-      "CSGP",
-      "TWLO"
+      "ROP",
+      "LHX",
+      "ADSK",
+      "CIEN",
+      "SSNC"
      ],
      "fundamentals cosine": [
       "EBAY",
       "AMAT",
-      "ROK",
       "SSNC",
+      "ROK",
       "AAPL",
       "ZBRA",
       "DOV",
-      "NFLX",
       "G",
-      "ADBE"
+      "DELL",
+      "NFLX"
      ],
      "popularity prior": [
       "ADSK",
@@ -12541,8 +12513,8 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
       "NTAP"
@@ -12587,27 +12559,27 @@ window.TECHVAL = {
     "filed": "2024-04-19",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.6524,
+     "encoder": 0.3309,
      "fundamentals cosine": 0.9337,
      "popularity prior": 0.0,
      "size and growth": 0.423,
      "text cosine": 0.3188,
-     "text lsa cosine": 0.3301
+     "text lsa cosine": 0.3149
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1477333/000147733324000036/0001477333-24-000036-index.htm",
     "ranked": {
      "encoder": [
-      "SNOW",
+      "FTNT",
+      "FFIV",
       "ZS",
-      "NOW",
       "AKAM",
-      "ESTC",
       "DT",
       "PANW",
-      "ANET",
-      "CRWD",
-      "OKTA"
+      "NTNX",
+      "SNOW",
+      "ESTC",
+      "VRSN"
      ],
      "fundamentals cosine": [
       "SNOW",
@@ -12623,15 +12595,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "NVDA",
+      "MCHP",
       "NTAP",
-      "TXN",
       "ADSK",
-      "NVDA"
+      "LRCX"
      ],
      "text cosine": [
       "ORCL",
@@ -12675,10 +12647,10 @@ window.TECHVAL = {
     "filed": "2025-04-21",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.8604,
+     "encoder": 0.7917,
      "fundamentals cosine": 0.9266,
      "popularity prior": 0.0,
-     "size and growth": 0.5685,
+     "size and growth": 0.5716,
      "text cosine": 0.2025,
      "text lsa cosine": 0.1428
     },
@@ -12686,16 +12658,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1477333/000147733325000065/0001477333-25-000065-index.htm",
     "ranked": {
      "encoder": [
+      "OKTA",
+      "DT",
+      "DDOG",
       "PLTR",
       "ZS",
-      "DT",
-      "ESTC",
-      "CRWD",
-      "DDOG",
       "NTNX",
-      "OKTA",
-      "RNG",
-      "TTD"
+      "CRWD",
+      "ESTC",
+      "ZM",
+      "FTNT"
      ],
      "fundamentals cosine": [
       "PATH",
@@ -12716,9 +12688,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -12762,27 +12734,27 @@ window.TECHVAL = {
     "filed": "2026-06-09",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.9216,
+     "encoder": 0.863,
      "fundamentals cosine": 0.7936,
      "popularity prior": 0.06625,
      "size and growth": 0.5474,
-     "text cosine": 0.2115,
-     "text lsa cosine": 0.2122
+     "text cosine": 0.2182,
+     "text lsa cosine": 0.2985
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1477333/000119312526263809/0001193125-26-263809-index.htm",
     "ranked": {
      "encoder": [
-      "PLTR",
-      "PATH",
       "ESTC",
-      "ZS",
-      "TTD",
-      "FIVN",
-      "OKTA",
       "SNOW",
+      "TTD",
+      "PATH",
+      "OKTA",
+      "PLTR",
+      "FIVN",
+      "CRWD",
       "DT",
-      "PCTY"
+      "NTNX"
      ],
      "fundamentals cosine": [
       "IOT",
@@ -12791,8 +12763,8 @@ window.TECHVAL = {
       "SNOW",
       "CRWD",
       "DT",
-      "NOW",
       "ZG",
+      "NOW",
       "OKTA",
       "GWRE"
      ],
@@ -12802,8 +12774,8 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
       "NTAP"
@@ -12813,8 +12785,8 @@ window.TECHVAL = {
       "FIVN",
       "CIEN",
       "PANW",
-      "WDAY",
       "ZS",
+      "WDAY",
       "TDC",
       "OKTA",
       "AKAM",
@@ -12833,7 +12805,6 @@ window.TECHVAL = {
      "CRM",
      "DIS",
      "FOXA",
-     "GTLL",
      "MA",
      "META",
      "NOW",
@@ -12849,44 +12820,44 @@ window.TECHVAL = {
     "filed": "2025-04-17",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.4272,
+     "encoder": 0.5894,
      "fundamentals cosine": 0.1299,
-     "popularity prior": 0.11,
+     "popularity prior": 0.1389,
      "size and growth": 0.1389,
-     "text cosine": 0.1795,
-     "text lsa cosine": 0.3917
+     "text cosine": 0.1763,
+     "text lsa cosine": 0.4671
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1065280/000119312525084425/0001193125-25-084425-index.htm",
     "ranked": {
      "encoder": [
-      "AAPL",
+      "ADBE",
       "DIS",
       "MSFT",
+      "CRM",
+      "PG",
       "AMZN",
-      "ADBE",
-      "DELL",
+      "EXPE",
+      "T",
       "VZ",
-      "ACN",
-      "ORCL",
-      "PYPL"
+      "AAPL"
      ],
      "fundamentals cosine": [
       "PG",
       "PH",
-      "ACN",
       "HPE",
+      "ACN",
       "OMC",
       "LHX",
       "TMUS",
       "CTSH",
-      "PYPL",
-      "DIS"
+      "DIS",
+      "PYPL"
      ],
      "popularity prior": [
       "ADSK",
-      "AMD",
       "NOW",
+      "AMD",
       "INTU",
       "MRVL",
       "TXN",
@@ -12899,13 +12870,13 @@ window.TECHVAL = {
       "ROKU",
       "DLB",
       "DIS",
-      "AMZN",
-      "DASH",
       "GPN",
       "PLTK",
-      "VZ",
+      "AMZN",
       "EEFT",
-      "ACN"
+      "ACN",
+      "VZ",
+      "DASH"
      ]
     },
     "ticker": "NFLX",
@@ -12920,7 +12891,6 @@ window.TECHVAL = {
      "CRM",
      "DIS",
      "FOXA",
-     "GTLL",
      "MA",
      "META",
      "NOW",
@@ -12936,34 +12906,34 @@ window.TECHVAL = {
     "filed": "2026-04-16",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.606,
-     "fundamentals cosine": 0.1488,
+     "encoder": 0.5181,
+     "fundamentals cosine": 0.1584,
      "popularity prior": 0.1389,
      "size and growth": 0.2201,
      "text cosine": 0.3597,
-     "text lsa cosine": 0.3183
+     "text lsa cosine": 0.3693
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1065280/000119312526159286/0001193125-26-159286-index.htm",
     "ranked": {
      "encoder": [
-      "VZ",
+      "CRM",
+      "PG",
+      "CSCO",
+      "DIS",
+      "HPE",
+      "MSFT",
       "CHTR",
-      "T",
       "TMUS",
-      "CTSH",
-      "OMC",
-      "CMCSA",
-      "ACN",
-      "DXC",
-      "DIS"
+      "T",
+      "VZ"
      ],
      "fundamentals cosine": [
       "UBER",
       "AAPL",
       "PH",
-      "OMC",
       "PYPL",
+      "OMC",
       "PG",
       "ACN",
       "LHX",
@@ -12976,8 +12946,8 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
       "NTAP"
@@ -13019,8 +12989,8 @@ window.TECHVAL = {
     "filed": "2026-04-06",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6055,
-     "fundamentals cosine": 0.2719,
+     "encoder": 0.5036,
+     "fundamentals cosine": 0.2758,
      "popularity prior": 0.3437,
      "size and growth": 0.2426,
      "text cosine": 0.3149,
@@ -13031,15 +13001,15 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "WDAY",
-      "INTU",
-      "ZS",
       "PANW",
-      "ADSK",
-      "TEAM",
-      "SNOW",
       "CRWD",
-      "AKAM",
-      "DOCU"
+      "ZS",
+      "DOCU",
+      "SNOW",
+      "ADSK",
+      "VEEV",
+      "CRM",
+      "TWLO"
      ],
      "fundamentals cosine": [
       "ADSK",
@@ -13048,8 +13018,8 @@ window.TECHVAL = {
       "ZS",
       "DOCU",
       "NTNX",
-      "OKTA",
       "SNOW",
+      "OKTA",
       "ESTC",
       "WDAY"
      ],
@@ -13058,8 +13028,8 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
       "NTAP",
@@ -13102,9 +13072,9 @@ window.TECHVAL = {
     "filed": "2023-07-28",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.5206,
+     "encoder": 0.6204,
      "fundamentals cosine": 0.0,
-     "popularity prior": 0.07336,
+     "popularity prior": 0.0784,
      "size and growth": 0.06943,
      "text cosine": 0.5728,
      "text lsa cosine": 0.2466
@@ -13113,16 +13083,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1002047/000130817923000928/0001308179-23-000928-index.htm",
     "ranked": {
      "encoder": [
-      "FFIV",
-      "AMAT",
-      "CSCO",
-      "MU",
-      "WDC",
-      "CVLT",
       "STX",
+      "FFIV",
+      "CVLT",
+      "AMAT",
+      "NTNX",
+      "MU",
       "LRCX",
-      "APP",
-      "ADBE"
+      "CSCO",
+      "WDC",
+      "ZBRA"
      ],
      "fundamentals cosine": [
       "MA",
@@ -13138,15 +13108,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
+      "NVDA",
       "AVGO",
       "MRVL",
-      "NVDA",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN",
-      "QCOM"
+      "QCOM",
+      "TXN"
      ],
      "text cosine": [
       "NTNX",
@@ -13158,7 +13128,7 @@ window.TECHVAL = {
       "AVGO",
       "STX",
       "ESTC",
-      "EXLS"
+      "SMCI"
      ]
     },
     "ticker": "NTAP",
@@ -13183,12 +13153,12 @@ window.TECHVAL = {
     "filed": "2024-07-26",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.1428,
-     "fundamentals cosine": 0.322,
-     "popularity prior": 0.0,
+     "encoder": 0.1884,
+     "fundamentals cosine": 0.2583,
+     "popularity prior": 0.06362,
      "size and growth": 0.0,
      "text cosine": 0.4815,
-     "text lsa cosine": 0.4545
+     "text lsa cosine": 0.5299
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1002047/000095017024086897/0000950170-24-086897-index.htm",
@@ -13196,14 +13166,14 @@ window.TECHVAL = {
      "encoder": [
       "KEYS",
       "AMAT",
-      "ADSK",
-      "BSX",
-      "ADBE",
+      "ANET",
+      "NXPI",
       "HPE",
-      "CSCO",
       "FFIV",
-      "A",
-      "SIRI"
+      "ADI",
+      "SMCI",
+      "AVGO",
+      "LRCX"
      ],
      "fundamentals cosine": [
       "ADSK",
@@ -13215,19 +13185,19 @@ window.TECHVAL = {
       "LRCX",
       "MA",
       "AVGO",
-      "CSCO"
+      "FTNT"
      ],
      "popularity prior": [
       "ADSK",
-      "NOW",
       "AMD",
+      "NOW",
       "INTU",
       "MRVL",
       "TXN",
       "AVGO",
       "NVDA",
       "ADI",
-      "WDAY"
+      "PANW"
      ],
      "text cosine": [
       "NTNX",
@@ -13267,27 +13237,27 @@ window.TECHVAL = {
     "filed": "2025-07-25",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6115,
+     "encoder": 0.3815,
      "fundamentals cosine": 0.35,
-     "popularity prior": 0.3223,
+     "popularity prior": 0.3152,
      "size and growth": 0.3125,
      "text cosine": 0.1682,
-     "text lsa cosine": 0.4233
+     "text lsa cosine": 0.4265
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1002047/000095017025098850/0000950170-25-098850-index.htm",
     "ranked": {
      "encoder": [
-      "FTNT",
       "TDC",
+      "FTNT",
+      "LRCX",
+      "AKAM",
       "SNPS",
-      "NTNX",
-      "PANW",
-      "WDAY",
-      "AMD",
       "FFIV",
-      "DDOG",
-      "KEYS"
+      "A",
+      "NTNX",
+      "PAYX",
+      "CVLT"
      ],
      "fundamentals cosine": [
       "FTNT",
@@ -13296,8 +13266,8 @@ window.TECHVAL = {
       "LRCX",
       "ADSK",
       "MA",
-      "ORCL",
       "TDC",
+      "ORCL",
       "FFIV",
       "ADBE"
      ],
@@ -13308,9 +13278,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -13352,27 +13322,27 @@ window.TECHVAL = {
     "filed": "2026-07-28",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.5645,
-     "fundamentals cosine": 0.2426,
+     "encoder": 0.3878,
+     "fundamentals cosine": 0.2466,
      "popularity prior": 0.4288,
      "size and growth": 0.2863,
      "text cosine": 0.4331,
-     "text lsa cosine": 0.2782
+     "text lsa cosine": 0.3476
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1002047/000119312526321210/0001193125-26-321210-index.htm",
     "ranked": {
      "encoder": [
       "CVLT",
-      "ANET",
-      "NOW",
-      "AKAM",
-      "PANW",
-      "ZS",
       "SNPS",
-      "FTNT",
-      "NTNX",
-      "SMCI"
+      "WDAY",
+      "SMCI",
+      "TEAM",
+      "AKAM",
+      "BSX",
+      "PANW",
+      "NOW",
+      "INTU"
      ],
      "fundamentals cosine": [
       "CVLT",
@@ -13381,8 +13351,8 @@ window.TECHVAL = {
       "ADBE",
       "EXPE",
       "ANET",
-      "LYV",
       "FTNT",
+      "LYV",
       "ADSK",
       "TDC"
      ],
@@ -13392,8 +13362,8 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
       "AVGO"
@@ -13434,10 +13404,10 @@ window.TECHVAL = {
     "filed": "2023-05-08",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.07835,
+     "encoder": 0.1922,
      "fundamentals cosine": 0.3405,
-     "popularity prior": 0.6004,
-     "size and growth": 0.2601,
+     "popularity prior": 0.6058,
+     "size and growth": 0.1922,
      "text cosine": 0.06794,
      "text lsa cosine": 0.0
     },
@@ -13445,16 +13415,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581023000080/0001045810-23-000080-index.htm",
     "ranked": {
      "encoder": [
-      "GLW",
+      "RNG",
+      "FIVN",
       "AMAT",
-      "SWKS",
-      "MU",
-      "DLB",
-      "DOCU",
+      "PYPL",
       "CSCO",
-      "STX",
-      "LRCX",
-      "A"
+      "NTAP",
+      "AAPL",
+      "NTNX",
+      "GLW",
+      "GPN"
      ],
      "fundamentals cosine": [
       "ROKU",
@@ -13474,11 +13444,11 @@ window.TECHVAL = {
       "MRVL",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN",
-      "QCOM"
+      "QCOM",
+      "TXN"
      ],
      "text cosine": [
       "U",
@@ -13516,7 +13486,7 @@ window.TECHVAL = {
     "ndcg": {
      "encoder": 0.0,
      "fundamentals cosine": 0.0,
-     "popularity prior": 0.4728,
+     "popularity prior": 0.4607,
      "size and growth": 0.0,
      "text cosine": 0.0,
      "text lsa cosine": 0.0
@@ -13525,16 +13495,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581024000104/0001045810-24-000104-index.htm",
     "ranked": {
      "encoder": [
-      "OTEX",
-      "FTNT",
-      "APP",
-      "IOT",
-      "ANET",
-      "LYV",
       "MCHP",
+      "ANET",
+      "OTEX",
+      "GEN",
+      "ADI",
+      "NTNX",
       "PATH",
-      "ESTC",
-      "SNPS"
+      "LYFT",
+      "PH",
+      "BSX"
      ],
      "fundamentals cosine": [
       "ANET",
@@ -13550,15 +13520,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
-      "TXN",
-      "NTAP",
+      "MCHP",
       "ADSK",
-      "MCHP"
+      "NTAP",
+      "LRCX",
+      "TXN"
      ],
      "text cosine": [
       "ESTC",
@@ -13594,27 +13564,27 @@ window.TECHVAL = {
     "filed": "2025-05-13",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5947,
-     "fundamentals cosine": 0.07614,
+     "encoder": 0.4239,
+     "fundamentals cosine": 0.07979,
      "popularity prior": 0.1851,
      "size and growth": 0.1089,
      "text cosine": 0.07312,
-     "text lsa cosine": 0.1662
+     "text lsa cosine": 0.1641
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581025000095/0001045810-25-000095-index.htm",
     "ranked": {
      "encoder": [
       "AVGO",
-      "ORCL",
-      "NTAP",
-      "WOLF",
-      "ADBE",
-      "ANET",
-      "CSCO",
       "VSAT",
-      "FTNT",
-      "EQIX"
+      "LBTYA",
+      "WOLF",
+      "ORCL",
+      "SMCI",
+      "FSLR",
+      "IRM",
+      "XYZ",
+      "CSCO"
      ],
      "fundamentals cosine": [
       "SMCI",
@@ -13624,8 +13594,8 @@ window.TECHVAL = {
       "MU",
       "FSLR",
       "UBER",
-      "ANET",
       "AVGO",
+      "ANET",
       "LYV"
      ],
      "popularity prior": [
@@ -13635,10 +13605,10 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
       "TXN",
+      "WDAY",
       "AVGO",
-      "MCHP"
+      "NTAP"
      ],
      "text cosine": [
       "NTNX",
@@ -13676,9 +13646,9 @@ window.TECHVAL = {
     "filed": "2026-05-12",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.3679,
+     "encoder": 0.4288,
      "fundamentals cosine": 0.161,
-     "popularity prior": 0.137,
+     "popularity prior": 0.0784,
      "size and growth": 0.1396,
      "text cosine": 0.1389,
      "text lsa cosine": 0.2201
@@ -13687,16 +13657,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1045810/000104581026000036/0001045810-26-000036-index.htm",
     "ranked": {
      "encoder": [
-      "AVGO",
-      "SMCI",
       "MU",
+      "AVGO",
+      "ORCL",
+      "QCOM",
+      "MSFT",
+      "AMD",
       "WDC",
       "IRM",
-      "QCOM",
-      "AMD",
-      "ORCL",
-      "MA",
-      "INTU"
+      "SMCI",
+      "MA"
      ],
      "fundamentals cosine": [
       "SMCI",
@@ -13708,7 +13678,7 @@ window.TECHVAL = {
       "UBER",
       "LRCX",
       "NFLX",
-      "PLTR"
+      "TOST"
      ],
      "popularity prior": [
       "ADSK",
@@ -13716,11 +13686,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "NTNX",
@@ -13730,8 +13700,8 @@ window.TECHVAL = {
       "HPQ",
       "FLEX",
       "TWLO",
-      "EXLS",
       "ESTC",
+      "EXLS",
       "SNPS"
      ]
     },
@@ -13765,27 +13735,27 @@ window.TECHVAL = {
     "filed": "2023-04-10",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.8415,
+     "encoder": 0.9266,
      "fundamentals cosine": 0.9266,
-     "popularity prior": 0.8454,
+     "popularity prior": 0.8415,
      "size and growth": 0.3747,
      "text cosine": 0.7015,
-     "text lsa cosine": 0.7255
+     "text lsa cosine": 0.6529
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1413447/000141344723000014/0001413447-23-000014-index.htm",
     "ranked": {
      "encoder": [
-      "AVGO",
       "TXN",
       "TEL",
       "LRCX",
-      "BSX",
-      "AMAT",
-      "NTAP",
+      "AVGO",
+      "MCHP",
       "QCOM",
-      "MU",
-      "MCHP"
+      "BSX",
+      "ON",
+      "SWKS",
+      "AMD"
      ],
      "fundamentals cosine": [
       "AVGO",
@@ -13802,14 +13772,14 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "MPWR",
@@ -13854,34 +13824,34 @@ window.TECHVAL = {
     "filed": "2024-04-15",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.9364,
-     "fundamentals cosine": 0.7792,
-     "popularity prior": 0.7753,
+     "encoder": 1.0,
+     "fundamentals cosine": 0.7695,
+     "popularity prior": 0.7695,
      "size and growth": 0.2521,
      "text cosine": 0.6948,
-     "text lsa cosine": 0.4736
+     "text lsa cosine": 0.4073
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1413447/000141344724000033/0001413447-24-000033-index.htm",
     "ranked": {
      "encoder": [
-      "AMAT",
-      "ON",
       "TEL",
-      "MU",
+      "ON",
+      "WDC",
       "QCOM",
       "MRVL",
-      "WDC",
       "TXN",
       "LRCX",
-      "TER"
+      "AMAT",
+      "ADI",
+      "MU"
      ],
      "fundamentals cosine": [
       "AMAT",
       "AVGO",
       "MCHP",
-      "ON",
       "DOV",
+      "ON",
       "ADI",
       "GLW",
       "EBAY",
@@ -13890,15 +13860,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "MPWR",
@@ -13941,27 +13911,27 @@ window.TECHVAL = {
     "filed": "2025-04-29",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 1.0,
+     "encoder": 0.9216,
      "fundamentals cosine": 0.6906,
      "popularity prior": 0.3278,
      "size and growth": 0.5101,
      "text cosine": 0.5658,
-     "text lsa cosine": 0.5072
+     "text lsa cosine": 0.6173
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1413447/000141344725000035/0001413447-25-000035-index.htm",
     "ranked": {
      "encoder": [
       "AMAT",
-      "AMD",
       "LRCX",
       "ADI",
-      "MRVL",
-      "GLW",
+      "AMD",
       "TXN",
-      "TEL",
-      "QCOM",
-      "MCHP"
+      "FLEX",
+      "MCHP",
+      "GLW",
+      "MRVL",
+      "TEL"
      ],
      "fundamentals cosine": [
       "AMAT",
@@ -13972,8 +13942,8 @@ window.TECHVAL = {
       "LRCX",
       "ADI",
       "SSNC",
-      "DOV",
-      "ZBRA"
+      "ZBRA",
+      "DOV"
      ],
      "popularity prior": [
       "ADSK",
@@ -13982,9 +13952,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -14028,7 +13998,7 @@ window.TECHVAL = {
     "filed": "2026-04-27",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6208,
+     "encoder": 0.7223,
      "fundamentals cosine": 0.4695,
      "popularity prior": 0.2212,
      "size and growth": 0.0,
@@ -14039,16 +14009,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1413447/000141344726000026/0001413447-26-000026-index.htm",
     "ranked": {
      "encoder": [
-      "ON",
       "MCHP",
       "AMAT",
-      "LHX",
-      "ITW",
+      "ON",
+      "TEL",
       "GLW",
+      "ITW",
       "SWKS",
-      "FLEX",
-      "ROK",
-      "A"
+      "JBL",
+      "LHX",
+      "TSLA"
      ],
      "fundamentals cosine": [
       "AMAT",
@@ -14060,7 +14030,7 @@ window.TECHVAL = {
       "XYZ",
       "TXN",
       "PH",
-      "NXST"
+      "TRMB"
      ],
      "popularity prior": [
       "ADSK",
@@ -14068,11 +14038,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "MPWR",
@@ -14104,39 +14074,39 @@ window.TECHVAL = {
     "filed": "2026-04-30",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.0,
+     "encoder": 0.1952,
      "fundamentals cosine": 0.0,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.5543,
-     "text lsa cosine": 0.5446
+     "text lsa cosine": 0.5925
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1142417/000114241726000016/0001142417-26-000016-index.htm",
     "ranked": {
      "encoder": [
-      "ETSY",
-      "OUT",
-      "TRIP",
-      "CSGP",
-      "PLD",
-      "ROP",
+      "WBD",
+      "PAYX",
+      "ROKU",
+      "OMC",
+      "FFIV",
       "PLTK",
-      "EXPE",
-      "CIEN",
-      "OMC"
+      "CSGP",
+      "GEN",
+      "MTCH",
+      "NYT"
      ],
      "fundamentals cosine": [
       "OUT",
       "KEYS",
       "A",
       "PH",
-      "OMC",
       "EEFT",
+      "OMC",
       "DXC",
       "NXPI",
-      "ACIW",
-      "AKAM"
+      "AKAM",
+      "ACIW"
      ],
      "popularity prior": [
       "ADSK",
@@ -14144,27 +14114,27 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "DIS",
       "CMCSA",
       "ROKU",
-      "NYT",
       "LYV",
+      "NYT",
       "OUT",
-      "LBTYA",
       "AMT",
+      "LBTYA",
       "NFLX",
       "CHTR"
      ]
     },
     "ticker": "NXST",
-    "warm": true
+    "warm": false
    },
    {
     "disclosed": [
@@ -14195,22 +14165,22 @@ window.TECHVAL = {
      "popularity prior": 0.0,
      "size and growth": 0.2489,
      "text cosine": 0.5353,
-     "text lsa cosine": 0.46
+     "text lsa cosine": 0.3647
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1660134/000166013423000021/0001660134-23-000021-index.htm",
     "ranked": {
      "encoder": [
       "ESTC",
-      "SMCI",
-      "SNAP",
-      "XYZ",
+      "PLTR",
+      "MU",
       "HPQ",
-      "PG",
+      "WDC",
+      "JBL",
+      "SNAP",
       "CSCO",
       "STX",
-      "AMAT",
-      "WDC"
+      "SMCI"
      ],
      "fundamentals cosine": [
       "ESTC",
@@ -14218,8 +14188,8 @@ window.TECHVAL = {
       "FIVN",
       "SMCI",
       "PLTR",
-      "XYZ",
       "NTNX",
+      "XYZ",
       "TTWO",
       "NET",
       "SNOW"
@@ -14227,14 +14197,14 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "ZS",
@@ -14278,27 +14248,27 @@ window.TECHVAL = {
     "filed": "2024-05-09",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.4807,
-     "fundamentals cosine": 0.7543,
-     "popularity prior": 0.06362,
+     "encoder": 0.6217,
+     "fundamentals cosine": 0.6906,
+     "popularity prior": 0.06943,
      "size and growth": 0.2966,
      "text cosine": 0.753,
-     "text lsa cosine": 0.5696
+     "text lsa cosine": 0.5581
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1660134/000166013424000069/0001660134-24-000069-index.htm",
     "ranked": {
      "encoder": [
+      "ESTC",
       "PATH",
       "SNOW",
-      "NOW",
-      "TWLO",
       "APP",
+      "TWLO",
       "FFIV",
-      "ESTC",
-      "TDC",
-      "FIVN",
-      "ADSK"
+      "ZS",
+      "DT",
+      "ANET",
+      "CRWD"
      ],
      "fundamentals cosine": [
       "SNOW",
@@ -14310,27 +14280,27 @@ window.TECHVAL = {
       "ESTC",
       "U",
       "FIVN",
-      "DT"
+      "GWRE"
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "ZS",
       "RNG",
       "AKAM",
       "PANW",
-      "TWLO",
       "SNOW",
+      "TWLO",
       "PATH",
       "WDAY",
       "NOW",
@@ -14363,27 +14333,27 @@ window.TECHVAL = {
     "filed": "2025-05-08",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.618,
+     "encoder": 0.7975,
      "fundamentals cosine": 0.7273,
-     "popularity prior": 0.07336,
+     "popularity prior": 0.06625,
      "size and growth": 0.0,
      "text cosine": 0.7066,
-     "text lsa cosine": 0.5075
+     "text lsa cosine": 0.5264
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1660134/000166013425000077/0001660134-25-000077-index.htm",
     "ranked": {
      "encoder": [
-      "ZM",
-      "DDOG",
-      "VEEV",
-      "RNG",
       "ZS",
-      "CRWD",
+      "DDOG",
+      "ZM",
+      "NET",
+      "RNG",
+      "ESTC",
+      "DT",
       "TWLO",
-      "TTD",
-      "DOCU",
-      "PCTY"
+      "CRWD",
+      "PLTR"
      ],
      "fundamentals cosine": [
       "ESTC",
@@ -14392,8 +14362,8 @@ window.TECHVAL = {
       "CRWD",
       "DT",
       "NET",
-      "NOW",
       "IOT",
+      "NOW",
       "U",
       "GWRE"
      ],
@@ -14404,9 +14374,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -14448,27 +14418,27 @@ window.TECHVAL = {
     "filed": "2026-05-07",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.5423,
+     "encoder": 0.7421,
      "fundamentals cosine": 0.8415,
      "popularity prior": 0.2711,
      "size and growth": 0.2201,
-     "text cosine": 0.5321,
-     "text lsa cosine": 0.6759
+     "text cosine": 0.5958,
+     "text lsa cosine": 0.5919
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1660134/000166013426000036/0001660134-26-000036-index.htm",
     "ranked": {
      "encoder": [
-      "PCTY",
       "PAYC",
-      "PATH",
-      "FIVN",
-      "ZS",
+      "ZM",
+      "PCTY",
       "DT",
+      "ZS",
+      "FIVN",
+      "DOCU",
       "TTD",
-      "U",
       "NET",
-      "TWLO"
+      "ESTC"
      ],
      "fundamentals cosine": [
       "DT",
@@ -14478,8 +14448,8 @@ window.TECHVAL = {
       "NOW",
       "ZS",
       "DDOG",
-      "DOCU",
       "NTNX",
+      "DOCU",
       "CRWD"
      ],
      "popularity prior": [
@@ -14488,11 +14458,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "ZS",
@@ -14503,8 +14473,8 @@ window.TECHVAL = {
       "DT",
       "QLYS",
       "SNOW",
-      "DDOG",
-      "RBLX"
+      "RBLX",
+      "NTNX"
      ]
     },
     "ticker": "OKTA",
@@ -14528,12 +14498,12 @@ window.TECHVAL = {
     "filed": "2023-04-06",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.6168,
+     "encoder": 0.684,
      "fundamentals cosine": 0.4,
-     "popularity prior": 0.5965,
+     "popularity prior": 0.5442,
      "size and growth": 0.09479,
      "text cosine": 0.2533,
-     "text lsa cosine": 0.2298
+     "text lsa cosine": 0.2369
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1097864/000109786423000006/0001097864-23-000006-index.htm",
@@ -14542,13 +14512,13 @@ window.TECHVAL = {
       "MCHP",
       "ADI",
       "AMD",
-      "SNOW",
       "NXPI",
-      "WOLF",
-      "TSLA",
       "MRVL",
-      "LYFT",
-      "ZG"
+      "EXPE",
+      "TSLA",
+      "BKNG",
+      "TXN",
+      "WOLF"
      ],
      "fundamentals cosine": [
       "MCHP",
@@ -14556,23 +14526,23 @@ window.TECHVAL = {
       "TSLA",
       "TXN",
       "ADI",
-      "AVGO",
       "TEL",
-      "EEFT",
+      "AVGO",
       "JBL",
+      "EEFT",
       "A"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "TSLA",
@@ -14608,32 +14578,32 @@ window.TECHVAL = {
     "filed": "2024-04-04",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.5767,
+     "encoder": 0.5072,
      "fundamentals cosine": 0.2942,
-     "popularity prior": 0.6168,
+     "popularity prior": 0.611,
      "size and growth": 0.0,
-     "text cosine": 0.2173,
-     "text lsa cosine": 0.1584
+     "text cosine": 0.1884,
+     "text lsa cosine": 0.1488
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1097864/000109786424000001/0001097864-24-000001-index.htm",
     "ranked": {
      "encoder": [
       "NXPI",
-      "AMAT",
       "MRVL",
-      "WOLF",
+      "AMAT",
       "TXN",
-      "QRVO",
-      "GLW",
       "ADI",
-      "QCOM",
-      "TER"
+      "WOLF",
+      "GLW",
+      "WDC",
+      "TEL",
+      "MU"
      ],
      "fundamentals cosine": [
       "TEL",
-      "NXPI",
       "ZBRA",
+      "NXPI",
       "DOV",
       "TXN",
       "SSNC",
@@ -14644,20 +14614,20 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "TSLA",
-      "MCHP",
       "FLEX",
+      "MCHP",
       "DOV",
       "TER",
       "ADI",
@@ -14690,12 +14660,12 @@ window.TECHVAL = {
     "filed": "2025-04-03",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7949,
+     "encoder": 0.7183,
      "fundamentals cosine": 0.6332,
      "popularity prior": 0.3687,
      "size and growth": 0.2032,
-     "text cosine": 0.4351,
-     "text lsa cosine": 0.4323
+     "text cosine": 0.5045,
+     "text lsa cosine": 0.4374
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1097864/000109786425000008/0001097864-25-000008-index.htm",
@@ -14703,14 +14673,14 @@ window.TECHVAL = {
      "encoder": [
       "QRVO",
       "TER",
-      "SWKS",
-      "NXPI",
       "TXN",
+      "SWKS",
       "MPWR",
-      "MCHP",
       "AMD",
-      "KEYS",
-      "ADI"
+      "GLW",
+      "SNPS",
+      "NXPI",
+      "MCHP"
      ],
      "fundamentals cosine": [
       "TXN",
@@ -14734,7 +14704,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "PANW"
      ],
      "text cosine": [
       "MCHP",
@@ -14744,7 +14714,7 @@ window.TECHVAL = {
       "QRVO",
       "QCOM",
       "TER",
-      "GTLL",
+      "FSLR",
       "AMAT",
       "ADI"
      ]
@@ -14772,27 +14742,27 @@ window.TECHVAL = {
     "filed": "2026-04-02",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.8669,
+     "encoder": 0.9364,
      "fundamentals cosine": 0.7273,
-     "popularity prior": 0.1478,
+     "popularity prior": 0.1428,
      "size and growth": 0.4291,
      "text cosine": 0.4288,
-     "text lsa cosine": 0.2711
+     "text lsa cosine": 0.2743
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1097864/000109786426000010/0001097864-26-000010-index.htm",
     "ranked": {
      "encoder": [
       "MCHP",
+      "WOLF",
       "NXPI",
       "SWKS",
-      "MPWR",
-      "WOLF",
       "FSLR",
-      "TXN",
-      "TDC",
+      "MPWR",
       "MRVL",
-      "GEN"
+      "TXN",
+      "AMAT",
+      "TSLA"
      ],
      "fundamentals cosine": [
       "MCHP",
@@ -14804,7 +14774,7 @@ window.TECHVAL = {
       "TER",
       "AKAM",
       "DBD",
-      "DLB"
+      "ROK"
      ],
      "popularity prior": [
       "ADSK",
@@ -14812,11 +14782,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "TSLA",
@@ -14828,7 +14798,7 @@ window.TECHVAL = {
       "QCOM",
       "FLEX",
       "AVGO",
-      "JBL"
+      "ROK"
      ]
     },
     "ticker": "ON",
@@ -14855,9 +14825,9 @@ window.TECHVAL = {
     "filed": "2023-10-27",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.2785,
+     "encoder": 0.3188,
      "fundamentals cosine": 0.233,
-     "popularity prior": 0.1546,
+     "popularity prior": 0.1585,
      "size and growth": 0.07336,
      "text cosine": 0.4729,
      "text lsa cosine": 0.5677
@@ -14866,16 +14836,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1327567/000130817923001049/0001308179-23-001049-index.htm",
     "ranked": {
      "encoder": [
+      "VEEV",
+      "FTNT",
       "ZS",
       "CRWD",
-      "PATH",
-      "VEEV",
-      "OTEX",
+      "SSNC",
+      "TYL",
       "DT",
-      "FTNT",
-      "SNPS",
-      "ADSK",
-      "PAYC"
+      "FFIV",
+      "U",
+      "GWRE"
      ],
      "fundamentals cosine": [
       "TTD",
@@ -14892,14 +14862,14 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "FTNT",
@@ -14938,27 +14908,27 @@ window.TECHVAL = {
     "filed": "2024-10-29",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.4833,
+     "encoder": 0.4819,
      "fundamentals cosine": 0.5541,
-     "popularity prior": 0.5174,
+     "popularity prior": 0.4885,
      "size and growth": 0.5077,
      "text cosine": 0.4,
-     "text lsa cosine": 0.5167
+     "text lsa cosine": 0.4499
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1327567/000130817924000770/0001308179-24-000770-index.htm",
     "ranked": {
      "encoder": [
+      "ANET",
+      "CRWD",
+      "FTNT",
       "SNPS",
-      "ADSK",
       "NOW",
       "AKAM",
-      "ANET",
-      "ZS",
-      "FTNT",
-      "EQIX",
-      "INTU",
-      "OKTA"
+      "EXPE",
+      "ADSK",
+      "OKTA",
+      "ZS"
      ],
      "fundamentals cosine": [
       "ADSK",
@@ -14974,8 +14944,8 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "ADSK",
-      "NOW",
       "AMD",
+      "NOW",
       "INTU",
       "MRVL",
       "TXN",
@@ -15022,12 +14992,12 @@ window.TECHVAL = {
     "filed": "2025-11-07",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6844,
+     "encoder": 0.63,
      "fundamentals cosine": 0.5887,
-     "popularity prior": 0.5424,
+     "popularity prior": 0.5353,
      "size and growth": 0.3191,
      "text cosine": 0.4441,
-     "text lsa cosine": 0.2863
+     "text lsa cosine": 0.2837
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1327567/000130817925000624/0001308179-25-000624-index.htm",
@@ -15035,14 +15005,14 @@ window.TECHVAL = {
      "encoder": [
       "WDAY",
       "FTNT",
+      "CRWD",
       "NOW",
+      "OKTA",
       "DDOG",
       "NTNX",
-      "PAYX",
-      "SNPS",
-      "OKTA",
       "ZM",
-      "CRWD"
+      "AKAM",
+      "TWLO"
      ],
      "fundamentals cosine": [
       "ADSK",
@@ -15063,9 +15033,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -15113,27 +15083,27 @@ window.TECHVAL = {
     "filed": "2023-04-12",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.3183,
+     "encoder": 0.3811,
      "fundamentals cosine": 0.2212,
-     "popularity prior": 0.06943,
-     "size and growth": 0.0,
+     "popularity prior": 0.07336,
+     "size and growth": 0.06362,
      "text cosine": 0.5384,
-     "text lsa cosine": 0.2934
+     "text lsa cosine": 0.2298
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1506293/000150629323000060/0001506293-23-000060-index.htm",
     "ranked": {
      "encoder": [
-      "PLTK",
-      "ADBE",
-      "DBX",
-      "APP",
-      "U",
-      "DT",
-      "CSGP",
       "ADSK",
-      "ROKU",
-      "EXLS"
+      "ETSY",
+      "VEEV",
+      "TWLO",
+      "TOST",
+      "NXST",
+      "GWRE",
+      "U",
+      "ADBE",
+      "PAYC"
      ],
      "fundamentals cosine": [
       "TTD",
@@ -15150,14 +15120,14 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "SNAP",
@@ -15204,9 +15174,9 @@ window.TECHVAL = {
     "filed": "2024-04-10",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.4085,
+     "encoder": 0.2816,
      "fundamentals cosine": 0.3719,
-     "popularity prior": 0.06362,
+     "popularity prior": 0.06943,
      "size and growth": 0.3571,
      "text cosine": 0.6489,
      "text lsa cosine": 0.5326
@@ -15215,16 +15185,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1506293/000150629324000055/0001506293-24-000055-index.htm",
     "ranked": {
      "encoder": [
-      "YELP",
-      "NYT",
-      "DBX",
-      "NXST",
-      "VEEV",
-      "ZM",
-      "TTD",
       "ROKU",
-      "CHWY",
-      "GWRE"
+      "VEEV",
+      "PLTK",
+      "CSGP",
+      "TTD",
+      "DBX",
+      "XYZ",
+      "ADBE",
+      "ZM",
+      "ADSK"
      ],
      "fundamentals cosine": [
       "SNAP",
@@ -15240,15 +15210,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "SNAP",
@@ -15297,27 +15267,27 @@ window.TECHVAL = {
     "filed": "2025-04-09",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.8454,
+     "encoder": 0.7281,
      "fundamentals cosine": 0.5153,
-     "popularity prior": 0.2201,
+     "popularity prior": 0.2837,
      "size and growth": 0.0,
      "text cosine": 0.6471,
-     "text lsa cosine": 0.6333
+     "text lsa cosine": 0.6307
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1506293/000150629325000084/0001506293-25-000084-index.htm",
     "ranked": {
      "encoder": [
-      "SNAP",
       "YELP",
+      "ROKU",
+      "SNAP",
       "ZG",
       "ZM",
-      "ROKU",
-      "TWLO",
+      "WDAY",
       "RBLX",
       "PATH",
       "MTCH",
-      "DASH"
+      "LYFT"
      ],
      "fundamentals cosine": [
       "DDOG",
@@ -15341,7 +15311,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "PANW"
      ],
      "text cosine": [
       "RBLX",
@@ -15384,27 +15354,27 @@ window.TECHVAL = {
     "filed": "2026-04-08",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.4608,
+     "encoder": 0.5677,
      "fundamentals cosine": 0.2436,
      "popularity prior": 0.0,
      "size and growth": 0.3679,
      "text cosine": 0.312,
-     "text lsa cosine": 0.3706
+     "text lsa cosine": 0.4331
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1506293/000150629326000058/0001506293-26-000058-index.htm",
     "ranked": {
      "encoder": [
-      "YELP",
-      "MTCH",
-      "TRIP",
-      "ZG",
       "ETSY",
-      "ZM",
-      "ANET",
-      "GTM",
-      "DBX",
-      "APP"
+      "TRIP",
+      "MTCH",
+      "APP",
+      "YELP",
+      "PLTK",
+      "DASH",
+      "ZG",
+      "LYFT",
+      "GTM"
      ],
      "fundamentals cosine": [
       "MPWR",
@@ -15424,11 +15394,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "META",
@@ -15450,7 +15420,6 @@ window.TECHVAL = {
     "disclosed": [
      "APP",
      "DKNG",
-     "INTR",
      "LNWO",
      "MTCH",
      "PINS",
@@ -15462,7 +15431,7 @@ window.TECHVAL = {
     "filed": "2023-04-27",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.3392,
+     "encoder": 0.252,
      "fundamentals cosine": 0.0,
      "popularity prior": 0.0,
      "size and growth": 0.0,
@@ -15473,16 +15442,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1828016/000182801623000015/0001828016-23-000015-index.htm",
     "ranked": {
      "encoder": [
-      "PINS",
-      "ADBE",
-      "NYT",
       "BR",
-      "FIS",
+      "U",
       "NXST",
-      "G",
-      "EXLS",
-      "FISV",
-      "DBX"
+      "NYT",
+      "APP",
+      "PINS",
+      "TOST",
+      "ADSK",
+      "DOCU",
+      "EXLS"
      ],
      "fundamentals cosine": [
       "FICO",
@@ -15491,22 +15460,22 @@ window.TECHVAL = {
       "DLB",
       "TER",
       "EXLS",
-      "QRVO",
-      "TDC",
       "EEFT",
-      "CTSH"
+      "TDC",
+      "QRVO",
+      "NYT"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "U",
@@ -15528,7 +15497,6 @@ window.TECHVAL = {
     "disclosed": [
      "APP",
      "DKNG",
-     "INTR",
      "LNWO",
      "MTCH",
      "PINS",
@@ -15540,36 +15508,36 @@ window.TECHVAL = {
     "filed": "2025-04-25",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.7598,
+     "encoder": 0.5939,
      "fundamentals cosine": 0.3904,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.3814,
-     "text lsa cosine": 0.2913
+     "text lsa cosine": 0.3072
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1828016/000182801625000018/0001828016-25-000018-index.htm",
     "ranked": {
      "encoder": [
-      "MTCH",
-      "NYT",
-      "TRIP",
-      "DBX",
+      "NXST",
       "YELP",
-      "ROKU",
-      "OUT",
-      "TOST",
       "APP",
-      "PINS"
+      "NYT",
+      "ROKU",
+      "DBX",
+      "MTCH",
+      "ZG",
+      "PINS",
+      "GWRE"
      ],
      "fundamentals cosine": [
       "MTCH",
       "KEYS",
       "TER",
       "EPAM",
-      "CIEN",
       "YELP",
       "NYT",
+      "CIEN",
       "TDC",
       "DLB",
       "DXC"
@@ -15581,9 +15549,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -15609,7 +15577,6 @@ window.TECHVAL = {
      "DKNG",
      "FUBO",
      "HAS",
-     "INTR",
      "LNWO",
      "MTCH",
      "ROKU",
@@ -15633,28 +15600,28 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1828016/000182801626000024/0001828016-26-000024-index.htm",
     "ranked": {
      "encoder": [
-      "ROKU",
-      "NXST",
       "MTCH",
-      "DBD",
+      "NXST",
+      "ROKU",
+      "PINS",
       "YELP",
       "ETSY",
-      "OMC",
-      "BR",
+      "SNAP",
       "JKHY",
-      "PAYC"
+      "OMC",
+      "DBX"
      ],
      "fundamentals cosine": [
       "MTCH",
-      "OUT",
       "TRIP",
+      "OUT",
       "TER",
       "NYT",
       "BR",
       "EEFT",
+      "JKHY",
       "ACIW",
-      "DXC",
-      "JKHY"
+      "TDC"
      ],
      "popularity prior": [
       "ADSK",
@@ -15662,11 +15629,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "U",
@@ -15708,27 +15675,27 @@ window.TECHVAL = {
     "filed": "2024-04-26",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.0,
+     "encoder": 0.2025,
      "fundamentals cosine": 0.4986,
-     "popularity prior": 0.06362,
-     "size and growth": 0.2685,
+     "popularity prior": 0.06943,
+     "size and growth": 0.2711,
      "text cosine": 0.2279,
-     "text lsa cosine": 0.1447
+     "text lsa cosine": 0.1514
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165524000059/0001321655-24-000059-index.htm",
     "ranked": {
      "encoder": [
       "TRMB",
+      "SNOW",
       "DT",
-      "NTAP",
-      "DBX",
-      "XYZ",
-      "YELP",
-      "LUMN",
-      "CSGP",
       "CVLT",
-      "SMCI"
+      "FFIV",
+      "AKAM",
+      "YELP",
+      "ESTC",
+      "NOW",
+      "OKTA"
      ],
      "fundamentals cosine": [
       "DOCU",
@@ -15744,15 +15711,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "TOST",
@@ -15794,27 +15761,27 @@ window.TECHVAL = {
     "filed": "2025-04-25",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.63,
+     "encoder": 0.5716,
      "fundamentals cosine": 0.3031,
-     "popularity prior": 0.2935,
+     "popularity prior": 0.2863,
      "size and growth": 0.3854,
      "text cosine": 0.2711,
-     "text lsa cosine": 0.2083
+     "text lsa cosine": 0.2051
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165525000057/0001321655-25-000057-index.htm",
     "ranked": {
      "encoder": [
+      "ESTC",
+      "DDOG",
       "NET",
       "ZS",
-      "DDOG",
-      "CRWD",
-      "NTNX",
-      "DT",
-      "ESTC",
-      "RNG",
       "OKTA",
-      "ZM"
+      "DT",
+      "TWLO",
+      "CRWD",
+      "ZM",
+      "VEEV"
      ],
      "fundamentals cosine": [
       "ZM",
@@ -15826,7 +15793,7 @@ window.TECHVAL = {
       "ZG",
       "PATH",
       "PINS",
-      "FIVN"
+      "ESTC"
      ],
      "popularity prior": [
       "ADSK",
@@ -15835,9 +15802,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -15880,12 +15847,12 @@ window.TECHVAL = {
     "filed": "2026-04-24",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7184,
+     "encoder": 0.7656,
      "fundamentals cosine": 0.06362,
      "popularity prior": 0.4912,
      "size and growth": 0.137,
      "text cosine": 0.2141,
-     "text lsa cosine": 0.224
+     "text lsa cosine": 0.2122
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1321655/000132165526000019/0001321655-26-000019-index.htm",
@@ -15893,14 +15860,14 @@ window.TECHVAL = {
      "encoder": [
       "NET",
       "SNOW",
-      "ZS",
       "CRWD",
-      "PATH",
       "NTNX",
+      "PATH",
+      "ZS",
       "ESTC",
-      "TTD",
-      "VEEV",
-      "FIVN"
+      "DDOG",
+      "ROKU",
+      "DOCU"
      ],
      "fundamentals cosine": [
       "VEEV",
@@ -15908,8 +15875,8 @@ window.TECHVAL = {
       "ANET",
       "CDNS",
       "ZM",
-      "LRCX",
       "QLYS",
+      "LRCX",
       "GWRE",
       "NTAP",
       "TTD"
@@ -15920,11 +15887,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "ESTC",
@@ -15964,27 +15931,27 @@ window.TECHVAL = {
     "filed": "2023-04-12",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.791,
+     "encoder": 0.7728,
      "fundamentals cosine": 0.6422,
      "popularity prior": 0.0,
      "size and growth": 0.1834,
-     "text cosine": 0.359,
+     "text cosine": 0.4226,
      "text lsa cosine": 0.359
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1034054/000119312523099284/0001193125-23-099284-index.htm",
     "ranked": {
      "encoder": [
-      "ESS",
+      "AMT",
       "IRM",
       "EXR",
-      "VSAT",
-      "AMT",
       "PLD",
-      "SPG",
-      "ORA",
       "NEE",
-      "CCI"
+      "SPG",
+      "CCI",
+      "VSAT",
+      "ESS",
+      "EXPE"
      ],
      "fundamentals cosine": [
       "AMT",
@@ -15996,19 +15963,19 @@ window.TECHVAL = {
       "COIN",
       "PCTY",
       "U",
-      "INTU"
+      "YELP"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "AMT",
@@ -16017,10 +15984,10 @@ window.TECHVAL = {
       "CSGP",
       "SWKS",
       "QRVO",
-      "ORA",
       "FIS",
       "TXN",
-      "CHTR"
+      "CHTR",
+      "OUT"
      ]
     },
     "ticker": "SBAC",
@@ -16029,7 +15996,6 @@ window.TECHVAL = {
    {
     "disclosed": [
      "AMT",
-     "AWX",
      "CCI",
      "CPT",
      "DLR",
@@ -16049,7 +16015,7 @@ window.TECHVAL = {
     "filed": "2024-04-12",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.7827,
+     "encoder": 0.6243,
      "fundamentals cosine": 0.4537,
      "popularity prior": 0.0,
      "size and growth": 0.07336,
@@ -16060,16 +16026,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1034054/000119312524094748/0001193125-24-094748-index.htm",
     "ranked": {
      "encoder": [
-      "PLD",
+      "CCI",
       "SPG",
-      "EXR",
+      "ESS",
+      "NEE",
       "IRM",
-      "VSAT",
-      "GTLL",
+      "LYV",
+      "PLD",
       "DLR",
-      "OUT",
-      "AWX",
-      "AMT"
+      "VSAT",
+      "WEX"
      ],
      "fundamentals cosine": [
       "CCI",
@@ -16078,22 +16044,22 @@ window.TECHVAL = {
       "AMT",
       "OKTA",
       "ETSY",
-      "GTLL",
       "NTNX",
       "ZS",
-      "WEX"
+      "WEX",
+      "NET"
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "AMT",
@@ -16114,7 +16080,6 @@ window.TECHVAL = {
    {
     "disclosed": [
      "AMT",
-     "AWX",
      "CCI",
      "CPT",
      "DLR",
@@ -16135,8 +16100,8 @@ window.TECHVAL = {
     "filed": "2025-04-07",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7968,
-     "fundamentals cosine": 0.6422,
+     "encoder": 0.7885,
+     "fundamentals cosine": 0.6489,
      "popularity prior": 0.0,
      "size and growth": 0.1389,
      "text cosine": 0.4374,
@@ -16146,28 +16111,28 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1034054/000119312525074669/0001193125-25-074669-index.htm",
     "ranked": {
      "encoder": [
-      "AMT",
       "CCI",
+      "AMT",
       "ESS",
       "OUT",
       "EXR",
-      "PLD",
       "SPG",
-      "VSAT",
-      "LYFT",
-      "ORA"
+      "PLD",
+      "ZG",
+      "IRM",
+      "NXST"
      ],
      "fundamentals cosine": [
       "CCI",
       "AMT",
       "ESS",
       "OUT",
-      "GTLL",
       "EXR",
       "COIN",
       "MU",
       "LUMN",
-      "APP"
+      "APP",
+      "FIS"
      ],
      "popularity prior": [
       "ADSK",
@@ -16179,7 +16144,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "QCOM"
      ],
      "text cosine": [
       "AMT",
@@ -16200,7 +16165,6 @@ window.TECHVAL = {
    {
     "disclosed": [
      "AMT",
-     "AWX",
      "CCI",
      "CPT",
      "DLR",
@@ -16221,27 +16185,27 @@ window.TECHVAL = {
     "filed": "2026-04-09",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6969,
+     "encoder": 0.7695,
      "fundamentals cosine": 0.5638,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.4284,
-     "text lsa cosine": 0.4252
+     "text lsa cosine": 0.359
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1034054/000119312526149656/0001193125-26-149656-index.htm",
     "ranked": {
      "encoder": [
       "ESS",
-      "EXR",
       "CCI",
-      "SPG",
-      "AMT",
-      "ADBE",
       "VSAT",
+      "SPG",
+      "OUT",
+      "EXR",
       "EQIX",
-      "ORA",
-      "NEE"
+      "NEE",
+      "BKNG",
+      "PLD"
      ],
      "fundamentals cosine": [
       "ESS",
@@ -16253,7 +16217,7 @@ window.TECHVAL = {
       "DLB",
       "ADSK",
       "GTM",
-      "PTC"
+      "PCTY"
      ],
      "popularity prior": [
       "ADSK",
@@ -16261,17 +16225,17 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "AMT",
       "CCI",
-      "LBTYA",
       "CIEN",
+      "LBTYA",
       "TMUS",
       "VZ",
       "TXN",
@@ -16315,14 +16279,14 @@ window.TECHVAL = {
      "encoder": [
       "ESTC",
       "OKTA",
-      "ORCL",
-      "SNAP",
+      "MU",
+      "AAPL",
       "HPQ",
-      "NTNX",
+      "CSCO",
+      "ORCL",
       "JBL",
       "WDC",
-      "PLTR",
-      "CSCO"
+      "NTNX"
      ],
      "fundamentals cosine": [
       "ESTC",
@@ -16333,20 +16297,20 @@ window.TECHVAL = {
       "SNAP",
       "EXLS",
       "EPAM",
-      "NYT",
-      "JBL"
+      "JBL",
+      "NYT"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "AVGO",
@@ -16355,8 +16319,8 @@ window.TECHVAL = {
       "MU",
       "ON",
       "STX",
-      "ADI",
       "NVDA",
+      "ADI",
       "WDC",
       "NTNX"
      ]
@@ -16396,14 +16360,14 @@ window.TECHVAL = {
      "encoder": [
       "ESTC",
       "OKTA",
-      "ORCL",
-      "SNAP",
+      "MU",
+      "AAPL",
       "HPQ",
-      "NTNX",
+      "CSCO",
+      "ORCL",
       "JBL",
       "WDC",
-      "PLTR",
-      "CSCO"
+      "NTNX"
      ],
      "fundamentals cosine": [
       "ESTC",
@@ -16414,20 +16378,20 @@ window.TECHVAL = {
       "SNAP",
       "EXLS",
       "EPAM",
-      "NYT",
-      "JBL"
+      "JBL",
+      "NYT"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "AVGO",
@@ -16436,8 +16400,8 @@ window.TECHVAL = {
       "MU",
       "ON",
       "STX",
-      "ADI",
       "NVDA",
+      "ADI",
       "WDC",
       "NTNX"
      ]
@@ -16464,27 +16428,27 @@ window.TECHVAL = {
     "filed": "2025-04-24",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.1799,
+     "encoder": 0.0784,
      "fundamentals cosine": 0.1389,
      "popularity prior": 0.08514,
      "size and growth": 0.0,
      "text cosine": 0.3786,
-     "text lsa cosine": 0.2048
+     "text lsa cosine": 0.2999
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536525000009/0001375365-25-000009-index.htm",
     "ranked": {
      "encoder": [
-      "ANET",
+      "NVDA",
       "VSAT",
       "NTNX",
+      "ANET",
+      "FFIV",
       "NTAP",
-      "CIEN",
-      "NVDA",
       "FTNT",
-      "IRM",
-      "TDC",
-      "OTEX"
+      "SNPS",
+      "DT",
+      "TDC"
      ],
      "fundamentals cosine": [
       "NVDA",
@@ -16505,9 +16469,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -16543,35 +16507,35 @@ window.TECHVAL = {
     "filed": "2026-03-03",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.2188,
+     "encoder": 0.3526,
      "fundamentals cosine": 0.0,
-     "popularity prior": 0.0,
+     "popularity prior": 0.06794,
      "size and growth": 0.0,
-     "text cosine": 0.1922,
-     "text lsa cosine": 0.2191
+     "text cosine": 0.185,
+     "text lsa cosine": 0.287
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1375365/000137536526000008/0001375365-26-000008-index.htm",
     "ranked": {
      "encoder": [
-      "NVDA",
-      "WDC",
       "NTAP",
+      "WDC",
       "MU",
-      "NTNX",
+      "TEAM",
+      "NVDA",
       "CVLT",
-      "NOW",
+      "DELL",
       "AVGO",
-      "QCOM",
-      "SNAP"
+      "IRM",
+      "ORCL"
      ],
      "fundamentals cosine": [
       "NVDA",
       "COIN",
       "TOST",
       "DASH",
-      "EXLS",
       "WDC",
+      "EXLS",
       "XYZ",
       "ROKU",
       "FSLR",
@@ -16583,19 +16547,19 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "AVGO",
       "WDC",
       "NTNX",
       "MCHP",
-      "STX",
       "CIEN",
+      "STX",
       "ADI",
       "ORCL",
       "DELL",
@@ -16625,27 +16589,27 @@ window.TECHVAL = {
     "filed": "2023-05-25",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.3933,
+     "encoder": 0.4833,
      "fundamentals cosine": 0.6621,
      "popularity prior": 0.0,
      "size and growth": 0.2154,
      "text cosine": 0.4697,
-     "text lsa cosine": 0.2895
+     "text lsa cosine": 0.2935
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014723000082/0001640147-23-000082-index.htm",
     "ranked": {
      "encoder": [
-      "ZS",
-      "ON",
       "PATH",
+      "ZS",
       "CRWD",
-      "AMD",
       "NET",
-      "LYFT",
-      "FTNT",
       "PCTY",
-      "ADI"
+      "DT",
+      "PLTR",
+      "APP",
+      "TWLO",
+      "TOST"
      ],
      "fundamentals cosine": [
       "ZS",
@@ -16662,14 +16626,14 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "NTNX",
@@ -16681,7 +16645,7 @@ window.TECHVAL = {
       "STX",
       "NET",
       "ZM",
-      "OTEX"
+      "FTNT"
      ]
     },
     "ticker": "SNOW",
@@ -16708,27 +16672,27 @@ window.TECHVAL = {
     "filed": "2024-05-22",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.6563,
+     "encoder": 0.551,
      "fundamentals cosine": 0.7273,
      "popularity prior": 0.0,
      "size and growth": 0.3785,
      "text cosine": 0.4331,
-     "text lsa cosine": 0.1732
+     "text lsa cosine": 0.1799
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014724000123/0001640147-24-000123-index.htm",
     "ranked": {
      "encoder": [
       "NOW",
-      "AKAM",
       "ESTC",
+      "ZS",
       "DT",
       "OKTA",
-      "NET",
-      "ZS",
+      "FFIV",
+      "AKAM",
       "PATH",
-      "TWLO",
-      "CRWD"
+      "CRWD",
+      "APP"
      ],
      "fundamentals cosine": [
       "OKTA",
@@ -16738,21 +16702,21 @@ window.TECHVAL = {
       "PATH",
       "NOW",
       "ESTC",
-      "FIVN",
       "U",
+      "FIVN",
       "NTNX"
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "NTNX",
@@ -16794,32 +16758,32 @@ window.TECHVAL = {
     "filed": "2026-05-18",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.7632,
+     "encoder": 0.6969,
      "fundamentals cosine": 0.702,
      "popularity prior": 0.5638,
      "size and growth": 0.3684,
      "text cosine": 0.3169,
-     "text lsa cosine": 0.2533
+     "text lsa cosine": 0.2583
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1640147/000164014726000019/0001640147-26-000019-index.htm",
     "ranked": {
      "encoder": [
       "CRWD",
-      "PLTR",
       "NET",
-      "TTD",
-      "TEAM",
-      "SNAP",
-      "WDAY",
+      "PLTR",
+      "ESTC",
       "NOW",
+      "DOCU",
+      "DDOG",
       "ZS",
-      "DOCU"
+      "SNAP",
+      "TTD"
      ],
      "fundamentals cosine": [
       "TEAM",
-      "CRWD",
       "ZS",
+      "CRWD",
       "ESTC",
       "NET",
       "IOT",
@@ -16834,11 +16798,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "NTNX",
@@ -16877,12 +16841,12 @@ window.TECHVAL = {
     "filed": "2024-02-16",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.4346,
+     "encoder": 0.426,
      "fundamentals cosine": 0.3636,
-     "popularity prior": 0.4736,
+     "popularity prior": 0.5578,
      "size and growth": 0.2426,
      "text cosine": 0.224,
-     "text lsa cosine": 0.4734
+     "text lsa cosine": 0.3967
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/883241/000088324124000006/0000883241-24-000006-index.htm",
@@ -16890,14 +16854,14 @@ window.TECHVAL = {
      "encoder": [
       "TDC",
       "PTC",
-      "AKAM",
       "CDNS",
       "KEYS",
+      "DOCU",
+      "AKAM",
       "ADSK",
-      "FFIV",
-      "TRMB",
       "MRVL",
-      "PATH"
+      "DLB",
+      "YELP"
      ],
      "fundamentals cosine": [
       "DBX",
@@ -16913,15 +16877,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "CSCO",
@@ -16961,27 +16925,27 @@ window.TECHVAL = {
     "filed": "2025-02-14",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.6212,
+     "encoder": 0.5112,
      "fundamentals cosine": 0.3052,
-     "popularity prior": 0.6399,
+     "popularity prior": 0.5763,
      "size and growth": 0.4199,
      "text cosine": 0.343,
-     "text lsa cosine": 0.4331
+     "text lsa cosine": 0.3854
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/883241/000088324125000008/0000883241-25-000008-index.htm",
     "ranked": {
      "encoder": [
-      "FTNT",
-      "FFIV",
       "PTC",
+      "FFIV",
+      "FTNT",
+      "PANW",
+      "KEYS",
       "CDNS",
       "NTAP",
-      "PANW",
       "ADSK",
-      "KEYS",
-      "CVLT",
-      "TDC"
+      "ANET",
+      "DT"
      ],
      "fundamentals cosine": [
       "ADSK",
@@ -17005,7 +16969,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "QCOM"
      ],
      "text cosine": [
       "AMAT",
@@ -17046,11 +17010,11 @@ window.TECHVAL = {
     "filed": "2026-02-19",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5469,
-     "fundamentals cosine": 0.3273,
+     "encoder": 0.508,
+     "fundamentals cosine": 0.312,
      "popularity prior": 0.6988,
      "size and growth": 0.1834,
-     "text cosine": 0.3169,
+     "text cosine": 0.2533,
      "text lsa cosine": 0.11
     },
     "panel_date": "2026-01-01",
@@ -17058,27 +17022,27 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "PTC",
+      "ANET",
+      "AKAM",
       "CDNS",
       "FTNT",
-      "NTAP",
-      "MPWR",
-      "ANET",
+      "ADSK",
       "PANW",
-      "CVLT",
-      "WDAY",
-      "KEYS"
+      "DT",
+      "NOW",
+      "CVLT"
      ],
      "fundamentals cosine": [
       "DT",
       "ADSK",
+      "U",
       "NOW",
       "NET",
-      "U",
       "PANW",
-      "CRM",
       "TRMB",
-      "CSCO",
-      "OKTA"
+      "CRM",
+      "OKTA",
+      "CSCO"
      ],
      "popularity prior": [
       "ADSK",
@@ -17102,7 +17066,7 @@ window.TECHVAL = {
       "KEYS",
       "DXC",
       "NXPI",
-      "ADI"
+      "FLEX"
      ]
     },
     "ticker": "SNPS",
@@ -17130,27 +17094,27 @@ window.TECHVAL = {
     "filed": "2023-09-05",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.7097,
+     "encoder": 0.6157,
      "fundamentals cosine": 0.2248,
-     "popularity prior": 0.5233,
+     "popularity prior": 0.5193,
      "size and growth": 0.06943,
      "text cosine": 0.4912,
-     "text lsa cosine": 0.4
+     "text lsa cosine": 0.3933
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1137789/000113778923000062/0001137789-23-000062-index.htm",
     "ranked": {
      "encoder": [
-      "WDC",
       "JBL",
+      "WDC",
+      "NTAP",
+      "HPQ",
       "MU",
       "AMAT",
-      "HPQ",
       "MSI",
-      "GLW",
+      "CTSH",
       "ZBRA",
-      "DOV",
-      "NTAP"
+      "GLW"
      ],
      "fundamentals cosine": [
       "HPQ",
@@ -17167,14 +17131,14 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "WDC",
@@ -17214,44 +17178,44 @@ window.TECHVAL = {
     "filed": "2024-09-03",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.577,
+     "encoder": 0.7058,
      "fundamentals cosine": 0.2583,
      "popularity prior": 0.06625,
      "size and growth": 0.3281,
      "text cosine": 0.4695,
-     "text lsa cosine": 0.5174
+     "text lsa cosine": 0.5232
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1137789/000113778924000085/0001137789-24-000085-index.htm",
     "ranked": {
      "encoder": [
-      "WDC",
       "MU",
-      "DXC",
-      "HPQ",
-      "JBL",
-      "LRCX",
-      "GLW",
-      "TER",
+      "WDC",
       "AMAT",
-      "QCOM"
+      "GLW",
+      "HPQ",
+      "LRCX",
+      "TEL",
+      "DXC",
+      "QCOM",
+      "KEYS"
      ],
      "fundamentals cosine": [
       "DXC",
       "QRVO",
       "LUMN",
       "MU",
-      "WDC",
       "SWKS",
+      "WDC",
       "MTCH",
       "QCOM",
-      "TDC",
-      "A"
+      "A",
+      "TDC"
      ],
      "popularity prior": [
       "ADSK",
-      "NOW",
       "AMD",
+      "NOW",
       "INTU",
       "MRVL",
       "TXN",
@@ -17297,34 +17261,34 @@ window.TECHVAL = {
     "filed": "2025-09-09",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6086,
+     "encoder": 0.5959,
      "fundamentals cosine": 0.06625,
      "popularity prior": 0.0784,
      "size and growth": 0.1389,
      "text cosine": 0.5984,
-     "text lsa cosine": 0.5894
+     "text lsa cosine": 0.5232
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1137789/000113778925000211/0001137789-25-000211-index.htm",
     "ranked": {
      "encoder": [
-      "MU",
       "WDC",
-      "ZBRA",
+      "MU",
       "QRVO",
-      "TER",
-      "CVLT",
+      "HPQ",
+      "ZBRA",
       "FLEX",
-      "TDC",
       "GLW",
-      "PTC"
+      "TER",
+      "DOV",
+      "JBL"
      ],
      "fundamentals cosine": [
-      "HPQ",
       "TER",
       "DXC",
-      "CTSH",
+      "HPQ",
       "ACIW",
+      "CTSH",
       "A",
       "NYT",
       "QCOM",
@@ -17338,9 +17302,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -17380,31 +17344,31 @@ window.TECHVAL = {
     "filed": "2026-09-08",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.662,
+     "encoder": 0.6372,
      "fundamentals cosine": 0.1584,
-     "popularity prior": 0.0,
+     "popularity prior": 0.06362,
      "size and growth": 0.06943,
      "text cosine": 0.4545,
-     "text lsa cosine": 0.359
+     "text lsa cosine": 0.3301
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1137789/000113778926000207/0001137789-26-000207-index.htm",
     "ranked": {
      "encoder": [
-      "LRCX",
       "WDC",
-      "AMD",
+      "LRCX",
+      "ZBRA",
       "GLW",
+      "EPAM",
       "QCOM",
       "MU",
-      "BSX",
-      "HPE",
-      "ZBRA",
-      "FLEX"
+      "TER",
+      "AMD",
+      "HPQ"
      ],
      "fundamentals cosine": [
-      "JBL",
       "EPAM",
+      "JBL",
       "NFLX",
       "LRCX",
       "HPQ",
@@ -17412,7 +17376,7 @@ window.TECHVAL = {
       "CTSH",
       "DELL",
       "BR",
-      "FLEX"
+      "ZBRA"
      ],
      "popularity prior": [
       "ADSK",
@@ -17420,19 +17384,19 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "WDC",
       "SNOW",
       "SMCI",
       "NTAP",
-      "NTNX",
       "CIEN",
+      "NTNX",
       "MU",
       "PANW",
       "MCHP",
@@ -17463,27 +17427,27 @@ window.TECHVAL = {
     "filed": "2024-04-04",
     "fiscal_year": 2021,
     "ndcg": {
-     "encoder": 0.07946,
+     "encoder": 0.1374,
      "fundamentals cosine": 0.5187,
      "popularity prior": 0.0,
      "size and growth": 0.8694,
      "text cosine": 0.08671,
-     "text lsa cosine": 0.08671
+     "text lsa cosine": 0.08275
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/732717/000119312524087253/0001193125-24-087253-index.htm",
     "ranked": {
      "encoder": [
-      "PH",
-      "INTU",
-      "ROP",
-      "DOV",
-      "ADBE",
-      "AVGO",
-      "GLW",
-      "ADSK",
       "PG",
-      "MSFT"
+      "PH",
+      "DIS",
+      "OMC",
+      "DOV",
+      "INTU",
+      "AMAT",
+      "DXC",
+      "GLW",
+      "CTSH"
      ],
      "fundamentals cosine": [
       "DIS",
@@ -17499,15 +17463,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "VRSN",
@@ -17546,7 +17510,7 @@ window.TECHVAL = {
     "filed": "2025-04-04",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.3085,
+     "encoder": 0.3762,
      "fundamentals cosine": 0.4125,
      "popularity prior": 0.0,
      "size and growth": 0.5509,
@@ -17558,15 +17522,15 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "PH",
-      "VZ",
-      "DIS",
       "NFLX",
-      "PG",
-      "AMZN",
+      "CRM",
       "ACN",
+      "NEE",
+      "DIS",
+      "VZ",
       "PYPL",
-      "CHTR",
-      "TMUS"
+      "HPE",
+      "PG"
      ],
      "fundamentals cosine": [
       "DIS",
@@ -17590,7 +17554,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "QCOM"
      ],
      "text cosine": [
       "VRSN",
@@ -17629,12 +17593,12 @@ window.TECHVAL = {
     "filed": "2026-03-23",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.6659,
-     "fundamentals cosine": 0.3567,
+     "encoder": 0.6159,
+     "fundamentals cosine": 0.367,
      "popularity prior": 0.0,
      "size and growth": 0.5728,
      "text cosine": 0.07415,
-     "text lsa cosine": 0.07076
+     "text lsa cosine": 0.07415
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/732717/000119312526119888/0001193125-26-119888-index.htm",
@@ -17643,20 +17607,20 @@ window.TECHVAL = {
       "CMCSA",
       "VZ",
       "TMUS",
-      "CHTR",
-      "DIS",
       "AAPL",
       "LUMN",
-      "OMC",
+      "DIS",
       "MSFT",
-      "NFLX"
+      "PG",
+      "OMC",
+      "CHTR"
      ],
      "fundamentals cosine": [
       "VZ",
       "DIS",
       "CMCSA",
-      "CHTR",
       "TMUS",
+      "CHTR",
       "FISV",
       "PG",
       "NEE",
@@ -17669,11 +17633,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "VRSN",
@@ -17709,27 +17673,27 @@ window.TECHVAL = {
     "filed": "2023-04-28",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.1959,
-     "fundamentals cosine": 0.3875,
-     "popularity prior": 0.0,
+     "encoder": 0.4435,
+     "fundamentals cosine": 0.4555,
+     "popularity prior": 0.06794,
      "size and growth": 0.6162,
      "text cosine": 0.4233,
-     "text lsa cosine": 0.3833
+     "text lsa cosine": 0.3526
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1283699/000119312523126842/0001193125-23-126842-index.htm",
     "ranked": {
      "encoder": [
-      "AMZN",
-      "AAPL",
-      "CHTR",
-      "FISV",
-      "CTSH",
-      "G",
-      "LUMN",
-      "DXC",
-      "XYZ",
-      "MA"
+      "CMCSA",
+      "PG",
+      "ORCL",
+      "PYPL",
+      "MSFT",
+      "ADBE",
+      "MU",
+      "OMC",
+      "FIS",
+      "AMZN"
      ],
      "fundamentals cosine": [
       "CMCSA",
@@ -17741,19 +17705,19 @@ window.TECHVAL = {
       "DIS",
       "CHTR",
       "PG",
-      "GLW"
+      "ORCL"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "CHTR",
@@ -17789,7 +17753,7 @@ window.TECHVAL = {
     "filed": "2024-04-26",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.6872,
+     "encoder": 0.6208,
      "fundamentals cosine": 0.5077,
      "popularity prior": 0.0,
      "size and growth": 0.6718,
@@ -17800,16 +17764,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1283699/000119312524117940/0001193125-24-117940-index.htm",
     "ranked": {
      "encoder": [
-      "CHTR",
       "CMCSA",
+      "CHTR",
       "CSCO",
+      "PG",
       "OMC",
       "DIS",
-      "PG",
-      "HPE",
       "MSFT",
-      "AAPL",
-      "T"
+      "HPE",
+      "BSX",
+      "JBL"
      ],
      "fundamentals cosine": [
       "CMCSA",
@@ -17825,15 +17789,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "CHTR",
@@ -17869,7 +17833,7 @@ window.TECHVAL = {
     "filed": "2025-04-18",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.435,
+     "encoder": 0.5217,
      "fundamentals cosine": 0.2759,
      "popularity prior": 0.0,
      "size and growth": 0.5553,
@@ -17880,16 +17844,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1283699/000119312525085753/0001193125-25-085753-index.htm",
     "ranked": {
      "encoder": [
-      "VZ",
-      "CHTR",
-      "MSFT",
       "DIS",
+      "VZ",
+      "MSFT",
+      "CHTR",
       "PG",
       "NFLX",
-      "TSLA",
       "AAPL",
       "AMZN",
-      "CSCO"
+      "NEE",
+      "ORCL"
      ],
      "fundamentals cosine": [
       "VZ",
@@ -17910,9 +17874,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "WDAY",
-      "TXN",
       "NVDA",
+      "TXN",
+      "WDAY",
       "AVGO"
      ],
      "text cosine": [
@@ -17923,8 +17887,8 @@ window.TECHVAL = {
       "LUMN",
       "DOCU",
       "ABNB",
-      "EPAM",
       "AMT",
+      "EPAM",
       "CCI"
      ]
     },
@@ -17949,9 +17913,9 @@ window.TECHVAL = {
     "filed": "2026-04-27",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6906,
+     "encoder": 0.7569,
      "fundamentals cosine": 0.4288,
-     "popularity prior": 0.07336,
+     "popularity prior": 0.0784,
      "size and growth": 0.5494,
      "text cosine": 0.2201,
      "text lsa cosine": 0.2201
@@ -17960,21 +17924,21 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1283699/000119312526181884/0001193125-26-181884-index.htm",
     "ranked": {
      "encoder": [
-      "CMCSA",
       "CHTR",
-      "VZ",
       "DIS",
-      "LUMN",
+      "VZ",
       "T",
+      "CMCSA",
+      "LUMN",
       "MSFT",
       "PG",
-      "AAPL",
-      "NFLX"
+      "CSCO",
+      "OMC"
      ],
      "fundamentals cosine": [
       "VZ",
-      "T",
       "CMCSA",
+      "T",
       "DIS",
       "CHTR",
       "PG",
@@ -17989,11 +17953,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "CHTR",
@@ -18029,7 +17993,7 @@ window.TECHVAL = {
     "filed": "2023-04-12",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.09093,
+     "encoder": 0.3342,
      "fundamentals cosine": 0.2162,
      "popularity prior": 0.0,
      "size and growth": 0.06794,
@@ -18041,23 +18005,23 @@ window.TECHVAL = {
     "ranked": {
      "encoder": [
       "PCTY",
-      "FICO",
       "PAYC",
-      "GWRE",
+      "FICO",
+      "PINS",
       "ZS",
-      "PAYX",
-      "ZM",
       "PATH",
-      "PANW",
-      "EXLS"
+      "SNOW",
+      "ROKU",
+      "ZM",
+      "SNAP"
      ],
      "fundamentals cosine": [
       "PANW",
       "PINS",
       "DT",
       "CVLT",
-      "CHWY",
       "MRVL",
+      "CHWY",
       "YELP",
       "INTU",
       "VEEV",
@@ -18066,14 +18030,14 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
-      "TXN"
+      "QCOM"
      ],
      "text cosine": [
       "OUT",
@@ -18113,34 +18077,34 @@ window.TECHVAL = {
     "filed": "2024-04-12",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.4284,
+     "encoder": 0.3382,
      "fundamentals cosine": 0.6047,
      "popularity prior": 0.0,
      "size and growth": 0.0,
      "text cosine": 0.3571,
-     "text lsa cosine": 0.2337
+     "text lsa cosine": 0.2048
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1671933/000167193324000037/0001671933-24-000037-index.htm",
     "ranked": {
      "encoder": [
-      "SNAP",
       "PCTY",
-      "GWRE",
-      "PAYX",
+      "SNAP",
       "PAYC",
-      "RNG",
       "FICO",
+      "GWRE",
       "VEEV",
+      "PAYX",
       "ZS",
-      "ZM"
+      "ZM",
+      "PINS"
      ],
      "fundamentals cosine": [
       "SNOW",
       "DOCU",
       "NET",
-      "INTU",
       "NOW",
+      "INTU",
       "PCTY",
       "DT",
       "OKTA",
@@ -18149,15 +18113,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "TXN",
+      "ADSK",
       "NTAP",
-      "ADSK"
+      "LRCX"
      ],
      "text cosine": [
       "ROKU",
@@ -18202,27 +18166,27 @@ window.TECHVAL = {
     "filed": "2025-04-09",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.6817,
+     "encoder": 0.5737,
      "fundamentals cosine": 0.2399,
      "popularity prior": 0.11,
      "size and growth": 0.3128,
-     "text cosine": 0.3679,
-     "text lsa cosine": 0.3301
+     "text cosine": 0.3629,
+     "text lsa cosine": 0.3149
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1671933/000167193325000048/0001671933-25-000048-index.htm",
     "ranked": {
      "encoder": [
       "ZS",
-      "OKTA",
       "PCTY",
       "TWLO",
-      "CRWD",
-      "IOT",
-      "DOCU",
       "DDOG",
+      "OKTA",
+      "FIVN",
       "GWRE",
-      "RBLX"
+      "IOT",
+      "TRIP",
+      "CRWD"
      ],
      "fundamentals cosine": [
       "PCTY",
@@ -18246,7 +18210,7 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP"
+      "QCOM"
      ],
      "text cosine": [
       "ROKU",
@@ -18254,8 +18218,8 @@ window.TECHVAL = {
       "APP",
       "YELP",
       "OMC",
-      "TWLO",
       "EXPE",
+      "TWLO",
       "OKTA",
       "ADBE",
       "AKAM"
@@ -18292,27 +18256,27 @@ window.TECHVAL = {
     "filed": "2026-04-09",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6505,
+     "encoder": 0.4323,
      "fundamentals cosine": 0.3188,
      "popularity prior": 0.3437,
      "size and growth": 0.4695,
      "text cosine": 0.0784,
-     "text lsa cosine": 0.2141
+     "text lsa cosine": 0.2115
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1671933/000167193326000034/0001671933-26-000034-index.htm",
     "ranked": {
      "encoder": [
-      "OKTA",
       "NET",
+      "OKTA",
       "FIVN",
-      "PCTY",
-      "SNAP",
       "CRWD",
-      "ZS",
-      "SNOW",
-      "PATH",
-      "DOCU"
+      "GWRE",
+      "DBX",
+      "DOCU",
+      "PCTY",
+      "ESTC",
+      "ROKU"
      ],
      "fundamentals cosine": [
       "PCTY",
@@ -18322,9 +18286,9 @@ window.TECHVAL = {
       "IOT",
       "ZG",
       "DT",
+      "FIVN",
       "DASH",
-      "ABNB",
-      "FIVN"
+      "ABNB"
      ],
      "popularity prior": [
       "ADSK",
@@ -18332,11 +18296,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "ROKU",
@@ -18374,12 +18338,12 @@ window.TECHVAL = {
     "filed": "2024-03-12",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.7116,
+     "encoder": 0.8007,
      "fundamentals cosine": 0.3964,
-     "popularity prior": 0.6911,
+     "popularity prior": 0.7059,
      "size and growth": 0.1795,
      "text cosine": 0.3191,
-     "text lsa cosine": 0.08514
+     "text lsa cosine": 0.0784
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/97476/000009747624000012/0000097476-24-000012-index.htm",
@@ -18387,14 +18351,14 @@ window.TECHVAL = {
      "encoder": [
       "QRVO",
       "SWKS",
-      "ON",
+      "AMD",
       "QCOM",
-      "TER",
       "MRVL",
-      "AMAT",
       "NXPI",
-      "WOLF",
-      "GLW"
+      "ON",
+      "WDC",
+      "AMAT",
+      "WOLF"
      ],
      "fundamentals cosine": [
       "ON",
@@ -18410,15 +18374,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
       "NVDA",
-      "NTAP",
       "ADSK",
-      "MCHP"
+      "NTAP",
+      "LRCX"
      ],
      "text cosine": [
       "PTC",
@@ -18456,9 +18420,9 @@ window.TECHVAL = {
     "filed": "2025-03-05",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.5861,
+     "encoder": 0.6835,
      "fundamentals cosine": 0.5474,
-     "popularity prior": 0.5088,
+     "popularity prior": 0.5115,
      "size and growth": 0.1642,
      "text cosine": 0.2032,
      "text lsa cosine": 0.0
@@ -18467,16 +18431,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/97476/000009747625000017/0000097476-25-000017-index.htm",
     "ranked": {
      "encoder": [
-      "ADI",
-      "QCOM",
-      "AMAT",
-      "GLW",
-      "NXPI",
       "AMD",
-      "TEL",
-      "LRCX",
-      "BSX",
-      "MRVL"
+      "ADI",
+      "GLW",
+      "QCOM",
+      "MCHP",
+      "NXPI",
+      "FLEX",
+      "AMAT",
+      "MRVL",
+      "TEL"
      ],
      "fundamentals cosine": [
       "NXPI",
@@ -18499,8 +18463,8 @@ window.TECHVAL = {
       "AVGO",
       "NVDA",
       "ADI",
-      "NTAP",
-      "QCOM"
+      "QCOM",
+      "PANW"
      ],
      "text cosine": [
       "PTC",
@@ -18539,26 +18503,26 @@ window.TECHVAL = {
     "fiscal_year": 2025,
     "ndcg": {
      "encoder": 0.6422,
-     "fundamentals cosine": 0.41,
-     "popularity prior": 0.2848,
+     "fundamentals cosine": 0.4131,
+     "popularity prior": 0.2212,
      "size and growth": 0.0,
-     "text cosine": 0.1518,
+     "text cosine": 0.1478,
      "text lsa cosine": 0.0
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/97476/000009747626000078/0000097476-26-000078-index.htm",
     "ranked": {
      "encoder": [
+      "AMD",
       "ADI",
       "MCHP",
-      "AMD",
       "MRVL",
-      "BSX",
+      "FLEX",
       "SWKS",
       "GLW",
-      "FLEX",
-      "CSCO",
-      "AMAT"
+      "JBL",
+      "TEL",
+      "CSCO"
      ],
      "fundamentals cosine": [
       "AMAT",
@@ -18568,8 +18532,8 @@ window.TECHVAL = {
       "ZBRA",
       "GLW",
       "A",
-      "KEYS",
       "SWKS",
+      "KEYS",
       "TEL"
      ],
      "popularity prior": [
@@ -18578,11 +18542,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "YELP",
@@ -18591,8 +18555,8 @@ window.TECHVAL = {
       "TSLA",
       "KEYS",
       "ADI",
-      "NXPI",
       "FLEX",
+      "NXPI",
       "ROP",
       "TER"
      ]
@@ -18615,27 +18579,27 @@ window.TECHVAL = {
     "filed": "2024-03-25",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.3127,
+     "encoder": 0.1952,
      "fundamentals cosine": 0.3904,
      "popularity prior": 0.0,
      "size and growth": 0.1952,
      "text cosine": 0.5856,
-     "text lsa cosine": 0.7495
+     "text lsa cosine": 0.6367
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1543151/000155278124000177/0001552781-24-000177-index.htm",
     "ranked": {
      "encoder": [
-      "INTU",
       "EXPE",
+      "ZG",
       "ADBE",
-      "COIN",
-      "NTAP",
-      "PLTR",
-      "EQIX",
-      "ON",
-      "LYFT",
-      "NXPI"
+      "APP",
+      "ADSK",
+      "OKTA",
+      "OMC",
+      "ESTC",
+      "NOW",
+      "SNOW"
      ],
      "fundamentals cosine": [
       "BKNG",
@@ -18651,15 +18615,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
+      "TXN",
       "NVDA",
-      "NTAP",
       "ADSK",
-      "TXN"
+      "NTAP"
      ],
      "text cosine": [
       "LYFT",
@@ -18670,8 +18634,8 @@ window.TECHVAL = {
       "ON",
       "TOST",
       "WEX",
-      "CSCO",
-      "MU"
+      "MU",
+      "CSCO"
      ]
     },
     "ticker": "UBER",
@@ -18697,7 +18661,7 @@ window.TECHVAL = {
     "filed": "2023-05-10",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.6618,
+     "encoder": 0.5482,
      "fundamentals cosine": 0.2201,
      "popularity prior": 0.0,
      "size and growth": 0.0,
@@ -18708,16 +18672,16 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1393052/000114036123023888/0001140361-23-023888-index.htm",
     "ranked": {
      "encoder": [
-      "SSNC",
-      "GWRE",
       "PANW",
-      "PAYC",
-      "DOCU",
+      "GWRE",
       "TYL",
+      "NXST",
+      "U",
       "ADSK",
-      "ZM",
-      "EXLS",
-      "U"
+      "SSNC",
+      "FFIV",
+      "PAYC",
+      "PINS"
      ],
      "fundamentals cosine": [
       "TWLO",
@@ -18734,12 +18698,12 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
       "TXN"
      ],
@@ -18752,8 +18716,8 @@ window.TECHVAL = {
       "CTSH",
       "EXLS",
       "WDAY",
-      "CVLT",
-      "KEYS"
+      "KEYS",
+      "CVLT"
      ]
     },
     "ticker": "VEEV",
@@ -18779,10 +18743,10 @@ window.TECHVAL = {
     "filed": "2024-04-23",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7273,
-     "fundamentals cosine": 0.1514,
+     "encoder": 0.6422,
+     "fundamentals cosine": 0.1447,
      "popularity prior": 0.06625,
-     "size and growth": 0.07336,
+     "size and growth": 0.0784,
      "text cosine": 0.0,
      "text lsa cosine": 0.1488
     },
@@ -18790,15 +18754,15 @@ window.TECHVAL = {
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1393052/000114036124021323/0001140361-24-021323-index.htm",
     "ranked": {
      "encoder": [
-      "PAYC",
-      "PANW",
-      "SSNC",
       "TYL",
-      "NOW",
+      "SSNC",
+      "PAYC",
       "ADSK",
+      "DBX",
+      "PANW",
       "ZM",
       "GWRE",
-      "FIVN",
+      "NYT",
       "FFIV"
      ],
      "fundamentals cosine": [
@@ -18806,8 +18770,8 @@ window.TECHVAL = {
       "DLB",
       "NET",
       "DBX",
-      "NOW",
       "GWRE",
+      "NOW",
       "PLTR",
       "DT",
       "OKTA",
@@ -18815,15 +18779,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
+      "TXN",
       "NVDA",
-      "NTAP",
       "ADSK",
-      "TXN"
+      "NTAP"
      ],
      "text cosine": [
       "A",
@@ -18863,27 +18827,27 @@ window.TECHVAL = {
     "filed": "2025-05-05",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.5984,
+     "encoder": 0.3668,
      "fundamentals cosine": 0.09479,
      "popularity prior": 0.4284,
-     "size and growth": 0.1584,
+     "size and growth": 0.1763,
      "text cosine": 0.1299,
-     "text lsa cosine": 0.1331
+     "text lsa cosine": 0.1299
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1393052/000114036125017353/0001140361-25-017353-index.htm",
     "ranked": {
      "encoder": [
-      "OKTA",
-      "DDOG",
-      "PCTY",
-      "TWLO",
+      "FIVN",
+      "PLTR",
       "ZS",
-      "CRWD",
-      "RNG",
-      "ZM",
-      "PAYC",
-      "FIVN"
+      "PCTY",
+      "DDOG",
+      "OKTA",
+      "TYL",
+      "PTC",
+      "TWLO",
+      "ADSK"
      ],
      "fundamentals cosine": [
       "PLTR",
@@ -18893,8 +18857,8 @@ window.TECHVAL = {
       "GWRE",
       "ANET",
       "QLYS",
-      "CDNS",
       "PINS",
+      "CDNS",
       "CSGP"
      ],
      "popularity prior": [
@@ -18904,9 +18868,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "TXN",
-      "WDAY",
       "NVDA",
+      "WDAY",
+      "TXN",
       "AVGO"
      ],
      "text cosine": [
@@ -18948,12 +18912,12 @@ window.TECHVAL = {
     "filed": "2026-05-04",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.6937,
+     "encoder": 0.7917,
      "fundamentals cosine": 0.0784,
      "popularity prior": 0.63,
      "size and growth": 0.4885,
      "text cosine": 0.0,
-     "text lsa cosine": 0.06625
+     "text lsa cosine": 0.137
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1393052/000114036126018796/0001140361-26-018796-index.htm",
@@ -18962,13 +18926,13 @@ window.TECHVAL = {
       "ZS",
       "DOCU",
       "ADSK",
-      "TWLO",
-      "GWRE",
-      "ESTC",
-      "TTD",
-      "PCTY",
+      "PANW",
       "OKTA",
-      "WDAY"
+      "CDNS",
+      "TYL",
+      "NOW",
+      "PTC",
+      "PCTY"
      ],
      "fundamentals cosine": [
       "PLTR",
@@ -18988,11 +18952,11 @@ window.TECHVAL = {
       "WDAY",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO"
+      "NTAP"
      ],
      "text cosine": [
       "A",
@@ -19001,10 +18965,10 @@ window.TECHVAL = {
       "GLW",
       "BSX",
       "MU",
-      "KEYS",
       "ACN",
-      "IRM",
-      "CTSH"
+      "KEYS",
+      "CTSH",
+      "IRM"
      ]
     },
     "ticker": "VEEV",
@@ -19028,49 +18992,49 @@ window.TECHVAL = {
     "filed": "2023-05-10",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.0,
+     "encoder": 0.08372,
      "fundamentals cosine": 0.1012,
-     "popularity prior": 0.07415,
+     "popularity prior": 0.07835,
      "size and growth": 0.1651,
      "text cosine": 0.1747,
-     "text lsa cosine": 0.1491
+     "text lsa cosine": 0.1693
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1327811/000110465923058429/0001104659-23-058429-index.htm",
     "ranked": {
      "encoder": [
-      "GWRE",
-      "PAYC",
-      "TOST",
-      "EXLS",
-      "TYL",
-      "VEEV",
-      "ZS",
-      "PAYX",
-      "DOCU",
-      "PCTY"
+      "TDC",
+      "FFIV",
+      "ZBRA",
+      "TRMB",
+      "NET",
+      "ADSK",
+      "CVLT",
+      "SNPS",
+      "RNG",
+      "DBX"
      ],
      "fundamentals cosine": [
       "SNPS",
       "DBX",
-      "DOCU",
-      "ADSK",
       "NTNX",
+      "ADSK",
+      "DOCU",
       "CRWD",
       "ZS",
       "U",
       "SNAP",
-      "DT"
+      "NET"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
       "TXN"
      ],
@@ -19079,8 +19043,8 @@ window.TECHVAL = {
       "PAYX",
       "TDC",
       "CVLT",
-      "OKTA",
       "ZM",
+      "OKTA",
       "NET",
       "VEEV",
       "PAYC",
@@ -19110,27 +19074,27 @@ window.TECHVAL = {
     "filed": "2024-05-07",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.08514,
+     "encoder": 0.2719,
      "fundamentals cosine": 0.2884,
      "popularity prior": 0.161,
      "size and growth": 0.2686,
      "text cosine": 0.3621,
-     "text lsa cosine": 0.3301
+     "text lsa cosine": 0.3149
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1327811/000110465924058010/0001104659-24-058010-index.htm",
     "ranked": {
      "encoder": [
-      "VEEV",
-      "DT",
-      "PLTR",
-      "SMCI",
+      "DOCU",
       "NOW",
-      "EXLS",
-      "CTSH",
-      "FIVN",
-      "RNG",
-      "EEFT"
+      "TRMB",
+      "CVLT",
+      "EPAM",
+      "KEYS",
+      "PLTR",
+      "SNOW",
+      "AKAM",
+      "ZM"
      ],
      "fundamentals cosine": [
       "AMD",
@@ -19146,15 +19110,15 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
+      "TXN",
       "NVDA",
-      "NTAP",
       "ADSK",
-      "TXN"
+      "NTAP"
      ],
      "text cosine": [
       "NOW",
@@ -19192,12 +19156,12 @@ window.TECHVAL = {
     "filed": "2025-04-23",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.6746,
+     "encoder": 0.6582,
      "fundamentals cosine": 0.2743,
      "popularity prior": 0.469,
      "size and growth": 0.2083,
      "text cosine": 0.3836,
-     "text lsa cosine": 0.4636
+     "text lsa cosine": 0.4663
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1327811/000110465925038009/0001104659-25-038009-index.htm",
@@ -19206,13 +19170,13 @@ window.TECHVAL = {
       "NOW",
       "PANW",
       "DDOG",
-      "INTU",
-      "ZM",
       "NTNX",
-      "RNG",
-      "OKTA",
       "TWLO",
-      "DOCU"
+      "INTU",
+      "RNG",
+      "ZM",
+      "OKTA",
+      "FTNT"
      ],
      "fundamentals cosine": [
       "DDOG",
@@ -19233,10 +19197,10 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "TXN",
       "NVDA",
+      "TXN",
       "AVGO",
-      "MCHP"
+      "QCOM"
      ],
      "text cosine": [
       "NOW",
@@ -19274,26 +19238,26 @@ window.TECHVAL = {
     "filed": "2026-05-05",
     "fiscal_year": 2026,
     "ndcg": {
-     "encoder": 0.6867,
+     "encoder": 0.6016,
      "fundamentals cosine": 0.3309,
-     "popularity prior": 0.6274,
+     "popularity prior": 0.5638,
      "size and growth": 0.2173,
      "text cosine": 0.4194,
-     "text lsa cosine": 0.4252
+     "text lsa cosine": 0.492
     },
     "panel_date": "2026-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1327811/000110465926055687/0001104659-26-055687-index.htm",
     "ranked": {
      "encoder": [
-      "NOW",
       "PANW",
+      "NOW",
       "DOCU",
-      "CRWD",
       "ADSK",
+      "ZS",
       "INTU",
       "TWLO",
-      "SNOW",
-      "ZS",
+      "CRWD",
+      "OKTA",
       "VEEV"
      ],
      "fundamentals cosine": [
@@ -19313,12 +19277,12 @@ window.TECHVAL = {
       "NOW",
       "PANW",
       "INTU",
-      "AMD",
       "QCOM",
+      "AMD",
       "MRVL",
       "TWLO",
-      "AVGO",
-      "CRWD"
+      "NTAP",
+      "AVGO"
      ],
      "text cosine": [
       "NOW",
@@ -19355,27 +19319,27 @@ window.TECHVAL = {
     "filed": "2023-03-31",
     "fiscal_year": 2022,
     "ndcg": {
-     "encoder": 0.7094,
+     "encoder": 0.8219,
      "fundamentals cosine": 0.4125,
      "popularity prior": 0.188,
      "size and growth": 0.5082,
-     "text cosine": 0.07979,
+     "text cosine": 0.07614,
      "text lsa cosine": 0.0
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/877212/000130817923000459/0001308179-23-000459-index.htm",
     "ranked": {
      "encoder": [
-      "CIEN",
       "A",
-      "TDC",
+      "CIEN",
       "TRMB",
       "KEYS",
       "MSI",
+      "TDC",
+      "DOV",
       "STX",
-      "FFIV",
-      "TER",
-      "DOV"
+      "NTAP",
+      "FFIV"
      ],
      "fundamentals cosine": [
       "MSI",
@@ -19385,19 +19349,19 @@ window.TECHVAL = {
       "G",
       "WDC",
       "GLW",
-      "NYT",
       "SWKS",
+      "NYT",
       "BR"
      ],
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
       "TXN"
      ],
@@ -19409,8 +19373,8 @@ window.TECHVAL = {
       "HPQ",
       "JBL",
       "VEEV",
-      "CIEN",
       "OTEX",
+      "CIEN",
       "RNG"
      ]
     },
@@ -19437,27 +19401,27 @@ window.TECHVAL = {
     "filed": "2024-03-29",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.5638,
+     "encoder": 0.5834,
      "fundamentals cosine": 0.1799,
-     "popularity prior": 0.2457,
+     "popularity prior": 0.2687,
      "size and growth": 0.3133,
-     "text cosine": 0.2835,
-     "text lsa cosine": 0.2832
+     "text cosine": 0.2876,
+     "text lsa cosine": 0.312
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/877212/000155837024004333/0001558370-24-004333-index.htm",
     "ranked": {
      "encoder": [
       "CIEN",
-      "A",
-      "KEYS",
+      "GLW",
       "TRMB",
-      "SMCI",
+      "KEYS",
+      "A",
       "DOV",
-      "LRCX",
+      "NOW",
+      "WDC",
       "TDC",
-      "OKTA",
-      "GLW"
+      "SMCI"
      ],
      "fundamentals cosine": [
       "DOV",
@@ -19473,27 +19437,27 @@ window.TECHVAL = {
      ],
      "popularity prior": [
       "AMD",
-      "MRVL",
       "ADI",
+      "MRVL",
       "INTU",
       "AVGO",
-      "LRCX",
+      "MCHP",
+      "TXN",
       "NVDA",
-      "NTAP",
       "ADSK",
-      "TXN"
+      "NTAP"
      ],
      "text cosine": [
       "IOT",
       "TER",
       "DOV",
       "HPE",
-      "PATH",
       "KEYS",
+      "PATH",
       "WDC",
       "HPQ",
-      "TRMB",
-      "OTEX"
+      "OTEX",
+      "TRMB"
      ]
     },
     "ticker": "ZBRA",
@@ -19523,27 +19487,27 @@ window.TECHVAL = {
     "filed": "2023-11-22",
     "fiscal_year": 2023,
     "ndcg": {
-     "encoder": 0.2048,
+     "encoder": 0.3421,
      "fundamentals cosine": 0.8512,
      "popularity prior": 0.0,
      "size and growth": 0.3183,
      "text cosine": 0.2588,
-     "text lsa cosine": 0.2903
+     "text lsa cosine": 0.4315
     },
     "panel_date": "2023-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1713683/000162828023039884/0001628280-23-039884-index.htm",
     "ranked": {
      "encoder": [
       "PATH",
-      "PANW",
       "CRWD",
-      "DT",
-      "ADSK",
-      "INTU",
-      "FTNT",
-      "AKAM",
-      "ZM",
-      "PCTY"
+      "CVLT",
+      "FFIV",
+      "PANW",
+      "ROKU",
+      "SNOW",
+      "GWRE",
+      "PAYC",
+      "DT"
      ],
      "fundamentals cosine": [
       "CRWD",
@@ -19560,12 +19524,12 @@ window.TECHVAL = {
      "popularity prior": [
       "AMD",
       "AVGO",
-      "NVDA",
       "MRVL",
+      "NVDA",
       "NTAP",
       "ADI",
-      "MCHP",
       "INTU",
+      "MCHP",
       "LRCX",
       "TXN"
      ],
@@ -19610,27 +19574,27 @@ window.TECHVAL = {
     "filed": "2024-11-22",
     "fiscal_year": 2024,
     "ndcg": {
-     "encoder": 0.7752,
+     "encoder": 0.7165,
      "fundamentals cosine": 0.6422,
-     "popularity prior": 0.06362,
+     "popularity prior": 0.0,
      "size and growth": 0.6429,
-     "text cosine": 0.7058,
-     "text lsa cosine": 0.4784
+     "text cosine": 0.6962,
+     "text lsa cosine": 0.4007
     },
     "panel_date": "2024-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1713683/000171368324000139/0001713683-24-000139-index.htm",
     "ranked": {
      "encoder": [
       "TTD",
+      "FIVN",
       "OKTA",
+      "TWLO",
       "SNOW",
-      "PAYC",
       "NOW",
-      "VEEV",
-      "GWRE",
+      "DT",
       "NET",
-      "IOT",
-      "TWLO"
+      "PCTY",
+      "PAYC"
      ],
      "fundamentals cosine": [
       "CRWD",
@@ -19640,28 +19604,28 @@ window.TECHVAL = {
       "ESTC",
       "DT",
       "NOW",
-      "NTNX",
       "PATH",
+      "NTNX",
       "RNG"
      ],
      "popularity prior": [
       "ADSK",
-      "NOW",
       "AMD",
+      "NOW",
       "INTU",
       "MRVL",
       "TXN",
       "AVGO",
       "NVDA",
       "ADI",
-      "PANW"
+      "WDAY"
      ],
      "text cosine": [
       "PANW",
       "OKTA",
       "FTNT",
-      "SNOW",
       "CVLT",
+      "SNOW",
       "DT",
       "NTNX",
       "QLYS",
@@ -19697,27 +19661,27 @@ window.TECHVAL = {
     "filed": "2025-11-21",
     "fiscal_year": 2025,
     "ndcg": {
-     "encoder": 0.7968,
+     "encoder": 0.8007,
      "fundamentals cosine": 0.6274,
      "popularity prior": 0.0,
      "size and growth": 0.5965,
      "text cosine": 0.7183,
-     "text lsa cosine": 0.7126
+     "text lsa cosine": 0.6489
     },
     "panel_date": "2025-01-01",
     "proxy_url": "https://www.sec.gov/Archives/edgar/data/1713683/000171368325000198/0001713683-25-000198-index.htm",
     "ranked": {
      "encoder": [
-      "CRWD",
-      "TTD",
       "OKTA",
-      "NET",
       "DDOG",
+      "TTD",
+      "CRWD",
+      "NET",
       "PLTR",
-      "NTNX",
-      "VEEV",
-      "PCTY",
-      "RNG"
+      "DT",
+      "RNG",
+      "ESTC",
+      "NTNX"
      ],
      "fundamentals cosine": [
       "CRWD",
@@ -19738,9 +19702,9 @@ window.TECHVAL = {
       "AMD",
       "MRVL",
       "ADI",
-      "TXN",
-      "NVDA",
       "WDAY",
+      "NVDA",
+      "TXN",
       "AVGO"
      ],
      "text cosine": [
@@ -19760,60 +19724,60 @@ window.TECHVAL = {
     "warm": true
    }
   ],
-  "recall_ceiling": 0.8554,
+  "recall_ceiling": 0.8574,
   "training": {
    "best_epoch": 12,
    "stopped_early": true,
    "train_loss": [
-    4.5739,
-    3.5817,
-    3.422,
-    3.3327,
-    3.2488,
-    3.1869,
-    3.1328,
-    3.0805,
-    3.0668,
-    3.0194,
-    3.0002,
-    2.9912,
-    2.9423,
-    2.9321,
-    2.9191,
-    2.8907,
-    2.8817,
-    2.848,
-    2.8373,
-    2.8538
+    4.5657,
+    3.5393,
+    3.3987,
+    3.2932,
+    3.209,
+    3.1604,
+    3.1092,
+    3.0655,
+    3.0303,
+    3.0064,
+    2.9745,
+    2.963,
+    2.9142,
+    2.8972,
+    2.8868,
+    2.8552,
+    2.8514,
+    2.8083,
+    2.7996,
+    2.8265
    ],
    "val_loss": [
-    2.9292,
-    2.8186,
-    2.7011,
-    2.6432,
-    2.5672,
-    2.5476,
-    2.5241,
-    2.5582,
-    2.5152,
-    2.5259,
-    2.5071,
-    2.5018,
-    2.5432,
-    2.5641,
-    2.5243,
-    2.5694,
-    2.5356,
-    2.5389,
-    2.5472,
-    2.6313
+    2.9088,
+    2.7926,
+    2.6955,
+    2.656,
+    2.6252,
+    2.5764,
+    2.5423,
+    2.5546,
+    2.5238,
+    2.5395,
+    2.5489,
+    2.5095,
+    2.5865,
+    2.5958,
+    2.596,
+    2.5826,
+    2.5996,
+    2.5876,
+    2.6045,
+    2.5921
    ]
   },
-  "universe": 175,
+  "universe": 172,
   "universe_from_seed": 94,
   "warm": {
-   "ndcg": 0.6307,
-   "queries": 106
+   "ndcg": 0.6183,
+   "queries": 105
   }
  },
  "merger": {
