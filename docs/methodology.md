@@ -1259,8 +1259,8 @@ of it.** `comps.peers` is a hand-written list, so every percentile above is a
 quotation from companies somebody chose. That has always been the largest unstated
 assumption in a comp table. §13 is the attempt to measure it rather than concede
 it, against labels the filers themselves disclosed, and it reports what a learned
-comp set is worth on a name the model has never seen before: NDCG@10 of 0.398,
-which is +0.262 over ranking candidates by how often anyone names them. Pooled
+comp set is worth on a name the model has never seen before: NDCG@10 of 0.383,
+which is +0.250 over ranking candidates by how often anyone names them. Pooled
 across warm and cold starts the model beats every alternative tested, and its
 list is still not a comp set an analyst should take unread.
 
@@ -1868,10 +1868,10 @@ Both bugs carry a regression test that fails before the fix and passes after, an
 the parser version is bumped so cached parses are re-read rather than trusted.
 
 **The yield, measured rather than extrapolated.** Across the 110-name seed
-universe: **320 usable groups from 75 filers, 8,534 symmetric year-stamped pairs**.
+universe: **319 usable groups from 75 filers, 8,504 symmetric year-stamped pairs**.
 Thirty-five of the 110 yield nothing at all, either because they file no
 compensation peer table or because the parse cannot find one. Of those pairs,
-**2,520 directed pairs survive** the requirement that both legs carry a feature row
+**2,517 directed pairs survive** the requirement that both legs carry a feature row
 and a business description at the pair's own panel date. That last number, not the
 first, is what a model actually trains on, and the gap between them is the honest
 size of the label set.
@@ -1927,11 +1927,28 @@ proxy, which the misdated one had displaced, is restored. The unresolved counts 
 the paragraph above were taken before the third fix, which would add Paramount
 Global and AvalonBay Communities to that list, the second of them not acquired but
 absent from the ticker file of the retrieval date; the yield figures before it are
-on the corrected labels. Three misreads the rules do not reach stay as recorded,
-none of them in the universe: Frontier Communications read by its first word as
-the airline's holding company, a heading reading SENIOR EXECUTIVE read as Senior
-plc, and NortonLifeLock read as Lifeloc Technologies. The correction moved the
-headline NDCG@10 from 0.5407 to 0.5409.
+on the corrected labels.
+
+A second pass the same day closed the three misreads those rules did not reach,
+eight labels on three tickers. None was in the universe, so they had cost only the census of named peers. A
+name's first word is not read on its own when the registrant reached it only by
+losing words that describe it and the disclosed name goes on with a different word
+of its own: Frontier Communications is not FRONTIER GROUP HOLDINGS, the airline,
+while Sinclair Broadcast Group is still Sinclair, Inc. A word that runs on into
+"peer group" opens a heading, which is how SENIOR EXECUTIVE PEER GROUP had become
+Senior plc in four of Expedia's groups. And the seam that lets "eBay" follow
+"Adobe" is a seam only where a name starts on it, which is what had cut
+NortonLifeLock into Lifeloc Technologies. The fiscal-year rule changed with them.
+A date ("selected in January 2022") no longer sets the year a group served, a year
+introduced as the one the group is for ("For 2025") wins over the year of a group
+the list was carried over from, and a year heading counts only where it starts a
+heading. That reproduces the Motorola correction from the proxy's own words; the
+other committed years were read by the old rule and stay as recorded, because the
+proxies cannot be read again. Expedia's fiscal 2022 group fell to seven peers
+without its heading and left the labels, taking one scored proxy with it.
+The two corrections together moved the headline NDCG@10 from 0.5407 to 0.5245,
+and most of that is the refit rather than the labels: section 13 shows how far
+the headline moves across training seeds.
 
 ### 11.2 The feature panel, and the three ways point in time is enforced
 
@@ -2206,7 +2223,7 @@ average on this feature" beside "this share of this feature group was
 unavailable", and is left to learn what the pair means together. Every row's
 imputed-cell count is carried on the model card.
 
-## 13. The peer encoder: it works, and only its text tower clears the noise
+## 13. The peer encoder: it works, and mostly through its text tower
 
 The model is two encoders, one over what a company's financial profile looks
 like and one over what the company says it does, trained with InfoNCE to put a
@@ -2230,18 +2247,18 @@ therefore trained knowing how much of the final similarity it is responsible for
 rather than being trained alone and averaged afterwards by a caller.
 
 Walked forward by proxy filing date over five folds with a 365-day embargo,
-every transform refitted inside each fold, the encoder is scored on 162
+every transform refitted inside each fold, the encoder is scored on 161
 targets, the proxy statements 54 companies filed in the test windows, against
 a mean candidate universe of 160 names:
 
 | Method | NDCG@10 | precision@10 | recall@10 |
 |---|---:|---:|---:|
-| **Encoder** | **0.541** | **0.482** | **0.305** |
-| Fundamentals cosine | 0.370 | 0.322 | 0.201 |
-| Text cosine on TF-IDF, no SVD | 0.311 | 0.275 | 0.176 |
-| Text cosine after SVD, no learning | 0.286 | 0.243 | 0.155 |
-| Nearest by size and growth | 0.250 | 0.237 | 0.149 |
-| Popularity prior | 0.221 | 0.210 | 0.131 |
+| **Encoder** | **0.524** | **0.469** | **0.298** |
+| Fundamentals cosine | 0.371 | 0.327 | 0.202 |
+| Text cosine on TF-IDF, no SVD | 0.315 | 0.280 | 0.178 |
+| Text cosine after SVD, no learning | 0.288 | 0.245 | 0.156 |
+| Nearest by size and growth | 0.250 | 0.238 | 0.150 |
+| Popularity prior | 0.221 | 0.209 | 0.130 |
 | Random order, closed form | 0.081 | 0.079 | |
 
 **The popularity prior was expected to be the strongest baseline, and it came
@@ -2249,12 +2266,12 @@ last** of the learned and feature baselines. The reason is visible in the
 label: a compensation peer table is 8 to 30 names drawn from a pool of several
 hundred, so no single company is named often enough to carry a ranking. The
 most-named companies in the sample, ServiceNow and Workday, each appear in 85
-of the 320 disclosed groups, and no other name reaches 84.
+of the 319 disclosed groups, and no other name reaches 84.
 
 The trap is real all the same, because a model can beat a weak baseline by
 imitating it, and that is measured directly rather than hoped away: the rank
 correlation between the encoder's per-query orderings and the global popularity
-order is **0.164**. At 1.0 the model returns the same list whatever it is asked. It
+order is **0.155**. At 1.0 the model returns the same list whatever it is asked. It
 does not.
 
 **Did the learning add anything over the features, which is the question that
@@ -2267,20 +2284,20 @@ queries, so the difference can be taken target by target:
 
 | Baseline | Mean paired difference | SE | t | Encoder wins |
 |---|---:|---:|---:|---:|
-| Popularity prior | +0.320 | 0.023 | 13.8 | 85.2% |
-| Size and growth | +0.291 | 0.022 | 13.5 | 82.1% |
-| Text cosine after SVD | +0.254 | 0.023 | 11.2 | 81.5% |
-| Text cosine, raw | +0.230 | 0.023 | 10.2 | 78.4% |
-| **Fundamentals cosine** | **+0.171** | 0.020 | **8.7** | **72.8%** |
+| Popularity prior | +0.303 | 0.023 | 13.0 | 85.1% |
+| Size and growth | +0.274 | 0.021 | 12.9 | 82.6% |
+| Text cosine after SVD | +0.236 | 0.022 | 10.6 | 80.8% |
+| Text cosine, raw | +0.209 | 0.022 | 9.5 | 76.4% |
+| **Fundamentals cosine** | **+0.153** | 0.019 | **7.9** | **73.9%** |
 
-So yes, on the hardest comparison, on 73% of targets individually. Both readings
+So yes, on the hardest comparison, on 74% of targets individually. Both readings
 are reported and neither is hidden.
 
 The middle rungs of that table hide a detail: **the SVD alone makes the ranking
-worse**, the reduced text cosine (0.286) losing to plain TF-IDF cosine
-(0.311), because projecting to 128 dimensions throws away ranking information.
+worse**, the reduced text cosine (0.288) losing to plain TF-IDF cosine
+(0.315), because projecting to 128 dimensions throws away ranking information.
 The contrastive fit on top of that same projection recovers all of it and then
-some, +0.254 over the projection it started from. The learning is doing real
+some, +0.236 over the projection it started from. The learning is doing real
 work rather than inheriting the representation's.
 
 Splitting by date alone still lets a filer's earlier proxy teach the model its
@@ -2290,26 +2307,38 @@ group:
 
 | | NDCG@10 | Against popularity | n |
 |---|---:|---:|---:|
-| Warm start, target seen in training | 0.618 | +0.351 | 105 |
-| Cold start, target never seen | **0.398** | +0.262 | 57 |
+| Warm start, target seen in training | 0.602 | +0.332 | 104 |
+| Cold start, target never seen | **0.383** | +0.250 | 57 |
 
-**Quote 0.398 for a new coverage name.** The 0.541 headline is a blend of the two.
+**Quote 0.383 for a new coverage name.** The 0.524 headline is a blend of the two.
 Holding out whole filers instead of dates would have been the cleaner protocol and
 would have cut the sample below the point where five folds are possible; reporting
 both slices is what that choice costs, and it is reported rather than mentioned.
 
+**How much of the headline is the training seed.** Everything above is one fit, at
+the configured seed. Refitted under eight seeds on the same labels and folds, the
+headline NDCG@10 runs from 0.5245 to 0.5408, mean 0.5315 with a standard deviation
+of 0.0059, while the popularity prior stays between 0.220 and 0.223. The encoder
+beats the prior on 83% to 86% of the proxies, and for 85% to 91% of the companies
+counted once. The configured seed happens to be the lowest of the eight and is
+reported as configured rather than chosen. A small change to the labels moves a
+fit about as far as a change of seed: the second correction of 28 November took
+three training pairs away and changed the labels of four scored proxies, and the
+published headline went from 0.5409 to 0.5245 with it. Read the headline as about
+0.53, and the lift over the prior, 0.30 to 0.32 on every seed, as the result.
+
 The ablation asks which tower carries the signal, refitting the encoder with
-each tower removed in turn over 12,636 pair observations and scoring the rank
+each tower removed in turn over 12,618 pair observations and scoring the rank
 correlation of pair similarity against a 0/1 relevance:
 
 | Configuration | Score | Damage | Fold sd |
 |---|---:|---:|---:|
-| Both towers | 0.4251 | 0.0000 | 0.0817 |
-| Without text, fundamentals only | 0.3511 | **+0.0740** | 0.0619 |
-| Without fundamentals, text only | 0.3959 | **+0.0293** | 0.0830 |
+| Both towers | 0.4201 | 0.0000 | 0.0819 |
+| Without text, fundamentals only | 0.3493 | **+0.0709** | 0.0660 |
+| Without fundamentals, text only | 0.3909 | **+0.0293** | 0.0830 |
 
-Removing the text tower costs 0.0740 against a fold standard deviation of
-0.0619, so **the text tower clears its own noise bar, by 0.0121**. Removing the
+Removing the text tower costs 0.0709 against a fold standard deviation of
+0.0660, so **the text tower clears its own noise bar, by 0.0049**. Removing the
 fundamentals tower costs 0.0293 against 0.0830, inside
 the noise, so **the fundamentals tower is not shown to help**: its point
 estimate is positive and nothing more can be claimed for it. The bar itself is
@@ -2319,8 +2348,12 @@ fold-to-fold variation the full model shares, and the damage taken fold by fold
 on paired scores would be the stronger test. `evaluation.ablation` does not
 return per-fold scores, so that test is not run here. The fold cut
 matters enough to state: this table cuts folds on disclosed pairs, the
-ablation's default, and on the headline evaluation's own folds the damages come
-out 0.0602 and 0.0226 instead, with the same reading on both.
+ablation's default. On the headline evaluation's own folds the damages come
+out 0.0623 and 0.0391 instead, and there the text tower falls short of its fold
+standard deviation, 0.0645, by 0.0022. Removing text costs more than removing
+fundamentals on both cuts, so the text tower carries more of the ranking either
+way; whether it clears its own noise bar depends on the cut, and that is the
+honest size of the claim.
 
 A compensation peer group is chosen for what a company does and for the
 executive labour market it competes in, not for its financial profile, and that
@@ -2369,7 +2402,7 @@ the sampler rather than discovered later.
 
 **What could not be made to work.** The size gate turned out to be worth almost
 nothing: gating the candidate list on minimum market capitalisation and maximum
-size ratio moves NDCG@10 from 0.5409 to 0.5531, a lift of 0.012 where a large free
+size ratio moves NDCG@10 from 0.5245 to 0.5377, a lift of 0.013 where a large free
 lift was expected, since a compensation committee selects inside a size band to
 begin with. The evaluation therefore runs ungated and the neighbour lookup applies
 the gate, with the gap on the record rather than assumed away. Two of the
@@ -2381,7 +2414,7 @@ every panel date, no Item 1 ever reaching it, even though its feature rows are
 clean; MongoDB (47) is lost the other way round, to a tag-resolution failure
 that leaves it no feature row at any panel date. The universe had to be widened
 by hand from the seed to reach 94% of namings, and after encodability the
-measured coverage is **85.7%**, which caps recall at any k for every ranker at
+measured coverage is **86.0%**, which caps recall at any k for every ranker at
 once. And the saved model is 74MB, almost entirely the SVD basis over a
 50,000-term vocabulary.
 

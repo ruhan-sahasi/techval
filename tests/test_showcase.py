@@ -126,7 +126,7 @@ def test_the_published_peer_scores_reproduce(committed):
     a = showcase._assumptions(showcase.FIXTURES, showcase.AS_OF)
     evaluation = evaluate_peer_encoder(dataset, a, k=10)
     published = committed["encoder"]["headline"]
-    assert evaluation.n_queries == published["queries"] == 162
+    assert evaluation.n_queries == published["queries"] == 161
     assert evaluation.headline.score == pytest.approx(published["encoder"], abs=2e-3)
     assert evaluation.headline.baseline_score == pytest.approx(published["popularity"], abs=2e-3)
     pop = evaluation.paired[evaluation.paired["baseline"] == "popularity prior"].iloc[0]
@@ -170,7 +170,7 @@ def test_the_universe_and_the_recall_cap_are_described_by_what_they_are(committe
 
 
 def test_a_query_is_a_proxy_statement_not_a_company(committed):
-    """162 scored proxies come from far fewer companies, and the page must not
+    """161 scored proxies come from far fewer companies, and the page must not
     call them companies."""
     E = committed["encoder"]
     assert E["headline"]["companies"] == len({q["ticker"] for q in E["queries"]})
