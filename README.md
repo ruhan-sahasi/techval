@@ -13,7 +13,7 @@ An open-source Python valuation engine for US-listed technology companies.
   differences, predicts which peer companies a firm lists in its own SEC
   proxy statement. Walked forward through time over 162 proxy statements
   from 54 companies, it reaches **NDCG@10 0.54 against 0.22** for a
-  popularity baseline and beats that baseline on **84% of those proxies**.
+  popularity baseline and beats that baseline on **85% of those proxies**.
 
 **[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
 shows five companies' statements rebuilt line by line, with the filings behind
@@ -173,9 +173,9 @@ the compensation peer group a board discloses in its DEF 14A proxy statement.
 That table is a dated, auditable statement of comparability, so a model fitted
 to it is not a restatement of my own opinions.
 
-**Data.** 220 peer groups that 63 companies disclosed in their proxy
-statements, parsed out of the proxy text itself. The universe is 175 companies:
-94 from a technology, media and telecom seed, and 81 that at least three of
+**Data.** 219 peer groups that 63 companies disclosed in their proxy
+statements, parsed out of the proxy text itself. The universe is 172 companies:
+94 from a technology, media and telecom seed, and 78 that at least three of
 their proxies named, which brings in the odd utility or REIT. Each company gets
 two inputs at each
 of six dates: 50 point-in-time fundamentals built from its XBRL, and the
@@ -202,39 +202,35 @@ universe of about 160 candidates:
 
 | Method | NDCG@10 | Precision@10 | Recall@10 |
 |---|---:|---:|---:|
-| **Two-tower encoder** | **0.541** | **0.480** | **0.301** |
-| Fundamentals cosine, no learning | 0.373 | 0.325 | 0.201 |
-| Text cosine on TF-IDF, no learning | 0.311 | 0.275 | 0.174 |
-| Text cosine after SVD, no learning | 0.282 | 0.240 | 0.151 |
-| Nearest by size and growth | 0.249 | 0.236 | 0.148 |
-| Popularity prior: the most-named companies, query ignored | 0.221 | 0.211 | 0.131 |
-| Random order, closed form | 0.080 | 0.078 | |
+| **Two-tower encoder** | **0.541** | **0.482** | **0.305** |
+| Fundamentals cosine, no learning | 0.370 | 0.322 | 0.201 |
+| Text cosine on TF-IDF, no learning | 0.311 | 0.275 | 0.176 |
+| Text cosine after SVD, no learning | 0.286 | 0.243 | 0.155 |
+| Nearest by size and growth | 0.250 | 0.237 | 0.149 |
+| Popularity prior: the most-named companies, query ignored | 0.221 | 0.210 | 0.131 |
+| Random order, closed form | 0.081 | 0.079 | |
 
 Paired proxy by proxy on identical queries, the encoder beats the popularity
-prior on 84% of the 162 (mean lift +0.319, t 13.6). A company's proxies repeat
+prior on 85% of the 162 (mean lift +0.320, t 13.8). A company's proxies repeat
 most of one peer table, so counting each company once, by averaging its
-proxies, is the stricter reading: the model still wins for 89% of the 54
-companies (t 9.6). It
-beats the strongest baseline, fundamentals cosine, on 74% of them (+0.168,
-t 7.9). The two-tower fit adds real lift over each tower's raw inputs, and it
+proxies, is the stricter reading: the model still wins for 93% of the 54
+companies (t 9.7). It
+beats the strongest baseline, fundamentals cosine, on 73% of the proxies
+(+0.171, t 8.7). The two-tower fit adds real lift over each tower's raw inputs, and it
 does not win by imitating popularity: the rank correlation between its
-orderings and the global popularity order is 0.146.
+orderings and the global popularity order is 0.164.
 
 What it does not do well is stated beside the result.
 
 - A company that never disclosed a peer group in its training window scores
-  0.37, against 0.63 for one that did. `techval peers` says which case a
+  0.40, against 0.62 for one that did. `techval peers` says which case a
   target is before it prints the list.
 - The labels are compensation peer groups, which skew toward the filer's labour
   market and size band.
-- 372 of the 2,573 peers named in the scored proxies are outside the
+- 364 of the 2,552 peers named in the scored proxies are outside the
   universe. Most are listed companies whose features or business description
   could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and some
-  were acquired mid-sample. No method can rank them, which caps recall at 85.5%.
-- The labels are parsed out of proxy text automatically, and a few names
-  resolve to the wrong company: GTLL, an over-the-counter shell, sits in 8 of
-  the groups the model learns from, and AWX, a waste-services company, in 5.
-  The scores are on the labels as parsed.
+  were acquired mid-sample. No method can rank them, which caps recall at 85.7%.
 
 Reproduce the table offline in about a minute from the committed artifacts:
 

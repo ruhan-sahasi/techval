@@ -423,7 +423,7 @@ def _groups(*groups) -> SimpleNamespace:
 def test_label_sources_counts_filers_and_not_mentions():
     """Four mentions from one committee is one source, which is the whole point.
 
-    Procter and Gamble ranks fifth for Disney in the committed fit on four
+    Procter and Gamble is in Disney's top eight in the committed fit on four
     labelled appearances, and all four are Microsoft's proxy across four years.
     Counting mentions would report four and read as corroboration.
     """
@@ -459,8 +459,8 @@ def test_a_single_source_candidate_is_named_loudly_and_kept_at_its_rank(capsys):
     """The row stays where the model put it and carries the reason it is suspect.
 
     Dropping it would be the worse answer: a reader who cannot see that the model
-    puts a consumer staples company fifth for a media conglomerate has been given
-    a comp set with its most informative fact removed.
+    puts a consumer staples company in a media conglomerate's top eight has been
+    given a comp set with its most informative fact removed.
     """
     ranked = [("CMCSA", 0.9361), ("PG", 0.9161), ("NFLX", 0.9076)]
     sources = {"CMCSA": {"DIS", "NFLX"}, "PG": {"MSFT"}, "NFLX": {"DIS", "CMCSA", "MSFT"}}
@@ -542,24 +542,28 @@ def disney_run(tmp_path_factory) -> str:
     return flat(result.output)
 
 
-def test_procter_and_gamble_above_netflix_for_disney_is_flagged(disney_run):
+def test_procter_and_gamble_in_disneys_comp_set_is_flagged(disney_run):
     """The finding, on the filings it was found on.
 
-    ``peers DIS`` ranks PROCTER & GAMBLE fifth at 0.9161, above NETFLIX at
-    0.9076. That is a real output of a model fitted on 220 compensation peer
-    groups, and it discredits the other seven rows unless the reader is told
-    something about it. What the reader is told is the measurement: every
-    labelled appearance P&G has in this fit comes from Microsoft's proxy.
+    ``peers DIS`` puts PROCTER & GAMBLE eighth at 0.8895, in a list whose other
+    seven all appear in Disney's own proxy, NETFLIX fourth among them at 0.9006.
+    That is a real output of a model fitted on 219
+    compensation peer groups, and it discredits the other seven rows unless the
+    reader is told something about it. What the reader is told is the
+    measurement: every labelled appearance P&G has in this fit comes from
+    Microsoft's proxy.
 
-    The ranking is not touched. The row is still fifth and still at 0.9161,
+    The ranking is not touched. The row is still eighth and still at 0.8895,
     because the argument for capping or filtering it is an argument for hiding
     the single most useful thing this page can say about the model's reach.
+    Before the labels were corrected on 2026-11-28 the same fit put it fifth,
+    above Netflix, and the flag read the same.
     """
-    assert "PROCTER & GAMBLE Co 0.9161 1" in disney_run
-    assert "NETFLIX INC 0.9076 13" in disney_run
-    assert "OUT OF ITS DEPTH. PG (PROCTER & GAMBLE Co) is ranked 5 of 8 for DIS" in disney_run
+    assert "PROCTER & GAMBLE Co 0.8895 1" in disney_run
+    assert "NETFLIX INC 0.9006 13" in disney_run
+    assert "OUT OF ITS DEPTH. PG (PROCTER & GAMBLE Co) is ranked 8 of 8 for DIS" in disney_run
     assert "comes from one filer's proxy (MSFT)" in disney_run
-    assert "34 of the 173 companies in the candidate universe" in disney_run
+    assert "33 of the 171 companies in the candidate universe" in disney_run
 
 
 def test_disney_is_warm_so_the_cold_start_flag_is_not_the_one_that_catches_this(disney_run):

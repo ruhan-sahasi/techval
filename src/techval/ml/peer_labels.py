@@ -44,6 +44,19 @@ matches the registrant ``VEEVA SYSTEMS INC`` across its full length instead of
 leaving a tail behind. And the longest match at a boundary wins, so a thirteen
 character match is preferred to the five character one inside it.
 
+**A piece of a name is not a name.** The ticker file carries the companies that
+exist on the day it is read, so a peer that has since merged, been renamed or
+left the file fails to resolve whole. Keeping the longest piece of it that did
+resolve turned Paramount Global into Global Technologies, AvalonBay Communities
+into Avalon Holdings and IAC/InterActiveCorp into Inter & Co, and read Ormat and
+On Holding out of a running header set in capitals. Three rules stop it, each
+documented where it is applied: a word joined by a single space to an unread
+word continues that name (``_continues_unread_name``); a name may not end inside
+a word when what it leaves behind is the rest of its own line, or finishes in a
+corporate suffix of its own (``_cut_from_a_name``); and inside a word in
+capitals a capital does not start a name (``_boundaries``). A name that cannot
+be read whole goes to ``unresolved`` whole.
+
 **Ambiguity is never guessed.** Roughly eight thousand distinct registrant names
 normalise into a space where collisions happen. Where a span matches more than
 one company the resolver prefers a candidate already named elsewhere in the same
@@ -62,6 +75,7 @@ from __future__ import annotations
 
 import json
 import re
+from bisect import bisect_left, bisect_right
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -74,7 +88,7 @@ from techval.errors import ConfigError, DataSourceError, MissingDataError
 
 # Bumped when the parser changes in a way that would alter a cached result, so a
 # stale cache from an older parser is re-read rather than trusted.
-PARSER_VERSION = 4
+PARSER_VERSION = 5
 
 # Plausibility band for a disclosed compensation peer group. Consultants build
 # these to give a defensible median, which needs enough names to be stable and
@@ -585,14 +599,24 @@ def _boundaries(text: str) -> list[int]:
     This is also the rule that makes the "stem" inside "Systems" unreachable. It
     begins at a lowercase letter that is followed by another lowercase letter,
     in the middle of a word, so no candidate span can start there.
+
+    A capital is evidence of a boundary only where the case changes. Inside a
+    word set wholly in capitals every letter is one, and treating each as a
+    possible start read "ORMAT" and "ON CO" out of a running header's
+    INFORMATION CONCERNING, and "STEM" out of CITRIX SYSTEMS, so a capital that
+    follows another capital is a boundary only when a lowercase letter follows
+    it, which is how "IBMIntel" spells two names.
     """
     out = [0]
     last = len(text) - 1
     for i, ch in enumerate(text):
         if i == 0:
             continue
-        if ch.isupper() or ch.isdigit():
+        if ch.isdigit():
             out.append(i)
+        elif ch.isupper():
+            if not text[i - 1].isupper() or (i < last and text[i + 1].islower()):
+                out.append(i)
         elif text[i - 1] in _DELIMITERS and ch not in _DELIMITERS:
             out.append(i)
         elif (
@@ -672,6 +696,132 @@ def _delimited(text: str, start: int, end: int) -> bool:
     before = start == 0 or text[start - 1] in _DELIMITERS
     after = end >= len(text) or text[end] in _DELIMITERS
     return before and after
+
+
+# What ends one entry of a list the filing broke into lines. A bullet counts,
+# because "· Equinix" is an entry of its own exactly as a line is.
+_LINE_BREAKS = "\r\n•▪●·"
+
+
+def _continues_unread_name(text: str, start: int) -> bool:
+    """Whether the word at ``start`` is the rest of a name that did not read.
+
+    Asked only while the text before ``start`` is unresolved. A word joined by a
+    single space to a capitalised word before it belongs to the same name:
+    joined table cells carry no space between companies, and a list that does
+    separate them uses a line break, a comma or a bullet. So "Global" in
+    "Paramount Global" is the end of a company the ticker file no longer knows,
+    not the shell whose stripped name is "Global". The word before is excused
+    when it cannot be a name's last word of its own accord: a corporate suffix,
+    which is where a name ends, or an article or a sentence opener.
+    """
+    if start < 2 or text[start - 1] != " " or not text[start - 2].isalnum():
+        return False
+    k = start - 2
+    while k > 0 and text[k - 1] not in _DELIMITERS:
+        k -= 1
+    word = text[k : start - 1]
+    if not word[:1].isupper():
+        return False
+    low = word.lower()
+    return not (low in _SUFFIX_TOKENS or low in _ARTICLE_TOKENS or low in _SENTENCE_OPENERS)
+
+
+def _span_reads(
+    text: str,
+    index: dict[str, str],
+    rich: "NameIndex | None",
+    prefer_ciks: set[int],
+    start: int,
+    end: int,
+) -> bool:
+    """Whether a span names a company, exactly, ambiguously or through a rename."""
+    ticker, collision = _resolve_span(text, index, rich, prefer_ciks, start, end)
+    if ticker is not None or collision:
+        return True
+    if rich is None:
+        return False
+    floor = _MIN_DELIMITED_CHARS if _delimited(text, start, end) else _MIN_INFERRED_CHARS
+    if len(text[start:end].strip(_DELIMITERS)) < floor:
+        return False
+    return len(rich.fuzzy(_tokens(text[start:end]))) == 1
+
+
+def _next_name_at(
+    text: str,
+    index: dict[str, str],
+    rich: "NameIndex | None",
+    prefer_ciks: set[int],
+    bounds: Sequence[int],
+    start: int,
+    stop: int,
+) -> int | None:
+    """The first boundary in ``start..stop`` at which a name reads, if any."""
+    i = bisect_left(bounds, start)
+    while i < len(bounds) and bounds[i] < stop:
+        b = bounds[i]
+        i += 1
+        # The text from ``start`` on would be unresolved, so a word there that
+        # only continues it is not a name, exactly as in the main loop.
+        if b > start and _continues_unread_name(text, b):
+            continue
+        ends = list(bounds[bisect_right(bounds, b) : bisect_right(bounds, min(stop, b + _MAX_NAME_CHARS))])
+        if stop - b <= _MAX_NAME_CHARS:
+            ends.append(stop)
+        # Any span that reads will do, and the next company's name is usually
+        # short, so the shortest spans are tried first.
+        for e in ends:
+            if _span_reads(text, index, rich, prefer_ciks, b, e):
+                return b
+    return None
+
+
+def _cut_from_a_name(
+    text: str,
+    index: dict[str, str],
+    rich: "NameIndex | None",
+    prefer_ciks: set[int],
+    bounds: Sequence[int],
+    start: int,
+    end: int,
+) -> bool:
+    """Whether the span ends inside a word and leaves the rest of its name behind.
+
+    Inside a run of joined cells a capital in mid-word is the seam between two
+    companies, which is how "AtlassianHubSpot" is read at all, and the next name
+    reading at the seam is what shows it. A seam with nothing readable behind it
+    is still usually a real one, because the next company may simply be gone
+    from the ticker file, as Bill.com is after "Snowflake". Two things say the
+    letters left behind belong to the span's own name instead.
+
+    The span opens a line the filing gave to one entry and nothing reads on the
+    rest of it. AvalonBay Communities is one company, and the "Avalon" at its
+    front is Avalon Holdings; the line goes to unresolved whole.
+
+    Or the piece left behind, before the next name or the end of its word,
+    finishes with a corporate suffix of its own. "InterActiveCorp" is one name
+    with "Corp" written onto it, and the "Inter" at its front is Inter & Co.
+
+    A span that reaches its own corporate suffix is a complete name and is never
+    questioned.
+    """
+    n = len(text)
+    if end >= n or not (text[end - 1].isalpha() and text[end].isalpha()):
+        return False
+    toks = _tokens(text[start:end])
+    if toks and toks[-1] in _SUFFIX_TOKENS:
+        return False
+    stop = min((j for j in (text.find(c, end) for c in _LINE_BREAKS) if j != -1), default=n)
+    resumes = _next_name_at(text, index, rich, prefer_ciks, bounds, end, stop)
+    if resumes is None:
+        opens = max(text.rfind(c, 0, start) for c in _LINE_BREAKS) + 1
+        if not text[opens:start].strip(_DELIMITERS):
+            return True
+    word_end = end
+    while word_end < n and text[word_end] not in _DELIMITERS:
+        word_end += 1
+    rest = _tokens(text[end : min(word_end, stop if resumes is None else resumes)])
+    return len(rest) >= 2 and rest[-1] in _SUFFIX_TOKENS
 
 
 def _resolve_candidates(
@@ -755,6 +905,13 @@ def _segment(
         if p > i and gap_start is None:
             gap_start = i
 
+        if gap_start is not None and _continues_unread_name(text, p):
+            # The word is the rest of the unread name before it, and is read
+            # with it or not at all: see _continues_unread_name.
+            bi += 1
+            i = bounds[bi] if bi < len(bounds) else n
+            continue
+
         ends = [e for e in bounds[bi + 1 :] if e - p <= _MAX_NAME_CHARS]
         if len(text) - p <= _MAX_NAME_CHARS:
             ends.append(n)
@@ -763,6 +920,7 @@ def _segment(
         hit_end: int | None = None
         hit_ticker: str | None = None
         hit_collision: tuple[str, ...] = ()
+        collision_end: int | None = None
 
         for e in ends:
             ticker, collision = _resolve_span(text, index, rich, prefer_ciks, p, e)
@@ -771,6 +929,7 @@ def _segment(
                 break
             if collision and hit_collision == ():
                 hit_end, hit_collision = e, collision
+                collision_end = e
                 # Keep looking: a longer span may still resolve cleanly.
 
         if hit_ticker is not None and hit_end is not None:
@@ -793,6 +952,14 @@ def _segment(
                     hit_end = e
                     break
 
+        if (
+            hit_ticker is not None
+            and hit_end is not None
+            and _cut_from_a_name(text, index, rich, prefer_ciks, bounds, p, hit_end)
+        ):
+            # A piece of a longer name, not a name: see _cut_from_a_name.
+            hit_ticker, hit_end = None, collision_end
+
         if hit_ticker is None and rich is not None and hit_collision == ():
             best: tuple[int, int, str, int] | None = None
             for e in ends:
@@ -807,6 +974,8 @@ def _segment(
                     continue
                 hits = rich.fuzzy(_tokens(raw))
                 if len(hits) != 1:
+                    continue
+                if _cut_from_a_name(text, index, rich, prefer_ciks, bounds, p, e):
                     continue
                 ticker, extra = hits[0]
                 key = (extra, -(e - p), ticker, e)
