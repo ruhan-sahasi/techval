@@ -345,6 +345,122 @@ def test_a_lowercase_initial_brand_is_not_split_down_the_middle(index):
     assert tickers == ["ADBE", "EBAY", "ORCL", "SNOW"]
 
 
+def test_the_last_word_of_a_name_that_did_not_read_is_not_a_company(index):
+    """"Paramount Global" is one company, and "Global" on its own is another.
+
+    The ticker file of the retrieval date has no Paramount Global, because the
+    company merged into Paramount Skydance and the file carries the successor's
+    name. The whole name fails, and the segmenter used to fall back to the next
+    word that could start a name. "Global" is all that is left of GLOBAL
+    TECHNOLOGIES LTD once its suffix words are stripped, so an over-the-counter
+    shell became a peer of Comcast, Disney and Netflix in the committed groups,
+    and J2 Global, now Ziff Davis, put it among The Trade Desk's peers too.
+
+    A capitalised word joined by a single space to one that did not read is the
+    rest of that name. Joined table cells carry no space between companies, and
+    a list that does separate them uses a line break, a comma or a bullet.
+    """
+    for blob in (
+        "Netflix, Inc.\nParamount Global\nAT&T Inc.",
+        "NetflixParamount GlobalAT&T",
+    ):
+        tickers, leftovers = segment_names(blob, index)
+        assert tickers == ["NFLX", "T"], blob
+        assert leftovers == ["Paramount Global"], blob
+    tickers, leftovers = segment_names("Twilio Inc.\nJ2 Global\nRingCentral", index)
+    assert tickers == ["TWLO", "RNG"]
+    assert leftovers == ["J2 Global"]
+    # The shell is in the index under the bare word, so the absences above are
+    # the rule working, and a proxy that names it in full still reaches it.
+    assert index["global"] == "GTLL"
+    assert segment_names("Global Technologies Ltd\nNetflix", index)[0] == ["GTLL", "NFLX"]
+    # The rule runs one way. The first word of a name is the one that says which
+    # company it is, so Sinclair Broadcast Group still reaches Sinclair, Inc.
+    tickers, _ = segment_names("Sinclair Broadcast Group, Inc.\nNetflix, Inc.", index)
+    assert tickers == ["SBGI", "NFLX"]
+
+
+def test_a_name_on_a_line_of_its_own_is_not_cut_inside_a_word(index):
+    """"AvalonBay Communities" is one company, and "Avalon" on its own is another.
+
+    AvalonBay is missing from the ticker file of the retrieval date, so the
+    whole line fails, and the segmenter used to keep the longest piece of it
+    that did resolve: "Avalon", which is AVALON HOLDINGS CORP, a waste-services
+    company, once "Holdings" and "Corp" are stripped. It was in eight REIT
+    groups. Where the filing puts each name on a line of its own, a capital
+    inside a word is not a seam between two table cells, so a name that ends
+    there and leaves nothing readable after it on its line was a piece of the
+    line's one name.
+    """
+    for blob, leftover in (
+        ("Equinix, Inc.\nAvalonBay Communities, Inc.\nPrologis, Inc.", "AvalonBay Communities, Inc"),
+        ("· Equinix\n· AvalonBay Communities\n· Prologis", "AvalonBay Communities"),
+    ):
+        tickers, leftovers = segment_names(blob, index)
+        assert tickers == ["EQIX", "PLD"], blob
+        assert leftovers == [leftover], blob
+    assert index["avalon"] == "AWX"
+    # A line holding two joined names is still split, because the second reads.
+    tickers, leftovers = segment_names("AtlassianHubSpot\nOkta", index)
+    assert tickers == ["TEAM", "HUBS", "OKTA"]
+    assert leftovers == []
+
+
+def test_a_capital_inside_a_word_in_capitals_does_not_start_a_name(index):
+    """A running header in capitals is not a run of company names.
+
+    American Tower's peer table breaks across a page, and the page's running
+    header, "COMPENSATION AND OTHER INFORMATION CONCERNING DIRECTORS AND
+    OFFICERS", lands inside the list. With every capital a place a name could
+    start, "ORMAT" was read out of INFORMATION and "ON CO" out of INFORMATION
+    CONCERNING, which are Ormat Technologies and On Holding, in all eight of the
+    company's groups. Motorola's tables are set in capitals too, and gave STEM
+    out of CITRIX SYSTEMS and E.ON out of RAYTHEON. Inside a word written
+    wholly in capitals the case says nothing about where a name begins, so one
+    may begin only where the word does, or where a capitalised word follows an
+    acronym.
+    """
+    tickers, leftovers = segment_names(
+        "Equinix, Inc.\nCOMPENSATION AND OTHER INFORMATION CONCERNING DIRECTORS AND "
+        "OFFICERS\nPrologis, Inc.",
+        index,
+    )
+    assert tickers == ["EQIX", "PLD"]
+    assert leftovers == [
+        "COMPENSATION AND OTHER INFORMATION CONCERNING DIRECTORS AND OFFICERS"
+    ]
+    tickers, leftovers = segment_names(
+        "CITRIX SYSTEMS, INC.\nRAYTHEON COMPANY\nINTUIT INC.", index
+    )
+    assert tickers == ["INTU"]
+    assert leftovers == ["CITRIX SYSTEMS, INC.\nRAYTHEON COMPANY"]
+    # Names in capitals are still read whole, and a capitalised name joined
+    # straight onto an acronym still starts where its own capital is.
+    assert segment_names("NVIDIA CORPORATION\nINTUIT INC.", index)[0] == ["NVDA", "INTU"]
+    assert segment_names("ANSYSDynatraceSnowflake", index) == (["DT", "SNOW"], ["ANSYS"])
+
+
+def test_a_word_that_ends_in_its_own_suffix_is_one_name(index):
+    """"InterActiveCorp" is IAC, and "Inter" on its own is a Brazilian bank.
+
+    Booking's, Playtika's and Take-Two's groups name IAC/InterActiveCorp. The
+    whole name is not in the ticker file of the retrieval date, and its front
+    "Inter" is all that is left of Inter & Co, Inc. once "& Co" and "Inc" are
+    stripped, so the bank was read seven times. A corporate suffix written onto
+    the end of a word, as "Corp" is here, says the letters before it are one
+    company's name; a seam inside them that leaves "ActiveCorp" behind is not a
+    seam between two companies.
+    """
+    for blob in (
+        "Netflix, Inc.IAC/InterActiveCorpPayPal Holdings, Inc.",
+        "Netflix, Inc.\nIAC/InterActiveCorp\nPayPal Holdings, Inc.",
+    ):
+        tickers, leftovers = segment_names(blob, index)
+        assert tickers == ["NFLX", "PYPL"], blob
+        assert leftovers == ["IAC/InterActiveCorp"], blob
+    assert index["inter"] == "INTR"
+
+
 def test_a_renamed_company_is_reached_through_its_current_name(index):
     """The proxy says "Zoom Video Communications"; the ticker file says "Zoom
     Communications, Inc.". The registrant name sits inside the disclosed one,
@@ -1049,3 +1165,4 @@ def test_the_universe_widens_to_the_companies_the_filings_name_often(client, ind
     # Named by one filer only, so it does not widen the universe by itself.
     once = most_named_peers(groups, exclude=UNIVERSE, minimum=1)
     assert set(widened) < set(once)
+
