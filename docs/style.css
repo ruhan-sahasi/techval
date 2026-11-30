@@ -670,4 +670,5 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .footer { border-top: 1px solid var(--rule); padding-block: var(--s6) var(--s7); color: var(--ink-2); }
 .footer p { max-width: 80ch; }
 .footer p + p { margin-top: var(--s2); }
+.footer .colophon { color: var(--ink-3); font-size: var(--t-xs); margin-top: var(--s4); }
 .noscript { padding: var(--s4) 0; }

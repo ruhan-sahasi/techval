@@ -1583,6 +1583,8 @@
       h("p", null, "Built by ", h("code", null, "python -m techval.showcase"), " from the filings recorded on " + day(D.meta.as_of) + " and committed under tests/fixtures. Prices are the recorded daily closes and the risk-free rate is pinned at " + pct(D.meta.risk_free, 2) + ", so the page is the same on every machine."),
       h("p", null, h("a", { href: D.meta.repository }, "Source on GitHub"), ". ",
         h("a", { href: D.meta.repository + "/blob/main/docs/methodology.md" }, "Methodology"), ". MIT licence."),
+      h("p", { class: "colophon" }, "Set in Source Serif 4 and Source Sans 3, with IBM Plex Mono for tags and code. " +
+        "The tables are set as a filing sets them, and the charts are drawn as plain SVG, by hand, with no chart library."),
     ]);
   }
 
