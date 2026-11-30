@@ -91,6 +91,9 @@
 *::before,
 *::after { box-sizing: border-box; }
 
+/* An element the script hides stays hidden whatever display its class sets. */
+[hidden] { display: none !important; }
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 72px;
@@ -652,6 +655,7 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .upload-status strong { color: var(--ink); font-weight: 600; }
 @media (max-width: 560px) {
   .field { flex: 1 1 9.5rem; }
+  .range .field { flex: 1 1 0; }
   .upload-steps > li, .upload-run { padding-left: var(--s6); }
 }
 
