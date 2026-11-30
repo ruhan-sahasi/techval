@@ -272,8 +272,10 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 
 /* ---------------------------------------------------------------- sections */
 
-.part { padding-block: var(--s9) 0; }
-.part:last-of-type { padding-bottom: var(--s9); }
+/* Each section opens on a rule across the column, with the same space on
+   either side of it, the way a report starts a new part. */
+.part { padding-block: 0 var(--s8); }
+.part > .wrap::before { content: ""; display: block; border-top: 1px solid var(--rule); margin-bottom: var(--s7); }
 .section-head { max-width: 35rem; margin-bottom: var(--s6); }
 .section-head h2, h2.section-title {
   font-family: var(--serif); font-weight: 600; font-size: var(--t-2xl); line-height: 1.15;
@@ -283,8 +285,8 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 .section-head p + p { margin-top: var(--s4); }
 .section-head code { white-space: nowrap; }
 @media (max-width: 760px) {
-  .part { padding-block: var(--s8) 0; }
-  .part:last-of-type { padding-bottom: var(--s8); }
+  .part { padding-block: 0 var(--s7); }
+  .part > .wrap::before { margin-bottom: var(--s6); }
   .section-head h2, h2.section-title { font-size: var(--t-xl); }
 }
 
@@ -434,7 +436,9 @@ table.ledger.fit { width: auto; }
 .provenance p { color: var(--ink-2); margin-bottom: var(--s3); }
 .provenance p:last-child { margin-bottom: 0; }
 
-.legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); color: var(--ink-2); margin-top: var(--s5); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--ink-2); font-size: var(--t-xs); margin-top: var(--s3); }
+.more-group { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); margin-top: var(--s5); }
+.more-group > details.more { margin-top: 0; }
 
 /* ------------------------------------------------------------------ charts */
 

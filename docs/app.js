@@ -347,7 +347,7 @@
       renderStatements();
       renderValuation();
     });
-    if (was[0] !== ticker) settle("statement-table", "provenance", "statement-legend");
+    if (was[0] !== ticker) settle("statement-table", "provenance");
     if (was[1] !== valued) settle("valuation-body");
     markScrollers();
   }
@@ -518,6 +518,7 @@
     append(clear(byId("statement-table")), [
       h("p", { class: "sub" }, st.name + ", CIK " + st.cik + ". Twelve months to " + day(st.ttm_end) + ", USD millions."),
       table(["", "TTM", "% of revenue"], rows, { class: "statement" }),
+      legendFor(st),
       st.warnings && st.warnings.length
         ? h("div", { class: "mt" }, cap("What the engine flagged while reading the filings"),
           notes(st.warnings.map((w) => w.charAt(0).toUpperCase() + w.slice(1))))
@@ -532,7 +533,6 @@
             h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))))),
     ]);
     renderProvenance(st.lines.find((l) => l.key === lineKey), st);
-    renderLegend(st);
   }
 
   function renderProvenance(l, st) {
@@ -597,20 +597,19 @@
     box.append(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
   }
 
-  // The key uses the company's own figures, so it always matches the table
-  // and the panel beside it.
-  function renderLegend(st) {
+  // The key sits under the table it explains and uses the company's own
+  // figures, so it always matches the table and the panel beside it.
+  function legendFor(st) {
     const whole = st.lines.find(asFiled);
     let fact = whole ? whole.value : null;
     for (const l of st.lines) {
       for (const p of l.periods || []) if (fact === null && !p.operands && isNum(p.value)) fact = p.value;
     }
     const worked = st.lines.find((l) => isNum(l.value) && !asFiled(l));
-    append(clear(byId("statement-legend")), [
-      isNum(fact) ? h("span", null, mark(money(fact), "filing"), " a tagged fact, exactly as filed") : null,
-      worked ? h("span", null, money(worked.value), " worked out from tagged facts; select a line to see how") : null,
-      h("span", null, mark("not reported", "default"), " left empty when no twelve months can be built"),
-    ]);
+    return h("p", { class: "legend" },
+      isNum(fact) ? h("span", null, mark(money(fact), "filing"), " as filed, a tagged fact") : null,
+      worked ? h("span", null, money(worked.value), " worked out from filed facts") : null,
+      h("span", null, mark("not reported", "default"), " where no twelve months can be built"));
   }
 
   // ---------------------------------------------------------- the charts
@@ -851,13 +850,15 @@
         h("p", { class: "sub" }, "A multiple that can’t be formed, because EBITDA is a rounding error or a P/E runs into the hundreds, prints as NM and stays out of the peer percentiles. The reasons are listed under the tables."),
         table(["", ...cols], rows, { class: "wide" }),
         h("div", { class: "mt" }, cap("What the peers’ multiples imply", "dollars per share"),
-          table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied, { class: "fit" })),
-        h("details", { class: "more" }, h("summary", null, "What the comps flagged"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag)))));
+          table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied, { class: "fit" }))));
     }
 
-    box.append(h("details", { class: "more" },
-      h("summary", null, "Everything the engine noted while valuing " + name),
-      notes([...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])])));
+    // The notes that close the section, kept together as one list of extras.
+    box.append(h("div", { class: "more-group" },
+      comps ? h("details", { class: "more" }, h("summary", null, "What the comps flagged"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag))) : null,
+      h("details", { class: "more" },
+        h("summary", null, "Everything the engine noted while valuing " + name),
+        notes([...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])]))));
   }
 
   function assumptionsTable() {
