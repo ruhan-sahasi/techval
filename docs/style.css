@@ -168,9 +168,11 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
   text-decoration: none;
 }
 .nav { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); color: var(--ink-2); flex: 1; }
-.nav a { text-decoration: none; }
+.nav a { text-decoration: none; text-underline-offset: 0.45em; }
+/* The section being read, marked as the company tabs mark their choice. */
+.nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .nav a { transition: color 120ms var(--ease); }
+  .nav a { transition: color 120ms var(--ease), text-decoration-color 120ms var(--ease); }
   .nav a:hover { color: var(--ink); }
 }
 .nav-source { margin-left: auto; }

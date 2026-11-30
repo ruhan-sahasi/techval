@@ -1536,6 +1536,35 @@
     });
   }
 
+  // ------------------------------------------------------------ masthead
+
+  // The masthead marks the section being read: the one crossing the middle
+  // of the window, so a section counts once its heading is well in view.
+  function followSections() {
+    if (!("IntersectionObserver" in window)) return;
+    const links = new Map();
+    for (const a of document.querySelectorAll('.nav a[href^="#"]')) {
+      const section = byId(a.getAttribute("href").slice(1));
+      if (section) links.set(section, a);
+    }
+    const showing = new Set();
+    const mark = () => {
+      const current = [...links.keys()].find((section) => showing.has(section));
+      for (const [section, a] of links) {
+        if (section === current) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      }
+    };
+    const watch = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) showing.add(e.target);
+        else showing.delete(e.target);
+      }
+      mark();
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    for (const section of links.keys()) watch.observe(section);
+  }
+
   // ---------------------------------------------------------------- footer
 
   function renderFooter() {
@@ -1580,5 +1609,6 @@
   renderPeers();
   renderFooter();
   wireUpload();
+  followSections();
   markScrollers();
 })();
