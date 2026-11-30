@@ -133,15 +133,24 @@
                 <input id="upload-ticker" name="ticker" autocomplete="off" spellcheck="false"></label>
               <label class="field"><span>Name <span class="opt">(optional)</span></span>
                 <input id="upload-name" name="name" autocomplete="off"></label>
-              <label class="field"><span>52-week low <span class="opt">(optional)</span></span>
-                <input id="upload-low" name="low" inputmode="decimal" autocomplete="off"></label>
-              <label class="field"><span>52-week high <span class="opt">(optional)</span></span>
-                <input id="upload-high" name="high" inputmode="decimal" autocomplete="off"></label>
             </div>
+            <fieldset class="range">
+              <legend>52-week range, $ <span class="opt">(optional)</span></legend>
+              <label class="field"><span class="sr-only">52-week low</span>
+                <input id="upload-low" name="low" inputmode="decimal" autocomplete="off" placeholder="low"></label>
+              <span class="range-to" aria-hidden="true">to</span>
+              <label class="field"><span class="sr-only">52-week high</span>
+                <input id="upload-high" name="high" inputmode="decimal" autocomplete="off" placeholder="high"></label>
+            </fieldset>
           </li>
         </ol>
-        <p class="upload-go"><button type="submit" class="step primary" id="upload-go">Value it</button></p>
-        <div class="upload-status" id="upload-status" role="status" aria-live="polite"></div>
+        <div class="upload-run">
+          <p class="upload-go"><button type="submit" class="step primary" id="upload-go">Value it</button></p>
+          <ol class="upload-progress" id="upload-progress" hidden aria-hidden="true">
+            <li></li><li></li><li></li><li></li>
+          </ol>
+          <div class="upload-status" id="upload-status" role="status" aria-live="polite"></div>
+        </div>
       </form>
     </div>
   </section>

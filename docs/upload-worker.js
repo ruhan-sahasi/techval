@@ -10,8 +10,9 @@
 
 let ready = null;
 
-function progress(text) {
-  self.postMessage({ progress: text });
+// Four stages, so the page can show how far along a first run is.
+function progress(text, step) {
+  self.postMessage({ progress: text, step, of: 4 });
 }
 
 // Each failure says what kind it is, so the page can say what to do about it.
@@ -22,7 +23,7 @@ function failure(kind, text) {
 function start(msg) {
   if (!ready) {
     ready = (async () => {
-      progress("Starting Python in your browser. The first run downloads about 15 MB.");
+      progress("Starting Python in your browser. The first run downloads about 15 MB.", 1);
       let py;
       try {
         importScripts(msg.pyodide + "pyodide.js");
@@ -30,12 +31,12 @@ function start(msg) {
       } catch (err) {
         throw failure("download", String((err && err.message) || err));
       }
-      progress("Loading numpy, pandas and pydantic.");
+      progress("Loading numpy, pandas and pydantic.", 2);
       // loadPackage reports a failed download to its callback and carries on.
       const missed = [];
       await py.loadPackage(["numpy", "pandas", "pydantic", "pyyaml", "requests"], { errorCallback: (m) => missed.push(m) });
       if (missed.length) throw failure("download", missed[0]);
-      progress("Loading the techval engine.");
+      progress("Loading the techval engine.", 3);
       let res = null;
       try {
         res = await fetch(msg.engine);
@@ -77,7 +78,7 @@ self.onmessage = async (ev) => {
   const msg = ev.data;
   try {
     const py = await start(msg);
-    progress("Valuing " + msg.label + ".");
+    progress("Valuing " + msg.label + ".", 4);
     py.globals.set("upload_text", msg.text);
     py.globals.set("upload_args", JSON.stringify(msg.args));
     self.postMessage({ id: msg.id, result: py.runPython(RUN) });

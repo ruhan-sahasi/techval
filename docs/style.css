@@ -619,13 +619,30 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .drop.is-over { background: var(--tint); border-color: var(--ink-2); }
 .drop-choose { text-decoration: underline; text-underline-offset: 0.2em; }
-.drop-file { color: var(--ink-2); }
+.drop-file { display: flex; flex-direction: column; color: var(--ink-2); padding-top: var(--s2); border-top: 1px solid var(--rule); margin-top: var(--s2); }
+.drop-file strong { color: var(--ink); font-weight: 600; }
 .drop-file:empty { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .drop { transition: background-color 120ms var(--ease), border-color 120ms var(--ease); }
   .drop:hover { border-color: var(--ink-2); }
 }
-.upload-go { margin-top: var(--s6); }
+/* The 52-week range is one answer in two parts. */
+.range { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s3); border: 0; padding: 0; margin: var(--s4) 0 0; min-width: 0; }
+.range legend { padding: 0; margin-bottom: var(--s1); color: var(--ink-2); }
+.range .field { flex: 0 1 9rem; }
+.range-to { color: var(--ink-3); padding-bottom: var(--s3); }
+/* The run lines up with the steps above it. */
+.upload-run { padding-left: var(--s7); margin-top: var(--s6); }
+.upload-go { margin: 0; }
+.upload-progress {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
+  list-style: none; margin: var(--s4) 0 0; padding: 0; max-width: 20rem;
+}
+.upload-progress li { height: 3px; border-radius: 2px; background: var(--rule); }
+.upload-progress li.done { background: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .upload-progress li { transition: background-color 200ms var(--ease); }
+}
 .step.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
 @media (hover: hover) and (pointer: fine) {
   .step.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--paper)); border-color: var(--ink); }
@@ -635,7 +652,7 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .upload-status strong { color: var(--ink); font-weight: 600; }
 @media (max-width: 560px) {
   .field { flex: 1 1 9.5rem; }
-  .upload-steps > li { padding-left: var(--s6); }
+  .upload-steps > li, .upload-run { padding-left: var(--s6); }
 }
 
 /* ------------------------------------------------------------------- code */

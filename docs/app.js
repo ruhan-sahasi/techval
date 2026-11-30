@@ -1369,7 +1369,7 @@
     worker.onmessage = (ev) => {
       const m = ev.data;
       if (m.progress) {
-        if (onProgress) onProgress(m.progress);
+        if (onProgress) onProgress(m.progress, m.step, m.of);
         return;
       }
       const p = pending.get(m.id);
@@ -1472,7 +1472,11 @@
         if (!gaap) throw new Error("That file is not a companyfacts file: it has no facts.us-gaap section.");
         picked = { text, entity: json.entityName || "the company" };
         const n = Object.keys(gaap).length;
-        fileName.textContent = picked.entity + ", CIK " + json.cik + ": " + n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "." : "s.");
+        const size = file.size >= 1e6 ? nf(1).format(file.size / 1e6) + " MB" : Math.max(1, Math.round(file.size / 1e3)) + " KB";
+        append(clear(fileName), [
+          h("strong", null, picked.entity),
+          h("span", null, "CIK " + json.cik + ", " + n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "" : "s") + ", " + size),
+        ]);
       } catch (err) {
         if (mine === reading) tell(h("strong", null, "Can’t use that file. "), err.message);
       } finally {
@@ -1507,7 +1511,13 @@
         return;
       }
       go.disabled = true;
-      onProgress = (text) => tell(text);
+      const steps = Array.from(byId("upload-progress").children);
+      byId("upload-progress").hidden = false;
+      steps.forEach((li) => li.classList.remove("done"));
+      onProgress = (text, step) => {
+        tell(text);
+        steps.forEach((li, i) => li.classList.toggle("done", i < (step || 0)));
+      };
       try {
         const out = await valueInWorker(picked.text, {
           price,
@@ -1532,6 +1542,7 @@
       } finally {
         go.disabled = false;
         onProgress = null;
+        byId("upload-progress").hidden = true;
       }
     });
   }
