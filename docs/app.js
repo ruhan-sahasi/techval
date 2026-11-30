@@ -392,12 +392,74 @@
         h("p", { class: "specimen-title" }, c.statements.short_name + "’s revenue, rebuilt from its filings"),
         h("p", { class: "specimen-unit" }, "USD millions")),
       padNumbers(h("table", null, h("tbody", null, rows)), "td.val"),
+      h("div", { class: "specimen-periods", id: "specimen-periods" }, periodDiagram(line, specimenWidth(), false)),
       h("p", { class: "specimen-tag" }, tagText("us-gaap:" + line.tag)),
       h("figcaption", null,
         "Highlighted figures are tagged facts, exactly as filed; techval works out the others from them. ",
         adds ? null : ROUNDING + " ",
         h("a", { href: line.raw_url }, "See the raw facts on data.sec.gov"), "."),
     ]);
+  }
+
+  const specimenWidth = () => Math.max(240, (byId("specimen").clientWidth || 600) - 48);
+
+  // The periods behind a trailing twelve months, on one time line: each filed
+  // period highlighted as its figure is, the half-year recovered by taking one
+  // from another, and the year they make together. The bars grow as their
+  // figures are highlighted, once, when the page opens.
+  function periodDiagram(line, W, still) {
+    const DAY = 864e5;
+    const t = (iso) => Date.parse(iso + "T00:00:00Z");
+    const pieces = [];
+    let n = 0;
+    for (const p of line.periods || []) {
+      if (p.operands) {
+        const [whole, part] = p.operands;
+        pieces.push({ from: whole.start, to: whole.end, kind: "filed", label: whole.form, n: n++ });
+        pieces.push({ from: part.start, to: part.end, kind: "filed", label: part.form + ", less", n: n++ });
+        pieces.push({ from: p.start, to: p.end, kind: "left", label: "recovered", n });
+      } else {
+        pieces.push({ from: p.start, to: p.end, kind: "filed", label: p.form, n: n++ });
+      }
+    }
+    if (!pieces.length) return null;
+    const lo = Math.min(...pieces.map((q) => t(q.from)));
+    const hi = Math.max(...pieces.map((q) => t(q.to) + DAY));
+    const rowH = 26, barH = 18, top = 2;
+    const axisY = top + pieces.length * rowH + 14;
+    const spanY = axisY + 14;
+    const H = spanY + 24;
+    const x = (ms) => ((ms - lo) / (hi - lo)) * W;
+    const kids = [];
+    for (let y = new Date(lo).getUTCFullYear(); y <= new Date(hi).getUTCFullYear(); y++) {
+      for (const m of [0, 6]) {
+        const ms = Date.UTC(y, m, 1);
+        if (ms < lo || ms > hi) continue;
+        const gx = x(ms);
+        kids.push(s("line", { class: "grid", x1: gx, x2: gx, y1: 0, y2: axisY - 12 }));
+        kids.push(s("text", { x: gx, y: axisY, "text-anchor": gx < 30 ? "start" : gx > W - 30 ? "end" : "middle" }, MONTHS[m] + " " + y));
+      }
+    }
+    pieces.forEach((q, i) => {
+      const y = top + i * rowH;
+      const x0 = x(t(q.from)), x1 = x(t(q.to) + DAY);
+      kids.push(s("rect", { class: "bar " + q.kind, x: x0, y, width: Math.max(x1 - x0, 2), height: barH, rx: 2, style: "--n:" + q.n }));
+      kids.push(s("text", { class: "bar-label later", x: x0 + 6, y: y + 13, style: "--n:" + q.n }, q.label));
+    });
+    const periods = line.periods || [];
+    const s0 = x(Math.min(...periods.map((p) => t(p.start))));
+    const s1 = x(Math.max(...periods.map((p) => t(p.end) + DAY)));
+    kids.push(s("g", { class: "later", style: "--n:" + (n + 1) },
+      s("line", { class: "span", x1: s0, x2: s1, y1: spanY, y2: spanY }),
+      s("line", { class: "span", x1: s0, x2: s0, y1: spanY - 5, y2: spanY + 5 }),
+      s("line", { class: "span", x1: s1, x2: s1, y1: spanY - 5, y2: spanY + 5 }),
+      s("text", { class: "span-label", x: (s0 + s1) / 2, y: spanY + 18, "text-anchor": "middle" }, "the twelve months")));
+    return s("svg", {
+      class: still ? "still" : null,
+      viewBox: "0 0 " + W + " " + H,
+      role: "img",
+      "aria-label": "The periods behind the twelve months: " + pieces.map((q) => q.label + ", " + span(q.from, q.to)).join("; ") + ".",
+    }, kids);
   }
 
   // --------------------------------------------------------- the switchers
@@ -1478,6 +1540,9 @@
         renderSotp();
         renderPeers();
       });
+      const periods = byId("specimen-periods");
+      const c = companies.DDOG || companies[D.order[0]];
+      if (periods) append(clear(periods), periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true));
       for (const el of document.querySelectorAll("details > summary")) {
         if (open.has(el.textContent)) el.parentElement.open = true;
       }

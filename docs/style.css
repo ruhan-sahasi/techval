@@ -176,7 +176,7 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--s8);
   align-items: start;
-  padding-block: var(--s8) var(--s9);
+  padding-block: var(--s8);
 }
 .hero h1 {
   font-family: var(--serif);
@@ -219,6 +219,32 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 .specimen tr.subtotal .val { border-top: 1px solid var(--ink); }
 .specimen tr.total td { font-weight: 600; }
 .specimen tr.total .val { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
+/* The periods the schedule adds and subtracts, drawn on one time line. */
+.specimen-periods { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--rule); }
+.specimen-periods svg { display: block; width: 100%; height: auto; overflow: visible; }
+.specimen-periods text { font-family: var(--sans); font-size: 13px; fill: var(--ink-3); font-variant-numeric: tabular-nums lining-nums; }
+.specimen-periods .grid { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
+.specimen-periods .filed { fill: var(--mark); }
+.specimen-periods .left { fill: var(--sheet); stroke: var(--ink-3); stroke-width: 1; }
+.specimen-periods .bar-label { fill: var(--ink); }
+.specimen-periods .span { stroke: var(--ink); stroke-width: 1.5; }
+.specimen-periods .span-label { fill: var(--ink); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .specimen-periods svg:not(.still) .filed {
+    transform-box: fill-box; transform-origin: left center;
+    animation: grow 420ms var(--ease) both;
+    animation-delay: calc(240ms + var(--n, 0) * 160ms);
+  }
+  .specimen-periods svg:not(.still) .left,
+  .specimen-periods svg:not(.still) .later {
+    animation: appear 320ms var(--ease) both;
+    animation-delay: calc(360ms + var(--n, 0) * 160ms);
+  }
+}
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@media print { .specimen-periods * { animation: none !important; } }
+
 .specimen-tag {
   margin-top: var(--s4); font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3);
 }
