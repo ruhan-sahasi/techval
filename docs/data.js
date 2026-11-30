@@ -1196,7 +1196,11 @@ window.TECHVAL = {
     ],
     "short_name": "CrowdStrike",
     "ticker": "CRWD",
-    "ttm_end": "2026-07-31"
+    "ttm_end": "2026-07-31",
+    "warnings": [
+     "operating lease cost: only reported annually, so the figure shown is 2025-02-01..2026-01-31, not the trailing twelve months",
+     "4-for-1 share split in effect by the filing of 2026-08-27. Share counts and per-share figures from earlier filings have been restated into current units before any period was aggregated"
+    ]
    },
    "valued": true,
    "wacc": {
@@ -2520,7 +2524,8 @@ window.TECHVAL = {
     ],
     "short_name": "Datadog",
     "ticker": "DDOG",
-    "ttm_end": "2026-06-30"
+    "ttm_end": "2026-06-30",
+    "warnings": []
    },
    "valued": true,
    "wacc": {
@@ -3271,7 +3276,10 @@ window.TECHVAL = {
     ],
     "short_name": "Disney",
     "ticker": "DIS",
-    "ttm_end": "2026-06-27"
+    "ttm_end": "2026-06-27",
+    "warnings": [
+     "operating lease cost: only reported annually, so the figure shown is 2024-09-29..2025-09-27, not the trailing twelve months"
+    ]
    },
    "valued": false
   },
@@ -4494,7 +4502,8 @@ window.TECHVAL = {
     ],
     "short_name": "MongoDB",
     "ticker": "MDB",
-    "ttm_end": "2026-07-31"
+    "ttm_end": "2026-07-31",
+    "warnings": []
    },
    "valued": true,
    "wacc": {
@@ -5651,7 +5660,8 @@ window.TECHVAL = {
     ],
     "short_name": "Zscaler",
     "ticker": "ZS",
-    "ttm_end": "2026-07-31"
+    "ttm_end": "2026-07-31",
+    "warnings": []
    },
    "valued": true,
    "wacc": {
@@ -20110,6 +20120,79 @@ window.TECHVAL = {
     "Gap per share",
     -4.97654
    ]
+  ]
+ },
+ "upload": {
+  "engine": "91dec1062523b977",
+  "peer_betas": [
+   {
+    "adjusted_beta": 1.29711,
+    "adjustment": "raw",
+    "debt_to_equity": 0.011923,
+    "first_week": "2024-09-20",
+    "last_week": "2026-09-09",
+    "n_observations": 104,
+    "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.11, s.e. 0.37; unlevered at 0.01x D/E and a 24.0% tax rate",
+    "r_squared": 0.106986,
+    "raw_beta": 1.29711,
+    "shrink_weight": null,
+    "shrunk_beta": null,
+    "stderr": 0.371058,
+    "tax_rate": 0.24,
+    "ticker": "DDOG",
+    "unlevered_beta": 1.28546
+   },
+   {
+    "adjusted_beta": 1.62843,
+    "adjustment": "raw",
+    "debt_to_equity": 0.00351103,
+    "first_week": "2024-09-20",
+    "last_week": "2026-09-09",
+    "n_observations": 104,
+    "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.24, s.e. 0.28; unlevered at 0.00x D/E and a 24.0% tax rate",
+    "r_squared": 0.242984,
+    "raw_beta": 1.62843,
+    "shrink_weight": null,
+    "shrunk_beta": null,
+    "stderr": 0.284599,
+    "tax_rate": 0.24,
+    "ticker": "CRWD",
+    "unlevered_beta": 1.6241
+   },
+   {
+    "adjusted_beta": 1.987,
+    "adjustment": "raw",
+    "debt_to_equity": 0.000904287,
+    "first_week": "2024-09-20",
+    "last_week": "2026-09-09",
+    "n_observations": 104,
+    "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.20, s.e. 0.39; unlevered at 0.00x D/E and a 24.0% tax rate",
+    "r_squared": 0.200053,
+    "raw_beta": 1.987,
+    "shrink_weight": null,
+    "shrunk_beta": null,
+    "stderr": 0.39342,
+    "tax_rate": 0.24,
+    "ticker": "MDB",
+    "unlevered_beta": 1.98564
+   },
+   {
+    "adjusted_beta": 1.15543,
+    "adjustment": "raw",
+    "debt_to_equity": 0.0637431,
+    "first_week": "2024-09-20",
+    "last_week": "2026-09-09",
+    "n_observations": 104,
+    "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.13, s.e. 0.29; unlevered at 0.06x D/E and a 24.0% tax rate",
+    "r_squared": 0.131301,
+    "raw_beta": 1.15543,
+    "shrink_weight": null,
+    "shrunk_beta": null,
+    "stderr": 0.294269,
+    "tax_rate": 0.24,
+    "ticker": "ZS",
+    "unlevered_beta": 1.10204
+   }
   ]
  },
  "valued": [

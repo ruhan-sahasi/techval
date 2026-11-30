@@ -1276,3 +1276,17 @@ def test_per_share_divides_by_the_count_the_equity_was_bridged_on(
     walked = equity_value_from_dcf_ev(bridge.enterprise_value, bridge)
     assert walked / result.shares_for_value == pytest.approx(price)
 
+
+
+def test_a_filer_with_no_revenue_is_refused_before_any_ratio_is_formed(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """A pre-revenue filer reached a ZeroDivisionError in the SBC and working
+    capital notes, which divide by revenue, before the projection's own refusal
+    could say why. An uploaded file on the showcase page hits this path."""
+    from dataclasses import replace
+
+    from techval.errors import NotMeaningfulError
+
+    with pytest.raises(NotMeaningfulError, match="trailing revenue"):
+        run_dcf(replace(ddog, revenue=0.0), ddog_bridge, wacc_result, assumptions)

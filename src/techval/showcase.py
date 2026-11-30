@@ -27,8 +27,12 @@ come from the recorded daily closes and the risk-free rate is pinned at the
 from __future__ import annotations
 
 import argparse
+import ast
+import hashlib
+import io
 import json
 import math
+import zipfile
 from collections.abc import Mapping, Sequence
 from datetime import date
 from pathlib import Path
@@ -40,20 +44,32 @@ import pandas as pd
 from .comps import run_comps
 from .config import Assumptions
 from .dcf import run_dcf, sensitivity_wacc_exit, sensitivity_wacc_growth
-from .edgar import CompanyFacts, DimensionedFact, HttpCache, derive_periods
+from .edgar import CompanyFacts, DimensionedFact, HttpCache
 from .errors import TechvalError
 from .ev_bridge import build_ev_bridge
-from .financials import Financials, build_financials
+from .financials import build_financials
 from .football import valuation_rows
 from .market import CsvSource, MarketData
 from .merger import run_merger
+from .pagedata import (
+    _frame,
+    _num,
+    _rows,
+    bridge_section,
+    dcf_section,
+    football_section,
+    statement_section,
+    wacc_section,
+)
 from .segments import build_segments
 from .sotp import run_sotp
-from .wacc import compute_wacc, estimate_beta
+from .upload import beta_record
+from .wacc import BetaEstimate, compute_wacc, estimate_beta
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures"
 OUT = REPO / "docs" / "data.js"
+ENGINE = REPO / "docs" / "engine.zip"
 SOTP_PLAN = REPO / "examples" / "dis_sotp_plan.yaml"
 SETTINGS = REPO / "examples" / "showcase.yaml"
 
@@ -157,191 +173,6 @@ def _market(fixtures: Path, as_of: date) -> MarketData:
 
 
 # --------------------------------------------------------------------------- #
-# Serialising
-# --------------------------------------------------------------------------- #
-
-
-def _num(value: Any, digits: int = 6) -> float | int | None:
-    """A number the page can print, to six significant figures, or None.
-
-    Rounded so the file is the same on every machine: the last bits of a float
-    can differ between platforms, six significant figures cannot.
-    """
-    if value is None:
-        return None
-    if isinstance(value, (bool, np.bool_)):
-        return bool(value)
-    if isinstance(value, (int, np.integer)):
-        return int(value)
-    try:
-        x = float(value)
-    except (TypeError, ValueError):
-        return None
-    if not math.isfinite(x):
-        return None
-    if x == 0.0:
-        return 0.0
-    return float(f"{x:.{digits}g}")
-
-
-def _frame(df: pd.DataFrame | None) -> dict | None:
-    if df is None:
-        return None
-    return {
-        "index": [_label(i) for i in df.index],
-        "columns": [_label(c) for c in df.columns],
-        "values": [[_cell(v) for v in row] for row in df.itertuples(index=False)],
-    }
-
-
-def _label(value: Any) -> Any:
-    if isinstance(value, (float, np.floating)):
-        return _num(value)
-    return str(value)
-
-
-def _cell(value: Any) -> Any:
-    if isinstance(value, str):
-        return value
-    return _num(value)
-
-
-def _rows(rows: Sequence[tuple[str, Any]]) -> list[list[Any]]:
-    return [[str(label), _cell(value)] for label, value in rows]
-
-
-# --------------------------------------------------------------------------- #
-# The statements, and where each line came from
-# --------------------------------------------------------------------------- #
-
-# The lines the value report prints, each with the provenance concept behind it.
-# EBITDA has none because it is formed, EBIT plus D&A, rather than read.
-STATEMENT_LINES: tuple[tuple[str, str, str | None, str], ...] = (
-    ("revenue", "Revenue", "revenue", "usd"),
-    ("gross_profit", "Gross profit", "gross profit", "usd"),
-    ("ebit", "EBIT", "EBIT", "usd"),
-    ("da", "D&A", "D&A", "usd"),
-    ("ebitda", "EBITDA", None, "usd"),
-    ("sbc", "Stock-based compensation", "stock-based compensation", "usd"),
-    ("net_income", "Net income", "net income", "usd"),
-    ("capex", "Capital expenditure", "capital expenditure", "usd"),
-    ("operating_working_capital", "Working capital, ex financing", "operating working capital", "usd"),
-    ("diluted_shares", "Diluted shares (mm)", "diluted shares", "shares"),
-)
-
-BALANCE_LINES: tuple[tuple[str, str], ...] = (
-    ("cash", "cash and equivalents"),
-    ("short_term_investments", "short-term investments"),
-    ("straight_debt", "total debt"),
-    ("convertible_debt", "convertible notes, non-current"),
-    ("operating_lease_liability", "operating lease liability, non-current"),
-)
-
-
-def _periods(text: str) -> list[tuple[date, date]]:
-    out = []
-    for part in (text or "").split(","):
-        part = part.strip()
-        if ".." in part:
-            start, end = part.split("..")
-            out.append((date.fromisoformat(start), date.fromisoformat(end)))
-    return out
-
-
-def _derivation(facts: CompanyFacts, tag: str, periods: list[tuple[date, date]], scale: float) -> list[dict]:
-    """Each period a trailing figure was built from: filed, or recovered by subtraction."""
-    if not tag or tag == "-" or " then " in tag:
-        return []
-    try:
-        known = {(f.start, f.end): f for f in derive_periods(facts.facts(tag)) if f.start}
-    except TechvalError:
-        return []
-    def entry(f) -> dict:
-        return {
-            "start": f.start.isoformat(),
-            "end": f.end.isoformat(),
-            "value": _num(f.val / scale),
-            "form": f.form,
-            "filed": f.filed.isoformat(),
-        }
-
-    out = []
-    for start, end in periods:
-        f = known.get((start, end))
-        if f is None:
-            continue
-        row = {**entry(f), "derived_from": f.derived_from}
-        if f.derived_from:
-            # "A..B less C..D": the wider period and the one taken out of it.
-            operands = []
-            for part in f.derived_from.split(" less "):
-                (a, b), = _periods(part)
-                if (a, b) in known:
-                    operands.append(entry(known[(a, b)]))
-            if len(operands) == 2:
-                row["operands"] = operands
-        out.append(row)
-    return out
-
-
-def _concept_url(cik: int, tag: str) -> str | None:
-    if not tag or tag == "-" or " then " in tag:
-        return None
-    return f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/us-gaap/{tag}.json"
-
-
-def statement_section(fin: Financials, facts: CompanyFacts) -> dict:
-    lines = []
-    for attr, label, concept, unit in STATEMENT_LINES:
-        value = getattr(fin, attr)
-        row: dict[str, Any] = {"key": attr, "label": label, "value": _num(value), "unit": unit}
-        if fin.revenue and value is not None and unit == "usd" and attr not in ("revenue", "capex", "da", "net_income"):
-            row["pct_of_revenue"] = _num(value / fin.revenue)
-        prov = fin.provenance.get(concept) if concept else None
-        if concept is None:
-            row["source"] = "derived" if value is not None else "default"
-            row["method"] = "EBIT plus D&A"
-        elif prov is None:
-            row["source"] = "derived"
-        else:
-            r = prov.as_row()
-            if value is None or prov.method.startswith("absent") or prov.method == "unavailable":
-                row["source"] = "default"
-            elif prov.method.startswith("derived"):
-                # Formed from tagged balances; the tag field holds the formula.
-                row["source"] = "derived"
-            else:
-                row["source"] = "filing"
-            row["tag"] = None if r["tag"] == "-" else r["tag"]
-            row["method"] = r["method"]
-            row["forms"] = r["form"]
-            row["filed"] = None if r["filed"] == "-" else r["filed"]
-            row["note"] = r["note"] or None
-            # A weighted-average share count is combined over periods as share
-            # days, not added or subtracted, so its periods are not shown as a
-            # sum the way a flow's are.
-            row["periods"] = [] if unit == "shares" else _derivation(
-                facts, r["tag"], _periods(r["period"]), 1e6
-            )
-            row["raw_url"] = _concept_url(fin.cik, r["tag"])
-        lines.append(row)
-    provenance = [
-        {k: (None if v in ("-", "") else v) for k, v in p.as_row().items()}
-        for p in fin.provenance.values()
-    ]
-    return {
-        "name": fin.entity_name,
-        "short_name": SHORT_NAMES.get(fin.ticker, fin.ticker),
-        "ticker": fin.ticker,
-        "cik": fin.cik,
-        "ttm_end": str(fin.as_of),
-        "lines": lines,
-        "provenance": provenance,
-        "edgar_url": f"https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany&CIK={fin.cik}&type=10-&dateb=&owner=include&count=40",
-    }
-
-
-# --------------------------------------------------------------------------- #
 # One company valued
 # --------------------------------------------------------------------------- #
 
@@ -390,34 +221,6 @@ def _comps_section(result) -> dict:
     }
 
 
-def _dcf_section(d) -> dict:
-    frame = d.to_frame().copy()
-    frame.index = [f"Year {y}" for y in frame.index]
-    return {
-        "projection": _frame(frame.transpose()),
-        "per_share": {
-            "gordon": _num(d.per_share_gordon),
-            "exit_multiple": _num(d.per_share_exit),
-            "value_driver": _num(d.per_share_value_driver),
-        },
-        "headline": d.headline_method,
-        "enterprise_value": {
-            "gordon": _num(d.enterprise_value_gordon),
-            "exit_multiple": _num(d.enterprise_value_exit),
-            "value_driver": _num(d.enterprise_value_value_driver),
-        },
-        "equity_value": {
-            "gordon": _num(d.equity_value_gordon),
-            "exit_multiple": _num(d.equity_value_exit),
-            "value_driver": _num(d.equity_value_value_driver),
-        },
-        "wacc": _num(d.wacc),
-        "shares": _num(d.shares_for_value),
-        "checks": list(d.checks),
-        "notes": list(d.notes),
-    }
-
-
 def company_section(
     ticker: str,
     peers: Sequence[str],
@@ -441,7 +244,7 @@ def company_section(
     series = market.prices(ticker)
     if not value:
         return {
-            "statements": statement_section(fin, client.company_facts(ticker)),
+            "statements": statement_section(fin, client.company_facts(ticker), SHORT_NAMES.get(fin.ticker)),
             "price": {"close": _num(price), "date": str(series.last_date)},
             "valued": False,
         }
@@ -460,32 +263,15 @@ def company_section(
 
     out: dict[str, Any] = {
         "valued": True,
-        "statements": statement_section(fin, client.company_facts(ticker)),
+        "statements": statement_section(fin, client.company_facts(ticker), SHORT_NAMES.get(fin.ticker)),
         "price": {
             "close": _num(price),
             "date": str(series.last_date),
             "low_52w": _num(series.fifty_two_week_range()[0]),
             "high_52w": _num(series.fifty_two_week_range()[1]),
         },
-        "bridge": {
-            "rows": _rows(bridge.rows()),
-            "enterprise_value": _num(bridge.enterprise_value),
-            "convention": bridge.lease_convention,
-            "notes": list(bridge.notes),
-        },
-        "wacc": {
-            "rows": [
-                {
-                    "label": r["label"],
-                    "value": _num(r["value"]),
-                    "kind": r.get("kind", ""),
-                    "source": r["source"],
-                }
-                for r in w.buildup_rows()
-            ],
-            "wacc": _num(w.wacc),
-            "notes": list(w.notes),
-        },
+        "bridge": bridge_section(bridge),
+        "wacc": wacc_section(w),
     }
 
     d = None
@@ -495,7 +281,7 @@ def company_section(
         growth_grid = sensitivity_wacc_growth(fin, bridge, a, d.wacc)
         if peer_median:
             exit_grid = sensitivity_wacc_exit(fin, bridge, a, d.wacc, peer_median)
-        out["dcf"] = _dcf_section(d)
+        out["dcf"] = dcf_section(d)
         out["sensitivity"] = {
             "growth": _frame(growth_grid),
             "exit": _frame(exit_grid),
@@ -509,11 +295,7 @@ def company_section(
         series.fifty_two_week_range(), d, comps_result,
         growth_grid=growth_grid, exit_grid=exit_grid,
     )
-    out["football"] = {
-        "rows": [{"label": r.label, "low": _num(r.low), "high": _num(r.high)} for r in rows],
-        "price": _num(price),
-        "subtitle": f"TTM to {fin.as_of}.{how}",
-    }
+    out["football"] = football_section(rows, price, fin.as_of, how)
     return out
 
 
@@ -911,6 +693,136 @@ def gradient_checks(seed: int = 7) -> list[dict]:
 
 
 # --------------------------------------------------------------------------- #
+# Valuing an upload in the browser
+# --------------------------------------------------------------------------- #
+
+PACKAGE = Path(__file__).resolve().parent
+
+
+def _module_file(name: str) -> Path | None:
+    parts = name.split(".")[1:]
+    base = PACKAGE.joinpath(*parts) if parts else PACKAGE
+    if (base / "__init__.py").is_file():
+        return base / "__init__.py"
+    if base.with_suffix(".py").is_file():
+        return base.with_suffix(".py")
+    return None
+
+
+def _imports(tree: ast.AST):
+    """Every import statement that can run: those under ``if TYPE_CHECKING:`` never do."""
+    stack = [tree]
+    while stack:
+        node = stack.pop()
+        if isinstance(node, ast.If) and (
+            (isinstance(node.test, ast.Name) and node.test.id == "TYPE_CHECKING")
+            or (isinstance(node.test, ast.Attribute) and node.test.attr == "TYPE_CHECKING")
+        ):
+            stack.extend(node.orelse)
+            continue
+        if isinstance(node, (ast.Import, ast.ImportFrom)):
+            yield node
+        stack.extend(ast.iter_child_nodes(node))
+
+
+def engine_files() -> dict[str, bytes]:
+    """The engine the page loads into a reader's browser to value an upload.
+
+    ``techval.upload`` and every module of the package it reaches, followed
+    through its imports, plus the settings the page values with. Read off the
+    source tree, so a change to any of those files is a change to the archive.
+    Line endings are normalised, so a checkout's settings cannot change it.
+    """
+    seen: dict[str, Path] = {}
+    todo = ["techval", "techval.upload"]
+    while todo:
+        name = todo.pop()
+        if name in seen:
+            continue
+        path = _module_file(name)
+        if path is None:
+            continue
+        seen[name] = path
+        parts = name.split(".")
+        todo.extend(".".join(parts[:i]) for i in range(1, len(parts)))
+        package = parts if path.name == "__init__.py" else parts[:-1]
+        for node in _imports(ast.parse(path.read_text(encoding="utf-8"))):
+            if isinstance(node, ast.ImportFrom):
+                if node.level:
+                    base = package[: len(package) - node.level + 1]
+                    root = ".".join(base + (node.module.split(".") if node.module else []))
+                elif node.module and node.module.split(".")[0] == "techval":
+                    root = node.module
+                else:
+                    continue
+                todo.append(root)
+                # "from .pkg import mod" can import a module as well as a name.
+                todo.extend(f"{root}.{a.name}" for a in node.names if a.name != "*")
+            else:
+                for a in node.names:
+                    if a.name.split(".")[0] == "techval":
+                        todo.append(a.name)
+    files = {
+        path.relative_to(PACKAGE.parent).as_posix(): path.read_bytes().replace(b"\r\n", b"\n")
+        for path in seen.values()
+    }
+    files["showcase.yaml"] = SETTINGS.read_bytes().replace(b"\r\n", b"\n")
+    return dict(sorted(files.items()))
+
+
+def engine_hash(files: Mapping[str, bytes]) -> str:
+    """A name for the archive's contents, independent of how it was compressed."""
+    h = hashlib.sha256()
+    for name, body in sorted(files.items()):
+        h.update(name.encode("utf-8") + b"\0" + body + b"\0")
+    return h.hexdigest()[:16]
+
+
+def engine_archive(files: Mapping[str, bytes]) -> bytes:
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, "w") as z:
+        for name, body in sorted(files.items()):
+            info = zipfile.ZipInfo(name, date_time=(1980, 1, 1, 0, 0, 0))
+            info.compress_type = zipfile.ZIP_DEFLATED
+            info.external_attr = 0o644 << 16
+            z.writestr(info, body)
+    return buf.getvalue()
+
+
+def read_engine(path: Path = ENGINE) -> dict[str, bytes]:
+    """The files a committed ``engine.zip`` carries."""
+    with zipfile.ZipFile(path) as z:
+        return {name: z.read(name) for name in sorted(z.namelist())}
+
+
+def upload_section(fixtures: Path, as_of: date = AS_OF) -> dict:
+    """What the page needs to value an upload in the browser.
+
+    An upload brings filings and a price but no price history, so its beta is
+    pooled from the four software companies' own regressions on their recorded
+    prices, each unlevered at its own leverage, exactly as each of them enters
+    the others' cost of capital as a peer. ``engine`` names the archive's
+    contents, and the page asks for the archive by that name, so a page and an
+    engine from different builds never meet.
+    """
+    a = _assumptions(fixtures, as_of)
+    client = RecordedClient(fixtures, knowledge_date=as_of)
+    market = _market(fixtures, as_of)
+    estimates: dict[str, BetaEstimate] = {}
+    # Datadog's comp set covers the other three, and CrowdStrike's covers Datadog.
+    for target, peers in (("DDOG", ("CRWD", "MDB", "ZS")), ("CRWD", ("DDOG",))):
+        a.comps.peers = list(peers)
+        fin = build_financials(target, client=client)
+        result = run_comps(target, a, client, market, valuation_shares=fin.valuation_shares)
+        for e in _peer_betas(result, market, a) or []:
+            estimates.setdefault(e.ticker, e)
+    return {
+        "peer_betas": [beta_record(estimates[t]) for t in SOFTWARE if t in estimates],
+        "engine": engine_hash(engine_files()),
+    }
+
+
+# --------------------------------------------------------------------------- #
 # The whole page
 # --------------------------------------------------------------------------- #
 
@@ -950,6 +862,7 @@ def build(fixtures: Path = FIXTURES, *, encoder: bool = True) -> dict:
         "companies": companies,
         "sotp": sotp_section(fixtures),
         "merger": merger_section(fixtures),
+        "upload": upload_section(fixtures),
     }
     if encoder:
         data["encoder"] = encoder_section(fixtures)
@@ -971,20 +884,27 @@ def read(path: Path = OUT) -> dict:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m techval.showcase",
-        description="Build docs/data.js, the data behind the showcase page, from the committed fixtures.",
+        description="Build docs/data.js and docs/engine.zip, the data and the engine behind the showcase page, from the committed fixtures.",
     )
     parser.add_argument("--fixtures", type=Path, default=FIXTURES)
     parser.add_argument("--out", type=Path, default=OUT)
-    parser.add_argument("--check", action="store_true", help="rebuild and report whether the committed file differs")
+    parser.add_argument("--engine", type=Path, default=ENGINE)
+    parser.add_argument("--check", action="store_true", help="rebuild and report whether the committed files differ")
     args = parser.parse_args(argv)
     text = render(build(args.fixtures))
+    files = engine_files()
     if args.check:
         same = args.out.exists() and args.out.read_text(encoding="utf-8") == text
+        engine_same = args.engine.exists() and read_engine(args.engine) == files
         print("docs/data.js is current" if same else "docs/data.js differs from a fresh build")
-        return 0 if same else 1
+        print("docs/engine.zip is current" if engine_same else "docs/engine.zip differs from the source")
+        return 0 if same and engine_same else 1
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text, encoding="utf-8")
     print(f"wrote {args.out} ({len(text) / 1024:,.0f} KB)")
+    archive = engine_archive(files)
+    args.engine.write_bytes(archive)
+    print(f"wrote {args.engine} ({len(archive) / 1024:,.0f} KB, {len(files)} files)")
     return 0
 
 
