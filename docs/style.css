@@ -115,6 +115,18 @@ body {
 h1, h2, h3, h4, p { margin: 0; }
 h3, h4 { font-size: inherit; font-weight: 600; }
 
+/* Running prose sets its figures as oldstyle, which sit in a line of text
+   the way lowercase does; tables, charts and headings keep lining tabular
+   figures, which stand in columns. Paragraphs break for an even rag and no
+   one-word last line. */
+.lede, .hero-copy > p, .section-head p, .finding {
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  hanging-punctuation: first;
+}
+.lede, .hero-copy > p, .section-head p, .finding, .notes li, .chart-sub, .chart-note, .note, .sub, .provenance p {
+  text-wrap: pretty;
+}
+
 a {
   color: inherit;
   text-decoration-line: underline;
