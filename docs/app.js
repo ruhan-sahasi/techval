@@ -188,16 +188,19 @@
   }
 
   // A chart says its finding, names its measure, then cites its source.
+  // Its three parts, the caption, the drawing and the notes under it, are the
+  // rows a pair of charts lines up across its two columns.
   function chart(o) {
     return h("figure", { class: "chart" },
       h("figcaption", null,
         h("h3", { class: "chart-title" }, o.title),
-        o.sub ? h("p", { class: "chart-sub" }, o.sub) : null),
-      o.keys ? h("p", { class: "chart-keys" }, o.keys.map(([color, label]) =>
-        h("span", null, h("span", { class: "key", style: "background:" + color }), label))) : null,
-      o.svg,
-      o.note ? h("p", { class: "chart-note" }, o.note) : null,
-      o.source ? h("p", { class: "chart-source" }, "Source: " + o.source) : null);
+        o.sub ? h("p", { class: "chart-sub" }, o.sub) : null,
+        o.keys ? h("p", { class: "chart-keys" }, o.keys.map(([color, label]) =>
+          h("span", null, h("span", { class: "key", style: "background:" + color }), label))) : null),
+      h("div", { class: "chart-body" }, o.svg),
+      h("div", { class: "chart-foot" },
+        o.note ? h("p", { class: "chart-note" }, o.note) : null,
+        o.source ? h("p", { class: "chart-source" }, "Source: " + o.source) : null));
   }
 
   // A table wider than its box scrolls inside it. The box is then reachable
@@ -667,8 +670,17 @@
         g.append(s("text", { class: "val halo", x: x(r.low) - 6, y: mid, "text-anchor": "end" }, dollars(r.low, 0)));
         g.append(s("text", { class: "val halo", x: x(r.low) + w + 6, y: mid }, dollars(r.high, 0)));
       }
+      const point = opts.point && opts.point.label === r.label && isNum(opts.point.value) ? opts.point.value : null;
+      if (point !== null) {
+        const by = y + (rowH - barH) / 2;
+        g.append(s("line", { class: "point", x1: x(point), x2: x(point), y1: by - 4, y2: by + barH + 4 }));
+      }
       kids.push(g);
-      items.push({ el: g, lines: [dollars(r.low) + " to " + dollars(r.high), r.label], anchor: () => bar.getBoundingClientRect() });
+      items.push({
+        el: g,
+        lines: [dollars(r.low) + " to " + dollars(r.high), r.label + (point !== null ? ", headline " + dollars(point) : "")],
+        anchor: () => bar.getBoundingClientRect(),
+      });
     });
     const px = x(fb.price), flip = px > W - 140;
     kids.push(s("line", { x1: px, x2: px, y1: top - 12, y2: H - 26, stroke: "var(--price)", "stroke-width": 2 }));
@@ -750,9 +762,13 @@
     const name = c.statements.short_name;
     const formed = !dcf.refused && isNum(ps[dcf.headline]);
     const upload = !!c.upload;
+    const pointLabel = { gordon: "DCF: Gordon growth", exit_multiple: "DCF: exit multiple" }[dcf.headline];
+    const pointed = formed && c.football && c.football.rows.some((r) => r.label === pointLabel);
     const how = [
       comps ? "the comps apply the peers’ 25th to 75th percentile multiples" : null,
-      c.football && c.football.rows.some((r) => /^DCF/.test(r.label)) ? "each DCF bar spans its sensitivity grid" : null,
+      c.football && c.football.rows.some((r) => /^DCF/.test(r.label))
+        ? "each DCF bar spans its sensitivity grid" + (pointed ? ", with the headline value marked" : "")
+        : null,
     ].filter(Boolean).join(", and ");
     const drawn = c.football && c.football.rows.some((r) => isNum(r.low) && isNum(r.high));
     box.append(h("div", { class: "block" }, chart({
@@ -762,7 +778,11 @@
         : "No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + "."),
       sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) + "." +
         (how ? " " + how.charAt(0).toUpperCase() + how.slice(1) + "." : ""),
-      svg: drawn ? football(c.football, { width: widthOf("valuation-body"), priceLabel: upload ? "Price" : "Close" }) : null,
+      svg: drawn ? football(c.football, {
+        width: widthOf("valuation-body"),
+        priceLabel: upload ? "Price" : "Close",
+        point: pointed ? { label: pointLabel, value: ps[dcf.headline] } : null,
+      }) : null,
       source: upload
         ? "techval, on the companyfacts file you uploaded and the price you entered."
         : "techval, on SEC filings and the " + day(c.price.date) + " close, as recorded on " + day(D.meta.as_of) + ".",
@@ -1090,7 +1110,7 @@
     const scored = E.queries.map((q) => ({ q, d: q.ndcg.encoder - q.ndcg["popularity prior"] })).sort((a, b) => b.d - a.d);
     const wins = scored.filter((o) => o.d > 0).length;
     box.append(h("div", { class: "block" },
-      h("div", { class: "grid-2" },
+      h("div", { class: "grid-2 chart-pair" },
         chart({
           title: order[0].method === "encoder" ? "The two-tower model beats every simpler method" : "How each method ranks the named peers",
           sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. The middle rows score each input with no learning on top; the dashed line is a random order.",
@@ -1107,7 +1127,7 @@
 
     const T = E.training, M = E.model;
     box.append(h("div", { class: "block" },
-      h("div", { class: "grid-2" },
+      h("div", { class: "grid-2 chart-pair" },
         T ? chart({
           title: "Held-out loss bottoms out at epoch " + T.best_epoch + ", and that fit is the one kept",
           sub: "InfoNCE loss by epoch for the production fit of " + M.parameters.toLocaleString("en-US") + " parameters.",

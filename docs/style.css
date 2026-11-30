@@ -448,6 +448,11 @@ table.ledger.fit { width: auto; }
   margin-bottom: var(--s1); max-width: 34em; text-wrap: balance;
 }
 .chart-sub { color: var(--ink-2); margin-bottom: var(--s4); max-width: var(--measure); }
+/* Two charts side by side share their rows: titles of different lengths no
+   longer push one drawing below the other. */
+.chart-pair > .chart { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; }
+.chart-pair > .chart > .chart-body { align-self: start; }
+.chart .point { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart svg text { font-family: var(--sans); font-size: 13px; fill: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
 .chart svg .val { fill: var(--ink); }
