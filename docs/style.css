@@ -720,8 +720,9 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 }
 .copy:hover { color: var(--code-ink); border-color: var(--code-dim); }
 .copy:focus-visible { outline-color: var(--code-ink); }
-/* On a phone the button takes a line of its own above the commands. */
-@media (max-width: 560px) { .code-box .code { padding-top: calc(var(--s5) + 28px); } }
+/* Where the first command would run under it, the button takes a line of
+   its own above the commands. */
+@media (max-width: 680px) { .code-box .code { padding-top: calc(var(--s5) + 28px); } }
 
 /* ----------------------------------------------------------------- footer */
 
