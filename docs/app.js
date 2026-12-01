@@ -1696,7 +1696,7 @@
       });
       const periods = byId("specimen-periods");
       const c = companies.DDOG || companies[D.order[0]];
-      if (periods) append(clear(periods), periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true));
+      if (periods) append(clear(periods), [periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true)]);
       for (const el of document.querySelectorAll("details > summary")) {
         if (open.has(el.textContent)) el.parentElement.open = true;
       }
