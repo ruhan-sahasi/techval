@@ -1037,7 +1037,7 @@
       kids.push(g);
       items.push({ el: g, lines: [money(d.value, 0) + " million", d.label], anchor: () => bar.getBoundingClientRect() });
     });
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, links, kids);
+    const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids, links);
     rover(svg, "waterfall", items, "From the parts to the equity, USD millions: " + steps.map((d) => d.label + " " + money(d.value, 0)).join("; ") + ".");
     return svg;
   }
