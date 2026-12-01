@@ -1254,7 +1254,7 @@
       plus(diffs[0], 2) + " down to " + plus(diffs[diffs.length - 1], 2) + ".", {
       overlay,
       pick,
-      choose: (i) => { if (openQuery) openQuery(scored[i].q, true); },
+      choose: (i) => { if (openQuery) openQuery(scored[i].q, false); },
     });
     return svg;
   }
@@ -1371,8 +1371,10 @@
       body);
 
     const tick = (yes, what) => h("span", { class: "tick" }, yes ? [h("span", { "aria-hidden": "true" }, "✓"), h("span", { class: "sr-only" }, what)] : null);
-    // Scrolls only as far as the lists need, smoothly unless the reader has
-    // asked for less motion: the page's scroll-behavior decides.
+    // A click scrolls only as far as the lists need, smoothly unless the
+    // reader has asked for less motion: the page's scroll-behavior decides. A
+    // pick from the keyboard leaves the page where it is, so the chart that has
+    // focus stays in view; the marker moves and the choice is announced.
     openQuery = (q, reveal) => {
       const i = queries.indexOf(q);
       if (i < 0) return;
