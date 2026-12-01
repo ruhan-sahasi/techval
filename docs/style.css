@@ -64,7 +64,7 @@
   interpolate-size: allow-keywords;
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root {
     color-scheme: dark;
     --paper: #121a15;
@@ -705,7 +705,7 @@ details.more[open] > summary { margin-bottom: var(--s3); }
   margin: 0;
   scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--code-dim) 60%, transparent) transparent;
 }
-@media (prefers-color-scheme: dark) { .code { border: 1px solid var(--rule); } }
+@media screen and (prefers-color-scheme: dark) { .code { border: 1px solid var(--rule); } }
 .code code { font-size: inherit; }
 /* The commands carry the block; their comments step back. */
 .code .cm { color: var(--code-dim); }
@@ -730,3 +730,31 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .footer p + p { margin-top: var(--s2); }
 .footer .colophon { color: var(--ink-3); font-size: var(--t-xs); margin-top: var(--s4); }
 .noscript { padding: var(--s4) 0; }
+
+/* ------------------------------------------------------------------ print */
+
+/* On paper the page is a report in the light palette, whatever the screen
+   was set to, on white: no navigation, no controls and no upload form, and
+   the address of each link in the prose written out. The script redraws
+   the charts for the paper's width and opens every note before printing.
+   The highlighter, the shaded grids and the selected line carry information
+   in their backgrounds, so they print even where a browser leaves
+   backgrounds out. */
+@page { margin: 14mm 12mm; }
+@media print {
+  :root { --paper: #fff; --sheet: #fff; font-size: 12px; }
+  *, *::before, *::after { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+  body { background: #fff; }
+  .masthead, .skip, #upload, .copy, .explorer-controls, .tip, .switch:not([aria-pressed="true"]) { display: none !important; }
+  .wrap { width: auto; }
+  .hero-copy > p { max-width: var(--measure); }
+  .part { padding-bottom: var(--s6); }
+  .part > .wrap::before { margin-bottom: var(--s6); }
+  .chart, .block, .provenance, .query-head, .heat-grid, .section-head, .code-box, .finding, tr { break-inside: avoid; }
+  h2, h3, h4, .section-head, figcaption { break-after: avoid; }
+  .code { background: none; color: var(--ink); border: 1px solid var(--rule); white-space: pre-wrap; }
+  .code .cm { color: var(--ink-3); }
+  main p a[href^="http"]::after, .footer a[href^="http"]::after {
+    content: " (" attr(href) ")"; color: var(--ink-3); font-size: var(--t-xs); overflow-wrap: anywhere;
+  }
+}

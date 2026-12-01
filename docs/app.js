@@ -132,7 +132,11 @@
   // 13px instead of being scaled with the whole drawing. A half-width chart
   // sits in a two-column grid that the stylesheet folds to one column at 900px.
   const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
+  // While the page prints, every chart is drawn for the paper, one to a row.
+  const PRINT_WIDTH = 700;
+  let printing = false;
   function widthOf(id, share) {
+    if (printing) return PRINT_WIDTH;
     const full = (byId(id) && byId(id).clientWidth) || 1080;
     const w = share === "half" && !oneColumn.matches ? (full - 48) / 2 : full;
     return Math.max(280, Math.min(Math.round(w), 1080));
@@ -420,7 +424,7 @@
     ]);
   }
 
-  const specimenWidth = () => Math.max(240, (byId("specimen").clientWidth || 600) - 48);
+  const specimenWidth = () => Math.max(240, (printing ? PRINT_WIDTH : byId("specimen").clientWidth || 600) - 48);
 
   // The periods behind a trailing twelve months, on one time line: each filed
   // period highlighted as its figure is, the half-year recovered by taking one
@@ -745,7 +749,7 @@
         style: shade(v),
         class: base && i === base[0] && j === base[1] ? "base" : null,
       }, opts.format(v)))));
-    return h("div", null,
+    return h("div", { class: "heat-grid" },
       h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, head), h("tbody", null, body))),
       key);
   }
@@ -1679,29 +1683,50 @@
     box.append(button);
   }
 
-  // A width change big enough to need new charts redraws three sections; the
-  // reader keeps their focus, their open notes and no stray tooltip.
+  // Redraws the sections whose charts are sized to the page; the reader keeps
+  // their focus, their open notes and no stray tooltip.
+  function redrawCharts() {
+    tip.classList.remove("on");
+    const open = new Set(Array.from(document.querySelectorAll("details[open] > summary"), (el) => el.textContent));
+    keepFocus(() => {
+      renderValuation();
+      renderSotp();
+      renderPeers();
+    });
+    const periods = byId("specimen-periods");
+    const c = companies.DDOG || companies[D.order[0]];
+    if (periods) append(clear(periods), [periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true)]);
+    for (const el of document.querySelectorAll("details > summary")) {
+      if (open.has(el.textContent)) el.parentElement.open = true;
+    }
+    markScrollers();
+  }
+
+  // A width change big enough to need new charts redraws them.
   let drawnAt = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(window.__techvalResize);
     window.__techvalResize = setTimeout(() => {
-      if (Math.abs(window.innerWidth - drawnAt) < 40) return;
+      if (printing || Math.abs(window.innerWidth - drawnAt) < 40) return;
       drawnAt = window.innerWidth;
-      tip.classList.remove("on");
-      const open = new Set(Array.from(document.querySelectorAll("details[open] > summary"), (el) => el.textContent));
-      keepFocus(() => {
-        renderValuation();
-        renderSotp();
-        renderPeers();
-      });
-      const periods = byId("specimen-periods");
-      const c = companies.DDOG || companies[D.order[0]];
-      if (periods) append(clear(periods), [periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true)]);
-      for (const el of document.querySelectorAll("details > summary")) {
-        if (open.has(el.textContent)) el.parentElement.open = true;
-      }
-      markScrollers();
+      redrawCharts();
     }, 150);
+  });
+
+  // A printed copy has its charts drawn for the paper and every note open,
+  // since paper cannot unfold one; afterwards the page is as the reader left it.
+  let openedForPrint = [];
+  window.addEventListener("beforeprint", () => {
+    printing = true;
+    redrawCharts();
+    openedForPrint = Array.from(document.querySelectorAll("details:not([open])"));
+    openedForPrint.forEach((d) => { d.open = true; });
+  });
+  window.addEventListener("afterprint", () => {
+    openedForPrint.forEach((d) => { d.open = false; });
+    openedForPrint = [];
+    printing = false;
+    redrawCharts();
   });
 
   renderHero();
