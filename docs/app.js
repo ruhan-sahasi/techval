@@ -977,15 +977,20 @@
     const x = (v) => left + (v / max) * (W - left - right);
     let run = 0;
     const kids = [];
+    const links = [s("line", { class: "axis", x1: x(0), x2: x(0), y1: top, y2: H - 4 })];
     const items = [];
+    let below = null;
     steps.forEach((d, i) => {
       const y = top + i * rowH;
+      const by = y + (rowH - barH) / 2;
+      // Each bar starts where the last one ended; a hairline shows the hand-off.
+      if (below !== null) links.push(s("line", { class: "step-link", x1: x(run), x2: x(run), y1: below, y2: by }));
       let a, b;
       if (d.kind === "total") { a = 0; b = d.value; run = d.value; }
       else { a = run; b = run + d.value; run = b; }
+      below = by + barH;
       const lo = Math.min(a, b), hi = Math.max(a, b);
       const fill = d.kind === "total" ? "var(--ink)" : d.kind === "less" ? "var(--orange)" : "var(--blue)";
-      const by = y + (rowH - barH) / 2;
       const bar = d.kind === "total"
         ? hbar(x(lo), x(hi), by, barH, 4, { fill })
         : s("rect", { x: x(lo), y: by, width: Math.max(x(hi) - x(lo), 2), height: barH, rx: 3, fill });
@@ -997,7 +1002,7 @@
       kids.push(g);
       items.push({ el: g, lines: [money(d.value, 0) + " million", d.label], anchor: () => bar.getBoundingClientRect() });
     });
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
+    const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, links, kids);
     rover(svg, "waterfall", items, "From the parts to the equity, USD millions: " + steps.map((d) => d.label + " " + money(d.value, 0)).join("; ") + ".");
     return svg;
   }
