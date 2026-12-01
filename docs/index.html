@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>techval: valuation from SEC filings</title>
 <meta name="description" content="An open-source Python valuation engine that parses SEC XBRL into normalized statements for DCF, comps, sum-of-the-parts and merger models, with a NumPy two-tower model that predicts which peers a company names in its proxy.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="techval: valuation from SEC filings">
+<meta property="og:description" content="Values US tech companies from what they file with the SEC, line by line, beside a NumPy two-tower model of which companies a firm names as its peers.">
+<meta property="og:url" content="https://ruhan-sahasi.github.io/techval/">
+<meta property="og:image" content="https://ruhan-sahasi.github.io/techval/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="The techval page: its headline beside Datadog’s revenue, rebuilt from three filings and drawn as the periods they cover.">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#f1f4ef" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#121a15" media="(prefers-color-scheme: dark)">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -61,7 +71,6 @@
         <div id="statement-table"></div>
         <aside class="provenance" id="provenance" aria-label="Where the selected line came from"></aside>
       </div>
-      <p class="legend" id="statement-legend"></p>
     </div>
   </section>
 
@@ -134,15 +143,24 @@
                 <input id="upload-ticker" name="ticker" autocomplete="off" spellcheck="false"></label>
               <label class="field"><span>Name <span class="opt">(optional)</span></span>
                 <input id="upload-name" name="name" autocomplete="off"></label>
-              <label class="field"><span>52-week low <span class="opt">(optional)</span></span>
-                <input id="upload-low" name="low" inputmode="decimal" autocomplete="off"></label>
-              <label class="field"><span>52-week high <span class="opt">(optional)</span></span>
-                <input id="upload-high" name="high" inputmode="decimal" autocomplete="off"></label>
             </div>
+            <fieldset class="range">
+              <legend>52-week range, $ <span class="opt">(optional)</span></legend>
+              <label class="field"><span class="sr-only">52-week low</span>
+                <input id="upload-low" name="low" inputmode="decimal" autocomplete="off" placeholder="low"></label>
+              <span class="range-to" aria-hidden="true">to</span>
+              <label class="field"><span class="sr-only">52-week high</span>
+                <input id="upload-high" name="high" inputmode="decimal" autocomplete="off" placeholder="high"></label>
+            </fieldset>
           </li>
         </ol>
-        <p class="upload-go"><button type="submit" class="step primary" id="upload-go">Value it</button></p>
-        <div class="upload-status" id="upload-status" role="status" aria-live="polite"></div>
+        <div class="upload-run">
+          <p class="upload-go"><button type="submit" class="step primary" id="upload-go">Value it</button></p>
+          <ol class="upload-progress" id="upload-progress" hidden aria-hidden="true">
+            <li></li><li></li><li></li><li></li>
+          </ol>
+          <div class="upload-status" id="upload-status" role="status" aria-live="polite"></div>
+        </div>
       </form>
     </div>
   </section>

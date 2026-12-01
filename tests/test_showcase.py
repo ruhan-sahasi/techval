@@ -247,9 +247,12 @@ def test_an_upload_is_valued_on_all_four_software_betas(committed):
 def test_the_page_loads_only_files_that_are_committed():
     html = (DOCS / "index.html").read_text(encoding="utf-8")
     local = re.findall(r'(?:src|href)="(?!https?:|#|mailto:)([^"]+)"', html)
-    assert {"style.css", "data.js", "app.js"} <= set(local)
+    assert {"style.css", "data.js", "app.js", "favicon.svg"} <= set(local)
     for path in local:
         assert (DOCS / path).exists(), path
+    # The link preview is named by its published address; the file is here.
+    preview = re.search(r'property="og:image" content="https://ruhan-sahasi\.github\.io/techval/([^"]+)"', html)
+    assert preview and (DOCS / preview.group(1)).exists()
 
 
 def test_the_files_the_script_loads_are_committed():

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- A column of figures footed the way the page foots them: one read from
+       a filing, highlighted; a single rule; the total; a double rule. -->
+  <style>
+    .paper { fill: #fbfcfa; stroke: #9fb09b; }
+    .ink { fill: #14213d; }
+    .mark { fill: #f0d24a; }
+    @media (prefers-color-scheme: dark) {
+      .paper { fill: #1b2620; stroke: #4a5d50; }
+      .ink { fill: #e4ebe2; }
+      .mark { fill: #a08a26; }
+    }
+  </style>
+  <rect class="paper" x="1.5" y="1.5" width="29" height="29" rx="5" stroke-width="1.25"/>
+  <rect class="mark" x="9" y="5.5" width="17" height="7" rx="1.5"/>
+  <rect class="ink" x="12" y="8" width="11" height="2.4" rx="1.2"/>
+  <rect class="ink" x="15" y="14.5" width="8" height="2.4" rx="1.2"/>
+  <rect class="ink" x="9" y="19.5" width="14" height="1.5"/>
+  <rect class="ink" x="13" y="22.5" width="10" height="2.4" rx="1.2"/>
+  <rect class="ink" x="9" y="26" width="14" height="1.2"/>
+  <rect class="ink" x="9" y="28.2" width="14" height="1.2"/>
+</svg>

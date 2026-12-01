@@ -91,6 +91,9 @@
 *::before,
 *::after { box-sizing: border-box; }
 
+/* An element the script hides stays hidden whatever display its class sets. */
+[hidden] { display: none !important; }
+
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 72px;
@@ -114,6 +117,18 @@ body {
 
 h1, h2, h3, h4, p { margin: 0; }
 h3, h4 { font-size: inherit; font-weight: 600; }
+
+/* Running prose sets its figures as oldstyle, which sit in a line of text
+   the way lowercase does; tables, charts and headings keep lining tabular
+   figures, which stand in columns. Paragraphs break for an even rag and no
+   one-word last line. */
+.lede, .hero-copy > p, .section-head p, .finding {
+  font-variant-numeric: oldstyle-nums proportional-nums;
+  hanging-punctuation: first;
+}
+.lede, .hero-copy > p, .section-head p, .finding, .notes li, .chart-sub, .chart-note, .note, .sub, .provenance p {
+  text-wrap: pretty;
+}
 
 a {
   color: inherit;
@@ -156,9 +171,11 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
   text-decoration: none;
 }
 .nav { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s5); color: var(--ink-2); flex: 1; }
-.nav a { text-decoration: none; }
+.nav a { text-decoration: none; text-underline-offset: 0.45em; }
+/* The section being read, marked as the company tabs mark their choice. */
+.nav a[aria-current] { color: var(--ink); text-decoration: underline; text-decoration-thickness: 2px; }
 @media (hover: hover) and (pointer: fine) {
-  .nav a { transition: color 120ms var(--ease); }
+  .nav a { transition: color 120ms var(--ease), text-decoration-color 120ms var(--ease); }
   .nav a:hover { color: var(--ink); }
 }
 .nav-source { margin-left: auto; }
@@ -176,7 +193,7 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
   grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
   gap: var(--s8);
   align-items: start;
-  padding-block: var(--s8) var(--s9);
+  padding-block: var(--s8);
 }
 .hero h1 {
   font-family: var(--serif);
@@ -219,6 +236,32 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 .specimen tr.subtotal .val { border-top: 1px solid var(--ink); }
 .specimen tr.total td { font-weight: 600; }
 .specimen tr.total .val { border-top: 1px solid var(--ink); border-bottom: 3px double var(--ink); }
+/* The periods the schedule adds and subtracts, drawn on one time line. */
+.specimen-periods { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--rule); }
+.specimen-periods svg { display: block; width: 100%; height: auto; overflow: visible; }
+.specimen-periods text { font-family: var(--sans); font-size: 13px; fill: var(--ink-3); font-variant-numeric: tabular-nums lining-nums; }
+.specimen-periods .grid { stroke: var(--rule); stroke-width: 1; shape-rendering: crispEdges; }
+.specimen-periods .filed { fill: var(--mark); }
+.specimen-periods .left { fill: var(--sheet); stroke: var(--ink-3); stroke-width: 1; }
+.specimen-periods .bar-label { fill: var(--ink); }
+.specimen-periods .span { stroke: var(--ink); stroke-width: 1.5; }
+.specimen-periods .span-label { fill: var(--ink); font-weight: 600; }
+@media (prefers-reduced-motion: no-preference) {
+  .specimen-periods svg:not(.still) .filed {
+    transform-box: fill-box; transform-origin: left center;
+    animation: grow 420ms var(--ease) both;
+    animation-delay: calc(240ms + var(--n, 0) * 160ms);
+  }
+  .specimen-periods svg:not(.still) .left,
+  .specimen-periods svg:not(.still) .later {
+    animation: appear 320ms var(--ease) both;
+    animation-delay: calc(360ms + var(--n, 0) * 160ms);
+  }
+}
+@keyframes grow { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@media print { .specimen-periods * { animation: none !important; } }
+
 .specimen-tag {
   margin-top: var(--s4); font-family: var(--mono); font-size: var(--t-xs); color: var(--ink-3);
 }
@@ -246,8 +289,10 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 
 /* ---------------------------------------------------------------- sections */
 
-.part { padding-block: var(--s9) 0; }
-.part:last-of-type { padding-bottom: var(--s9); }
+/* Each section opens on a rule across the column, with the same space on
+   either side of it, the way a report starts a new part. */
+.part { padding-block: 0 var(--s8); }
+.part > .wrap::before { content: ""; display: block; border-top: 1px solid var(--rule); margin-bottom: var(--s7); }
 .section-head { max-width: 35rem; margin-bottom: var(--s6); }
 .section-head h2, h2.section-title {
   font-family: var(--serif); font-weight: 600; font-size: var(--t-2xl); line-height: 1.15;
@@ -257,8 +302,8 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 .section-head p + p { margin-top: var(--s4); }
 .section-head code { white-space: nowrap; }
 @media (max-width: 760px) {
-  .part { padding-block: var(--s8) 0; }
-  .part:last-of-type { padding-bottom: var(--s8); }
+  .part { padding-block: 0 var(--s7); }
+  .part > .wrap::before { margin-bottom: var(--s6); }
   .section-head h2, h2.section-title { font-size: var(--t-xl); }
 }
 
@@ -408,7 +453,9 @@ table.ledger.fit { width: auto; }
 .provenance p { color: var(--ink-2); margin-bottom: var(--s3); }
 .provenance p:last-child { margin-bottom: 0; }
 
-.legend { display: flex; flex-wrap: wrap; gap: var(--s2) var(--s5); color: var(--ink-2); margin-top: var(--s5); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s4); color: var(--ink-2); font-size: var(--t-xs); margin-top: var(--s3); }
+.more-group { display: flex; flex-direction: column; align-items: flex-start; gap: var(--s1); margin-top: var(--s5); }
+.more-group > details.more { margin-top: 0; }
 
 /* ------------------------------------------------------------------ charts */
 
@@ -418,6 +465,11 @@ table.ledger.fit { width: auto; }
   margin-bottom: var(--s1); max-width: 34em; text-wrap: balance;
 }
 .chart-sub { color: var(--ink-2); margin-bottom: var(--s4); max-width: var(--measure); }
+/* Two charts side by side share their rows: titles of different lengths no
+   longer push one drawing below the other. */
+.chart-pair > .chart { display: grid; grid-template-rows: subgrid; grid-row: span 3; row-gap: 0; }
+.chart-pair > .chart > .chart-body { align-self: start; }
+.chart .point { stroke: var(--ink); stroke-width: 2; stroke-linecap: round; }
 .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
 .chart svg text { font-family: var(--sans); font-size: 13px; fill: var(--ink-2); font-variant-numeric: tabular-nums lining-nums; }
 .chart svg .val { fill: var(--ink); }
@@ -570,13 +622,30 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .drop:focus-within { outline: 2px solid var(--focus); outline-offset: 2px; }
 .drop.is-over { background: var(--tint); border-color: var(--ink-2); }
 .drop-choose { text-decoration: underline; text-underline-offset: 0.2em; }
-.drop-file { color: var(--ink-2); }
+.drop-file { display: flex; flex-direction: column; color: var(--ink-2); padding-top: var(--s2); border-top: 1px solid var(--rule); margin-top: var(--s2); }
+.drop-file strong { color: var(--ink); font-weight: 600; }
 .drop-file:empty { display: none; }
 @media (hover: hover) and (pointer: fine) {
   .drop { transition: background-color 120ms var(--ease), border-color 120ms var(--ease); }
   .drop:hover { border-color: var(--ink-2); }
 }
-.upload-go { margin-top: var(--s6); }
+/* The 52-week range is one answer in two parts. */
+.range { display: flex; flex-wrap: wrap; align-items: end; gap: var(--s3); border: 0; padding: 0; margin: var(--s4) 0 0; min-width: 0; }
+.range legend { padding: 0; margin-bottom: var(--s1); color: var(--ink-2); }
+.range .field { flex: 0 1 9rem; }
+.range-to { color: var(--ink-3); padding-bottom: var(--s3); }
+/* The run lines up with the steps above it. */
+.upload-run { padding-left: var(--s7); margin-top: var(--s6); }
+.upload-go { margin: 0; }
+.upload-progress {
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px;
+  list-style: none; margin: var(--s4) 0 0; padding: 0; max-width: 20rem;
+}
+.upload-progress li { height: 3px; border-radius: 2px; background: var(--rule); }
+.upload-progress li.done { background: var(--ink); }
+@media (prefers-reduced-motion: no-preference) {
+  .upload-progress li { transition: background-color 200ms var(--ease); }
+}
 .step.primary { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
 @media (hover: hover) and (pointer: fine) {
   .step.primary:hover { background: color-mix(in srgb, var(--ink) 85%, var(--paper)); border-color: var(--ink); }
@@ -586,7 +655,8 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .upload-status strong { color: var(--ink); font-weight: 600; }
 @media (max-width: 560px) {
   .field { flex: 1 1 9.5rem; }
-  .upload-steps > li { padding-left: var(--s6); }
+  .range .field { flex: 1 1 0; }
+  .upload-steps > li, .upload-run { padding-left: var(--s6); }
 }
 
 /* ------------------------------------------------------------------- code */
@@ -604,4 +674,5 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .footer { border-top: 1px solid var(--rule); padding-block: var(--s6) var(--s7); color: var(--ink-2); }
 .footer p { max-width: 80ch; }
 .footer p + p { margin-top: var(--s2); }
+.footer .colophon { color: var(--ink-3); font-size: var(--t-xs); margin-top: var(--s4); }
 .noscript { padding: var(--s4) 0; }

@@ -188,16 +188,19 @@
   }
 
   // A chart says its finding, names its measure, then cites its source.
+  // Its three parts, the caption, the drawing and the notes under it, are the
+  // rows a pair of charts lines up across its two columns.
   function chart(o) {
     return h("figure", { class: "chart" },
       h("figcaption", null,
         h("h3", { class: "chart-title" }, o.title),
-        o.sub ? h("p", { class: "chart-sub" }, o.sub) : null),
-      o.keys ? h("p", { class: "chart-keys" }, o.keys.map(([color, label]) =>
-        h("span", null, h("span", { class: "key", style: "background:" + color }), label))) : null,
-      o.svg,
-      o.note ? h("p", { class: "chart-note" }, o.note) : null,
-      o.source ? h("p", { class: "chart-source" }, "Source: " + o.source) : null);
+        o.sub ? h("p", { class: "chart-sub" }, o.sub) : null,
+        o.keys ? h("p", { class: "chart-keys" }, o.keys.map(([color, label]) =>
+          h("span", null, h("span", { class: "key", style: "background:" + color }), label))) : null),
+      h("div", { class: "chart-body" }, o.svg),
+      h("div", { class: "chart-foot" },
+        o.note ? h("p", { class: "chart-note" }, o.note) : null,
+        o.source ? h("p", { class: "chart-source" }, "Source: " + o.source) : null));
   }
 
   // A table wider than its box scrolls inside it. The box is then reachable
@@ -347,7 +350,7 @@
       renderStatements();
       renderValuation();
     });
-    if (was[0] !== ticker) settle("statement-table", "provenance", "statement-legend");
+    if (was[0] !== ticker) settle("statement-table", "provenance");
     if (was[1] !== valued) settle("valuation-body");
     markScrollers();
   }
@@ -392,12 +395,74 @@
         h("p", { class: "specimen-title" }, c.statements.short_name + "’s revenue, rebuilt from its filings"),
         h("p", { class: "specimen-unit" }, "USD millions")),
       padNumbers(h("table", null, h("tbody", null, rows)), "td.val"),
+      h("div", { class: "specimen-periods", id: "specimen-periods" }, periodDiagram(line, specimenWidth(), false)),
       h("p", { class: "specimen-tag" }, tagText("us-gaap:" + line.tag)),
       h("figcaption", null,
         "Highlighted figures are tagged facts, exactly as filed; techval works out the others from them. ",
         adds ? null : ROUNDING + " ",
         h("a", { href: line.raw_url }, "See the raw facts on data.sec.gov"), "."),
     ]);
+  }
+
+  const specimenWidth = () => Math.max(240, (byId("specimen").clientWidth || 600) - 48);
+
+  // The periods behind a trailing twelve months, on one time line: each filed
+  // period highlighted as its figure is, the half-year recovered by taking one
+  // from another, and the year they make together. The bars grow as their
+  // figures are highlighted, once, when the page opens.
+  function periodDiagram(line, W, still) {
+    const DAY = 864e5;
+    const t = (iso) => Date.parse(iso + "T00:00:00Z");
+    const pieces = [];
+    let n = 0;
+    for (const p of line.periods || []) {
+      if (p.operands) {
+        const [whole, part] = p.operands;
+        pieces.push({ from: whole.start, to: whole.end, kind: "filed", label: whole.form, n: n++ });
+        pieces.push({ from: part.start, to: part.end, kind: "filed", label: part.form + ", less", n: n++ });
+        pieces.push({ from: p.start, to: p.end, kind: "left", label: "recovered", n });
+      } else {
+        pieces.push({ from: p.start, to: p.end, kind: "filed", label: p.form, n: n++ });
+      }
+    }
+    if (!pieces.length) return null;
+    const lo = Math.min(...pieces.map((q) => t(q.from)));
+    const hi = Math.max(...pieces.map((q) => t(q.to) + DAY));
+    const rowH = 26, barH = 18, top = 2;
+    const axisY = top + pieces.length * rowH + 14;
+    const spanY = axisY + 14;
+    const H = spanY + 24;
+    const x = (ms) => ((ms - lo) / (hi - lo)) * W;
+    const kids = [];
+    for (let y = new Date(lo).getUTCFullYear(); y <= new Date(hi).getUTCFullYear(); y++) {
+      for (const m of [0, 6]) {
+        const ms = Date.UTC(y, m, 1);
+        if (ms < lo || ms > hi) continue;
+        const gx = x(ms);
+        kids.push(s("line", { class: "grid", x1: gx, x2: gx, y1: 0, y2: axisY - 12 }));
+        kids.push(s("text", { x: gx, y: axisY, "text-anchor": gx < 30 ? "start" : gx > W - 30 ? "end" : "middle" }, MONTHS[m] + " " + y));
+      }
+    }
+    pieces.forEach((q, i) => {
+      const y = top + i * rowH;
+      const x0 = x(t(q.from)), x1 = x(t(q.to) + DAY);
+      kids.push(s("rect", { class: "bar " + q.kind, x: x0, y, width: Math.max(x1 - x0, 2), height: barH, rx: 2, style: "--n:" + q.n }));
+      kids.push(s("text", { class: "bar-label later", x: x0 + 6, y: y + 13, style: "--n:" + q.n }, q.label));
+    });
+    const periods = line.periods || [];
+    const s0 = x(Math.min(...periods.map((p) => t(p.start))));
+    const s1 = x(Math.max(...periods.map((p) => t(p.end) + DAY)));
+    kids.push(s("g", { class: "later", style: "--n:" + (n + 1) },
+      s("line", { class: "span", x1: s0, x2: s1, y1: spanY, y2: spanY }),
+      s("line", { class: "span", x1: s0, x2: s0, y1: spanY - 5, y2: spanY + 5 }),
+      s("line", { class: "span", x1: s1, x2: s1, y1: spanY - 5, y2: spanY + 5 }),
+      s("text", { class: "span-label", x: (s0 + s1) / 2, y: spanY + 18, "text-anchor": "middle" }, "the twelve months")));
+    return s("svg", {
+      class: still ? "still" : null,
+      viewBox: "0 0 " + W + " " + H,
+      role: "img",
+      "aria-label": "The periods behind the twelve months: " + pieces.map((q) => q.label + ", " + span(q.from, q.to)).join("; ") + ".",
+    }, kids);
   }
 
   // --------------------------------------------------------- the switchers
@@ -456,6 +521,7 @@
     append(clear(byId("statement-table")), [
       h("p", { class: "sub" }, st.name + ", CIK " + st.cik + ". Twelve months to " + day(st.ttm_end) + ", USD millions."),
       table(["", "TTM", "% of revenue"], rows, { class: "statement" }),
+      legendFor(st),
       st.warnings && st.warnings.length
         ? h("div", { class: "mt" }, cap("What the engine flagged while reading the filings"),
           notes(st.warnings.map((w) => w.charAt(0).toUpperCase() + w.slice(1))))
@@ -470,7 +536,6 @@
             h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))))),
     ]);
     renderProvenance(st.lines.find((l) => l.key === lineKey), st);
-    renderLegend(st);
   }
 
   function renderProvenance(l, st) {
@@ -535,20 +600,19 @@
     box.append(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
   }
 
-  // The key uses the company's own figures, so it always matches the table
-  // and the panel beside it.
-  function renderLegend(st) {
+  // The key sits under the table it explains and uses the company's own
+  // figures, so it always matches the table and the panel beside it.
+  function legendFor(st) {
     const whole = st.lines.find(asFiled);
     let fact = whole ? whole.value : null;
     for (const l of st.lines) {
       for (const p of l.periods || []) if (fact === null && !p.operands && isNum(p.value)) fact = p.value;
     }
     const worked = st.lines.find((l) => isNum(l.value) && !asFiled(l));
-    append(clear(byId("statement-legend")), [
-      isNum(fact) ? h("span", null, mark(money(fact), "filing"), " a tagged fact, exactly as filed") : null,
-      worked ? h("span", null, money(worked.value), " worked out from tagged facts; select a line to see how") : null,
-      h("span", null, mark("not reported", "default"), " left empty when no twelve months can be built"),
-    ]);
+    return h("p", { class: "legend" },
+      isNum(fact) ? h("span", null, mark(money(fact), "filing"), " as filed, a tagged fact") : null,
+      worked ? h("span", null, money(worked.value), " worked out from filed facts") : null,
+      h("span", null, mark("not reported", "default"), " where no twelve months can be built"));
   }
 
   // ---------------------------------------------------------- the charts
@@ -606,8 +670,17 @@
         g.append(s("text", { class: "val halo", x: x(r.low) - 6, y: mid, "text-anchor": "end" }, dollars(r.low, 0)));
         g.append(s("text", { class: "val halo", x: x(r.low) + w + 6, y: mid }, dollars(r.high, 0)));
       }
+      const point = opts.point && opts.point.label === r.label && isNum(opts.point.value) ? opts.point.value : null;
+      if (point !== null) {
+        const by = y + (rowH - barH) / 2;
+        g.append(s("line", { class: "point", x1: x(point), x2: x(point), y1: by - 4, y2: by + barH + 4 }));
+      }
       kids.push(g);
-      items.push({ el: g, lines: [dollars(r.low) + " to " + dollars(r.high), r.label], anchor: () => bar.getBoundingClientRect() });
+      items.push({
+        el: g,
+        lines: [dollars(r.low) + " to " + dollars(r.high), r.label + (point !== null ? ", headline " + dollars(point) : "")],
+        anchor: () => bar.getBoundingClientRect(),
+      });
     });
     const px = x(fb.price), flip = px > W - 140;
     kids.push(s("line", { x1: px, x2: px, y1: top - 12, y2: H - 26, stroke: "var(--price)", "stroke-width": 2 }));
@@ -689,9 +762,13 @@
     const name = c.statements.short_name;
     const formed = !dcf.refused && isNum(ps[dcf.headline]);
     const upload = !!c.upload;
+    const pointLabel = { gordon: "DCF: Gordon growth", exit_multiple: "DCF: exit multiple" }[dcf.headline];
+    const pointed = formed && c.football && c.football.rows.some((r) => r.label === pointLabel);
     const how = [
       comps ? "the comps apply the peers’ 25th to 75th percentile multiples" : null,
-      c.football && c.football.rows.some((r) => /^DCF/.test(r.label)) ? "each DCF bar spans its sensitivity grid" : null,
+      c.football && c.football.rows.some((r) => /^DCF/.test(r.label))
+        ? "each DCF bar spans its sensitivity grid" + (pointed ? ", with the headline value marked" : "")
+        : null,
     ].filter(Boolean).join(", and ");
     const drawn = c.football && c.football.rows.some((r) => isNum(r.low) && isNum(r.high));
     box.append(h("div", { class: "block" }, chart({
@@ -701,7 +778,11 @@
         : "No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + "."),
       sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) + "." +
         (how ? " " + how.charAt(0).toUpperCase() + how.slice(1) + "." : ""),
-      svg: drawn ? football(c.football, { width: widthOf("valuation-body"), priceLabel: upload ? "Price" : "Close" }) : null,
+      svg: drawn ? football(c.football, {
+        width: widthOf("valuation-body"),
+        priceLabel: upload ? "Price" : "Close",
+        point: pointed ? { label: pointLabel, value: ps[dcf.headline] } : null,
+      }) : null,
       source: upload
         ? "techval, on the companyfacts file you uploaded and the price you entered."
         : "techval, on SEC filings and the " + day(c.price.date) + " close, as recorded on " + day(D.meta.as_of) + ".",
@@ -789,13 +870,15 @@
         h("p", { class: "sub" }, "A multiple that can’t be formed, because EBITDA is a rounding error or a P/E runs into the hundreds, prints as NM and stays out of the peer percentiles. The reasons are listed under the tables."),
         table(["", ...cols], rows, { class: "wide" }),
         h("div", { class: "mt" }, cap("What the peers’ multiples imply", "dollars per share"),
-          table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied, { class: "fit" })),
-        h("details", { class: "more" }, h("summary", null, "What the comps flagged"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag)))));
+          table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied, { class: "fit" }))));
     }
 
-    box.append(h("details", { class: "more" },
-      h("summary", null, "Everything the engine noted while valuing " + name),
-      notes([...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])])));
+    // The notes that close the section, kept together as one list of extras.
+    box.append(h("div", { class: "more-group" },
+      comps ? h("details", { class: "more" }, h("summary", null, "What the comps flagged"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag))) : null,
+      h("details", { class: "more" },
+        h("summary", null, "Everything the engine noted while valuing " + name),
+        notes([...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])]))));
   }
 
   function assumptionsTable() {
@@ -1027,7 +1110,7 @@
     const scored = E.queries.map((q) => ({ q, d: q.ndcg.encoder - q.ndcg["popularity prior"] })).sort((a, b) => b.d - a.d);
     const wins = scored.filter((o) => o.d > 0).length;
     box.append(h("div", { class: "block" },
-      h("div", { class: "grid-2" },
+      h("div", { class: "grid-2 chart-pair" },
         chart({
           title: order[0].method === "encoder" ? "The two-tower model beats every simpler method" : "How each method ranks the named peers",
           sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. The middle rows score each input with no learning on top; the dashed line is a random order.",
@@ -1044,7 +1127,7 @@
 
     const T = E.training, M = E.model;
     box.append(h("div", { class: "block" },
-      h("div", { class: "grid-2" },
+      h("div", { class: "grid-2 chart-pair" },
         T ? chart({
           title: "Held-out loss bottoms out at epoch " + T.best_epoch + ", and that fit is the one kept",
           sub: "InfoNCE loss by epoch for the production fit of " + M.parameters.toLocaleString("en-US") + " parameters.",
@@ -1286,7 +1369,7 @@
     worker.onmessage = (ev) => {
       const m = ev.data;
       if (m.progress) {
-        if (onProgress) onProgress(m.progress);
+        if (onProgress) onProgress(m.progress, m.step, m.of);
         return;
       }
       const p = pending.get(m.id);
@@ -1389,7 +1472,11 @@
         if (!gaap) throw new Error("That file is not a companyfacts file: it has no facts.us-gaap section.");
         picked = { text, entity: json.entityName || "the company" };
         const n = Object.keys(gaap).length;
-        fileName.textContent = picked.entity + ", CIK " + json.cik + ": " + n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "." : "s.");
+        const size = file.size >= 1e6 ? nf(1).format(file.size / 1e6) + " MB" : Math.max(1, Math.round(file.size / 1e3)) + " KB";
+        append(clear(fileName), [
+          h("strong", null, picked.entity),
+          h("span", null, "CIK " + json.cik + ", " + n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "" : "s") + ", " + size),
+        ]);
       } catch (err) {
         if (mine === reading) tell(h("strong", null, "Can’t use that file. "), err.message);
       } finally {
@@ -1424,7 +1511,13 @@
         return;
       }
       go.disabled = true;
-      onProgress = (text) => tell(text);
+      const steps = Array.from(byId("upload-progress").children);
+      byId("upload-progress").hidden = false;
+      steps.forEach((li) => li.classList.remove("done"));
+      onProgress = (text, step) => {
+        tell(text);
+        steps.forEach((li, i) => li.classList.toggle("done", i < (step || 0)));
+      };
       try {
         const out = await valueInWorker(picked.text, {
           price,
@@ -1449,8 +1542,38 @@
       } finally {
         go.disabled = false;
         onProgress = null;
+        byId("upload-progress").hidden = true;
       }
     });
+  }
+
+  // ------------------------------------------------------------ masthead
+
+  // The masthead marks the section being read: the one crossing the middle
+  // of the window, so a section counts once its heading is well in view.
+  function followSections() {
+    if (!("IntersectionObserver" in window)) return;
+    const links = new Map();
+    for (const a of document.querySelectorAll('.nav a[href^="#"]')) {
+      const section = byId(a.getAttribute("href").slice(1));
+      if (section) links.set(section, a);
+    }
+    const showing = new Set();
+    const mark = () => {
+      const current = [...links.keys()].find((section) => showing.has(section));
+      for (const [section, a] of links) {
+        if (section === current) a.setAttribute("aria-current", "location");
+        else a.removeAttribute("aria-current");
+      }
+    };
+    const watch = new IntersectionObserver((entries) => {
+      for (const e of entries) {
+        if (e.isIntersecting) showing.add(e.target);
+        else showing.delete(e.target);
+      }
+      mark();
+    }, { rootMargin: "-45% 0px -50% 0px" });
+    for (const section of links.keys()) watch.observe(section);
   }
 
   // ---------------------------------------------------------------- footer
@@ -1460,6 +1583,8 @@
       h("p", null, "Built by ", h("code", null, "python -m techval.showcase"), " from the filings recorded on " + day(D.meta.as_of) + " and committed under tests/fixtures. Prices are the recorded daily closes and the risk-free rate is pinned at " + pct(D.meta.risk_free, 2) + ", so the page is the same on every machine."),
       h("p", null, h("a", { href: D.meta.repository }, "Source on GitHub"), ". ",
         h("a", { href: D.meta.repository + "/blob/main/docs/methodology.md" }, "Methodology"), ". MIT licence."),
+      h("p", { class: "colophon" }, "Set in Source Serif 4 and Source Sans 3, with IBM Plex Mono for tags and code. " +
+        "The tables are set as a filing sets them, and the charts are drawn as plain SVG, by hand, with no chart library."),
     ]);
   }
 
@@ -1478,6 +1603,9 @@
         renderSotp();
         renderPeers();
       });
+      const periods = byId("specimen-periods");
+      const c = companies.DDOG || companies[D.order[0]];
+      if (periods) append(clear(periods), periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true));
       for (const el of document.querySelectorAll("details > summary")) {
         if (open.has(el.textContent)) el.parentElement.open = true;
       }
@@ -1494,5 +1622,6 @@
   renderPeers();
   renderFooter();
   wireUpload();
+  followSections();
   markScrollers();
 })();
