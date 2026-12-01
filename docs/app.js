@@ -1645,6 +1645,29 @@
     ]);
   }
 
+  // The commands copy in one go. Where the page may not write to the
+  // clipboard, the button selects them instead, ready for the reader's copy.
+  function wireCopy() {
+    const box = document.querySelector(".code-box");
+    if (!box) return;
+    const code = box.querySelector("code");
+    let reset = null;
+    const button = h("button", { class: "copy", type: "button", on: { click: async () => {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copied = true;
+      } catch (err) {
+        window.getSelection().selectAllChildren(code);
+      }
+      button.textContent = copied ? "Copied" : "Selected";
+      say(copied ? "Copied the commands." : "The commands are selected for you to copy.");
+      clearTimeout(reset);
+      reset = setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    } } }, "Copy");
+    box.append(button);
+  }
+
   // A width change big enough to need new charts redraws three sections; the
   // reader keeps their focus, their open notes and no stray tooltip.
   let drawnAt = window.innerWidth;
@@ -1679,6 +1702,7 @@
   renderPeers();
   renderFooter();
   wireUpload();
+  wireCopy();
   followSections();
   markScrollers();
 })();

@@ -34,6 +34,7 @@
   --focus: #1f5fad;
   --code-bg: #14213d;
   --code-ink: #e9efe6;
+  --code-dim: #8d9db6;
 
   --serif: "Source Serif 4", "Source Serif Pro", Georgia, "Times New Roman", serif;
   --sans: "Source Sans 3", "Source Sans Pro", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
@@ -84,6 +85,7 @@
     --focus: #84b4ef;
     --code-bg: #0b110d;
     --code-ink: #e4ebe2;
+    --code-dim: #7f8e83;
   }
 }
 
@@ -684,6 +686,21 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 }
 @media (prefers-color-scheme: dark) { .code { border: 1px solid var(--rule); } }
 .code code { font-size: inherit; }
+/* The commands carry the block; their comments step back. */
+.code .cm { color: var(--code-dim); }
+.code-box { position: relative; }
+.copy {
+  position: absolute; top: var(--s3); right: var(--s3);
+  font-family: var(--sans); font-size: var(--t-xs); line-height: 1;
+  color: var(--code-dim); background: var(--code-bg);
+  border: 1px solid color-mix(in srgb, var(--code-dim) 45%, transparent); border-radius: var(--radius);
+  padding: 6px 10px; cursor: pointer;
+  transition: color 160ms var(--ease), border-color 160ms var(--ease);
+}
+.copy:hover { color: var(--code-ink); border-color: var(--code-dim); }
+.copy:focus-visible { outline-color: var(--code-ink); }
+/* On a phone the button takes a line of its own above the commands. */
+@media (max-width: 560px) { .code-box .code { padding-top: calc(var(--s5) + 28px); } }
 
 /* ----------------------------------------------------------------- footer */
 
