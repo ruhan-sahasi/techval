@@ -938,7 +938,7 @@
     box.append(h("div", { class: "section-head" },
       h("h2", { id: "sotp-title" }, who + " is three businesses"),
       h("p", null, who + " reports three segments with very different economics, and one multiple on the blended margin prices a theme park like a streaming service. The sum of the parts values each segment on its own multiple, read from the segment axis of the filing’s XBRL, then takes off the corporate cost and walks down to a price per share."),
-      h("p", null, "The multiples are typed into a plan, each with the sentence that justifies it; the engine has no default multiple, and these are illustrative. The run uses the filings known on " + day(S.as_of) + ", the day after the fiscal 2025 10-K, so the segments and the trailing twelve months cover the same year.")));
+      h("p", null, "The multiples are typed into a plan, each with the sentence that justifies it; the engine has no default multiple, and these are illustrative. The run uses the filings known on " + day(S.as_of) + ", the day after the fiscal 2025 ", h("span", { class: "nobr" }, "10-K"), ", so the segments and the trailing twelve months cover the same year.")));
 
     const gap = isNum(S.gap.per_share_gap) ? S.gap.per_share_gap : S.per_share - S.price;
     box.append(h("p", { class: "finding" }, "Valued in parts, " + who + " comes to " + cash(S.per_share) + " a share, " +
@@ -1125,7 +1125,7 @@
     box.append(h("div", { class: "section-head" },
       h("h2", { id: "peers-title" }, "Who are a company’s peers?"),
       h("p", null, "Every year a company’s proxy statement names the peer group its board benchmarks pay against: a dated, signed statement of whom it considers comparable. The model learns from " + E.groups + " of those groups, disclosed by " + E.filers + " companies, and ranks a universe of " + E.universe + " companies by similarity to each one: " + E.universe_from_seed + " from a technology, media and telecom seed, and " + (E.universe - E.universe_from_seed) + " more that at least three of their proxies named, which brings in the odd utility or REIT."),
-      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its 10-K. Training pulls a company toward the peers it named, with the InfoNCE loss. The score is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo: each of the " + H.queries + " proxy statements scored, filed by " + H.companies + " companies over several years, is ranked by a model that had not seen it.")));
+      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its ", h("span", { class: "nobr" }, "10-K"), ". Training pulls a company toward the peers it named, with the InfoNCE loss. The score is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo: each of the " + H.queries + " proxy statements scored, filed by " + H.companies + " companies over several years, is ranked by a model that had not seen it.")));
     box.append(h("p", { class: "finding" }, "Across the " + H.queries + " proxy statements, the model’s ten picks beat the most-named list on " +
       pct(H.win_rate, 0) + " of them, and for " + pct(H.company_win_rate, 0) + " of the " + H.companies + " companies when each company is counted once."));
 

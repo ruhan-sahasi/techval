@@ -101,7 +101,14 @@ html {
   scroll-padding-top: 72px;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  scrollbar-color: var(--rule-strong) var(--paper);
 }
+/* Selected text is set in the page's own ink, reversed, so a selection never
+   passes for the highlighter, which marks tagged facts. */
+::selection { background: var(--ink); color: var(--paper); }
+.code ::selection { background: var(--code-ink); color: var(--code-bg); }
+/* A form name is one word to a reader: 10-Q never splits at its hyphen. */
+.nobr { white-space: nowrap; }
 @media (max-width: 760px) { html { scroll-padding-top: var(--s2); } }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
@@ -365,7 +372,7 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 
 /* ------------------------------------------------------------------ tables */
 
-.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; scrollbar-width: thin; scrollbar-color: var(--rule-strong) transparent; }
 /* A pinned label covers the figures that scroll under it, and the gap a grid
    leaves beside it; :where keeps a selected or hovered row's tint winning.
    The edge rule is drawn by a pseudo-element, since a table with collapsed
@@ -696,6 +703,7 @@ details.more[open] > summary { margin-bottom: var(--s3); }
   background: var(--code-bg); color: var(--code-ink); border-radius: var(--radius);
   padding: var(--s5); overflow-x: auto; font-size: var(--t-xs); line-height: 1.7;
   margin: 0;
+  scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--code-dim) 60%, transparent) transparent;
 }
 @media (prefers-color-scheme: dark) { .code { border: 1px solid var(--rule); } }
 .code code { font-size: inherit; }
