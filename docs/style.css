@@ -485,6 +485,9 @@ table.ledger.fit { width: auto; }
 .chart svg:focus { outline: none; }
 .chart svg:focus-visible { outline: 2px solid var(--focus); outline-offset: 4px; }
 .chart .bar.is-hot { fill: var(--ink); }
+.chart .bar.chosen { fill: var(--ink); }
+.chart .chosen-mark line { stroke: var(--ink); stroke-width: 1; shape-rendering: crispEdges; }
+.chart .hit.pickable { cursor: pointer; }
 .chart .epoch { opacity: 0; }
 .chart .epoch.is-hot { opacity: 1; }
 .chart .cursor { stroke: var(--ink-2); stroke-width: 1; shape-rendering: crispEdges; }

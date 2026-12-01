@@ -296,6 +296,11 @@
         case "Home": i = 0; break;
         case "End": i = n - 1; break;
         case "Escape": off(); return;
+        case "Enter": case " ":
+          if (!opts.choose || at < 0) return;
+          ev.preventDefault();
+          opts.choose(at);
+          return;
         default: return;
       }
       ev.preventDefault();
@@ -1096,6 +1101,10 @@
   // ----------------------------------------------------------- peer model
 
   let queryIndex = null;
+  // The strip chart and the explorer below it show the same proxies: picking
+  // a bar opens its lists, and the open proxy is marked on the strip.
+  let markStrip = null;
+  let openQuery = null;
 
   function renderPeers() {
     const E = D.encoder;
@@ -1138,7 +1147,7 @@
         }),
         chart({
           title: "The model beats the most-named list on " + wins + " of " + H.queries + " proxies",
-          sub: "The model’s NDCG@" + E.k + " less the baseline’s, one bar per proxy statement, sorted. The paired mean lift is " + fixed(H.lift, 3) + ", with a standard error of " + fixed(H.standard_error, 3) + ".",
+          sub: "The model’s NDCG@" + E.k + " less the baseline’s, one bar per proxy statement, sorted. The paired mean lift is " + fixed(H.lift, 3) + ", with a standard error of " + fixed(H.standard_error, 3) + ". Pick a bar to open its lists below.",
           svg: strip(scored, E, widthOf("peers-body", "half")),
         })),
       h("p", { class: "chart-source" }, "Source: techval’s walk-forward evaluation, " + H.folds + " folds with a " + H.embargo_days + "-day embargo.")));
@@ -1182,7 +1191,7 @@
   }
 
   function strip(scored, E, W = 560) {
-    const H = 200, left = 36, right = 8, top = 12, bottom = 26;
+    const H = 214, left = 36, right = 8, top = 26, bottom = 26;
     const diffs = scored.map((o) => o.d);
     const lo = Math.min(...diffs, -0.4), hi = Math.max(...diffs, 0.8);
     const y = (v) => top + ((hi - v) / (hi - lo)) * (H - top - bottom);
@@ -1201,10 +1210,27 @@
     const wins = diffs.filter((d) => d > 0).length;
     kids.push(s("line", { class: "ref", x1: left + wins * bw, x2: left + wins * bw, y1: top, y2: H - bottom }));
     kids.push(s("text", { class: "halo", x: left + wins * bw - 6, y: H - 8, "text-anchor": "end" }, wins + " of " + diffs.length + " above zero"));
-    const overlay = s("rect", { class: "hit", x: left, y: top, width: W - left - right, height: H - top - bottom });
+    // The proxy the explorer has open: its bar in ink, named above the plot.
+    const chosen = s("g", { class: "chosen-mark" });
+    kids.push(chosen);
+    markStrip = (q) => {
+      const i = scored.findIndex((o) => o.q === q);
+      marks.forEach((m, j) => m.classList.toggle("chosen", j === i));
+      clear(chosen);
+      if (i < 0) return;
+      const cx = left + i * bw + bw / 2;
+      const label = q.ticker + ", " + q.filed.slice(0, 4);
+      const anchor = cx < left + 40 ? "start" : cx > W - right - 40 ? "end" : "middle";
+      chosen.append(
+        s("line", { x1: cx, x2: cx, y1: top - 8, y2: Math.min(y(scored[i].d), y(0)) - 2 }),
+        s("text", { class: "strong halo", x: cx, y: top - 12, "text-anchor": anchor }, label));
+    };
+    const overlay = s("rect", { class: "hit pickable", x: left, y: top, width: W - left - right, height: H - top - bottom });
     kids.push(overlay);
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
     const name = (t) => E.names[t] || t;
+    const pick = (ev) => Math.max(0, Math.min(diffs.length - 1, Math.floor((svgX(svg, ev, W) - left) / bw)));
+    overlay.addEventListener("click", (ev) => { if (openQuery) openQuery(scored[pick(ev)].q, true); });
     rover(svg, "strip", scored.map((o, i) => ({
       el: marks[i],
       lines: [plus(o.d, 2), name(o.q.ticker) + ", proxy filed " + day(o.q.filed), "model " + fixed(o.q.ndcg.encoder, 2) + ", most-named " + fixed(o.q.ndcg["popularity prior"], 2)],
@@ -1212,7 +1238,8 @@
     })), "The model’s NDCG at 10 less the baseline’s for each of " + diffs.length + " proxy statements, sorted: " + wins + " above zero, from " +
       plus(diffs[0], 2) + " down to " + plus(diffs[diffs.length - 1], 2) + ".", {
       overlay,
-      pick: (ev) => Math.max(0, Math.min(diffs.length - 1, Math.floor((svgX(svg, ev, W) - left) / bw))),
+      pick,
+      choose: (i) => { if (openQuery) openQuery(scored[i].q, true); },
     });
     return svg;
   }
@@ -1329,6 +1356,15 @@
       body);
 
     const tick = (yes, what) => h("span", { class: "tick" }, yes ? [h("span", { "aria-hidden": "true" }, "✓"), h("span", { class: "sr-only" }, what)] : null);
+    // Scrolls only as far as the lists need, smoothly unless the reader has
+    // asked for less motion: the page's scroll-behavior decides.
+    openQuery = (q, reveal) => {
+      const i = queries.indexOf(q);
+      if (i < 0) return;
+      queryIndex = i;
+      draw(true);
+      if (reveal) body.scrollIntoView({ block: "nearest" });
+    };
 
     function draw(announce) {
       select.value = String(queryIndex);
@@ -1366,6 +1402,7 @@
         status.textContent = (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed) + ": the model found " + hits("encoder") +
           " of its " + q.disclosed.length + " named peers in its top 10, the most-named list " + hits("popularity prior") + ".";
       }
+      if (markStrip) markStrip(q);
     }
     draw(false);
     return wrap;
