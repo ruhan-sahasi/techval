@@ -204,10 +204,13 @@
   }
 
   // A table wider than its box scrolls inside it. The box is then reachable
-  // from the keyboard, so the scroll is not for the mouse alone.
+  // from the keyboard, so the scroll is not for the mouse alone, and its row
+  // labels stay put while the figures move under them, unless the labels
+  // would take up most of the box themselves.
   function markScrollers() {
     for (const box of document.querySelectorAll(".scroll, pre.code")) {
-      if (box.scrollWidth > box.clientWidth + 1) {
+      const over = box.scrollWidth > box.clientWidth + 1;
+      if (over) {
         box.setAttribute("tabindex", "0");
         box.setAttribute("role", "region");
         box.setAttribute("aria-label", box.tagName === "PRE" ? "Commands to run techval" : "Table, scrolls sideways");
@@ -216,8 +219,16 @@
         box.removeAttribute("role");
         box.removeAttribute("aria-label");
       }
+      const label = box.matches(".scroll") && box.querySelector("tbody tr > :first-child");
+      box.classList.toggle("pin", Boolean(over && label && label.offsetWidth <= box.clientWidth * 0.45));
+      box.classList.toggle("moved", box.scrollLeft > 0);
     }
   }
+  // Once figures have moved under the labels, a rule marks the labels' edge.
+  document.addEventListener("scroll", (ev) => {
+    const box = ev.target;
+    if (box.classList && box.classList.contains("pin")) box.classList.toggle("moved", box.scrollLeft > 0);
+  }, { capture: true, passive: true });
 
   // ------------------------------------------------------------- tooltips
 

@@ -366,6 +366,19 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 /* ------------------------------------------------------------------ tables */
 
 .scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+/* A pinned label covers the figures that scroll under it, and the gap a grid
+   leaves beside it; :where keeps a selected or hovered row's tint winning.
+   The edge rule is drawn by a pseudo-element, since a table with collapsed
+   borders paints no shadow on its cells. */
+.scroll.pin :where(tr > :first-child) {
+  position: sticky; left: 0; z-index: 1;
+  background: var(--paper);
+  box-shadow: 2px 0 0 var(--paper);
+}
+.scroll.pin.moved :where(tr > :first-child)::after {
+  content: ""; position: absolute; top: 0; bottom: 0; right: 0; width: 1px;
+  background: var(--rule-strong);
+}
 table.ledger {
   width: 100%; border-collapse: collapse;
   font-variant-numeric: tabular-nums lining-nums; line-height: 1.6;
