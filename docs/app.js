@@ -699,16 +699,29 @@
     const flat = grid.values.flat().filter(isNum);
     const min = Math.min(...flat), max = Math.max(...flat);
     const base = opts.base || (opts.markBase ? [Math.floor(grid.index.length / 2), Math.floor(grid.columns.length / 2)] : null);
-    const shade = (v) => {
-      if (!isNum(v)) return null;
+    const tint = (v) => {
       if (opts.diverging) {
         const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
         const a = Math.round(Math.min(Math.abs(v) / m, 1) * 46);
-        return "background: color-mix(in srgb, " + (v < 0 ? "var(--orange)" : "var(--blue)") + " " + a + "%, transparent)";
+        return "color-mix(in srgb, " + (v < 0 ? "var(--orange)" : "var(--blue)") + " " + a + "%, transparent)";
       }
       const a = max > min ? Math.round(8 + ((v - min) / (max - min)) * 42) : 20;
-      return "background: color-mix(in srgb, var(--blue) " + a + "%, transparent)";
+      return "color-mix(in srgb, var(--blue) " + a + "%, transparent)";
     };
+    const shade = (v) => isNum(v) ? "background: " + tint(v) : null;
+    // The key runs across the values the grid holds, in the cells' own
+    // colours: one hue from low to high, or two either side of zero.
+    const stops = opts.diverging && min < 0 && max > 0
+      ? [tint(min) + " 0%", "transparent " + Math.round((-min / (max - min)) * 100) + "%", tint(max) + " 100%"]
+      : [tint(min) + " 0%", tint(max) + " 100%"];
+    const key = h("p", { class: "scale-key", "aria-hidden": "true" },
+      h("span", null, opts.format(min)),
+      h("span", { class: "scale-bar", style: "background: linear-gradient(to right, " + stops.join(", ") + ")" },
+        opts.diverging && min < 0 && max > 0
+          ? h("span", { class: "scale-zero", style: "left: " + Math.round((-min / (max - min)) * 100) + "%" })
+          : null),
+      h("span", null, opts.format(max)),
+      opts.diverging ? h("span", { class: "scale-words" }, max <= 0 ? "all dilutive" : min >= 0 ? "all accretive" : "dilutive to accretive") : null);
     const head = h("tr", null, h("th", { scope: "col" }, opts.corner || ""), grid.columns.map((c) => h("th", { scope: "col" }, c)));
     const body = grid.index.map((r, i) => h("tr", null,
       h("th", { scope: "row" }, r),
@@ -716,7 +729,9 @@
         style: shade(v),
         class: base && i === base[0] && j === base[1] ? "base" : null,
       }, opts.format(v)))));
-    return h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, head), h("tbody", null, body)));
+    return h("div", null,
+      h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, head), h("tbody", null, body))),
+      key);
   }
 
   function bars(items, opts) {
@@ -823,7 +838,7 @@
           c.sensitivity && c.sensitivity.growth
             ? h("div", null, cap("Price per share as the WACC and terminal growth move", "dollars"),
               heat(c.sensitivity.growth, { corner: "WACC", format: (v) => fixed(v, 1), markBase: true }),
-              h("p", { class: "note" }, "Rows are the WACC, columns terminal growth. The base case is outlined, and the shading runs from the grid’s lowest value to its highest."))
+              h("p", { class: "note" }, "Rows are the WACC, columns terminal growth; the base case is outlined."))
             : null,
           c.sensitivity && c.sensitivity.exit
             ? h("div", null, cap("Price per share as the WACC and exit multiple move", "dollars"),

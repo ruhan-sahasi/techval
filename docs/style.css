@@ -515,6 +515,18 @@ table.ledger.fit { width: auto; }
 .heat thead th { color: var(--ink-2); font-weight: 600; font-size: var(--t-xs); vertical-align: bottom; }
 .heat tbody th { color: var(--ink-2); font-weight: 600; font-size: var(--t-xs); padding-right: var(--s3); }
 .heat td.base { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
+/* A grid's scale, drawn in the colours its cells use. */
+.scale-key {
+  display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2);
+  margin-top: var(--s2); font-size: var(--t-xs); color: var(--ink-2);
+  font-variant-numeric: tabular-nums lining-nums;
+}
+.scale-bar {
+  position: relative; width: 8.5rem; height: 8px; border-radius: 2px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--rule-strong) 60%, transparent);
+}
+.scale-zero { position: absolute; top: -3px; bottom: -3px; width: 1px; background: var(--ink-2); }
+.scale-words { color: var(--ink-3); margin-left: var(--s1); }
 
 .notes { margin: 0; padding: 0; list-style: none; color: var(--ink-2); }
 .notes li { max-width: 80ch; }
