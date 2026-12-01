@@ -1743,4 +1743,7 @@
   wireCopy();
   followSections();
   markScrollers();
+  // The web fonts change how wide the tables set, so the scrolling boxes are
+  // measured again once they have loaded.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(markScrollers);
 })();
