@@ -132,7 +132,14 @@
   // 13px instead of being scaled with the whole drawing. A half-width chart
   // sits in a two-column grid that the stylesheet folds to one column at 900px.
   const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
+  // While the page prints, every chart is drawn for the paper, one to a row.
+  // Those redraws are quiet: a chart that gets its focus back shows no
+  // tooltip and announces nothing.
+  const PRINT_WIDTH = 700;
+  let printing = false;
+  let hush = false;
   function widthOf(id, share) {
+    if (printing) return PRINT_WIDTH;
     const full = (byId(id) && byId(id).clientWidth) || 1080;
     const w = share === "half" && !oneColumn.matches ? (full - 48) / 2 : full;
     return Math.max(280, Math.min(Math.round(w), 1080));
@@ -204,10 +211,13 @@
   }
 
   // A table wider than its box scrolls inside it. The box is then reachable
-  // from the keyboard, so the scroll is not for the mouse alone.
+  // from the keyboard, so the scroll is not for the mouse alone, and its row
+  // labels stay put while the figures move under them, unless the labels
+  // would take up most of the box themselves.
   function markScrollers() {
     for (const box of document.querySelectorAll(".scroll, pre.code")) {
-      if (box.scrollWidth > box.clientWidth + 1) {
+      const over = box.scrollWidth > box.clientWidth + 1;
+      if (over) {
         box.setAttribute("tabindex", "0");
         box.setAttribute("role", "region");
         box.setAttribute("aria-label", box.tagName === "PRE" ? "Commands to run techval" : "Table, scrolls sideways");
@@ -216,8 +226,16 @@
         box.removeAttribute("role");
         box.removeAttribute("aria-label");
       }
+      const label = box.matches(".scroll") && box.querySelector("tbody tr > :first-child");
+      box.classList.toggle("pin", Boolean(over && label && label.offsetWidth <= box.clientWidth * 0.45));
+      box.classList.toggle("moved", box.scrollLeft > 0);
     }
   }
+  // Once figures have moved under the labels, a rule marks the labels' edge.
+  document.addEventListener("scroll", (ev) => {
+    const box = ev.target;
+    if (box.classList && box.classList.contains("pin")) box.classList.toggle("moved", box.scrollLeft > 0);
+  }, { capture: true, passive: true });
 
   // ------------------------------------------------------------- tooltips
 
@@ -285,7 +303,7 @@
         it.el.addEventListener("pointerleave", off);
       });
     }
-    svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) on(last, true); });
+    svg.addEventListener("focus", () => { if (!hush && svg.matches(":focus-visible")) on(last, true); });
     svg.addEventListener("blur", off);
     svg.addEventListener("keydown", (ev) => {
       const n = items.length;
@@ -296,6 +314,11 @@
         case "Home": i = 0; break;
         case "End": i = n - 1; break;
         case "Escape": off(); return;
+        case "Enter": case " ":
+          if (!opts.choose || at < 0) return;
+          ev.preventDefault();
+          opts.choose(at);
+          return;
         default: return;
       }
       ev.preventDefault();
@@ -325,7 +348,7 @@
     if (!key || !Object.keys(key).length) return;
     const sel = Object.entries(key).map(([k, v]) => "[data-" + k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + '="' + v + '"]').join("");
     const again = document.querySelector(sel);
-    if (again) again.focus();
+    if (again) again.focus({ preventScroll: true });
   }
 
   // What changed settles in over 180ms instead of jumping.
@@ -404,7 +427,7 @@
     ]);
   }
 
-  const specimenWidth = () => Math.max(240, (byId("specimen").clientWidth || 600) - 48);
+  const specimenWidth = () => Math.max(240, (printing ? PRINT_WIDTH : byId("specimen").clientWidth || 600) - 48);
 
   // The periods behind a trailing twelve months, on one time line: each filed
   // period highlighted as its figure is, the half-year recovered by taking one
@@ -699,16 +722,29 @@
     const flat = grid.values.flat().filter(isNum);
     const min = Math.min(...flat), max = Math.max(...flat);
     const base = opts.base || (opts.markBase ? [Math.floor(grid.index.length / 2), Math.floor(grid.columns.length / 2)] : null);
-    const shade = (v) => {
-      if (!isNum(v)) return null;
+    const tint = (v) => {
       if (opts.diverging) {
         const m = Math.max(Math.abs(min), Math.abs(max)) || 1;
         const a = Math.round(Math.min(Math.abs(v) / m, 1) * 46);
-        return "background: color-mix(in srgb, " + (v < 0 ? "var(--orange)" : "var(--blue)") + " " + a + "%, transparent)";
+        return "color-mix(in srgb, " + (v < 0 ? "var(--orange)" : "var(--blue)") + " " + a + "%, transparent)";
       }
       const a = max > min ? Math.round(8 + ((v - min) / (max - min)) * 42) : 20;
-      return "background: color-mix(in srgb, var(--blue) " + a + "%, transparent)";
+      return "color-mix(in srgb, var(--blue) " + a + "%, transparent)";
     };
+    const shade = (v) => isNum(v) ? "background: " + tint(v) : null;
+    // The key runs across the values the grid holds, in the cells' own
+    // colours: one hue from low to high, or two either side of zero.
+    const stops = opts.diverging && min < 0 && max > 0
+      ? [tint(min) + " 0%", "transparent " + Math.round((-min / (max - min)) * 100) + "%", tint(max) + " 100%"]
+      : [tint(min) + " 0%", tint(max) + " 100%"];
+    const key = h("p", { class: "scale-key", "aria-hidden": "true" },
+      h("span", null, opts.format(min)),
+      h("span", { class: "scale-bar", style: "background: linear-gradient(to right, " + stops.join(", ") + ")" },
+        opts.diverging && min < 0 && max > 0
+          ? h("span", { class: "scale-zero", style: "left: " + Math.round((-min / (max - min)) * 100) + "%" })
+          : null),
+      h("span", null, opts.format(max)),
+      opts.diverging ? h("span", { class: "scale-words" }, max <= 0 ? "all dilutive" : min >= 0 ? "all accretive" : "dilutive to accretive") : null);
     const head = h("tr", null, h("th", { scope: "col" }, opts.corner || ""), grid.columns.map((c) => h("th", { scope: "col" }, c)));
     const body = grid.index.map((r, i) => h("tr", null,
       h("th", { scope: "row" }, r),
@@ -716,7 +752,9 @@
         style: shade(v),
         class: base && i === base[0] && j === base[1] ? "base" : null,
       }, opts.format(v)))));
-    return h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, head), h("tbody", null, body)));
+    return h("div", { class: "heat-grid" },
+      h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, head), h("tbody", null, body))),
+      key);
   }
 
   function bars(items, opts) {
@@ -823,7 +861,7 @@
           c.sensitivity && c.sensitivity.growth
             ? h("div", null, cap("Price per share as the WACC and terminal growth move", "dollars"),
               heat(c.sensitivity.growth, { corner: "WACC", format: (v) => fixed(v, 1), markBase: true }),
-              h("p", { class: "note" }, "Rows are the WACC, columns terminal growth. The base case is outlined, and the shading runs from the grid’s lowest value to its highest."))
+              h("p", { class: "note" }, "Rows are the WACC, columns terminal growth; the base case is outlined."))
             : null,
           c.sensitivity && c.sensitivity.exit
             ? h("div", null, cap("Price per share as the WACC and exit multiple move", "dollars"),
@@ -907,7 +945,7 @@
     box.append(h("div", { class: "section-head" },
       h("h2", { id: "sotp-title" }, who + " is three businesses"),
       h("p", null, who + " reports three segments with very different economics, and one multiple on the blended margin prices a theme park like a streaming service. The sum of the parts values each segment on its own multiple, read from the segment axis of the filing’s XBRL, then takes off the corporate cost and walks down to a price per share."),
-      h("p", null, "The multiples are typed into a plan, each with the sentence that justifies it; the engine has no default multiple, and these are illustrative. The run uses the filings known on " + day(S.as_of) + ", the day after the fiscal 2025 10-K, so the segments and the trailing twelve months cover the same year.")));
+      h("p", null, "The multiples are typed into a plan, each with the sentence that justifies it; the engine has no default multiple, and these are illustrative. The run uses the filings known on " + day(S.as_of) + ", the day after the fiscal 2025 ", h("span", { class: "nobr" }, "10-K"), ", so the segments and the trailing twelve months cover the same year.")));
 
     const gap = isNum(S.gap.per_share_gap) ? S.gap.per_share_gap : S.per_share - S.price;
     box.append(h("p", { class: "finding" }, "Valued in parts, " + who + " comes to " + cash(S.per_share) + " a share, " +
@@ -977,15 +1015,20 @@
     const x = (v) => left + (v / max) * (W - left - right);
     let run = 0;
     const kids = [];
+    const links = [s("line", { class: "axis", x1: x(0), x2: x(0), y1: top, y2: H - 4 })];
     const items = [];
+    let below = null;
     steps.forEach((d, i) => {
       const y = top + i * rowH;
+      const by = y + (rowH - barH) / 2;
+      // Each bar starts where the last one ended; a hairline shows the hand-off.
+      if (below !== null) links.push(s("line", { class: "step-link", x1: x(run), x2: x(run), y1: below, y2: by }));
       let a, b;
       if (d.kind === "total") { a = 0; b = d.value; run = d.value; }
       else { a = run; b = run + d.value; run = b; }
+      below = by + barH;
       const lo = Math.min(a, b), hi = Math.max(a, b);
       const fill = d.kind === "total" ? "var(--ink)" : d.kind === "less" ? "var(--orange)" : "var(--blue)";
-      const by = y + (rowH - barH) / 2;
       const bar = d.kind === "total"
         ? hbar(x(lo), x(hi), by, barH, 4, { fill })
         : s("rect", { x: x(lo), y: by, width: Math.max(x(hi) - x(lo), 2), height: barH, rx: 3, fill });
@@ -997,7 +1040,7 @@
       kids.push(g);
       items.push({ el: g, lines: [money(d.value, 0) + " million", d.label], anchor: () => bar.getBoundingClientRect() });
     });
-    const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
+    const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids, links);
     rover(svg, "waterfall", items, "From the parts to the equity, USD millions: " + steps.map((d) => d.label + " " + money(d.value, 0)).join("; ") + ".");
     return svg;
   }
@@ -1076,6 +1119,10 @@
   // ----------------------------------------------------------- peer model
 
   let queryIndex = null;
+  // The strip chart and the explorer below it show the same proxies: picking
+  // a bar opens its lists, and the open proxy is marked on the strip.
+  let markStrip = null;
+  let openQuery = null;
 
   function renderPeers() {
     const E = D.encoder;
@@ -1085,7 +1132,7 @@
     box.append(h("div", { class: "section-head" },
       h("h2", { id: "peers-title" }, "Who are a company’s peers?"),
       h("p", null, "Every year a company’s proxy statement names the peer group its board benchmarks pay against: a dated, signed statement of whom it considers comparable. The model learns from " + E.groups + " of those groups, disclosed by " + E.filers + " companies, and ranks a universe of " + E.universe + " companies by similarity to each one: " + E.universe_from_seed + " from a technology, media and telecom seed, and " + (E.universe - E.universe_from_seed) + " more that at least three of their proxies named, which brings in the odd utility or REIT."),
-      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its 10-K. Training pulls a company toward the peers it named, with the InfoNCE loss. The score is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo: each of the " + H.queries + " proxy statements scored, filed by " + H.companies + " companies over several years, is ranked by a model that had not seen it.")));
+      h("p", null, "Two towers, written from scratch in NumPy, embed each company: one from " + E.model.fundamentals + " point-in-time fundamentals built from its XBRL, one from the business description in its ", h("span", { class: "nobr" }, "10-K"), ". Training pulls a company toward the peers it named, with the InfoNCE loss. The score is walked forward through time over " + H.folds + " folds with a " + H.embargo_days + "-day embargo: each of the " + H.queries + " proxy statements scored, filed by " + H.companies + " companies over several years, is ranked by a model that had not seen it.")));
     box.append(h("p", { class: "finding" }, "Across the " + H.queries + " proxy statements, the model’s ten picks beat the most-named list on " +
       pct(H.win_rate, 0) + " of them, and for " + pct(H.company_win_rate, 0) + " of the " + H.companies + " companies when each company is counted once."));
 
@@ -1118,7 +1165,7 @@
         }),
         chart({
           title: "The model beats the most-named list on " + wins + " of " + H.queries + " proxies",
-          sub: "The model’s NDCG@" + E.k + " less the baseline’s, one bar per proxy statement, sorted. The paired mean lift is " + fixed(H.lift, 3) + ", with a standard error of " + fixed(H.standard_error, 3) + ".",
+          sub: "The model’s NDCG@" + E.k + " less the baseline’s, one bar per proxy statement, sorted. The paired mean lift is " + fixed(H.lift, 3) + ", with a standard error of " + fixed(H.standard_error, 3) + ". Pick a bar to open its lists below.",
           svg: strip(scored, E, widthOf("peers-body", "half")),
         })),
       h("p", { class: "chart-source" }, "Source: techval’s walk-forward evaluation, " + H.folds + " folds with a " + H.embargo_days + "-day embargo.")));
@@ -1162,7 +1209,7 @@
   }
 
   function strip(scored, E, W = 560) {
-    const H = 200, left = 36, right = 8, top = 12, bottom = 26;
+    const H = 214, left = 36, right = 8, top = 26, bottom = 26;
     const diffs = scored.map((o) => o.d);
     const lo = Math.min(...diffs, -0.4), hi = Math.max(...diffs, 0.8);
     const y = (v) => top + ((hi - v) / (hi - lo)) * (H - top - bottom);
@@ -1181,10 +1228,27 @@
     const wins = diffs.filter((d) => d > 0).length;
     kids.push(s("line", { class: "ref", x1: left + wins * bw, x2: left + wins * bw, y1: top, y2: H - bottom }));
     kids.push(s("text", { class: "halo", x: left + wins * bw - 6, y: H - 8, "text-anchor": "end" }, wins + " of " + diffs.length + " above zero"));
-    const overlay = s("rect", { class: "hit", x: left, y: top, width: W - left - right, height: H - top - bottom });
+    // The proxy the explorer has open: its bar in ink, named above the plot.
+    const chosen = s("g", { class: "chosen-mark" });
+    kids.push(chosen);
+    markStrip = (q) => {
+      const i = scored.findIndex((o) => o.q === q);
+      marks.forEach((m, j) => m.classList.toggle("chosen", j === i));
+      clear(chosen);
+      if (i < 0) return;
+      const cx = left + i * bw + bw / 2;
+      const label = q.ticker + ", " + q.filed.slice(0, 4);
+      const anchor = cx < left + 40 ? "start" : cx > W - right - 40 ? "end" : "middle";
+      chosen.append(
+        s("line", { x1: cx, x2: cx, y1: top - 8, y2: Math.min(y(scored[i].d), y(0)) - 2 }),
+        s("text", { class: "strong halo", x: cx, y: top - 12, "text-anchor": anchor }, label));
+    };
+    const overlay = s("rect", { class: "hit pickable", x: left, y: top, width: W - left - right, height: H - top - bottom });
     kids.push(overlay);
     const svg = s("svg", { viewBox: "0 0 " + W + " " + H }, kids);
     const name = (t) => E.names[t] || t;
+    const pick = (ev) => Math.max(0, Math.min(diffs.length - 1, Math.floor((svgX(svg, ev, W) - left) / bw)));
+    overlay.addEventListener("click", (ev) => { if (openQuery) openQuery(scored[pick(ev)].q, true); });
     rover(svg, "strip", scored.map((o, i) => ({
       el: marks[i],
       lines: [plus(o.d, 2), name(o.q.ticker) + ", proxy filed " + day(o.q.filed), "model " + fixed(o.q.ndcg.encoder, 2) + ", most-named " + fixed(o.q.ndcg["popularity prior"], 2)],
@@ -1192,7 +1256,8 @@
     })), "The model’s NDCG at 10 less the baseline’s for each of " + diffs.length + " proxy statements, sorted: " + wins + " above zero, from " +
       plus(diffs[0], 2) + " down to " + plus(diffs[diffs.length - 1], 2) + ".", {
       overlay,
-      pick: (ev) => Math.max(0, Math.min(diffs.length - 1, Math.floor((svgX(svg, ev, W) - left) / bw))),
+      pick,
+      choose: (i) => { if (openQuery) openQuery(scored[i].q, false); },
     });
     return svg;
   }
@@ -1309,6 +1374,17 @@
       body);
 
     const tick = (yes, what) => h("span", { class: "tick" }, yes ? [h("span", { "aria-hidden": "true" }, "✓"), h("span", { class: "sr-only" }, what)] : null);
+    // A click scrolls only as far as the lists need, smoothly unless the
+    // reader has asked for less motion: the page's scroll-behavior decides. A
+    // pick from the keyboard leaves the page where it is, so the chart that has
+    // focus stays in view; the marker moves and the choice is announced.
+    openQuery = (q, reveal) => {
+      const i = queries.indexOf(q);
+      if (i < 0) return;
+      queryIndex = i;
+      draw(true);
+      if (reveal) body.scrollIntoView({ block: "nearest" });
+    };
 
     function draw(announce) {
       select.value = String(queryIndex);
@@ -1346,6 +1422,7 @@
         status.textContent = (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed) + ": the model found " + hits("encoder") +
           " of its " + q.disclosed.length + " named peers in its top 10, the most-named list " + hits("popularity prior") + ".";
       }
+      if (markStrip) markStrip(q);
     }
     draw(false);
     return wrap;
@@ -1588,29 +1665,82 @@
     ]);
   }
 
-  // A width change big enough to need new charts redraws three sections; the
-  // reader keeps their focus, their open notes and no stray tooltip.
+  // The commands copy in one go. Where the page may not write to the
+  // clipboard, the button selects them instead, ready for the reader's copy.
+  function wireCopy() {
+    const box = document.querySelector(".code-box");
+    if (!box) return;
+    const code = box.querySelector("code");
+    let reset = null;
+    const button = h("button", { class: "copy", type: "button", on: { click: async () => {
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(code.textContent);
+        copied = true;
+      } catch (err) {
+        window.getSelection().selectAllChildren(code);
+      }
+      button.textContent = copied ? "Copied" : "Selected";
+      say(copied ? "Copied the commands." : "The commands are selected for you to copy.");
+      clearTimeout(reset);
+      reset = setTimeout(() => { button.textContent = "Copy"; }, 2000);
+    } } }, "Copy");
+    box.append(button);
+  }
+
+  // Redraws the sections whose charts are sized to the page; the reader keeps
+  // their focus, their open notes and no stray tooltip.
+  function redrawCharts() {
+    tip.classList.remove("on");
+    const open = new Set(Array.from(document.querySelectorAll("details[open] > summary"), (el) => el.textContent));
+    keepFocus(() => {
+      renderValuation();
+      renderSotp();
+      renderPeers();
+    });
+    const periods = byId("specimen-periods");
+    const c = companies.DDOG || companies[D.order[0]];
+    if (periods) append(clear(periods), [periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true)]);
+    for (const el of document.querySelectorAll("details > summary")) {
+      if (open.has(el.textContent)) el.parentElement.open = true;
+    }
+    markScrollers();
+  }
+
+  // A width change big enough to need new charts redraws them.
   let drawnAt = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(window.__techvalResize);
     window.__techvalResize = setTimeout(() => {
-      if (Math.abs(window.innerWidth - drawnAt) < 40) return;
+      if (printing || Math.abs(window.innerWidth - drawnAt) < 40) return;
       drawnAt = window.innerWidth;
-      tip.classList.remove("on");
-      const open = new Set(Array.from(document.querySelectorAll("details[open] > summary"), (el) => el.textContent));
-      keepFocus(() => {
-        renderValuation();
-        renderSotp();
-        renderPeers();
-      });
-      const periods = byId("specimen-periods");
-      const c = companies.DDOG || companies[D.order[0]];
-      if (periods) append(clear(periods), periodDiagram(c.statements.lines.find((l) => l.key === "revenue"), specimenWidth(), true));
-      for (const el of document.querySelectorAll("details > summary")) {
-        if (open.has(el.textContent)) el.parentElement.open = true;
-      }
-      markScrollers();
+      redrawCharts();
     }, 150);
+  });
+
+  // A printed copy has its charts drawn for the paper and every note open,
+  // since paper cannot unfold one; afterwards the page is as the reader left it.
+  // The notes open without their transition, which a print taken at once
+  // would catch half open, and the tables scrolled sideways are put back.
+  let openedForPrint = [];
+  let scrolledForPrint = [];
+  const quietly = (redraw) => { hush = true; try { redraw(); } finally { hush = false; } };
+  window.addEventListener("beforeprint", () => {
+    scrolledForPrint = Array.from(document.querySelectorAll(".scroll"), (box) => box.scrollLeft);
+    printing = true;
+    quietly(redrawCharts);
+    document.documentElement.classList.add("printing");
+    openedForPrint = Array.from(document.querySelectorAll("details:not([open])"));
+    openedForPrint.forEach((d) => { d.open = true; });
+  });
+  window.addEventListener("afterprint", () => {
+    openedForPrint.forEach((d) => { d.open = false; });
+    openedForPrint = [];
+    document.documentElement.classList.remove("printing");
+    printing = false;
+    quietly(redrawCharts);
+    document.querySelectorAll(".scroll").forEach((box, i) => { if (scrolledForPrint[i]) box.scrollLeft = scrolledForPrint[i]; });
+    scrolledForPrint = [];
   });
 
   renderHero();
@@ -1622,6 +1752,10 @@
   renderPeers();
   renderFooter();
   wireUpload();
+  wireCopy();
   followSections();
   markScrollers();
+  // The web fonts change how wide the tables set, so the scrolling boxes are
+  // measured again once they have loaded.
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(markScrollers);
 })();

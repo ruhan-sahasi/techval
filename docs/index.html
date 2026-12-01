@@ -44,7 +44,7 @@
   <section class="hero wrap" aria-labelledby="hero-title">
     <div class="hero-copy">
       <h1 id="hero-title">techval values US tech companies from what they file with the SEC.</h1>
-      <p class="lede">It reads the XBRL inside their 10-K and 10-Q filings, rebuilds each
+      <p class="lede">It reads the XBRL inside their <span class="nobr">10-K</span> and <span class="nobr">10-Q</span> filings, rebuilds each
       company’s trailing statements line by line, and values it four ways: a discounted
       cash flow, trading comps, a sum of the parts and a merger model.</p>
       <p id="hero-peers">Beside the valuations, a two-tower neural network written from
@@ -173,19 +173,21 @@
         with no network access, by <code>python -m techval.showcase</code>. A live run
         fetches the latest filings from EDGAR.</p>
       </div>
-      <pre class="code"><code>git clone https://github.com/ruhan-sahasi/techval &amp;&amp; cd techval
+      <div class="code-box">
+        <pre class="code"><code>git clone https://github.com/ruhan-sahasi/techval &amp;&amp; cd techval
 pip install -e ".[dev]"
-export TECHVAL_SEC_EMAIL=you@example.com   # the SEC asks for a contact address
-cp assumptions.example.yaml assumptions.yaml   # comps peers, a merger premium, every setting
+export TECHVAL_SEC_EMAIL=you@example.com       <span class="cm"># the SEC asks for a contact address</span>
+cp assumptions.example.yaml assumptions.yaml   <span class="cm"># comps peers, a merger premium, every setting</span>
 
-techval fetch DDOG                     # the statements, and where every line came from
-techval value DDOG -c assumptions.yaml # bridge, WACC, DCF, sensitivities, comps, football field
+techval fetch DDOG                             <span class="cm"># the statements, and where every line came from</span>
+techval value DDOG -c assumptions.yaml         <span class="cm"># bridge, WACC, DCF, sensitivities, comps, football field</span>
 techval sotp DIS --plan examples/dis_sotp_plan.yaml --as-of 2025-11-14
-techval merger CRWD ZS -c assumptions.yaml   # the example file pays 40% in cash
+techval merger CRWD ZS -c assumptions.yaml     <span class="cm"># the example file pays 40% in cash</span>
 techval peers DDOG --groups tests/fixtures/peer_groups_tmt.json \
     --panel tests/fixtures/peer_panel_tmt.json --text tests/fixtures/peer_item1_tmt.json
 
-python -m techval.showcase             # rebuild this page's data, offline</code></pre>
+python -m techval.showcase                     <span class="cm"># rebuild this page's data, offline</span></code></pre>
+      </div>
     </div>
   </section>
 </main>
