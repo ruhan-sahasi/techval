@@ -133,8 +133,11 @@
   // sits in a two-column grid that the stylesheet folds to one column at 900px.
   const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
   // While the page prints, every chart is drawn for the paper, one to a row.
+  // Those redraws are quiet: a chart that gets its focus back shows no
+  // tooltip and announces nothing.
   const PRINT_WIDTH = 700;
   let printing = false;
+  let hush = false;
   function widthOf(id, share) {
     if (printing) return PRINT_WIDTH;
     const full = (byId(id) && byId(id).clientWidth) || 1080;
@@ -300,7 +303,7 @@
         it.el.addEventListener("pointerleave", off);
       });
     }
-    svg.addEventListener("focus", () => { if (svg.matches(":focus-visible")) on(last, true); });
+    svg.addEventListener("focus", () => { if (!hush && svg.matches(":focus-visible")) on(last, true); });
     svg.addEventListener("blur", off);
     svg.addEventListener("keydown", (ev) => {
       const n = items.length;
@@ -345,7 +348,7 @@
     if (!key || !Object.keys(key).length) return;
     const sel = Object.entries(key).map(([k, v]) => "[data-" + k.replace(/[A-Z]/g, (c) => "-" + c.toLowerCase()) + '="' + v + '"]').join("");
     const again = document.querySelector(sel);
-    if (again) again.focus();
+    if (again) again.focus({ preventScroll: true });
   }
 
   // What changed settles in over 180ms instead of jumping.
@@ -1717,18 +1720,27 @@
 
   // A printed copy has its charts drawn for the paper and every note open,
   // since paper cannot unfold one; afterwards the page is as the reader left it.
+  // The notes open without their transition, which a print taken at once
+  // would catch half open, and the tables scrolled sideways are put back.
   let openedForPrint = [];
+  let scrolledForPrint = [];
+  const quietly = (redraw) => { hush = true; try { redraw(); } finally { hush = false; } };
   window.addEventListener("beforeprint", () => {
+    scrolledForPrint = Array.from(document.querySelectorAll(".scroll"), (box) => box.scrollLeft);
     printing = true;
-    redrawCharts();
+    quietly(redrawCharts);
+    document.documentElement.classList.add("printing");
     openedForPrint = Array.from(document.querySelectorAll("details:not([open])"));
     openedForPrint.forEach((d) => { d.open = true; });
   });
   window.addEventListener("afterprint", () => {
     openedForPrint.forEach((d) => { d.open = false; });
     openedForPrint = [];
+    document.documentElement.classList.remove("printing");
     printing = false;
-    redrawCharts();
+    quietly(redrawCharts);
+    document.querySelectorAll(".scroll").forEach((box, i) => { if (scrolledForPrint[i]) box.scrollLeft = scrolledForPrint[i]; });
+    scrolledForPrint = [];
   });
 
   renderHero();

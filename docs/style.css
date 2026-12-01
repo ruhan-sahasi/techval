@@ -581,6 +581,7 @@ details.more[open] > summary { margin-bottom: var(--s3); }
     transition: block-size 200ms var(--ease), opacity 200ms var(--ease), content-visibility 200ms var(--ease) allow-discrete;
   }
   details.more[open]::details-content { block-size: auto; opacity: 1; }
+  .printing details.more::details-content { transition: none; }
 }
 @media (prefers-reduced-motion: reduce) {
   details.more::details-content { transition: none; }
@@ -749,6 +750,9 @@ details.more[open] > summary { margin-bottom: var(--s3); }
   .masthead, .skip, #upload, .copy, .explorer-controls, .tip, .switch:not([aria-pressed="true"]) { display: none !important; }
   .wrap { width: auto; }
   .hero-copy > p { max-width: var(--measure); }
+  .hero, .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .chart svg, .specimen-periods svg { max-width: 700px; }
+  .ledger thead th, .ledger thead th.num { white-space: normal; }
   .part { padding-bottom: var(--s6); }
   .part > .wrap::before { margin-bottom: var(--s6); }
   .chart, .block, .provenance, .query-head, .heat-grid, .section-head, .code-box, .finding, tr { break-inside: avoid; }
