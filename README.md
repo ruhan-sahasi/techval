@@ -2,7 +2,7 @@
 
 [![tests](https://github.com/ruhan-sahasi/techval/actions/workflows/tests.yml/badge.svg)](https://github.com/ruhan-sahasi/techval/actions/workflows/tests.yml)
 
-An open-source Python valuation engine for US-listed technology companies.
+An open-source Python valuation engine for US listed technology companies.
 
 - **It reads the filings.** techval parses the 10-K and 10-Q XBRL that SEC
   EDGAR publishes into normalized financial statements. Every line carries the
