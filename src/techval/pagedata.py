@@ -154,7 +154,10 @@ def statement_section(fin: Financials, facts: CompanyFacts, short_name: str | No
     for attr, label, concept, unit in STATEMENT_LINES:
         value = getattr(fin, attr)
         row: dict[str, Any] = {"key": attr, "label": label, "value": _num(value), "unit": unit}
-        if fin.revenue and value is not None and unit == "usd" and attr not in ("revenue", "capex", "da", "net_income"):
+        # Every dollar line but revenue itself is read against revenue: the
+        # DCF's capex and D&A assumptions are shares of revenue, so the
+        # company's own are set beside them.
+        if fin.revenue and value is not None and unit == "usd" and attr != "revenue":
             row["pct_of_revenue"] = _num(value / fin.revenue)
         prov = fin.provenance.get(concept) if concept else None
         if concept is None:

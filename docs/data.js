@@ -777,6 +777,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.00833836,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -824,6 +825,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0755904,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -2001,6 +2003,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.01563,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2105,6 +2108,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0447684,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2152,6 +2156,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0118297,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2753,6 +2758,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.055927,
       "periods": [
        {
         "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
@@ -2857,6 +2863,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0869908,
       "periods": [
        {
         "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
@@ -2904,6 +2911,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0879619,
       "periods": [
        {
         "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
@@ -3988,6 +3996,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.00823029,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -4092,6 +4101,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0211649,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -4139,6 +4149,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.00273217,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -5233,6 +5244,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "single filed annual period",
       "note": null,
+      "pct_of_revenue": 0.0443081,
       "periods": [
        {
         "derived_from": null,
@@ -5289,6 +5301,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "single filed annual period",
       "note": null,
+      "pct_of_revenue": -0.0188452,
       "periods": [
        {
         "derived_from": null,
@@ -5312,6 +5325,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "single filed annual period",
       "note": null,
+      "pct_of_revenue": 0.082715,
       "periods": [
        {
         "derived_from": null,
@@ -20123,7 +20137,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "05329538ac71190e",
+  "engine": "f91375192d2fe872",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

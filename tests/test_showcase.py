@@ -113,6 +113,20 @@ def test_a_share_count_is_not_shown_as_a_sum_of_periods(committed):
         assert line["periods"] == []
 
 
+def test_every_dollar_line_but_revenue_is_read_against_revenue(committed):
+    """The DCF assumes capex and D&A as shares of revenue, so each company's
+    own shares sit in the statement beside them, as do its margins."""
+    for ticker, company in committed["companies"].items():
+        lines = {l["key"]: l for l in company["statements"]["lines"]}
+        revenue = lines["revenue"]["value"]
+        assert "pct_of_revenue" not in lines["revenue"], ticker
+        assert "pct_of_revenue" not in lines["diluted_shares"], ticker
+        for key in ("da", "capex", "net_income", "ebit"):
+            line = lines[key]
+            if line["value"] is not None:
+                assert line["pct_of_revenue"] == pytest.approx(line["value"] / revenue, rel=1e-5), (ticker, key)
+
+
 def test_only_the_software_companies_are_valued_on_the_software_defaults(committed):
     assert committed["valued"] == ["DDOG", "CRWD", "MDB", "ZS"]
     assert committed["companies"]["DIS"]["valued"] is False
