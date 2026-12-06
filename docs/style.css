@@ -399,9 +399,11 @@ table.ledger {
 .ledger th, .ledger td { padding: var(--s1) var(--s3); vertical-align: baseline; text-align: left; font-weight: 400; }
 .ledger tr > :first-child { padding-left: 0; }
 .ledger tr > :last-child { padding-right: 0; }
+/* A column head wraps onto a second line, balanced, before its table has to
+   scroll, as a filing stacks a long head over a narrow column. */
 .ledger thead th {
   font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); line-height: 1.4;
-  white-space: nowrap; vertical-align: bottom;
+  vertical-align: bottom; text-wrap: balance;
   padding-bottom: var(--s2); border-bottom: 1px solid var(--rule-strong);
 }
 .ledger thead th.num { text-align: right; }
@@ -409,7 +411,7 @@ table.ledger {
 table.ledger.fit { width: auto; }
 .ledger.fit tr > :not(:first-child) { padding-left: var(--s5); }
 .ledger tbody tr:first-child > * { padding-top: var(--s2); }
-.ledger .num { text-align: right; white-space: nowrap; }
+.ledger td.num { text-align: right; white-space: nowrap; }
 .ledger th[scope="row"] { white-space: nowrap; }
 .ledger td.desc { color: var(--ink-2); }
 .ledger td.desc.small { font-size: var(--t-xs); }
@@ -444,7 +446,7 @@ table.ledger.fit { width: auto; }
   .ledger th, .ledger td, .ledger.fit tr > :not(:first-child) { padding-inline: var(--s2); }
   .ledger tr > :first-child { padding-left: 0; }
   .ledger tr > :last-child { padding-right: 0; }
-  .ledger thead th, .ledger thead th.num, .statement th[scope="row"] { white-space: normal; }
+  .statement th[scope="row"] { white-space: normal; }
 }
 
 .statements-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s7); align-items: start; }
@@ -758,7 +760,6 @@ details.more[open] > summary { margin-bottom: var(--s3); }
   .hero-copy > p { max-width: var(--measure); }
   .hero, .grid-2 { grid-template-columns: minmax(0, 1fr); }
   .chart svg, .specimen-periods svg { max-width: 700px; }
-  .ledger thead th, .ledger thead th.num { white-space: normal; }
   .part { padding-bottom: var(--s6); }
   .part > .wrap::before { margin-bottom: var(--s6); }
   .chart, .block, .provenance, .query-head, .heat-grid, .section-head, .code-box, .finding, tr { break-inside: avoid; }
