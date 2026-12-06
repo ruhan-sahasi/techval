@@ -1746,12 +1746,14 @@
     markScrollers();
   }
 
-  // A width change big enough to need new charts redraws them.
+  // A width change big enough to need new charts redraws them. A smaller one
+  // still measures the scrolling tables again: a few pixels can tip one over.
   let drawnAt = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(window.__techvalResize);
     window.__techvalResize = setTimeout(() => {
-      if (printing || Math.abs(window.innerWidth - drawnAt) < 40) return;
+      if (printing) return;
+      if (Math.abs(window.innerWidth - drawnAt) < 40) { markScrollers(); return; }
       drawnAt = window.innerWidth;
       redrawCharts();
     }, 150);
