@@ -218,12 +218,15 @@
   }
   // A setting the engine names by its key in the assumptions file, such as
   // dcf.nwc_pct_revenue, is set as code, so it reads as a name to look up.
+  // In a narrow table column a key may break after a dot or an underscore;
+  // in a sentence it stays whole, since the line can break at a space.
   const SETTING = /\b(?:market|tax|leases|convertibles|cost_of_debt|dcf|comps|merger|dilution|ml)\.[a-z_]+(?:\.[a-z_]+)*/g;
-  function keyed(text) {
+  function keyed(text, breakable) {
     const out = [];
     let at = 0;
     for (const m of text.matchAll(SETTING)) {
-      out.push(text.slice(at, m.index), h("code", null, m[0]));
+      const key = breakable ? m[0].split(/(?<=[._])/).flatMap((part, i) => (i ? [h("wbr"), part] : [part])) : m[0];
+      out.push(text.slice(at, m.index), h("code", null, key));
       at = m.index + m[0].length;
     }
     out.push(text.slice(at));
@@ -943,7 +946,7 @@
     const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" || r.label === "Cost of equity" ? "key" : null },
       h("th", { scope: "row" }, r.label),
       h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "weight" ? pct(r.value, 1) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
-      h("td", { class: "desc small" }, keyed(working(r.source)))));
+      h("td", { class: "desc small" }, keyed(working(r.source), true))));
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("Enterprise value bridge", "USD millions"), table(["", ""], bridgeRows),
         h("p", { class: "note" }, "Convention: " + c.bridge.convention + "." + (bridgeAdds ? "" : " " + ROUNDING))),
