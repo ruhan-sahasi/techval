@@ -898,10 +898,13 @@
       h("th", { scope: "row" }, label.replace(/^- /, MINUS + " ")),
       h("td", { class: "num" }, label === "Share price" ? dollars(v) : money(v))));
     // The cost of capital is built up, not added up: its results are bold.
+    // Its working is set with true signs: the engine's spaced " x " is always a
+    // product and " - " a difference, while a multiple such as 1.4x has no space.
+    const working = (text) => text.replace(/ x /g, " × ").replace(/ - /g, " " + MINUS + " ");
     const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" || r.label === "Cost of equity" ? "key" : null },
       h("th", { scope: "row" }, r.label),
       h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
-      h("td", { class: "desc small" }, r.source)));
+      h("td", { class: "desc small" }, working(r.source))));
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("Enterprise value bridge", "USD millions"), table(["", ""], bridgeRows),
         h("p", { class: "note" }, "Convention: " + c.bridge.convention + "." + (bridgeAdds ? "" : " " + ROUNDING))),
