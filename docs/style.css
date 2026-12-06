@@ -340,7 +340,9 @@ code, .mono { font-family: var(--mono); font-size: 0.875em; }
 
 .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s7); align-items: start; }
 .span-2 { grid-column: 1 / -1; }
-@media (max-width: 900px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
+/* Pairs fold to one column where the hero does: below 960px a half column
+   is too narrow for a five-year projection or a sensitivity grid. */
+@media (max-width: 960px) { .grid-2 { grid-template-columns: minmax(0, 1fr); } }
 .block { margin-bottom: var(--s7); }
 .block:last-child { margin-bottom: 0; }
 .stack > * + * { margin-top: var(--s6); }

@@ -130,8 +130,8 @@
 
   // Charts are drawn at the width they will occupy, so a 13px label stays
   // 13px instead of being scaled with the whole drawing. A half-width chart
-  // sits in a two-column grid that the stylesheet folds to one column at 900px.
-  const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
+  // sits in a two-column grid that the stylesheet folds to one column at 960px.
+  const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 960px)") : { matches: false };
   // While the page prints, every chart is drawn for the paper, one to a row.
   // Those redraws are quiet: a chart that gets its focus back shows no
   // tooltip and announces nothing.
