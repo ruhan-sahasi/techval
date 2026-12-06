@@ -1106,8 +1106,17 @@
     const sideSum = (side) => M.sources_uses.filter(([s]) => s === side).map(([, , v]) => v);
     const totals = M.sources_uses.filter(([s]) => s === "Total").map(([, , v]) => v);
     const suAdds = totals.length !== 2 || (foots(sideSum("Use"), totals[0], 0) && foots(sideSum("Source"), totals[1], 0));
-    const su = M.sources_uses.map(([side, label, v]) => h("tr", { class: side === "Total" ? "total" : null },
-      h("th", { scope: "row" }, label), h("td", { class: "desc" }, side === "Total" ? "" : side), h("td", { class: "num" }, money(v, 0))));
+    // Uses and sources are two groups, each headed once and closed by its
+    // total, rather than a column that says "Use" or "Source" on every row.
+    const su = [];
+    let side = null;
+    for (const [kind, label, v] of M.sources_uses) {
+      if (kind !== "Total" && kind !== side) {
+        side = kind;
+        su.push(h("tr", { class: "group" }, h("th", { scope: "rowgroup", colspan: "2" }, kind === "Use" ? "Uses" : "Sources")));
+      }
+      su.push(h("tr", { class: kind === "Total" ? "total" : null }, h("th", { scope: "row" }, label), h("td", { class: "num" }, money(v, 0))));
+    }
 
     // The deal as modelled, found in the grid by its labels.
     const S = M.sensitivity;
@@ -1132,7 +1141,7 @@
       h("td", { class: "num" }, money(r.acquirer, 0)), h("td", { class: "num" }, pct(r.acquirer_pct)),
       h("td", { class: "num" }, money(r.target, 0)), h("td", { class: "num" }, pct(r.target_pct))));
     box.append(h("div", { class: "grid-2 block" },
-      h("div", null, cap("Sources and uses", "USD millions"), table(["", "", ""], su), suAdds ? null : h("p", { class: "note" }, ROUNDING)),
+      h("div", null, cap("Sources and uses", "USD millions"), table(["", ""], su), suAdds ? null : h("p", { class: "note" }, ROUNDING)),
       h("div", null, cap("Contribution against ownership", "USD millions"), table(["", acq.ticker, "%", tgt.ticker, "%"], contrib),
         h("p", { class: "note" }, tgt.ticker + "’s holders end up with " + pct(M.ownership.target) + " of the combined shares for " + pct(M.contribution[0].target_pct) + " of the combined " + M.contribution[0].metric.toLowerCase() + "."))));
     box.append(h("details", { class: "more" }, h("summary", null, "What the merger model checked"), notes([...M.checks, ...M.notes])));

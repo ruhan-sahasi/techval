@@ -443,6 +443,9 @@ table.ledger.fit { width: auto; }
   background-position: right top, right bottom, right calc(100% - 3px);
 }
 .ledger tr.total + tr > * { padding-top: var(--s3); }
+/* A group of rows headed once, as sources and uses are, in the small head
+   a column carries. */
+.ledger tr.group > th { font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); padding-bottom: 0; }
 /* The comps table is wide enough to need a guide for the eye. */
 .ledger.wide tbody tr + tr > * { border-top: 1px solid color-mix(in srgb, var(--rule) 55%, transparent); }
 /* On a phone the columns close up and heads wrap; wide tables scroll inside
