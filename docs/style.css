@@ -643,6 +643,8 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .list li .rank { color: var(--ink-3); font-variant-numeric: tabular-nums lining-nums; text-align: right; }
 .list li .tk { font-weight: 600; }
 .list li .nm { color: var(--ink-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* A peer outside the universe has no name in it, so the row says why. */
+.list li .nm.out { color: var(--ink-3); font-style: italic; }
 .list li .tick { color: var(--ink); text-align: center; }
 .list li.hit { background: var(--tint); }
 

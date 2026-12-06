@@ -1414,6 +1414,8 @@
         tick(disclosed.has(t), "named in the proxy")));
       const foundByModel = new Set(q.ranked.encoder);
       const hits = (m) => q.ranked[m].filter((t) => disclosed.has(t)).length;
+      // A named peer the model has no features for is in no list but the proxy's.
+      const outside = q.disclosed.filter((t) => !E.names[t]).length;
       clear(body).append(
         h("div", { class: "query-head" },
           h("h3", null, (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed)),
@@ -1426,9 +1428,11 @@
         h("div", { class: "lists" },
           h("div", { class: "list" },
             h("h4", null, "Named in the proxy"),
-            h("p", { class: "score" }, q.disclosed.length + " peers"),
+            h("p", { class: "score" }, q.disclosed.length + " peers" + (outside ? ", " + outside + " outside the universe" : "")),
             h("ul", null, q.disclosed.map((t) => h("li", { class: foundByModel.has(t) ? "hit" : null },
-              h("span", { class: "tk" }, t), h("span", { class: "nm" }, name(t)), tick(foundByModel.has(t), "found by the model"))))),
+              h("span", { class: "tk" }, t),
+              E.names[t] ? h("span", { class: "nm" }, name(t)) : h("span", { class: "nm out" }, "outside the universe"),
+              tick(foundByModel.has(t), "found by the model"))))),
           h("div", { class: "list" },
             h("h4", null, "The model’s top 10"),
             h("p", { class: "score" }, hits("encoder") + " of 10 named, NDCG@10 " + fixed(q.ndcg.encoder, 2)),
