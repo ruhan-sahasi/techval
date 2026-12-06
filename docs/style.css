@@ -621,7 +621,21 @@ details.more[open] > summary { margin-bottom: var(--s3); }
 .explorer select {
   font: inherit; color: var(--ink); background: var(--paper);
   border: 1px solid var(--rule-strong); border-radius: var(--radius);
-  padding: var(--s2) var(--s3); width: 100%; min-width: 0; min-height: 44px;
+  padding: var(--s2) var(--s7) var(--s2) var(--s3); width: 100%; min-width: 0; min-height: 44px;
+  appearance: none; cursor: pointer; text-overflow: ellipsis; white-space: nowrap; overflow: hidden;
+}
+/* The menu's arrow is the chevron the notes open with, drawn on the label,
+   since a select takes no pseudo-element, and centred on the 44px control. */
+.explorer-controls label { position: relative; }
+.explorer-controls label::after {
+  content: ""; position: absolute; right: var(--s4); bottom: 22px; pointer-events: none;
+  width: 0.45em; height: 0.45em; color: var(--ink);
+  border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor;
+  transform: translateY(35%) rotate(45deg);
+}
+@media (hover: hover) and (pointer: fine) {
+  .explorer select { transition: border-color 120ms var(--ease); }
+  .explorer select:hover { border-color: var(--ink); }
 }
 .step {
   font: inherit; cursor: pointer; color: var(--ink); background: transparent;
