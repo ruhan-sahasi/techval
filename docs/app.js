@@ -249,7 +249,7 @@
       h("div", { class: "chart-body" }, o.svg),
       h("div", { class: "chart-foot" },
         o.note ? h("p", { class: "chart-note" }, o.note) : null,
-        o.source ? h("p", { class: "chart-source" }, "Source: " + o.source) : null));
+        o.source ? h("p", { class: "chart-source" }, "Source: ", o.source) : null));
   }
 
   // A table wider than its box scrolls inside it. The box is then reachable
@@ -1052,7 +1052,8 @@
           " of parts down to " + billions(walk.get("Equity value")) + " of equity",
         sub: "From each part’s value to the equity, USD millions. Over the diluted share count the equity is " + cash(S.per_share) + " a share.",
         svg: waterfall(S, walk, hasDiscount ? discount : 0, widthOf("sotp-body", "half")),
-        source: "techval, on " + who + "’s filings known on " + day(S.as_of) + " and the plan in examples/dis_sotp_plan.yaml.",
+        source: ["techval, on " + who + "’s filings known on " + day(S.as_of) + " and the plan in ",
+          h("a", { href: D.meta.repository + "/blob/main/examples/dis_sotp_plan.yaml" }, h("code", null, "examples/dis_sotp_plan.yaml")), "."],
       })));
     box.append(h("div", { class: "block" }, cap("Each part on its own multiple", "USD millions"),
       table(["", "EBITDA", "Multiple", "Enterprise value", "Where the multiple came from"], parts),
