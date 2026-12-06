@@ -1146,7 +1146,7 @@
       h("td", { class: "num" }, money(r.target, 0)), h("td", { class: "num" }, pct(r.target_pct))));
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("Sources and uses", "USD millions"), table(["", ""], su), suAdds ? null : h("p", { class: "note" }, ROUNDING)),
-      h("div", null, cap("Contribution against ownership", "USD millions"), table(["", acq.ticker, "%", tgt.ticker, "%"], contrib),
+      h("div", null, cap("Contribution against ownership", "USD millions"), table(["", acq.ticker, "% of total", tgt.ticker, "% of total"], contrib),
         h("p", { class: "note" }, tgt.ticker + "’s holders end up with " + pct(M.ownership.target) + " of the combined shares for " + pct(M.contribution[0].target_pct) + " of the combined " + M.contribution[0].metric.toLowerCase() + "."))));
     box.append(h("details", { class: "more" }, h("summary", null, "What the merger model checked"), notes([...M.checks, ...M.notes])));
   }
