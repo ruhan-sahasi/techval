@@ -54,6 +54,9 @@
   const plus = (v, dp) => (v > 0 ? "+" : "") + fixed(v, dp);
   const billions = (mm) => "$" + nf(1).format(mm / 1000) + " billion";
   const sci = (v) => signed(v.toExponential(1)).replace("e-", "e" + MINUS).replace("e+", "e");
+  // The engine writes its notes as fragments; one that opens a sentence gets
+  // its capital.
+  const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function day(iso) {
     if (!iso) return "";
@@ -117,6 +120,11 @@
   const byId = (id) => document.getElementById(id);
   const live = byId("chart-live");
   const say = (text) => { if (live) live.textContent = text; };
+
+  // A hyphenated word such as non-current wraps as a whole, never at its hyphen.
+  function keepHyphens(text) {
+    return String(text).split(/(\S+-\S+)/).map((part, i) => i % 2 ? h("span", { class: "nobr" }, part) : part);
+  }
 
   // XBRL tags run to sixty letters with no spaces; they may break between words.
   function tagText(tag) {
@@ -547,16 +555,16 @@
       legendFor(st),
       st.warnings && st.warnings.length
         ? h("div", { class: "mt" }, cap("What the engine flagged while reading the filings"),
-          notes(st.warnings.map((w) => w.charAt(0).toUpperCase() + w.slice(1))))
+          notes(st.warnings.map(capital)))
         : null,
       h("details", { class: "more" },
         h("summary", null, "All " + st.provenance.length + " concepts the statements read, and their tags"),
         table(["Concept", "Tag", "Method", "Last filed"], st.provenance.map((p) =>
           h("tr", null,
-            h("th", { scope: "row" }, p.concept),
-            h("td", { class: "mono small" }, p.tag ? tagText(p.tag) : "none"),
-            h("td", { class: "desc small" }, p.method + (p.note ? ". " + p.note : "")),
-            h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))))),
+            h("th", { scope: "row" }, keepHyphens(p.concept)),
+            h("td", { class: "mono small" }, p.tag ? tagText(p.tag.replace(/ - /g, " " + MINUS + " ")) : "none"),
+            h("td", { class: "desc small" }, p.method + (p.note ? ". " + capital(p.note) : "")),
+            h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))), { class: "concepts" })),
     ]);
     renderProvenance(st.lines.find((l) => l.key === lineKey), st);
   }
@@ -825,7 +833,7 @@
           (upload ? "the " + cash(c.price.close) + " you entered." : "a close of " + cash(c.price.close) + ".")
         : "No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + "."),
       sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) + "." +
-        (how ? " " + how.charAt(0).toUpperCase() + how.slice(1) + "." : ""),
+        (how ? " " + capital(how) + "." : ""),
       svg: drawn ? football(c.football, {
         width: widthOf("valuation-body"),
         priceLabel: upload ? "Price" : "Close",
@@ -1615,7 +1623,7 @@
           betas: D.upload.peer_betas,
         }, picked.entity);
         if (out.refused) {
-          tell(h("strong", null, "The engine refused it. "), out.refused.charAt(0).toUpperCase() + out.refused.slice(1));
+          tell(h("strong", null, "The engine refused it. "), capital(out.refused));
           return;
         }
         const c = out.ok;

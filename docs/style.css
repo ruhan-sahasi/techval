@@ -416,6 +416,9 @@ table.ledger.fit { width: auto; }
 .ledger td.num { text-align: right; white-space: nowrap; }
 .ledger th[scope="row"] { white-space: nowrap; }
 .ledger td.desc { color: var(--ink-2); }
+/* The concepts a statement read: a long concept name wraps, so the tag beside
+   it has the room to break between its words rather than every few letters. */
+.ledger.concepts th[scope="row"] { white-space: normal; min-width: 7em; }
 .ledger td.desc.small { font-size: var(--t-xs); }
 .ledger .nm { color: var(--ink-3); }
 /* A positive figure carries an invisible ")" so its digits line up with the
