@@ -216,11 +216,24 @@
   function cap(title, unit) {
     return h("h3", { class: "caption" }, title, unit ? h("span", { class: "unit" }, ", " + unit) : null);
   }
+  // A setting the engine names by its key in the assumptions file, such as
+  // dcf.nwc_pct_revenue, is set as code, so it reads as a name to look up.
+  const SETTING = /\b(?:market|tax|leases|convertibles|cost_of_debt|dcf|comps|merger|dilution|ml)\.[a-z_]+(?:\.[a-z_]+)*/g;
+  function keyed(text) {
+    const out = [];
+    let at = 0;
+    for (const m of text.matchAll(SETTING)) {
+      out.push(text.slice(at, m.index), h("code", null, m[0]));
+      at = m.index + m[0].length;
+    }
+    out.push(text.slice(at));
+    return out.filter((part) => part !== "");
+  }
   function notes(items) {
     if (!items || !items.length) return null;
-    return h("ul", { class: "notes" }, items.map((n) => typeof n === "string" && /^FLAG: /.test(n)
-      ? h("li", null, h("strong", null, "Flag. "), n.replace(/^FLAG: /, ""))
-      : h("li", null, n)));
+    return h("ul", { class: "notes" }, items.map((n) => typeof n !== "string" ? h("li", null, n)
+      : /^FLAG: /.test(n) ? h("li", null, h("strong", null, "Flag. "), keyed(n.replace(/^FLAG: /, "")))
+        : h("li", null, keyed(n))));
   }
 
   // A chart says its finding, names its measure, then cites its source.
@@ -930,7 +943,7 @@
     const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" || r.label === "Cost of equity" ? "key" : null },
       h("th", { scope: "row" }, r.label),
       h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "weight" ? pct(r.value, 1) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
-      h("td", { class: "desc small" }, working(r.source))));
+      h("td", { class: "desc small" }, keyed(working(r.source)))));
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("Enterprise value bridge", "USD millions"), table(["", ""], bridgeRows),
         h("p", { class: "note" }, "Convention: " + c.bridge.convention + "." + (bridgeAdds ? "" : " " + ROUNDING))),
