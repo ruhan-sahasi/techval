@@ -777,6 +777,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.00833836,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -824,6 +825,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0755904,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -1277,13 +1279,13 @@ window.TECHVAL = {
       "value": 0.00351103
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 213,281mm",
       "value": 0.996501
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.00349874
@@ -2001,6 +2003,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.01563,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2105,6 +2108,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0447684,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2152,6 +2156,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0118297,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2601,13 +2606,13 @@ window.TECHVAL = {
       "value": 0.011923
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 83,645mm",
       "value": 0.988218
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.0117825
@@ -2753,6 +2758,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.055927,
       "periods": [
        {
         "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
@@ -2857,6 +2863,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0869908,
       "periods": [
        {
         "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
@@ -2904,6 +2911,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0879619,
       "periods": [
        {
         "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
@@ -3988,6 +3996,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.00823029,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -4092,6 +4101,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.0211649,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -4139,6 +4149,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
+      "pct_of_revenue": 0.00273217,
       "periods": [
        {
         "derived_from": "2025-02-01..2026-01-31 less 2025-02-01..2025-07-31",
@@ -4580,13 +4591,13 @@ window.TECHVAL = {
       "value": 0.000904287
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 29,241mm",
       "value": 0.999097
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.00090347
@@ -5233,6 +5244,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "single filed annual period",
       "note": null,
+      "pct_of_revenue": 0.0443081,
       "periods": [
        {
         "derived_from": null,
@@ -5289,6 +5301,7 @@ window.TECHVAL = {
       "label": "Net income",
       "method": "single filed annual period",
       "note": null,
+      "pct_of_revenue": -0.0188452,
       "periods": [
        {
         "derived_from": null,
@@ -5312,6 +5325,7 @@ window.TECHVAL = {
       "label": "Capital expenditure",
       "method": "single filed annual period",
       "note": null,
+      "pct_of_revenue": 0.082715,
       "periods": [
        {
         "derived_from": null,
@@ -5738,13 +5752,13 @@ window.TECHVAL = {
       "value": 0.0637431
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 28,309mm",
       "value": 0.940077
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.0599234
@@ -19763,8 +19777,8 @@ window.TECHVAL = {
   "as_of": "2026-09-10",
   "breakeven_synergies": 1039.34,
   "checks": [
-   "Stock-funded rule: undefined. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
-   "Cash-funded rule: undefined. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
+   "Stock-funded rule: does not apply. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
+   "Cash-funded rule: does not apply. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
    "Sources and uses balance at 34,596mm: 17,298mm of new debt, 0mm of balance sheet cash and 17,298mm of stock against 34,596mm of equity purchased plus 0mm of fees."
   ],
   "consideration": [
@@ -20123,7 +20137,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "faf75ed126434411",
+  "engine": "f91375192d2fe872",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

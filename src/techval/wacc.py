@@ -151,8 +151,8 @@ _INPUT_KIND: dict[str, str] = {
     "Market value of equity": "usd_mm",
     "Total debt (book)": "usd_mm",
     "Debt / equity": "ratio",
-    "Weight of equity": "ratio",
-    "Weight of debt": "ratio",
+    "Weight of equity": "weight",
+    "Weight of debt": "weight",
     "Cost of equity": "rate",
     "WACC": "rate",
 }

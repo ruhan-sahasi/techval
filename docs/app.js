@@ -10,6 +10,13 @@
 
   const D = window.TECHVAL;
   if (!D) return;
+  // EDGAR's conformed names keep a state of incorporation, as in "Corning Inc
+  // /ny" or "Qualcomm Inc/de"; the page names a company without it.
+  if (D.encoder && D.encoder.names) {
+    for (const t of Object.keys(D.encoder.names)) {
+      D.encoder.names[t] = D.encoder.names[t].replace(/\s*\/[a-z]{2}$/i, "");
+    }
+  }
 
   // ------------------------------------------------------------- formatting
 
@@ -107,10 +114,20 @@
       }
     }
   }
+  // The engine writes plain ASCII. Its text is set as a typesetter would set
+  // it: a quotation in curly quotes, an apostrophe curled, and a true minus
+  // before a figure, as in "EBIT of -133mm". Code keeps its own characters.
+  function typeset(text) {
+    return text
+      .replace(/(^|[\s(])'(?=\S)/g, "$1\u2018")
+      .replace(/'/g, "\u2019")
+      .replace(/(^|[\s(])-(?=\d)/g, "$1" + MINUS);
+  }
   function append(node, kids) {
+    const literal = node.tagName === "CODE" || node.tagName === "PRE";
     for (const kid of kids.flat(Infinity)) {
       if (kid === null || kid === undefined || kid === false) continue;
-      node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+      node.append(kid instanceof Node ? kid : document.createTextNode(literal ? String(kid) : typeset(String(kid))));
     }
   }
   function clear(node) {
@@ -199,11 +216,27 @@
   function cap(title, unit) {
     return h("h3", { class: "caption" }, title, unit ? h("span", { class: "unit" }, ", " + unit) : null);
   }
+  // A setting the engine names by its key in the assumptions file, such as
+  // dcf.nwc_pct_revenue, is set as code, so it reads as a name to look up.
+  // In a narrow table column a key may break after a dot or an underscore;
+  // in a sentence it stays whole, since the line can break at a space.
+  const SETTING = /\b(?:market|tax|leases|convertibles|cost_of_debt|dcf|comps|merger|dilution|ml)\.[a-z_]+(?:\.[a-z_]+)*/g;
+  function keyed(text, breakable) {
+    const out = [];
+    let at = 0;
+    for (const m of text.matchAll(SETTING)) {
+      const key = breakable ? m[0].split(/(?<=[._])/).flatMap((part, i) => (i ? [h("wbr"), part] : [part])) : m[0];
+      out.push(text.slice(at, m.index), h("code", null, key));
+      at = m.index + m[0].length;
+    }
+    out.push(text.slice(at));
+    return out.filter((part) => part !== "");
+  }
   function notes(items) {
     if (!items || !items.length) return null;
-    return h("ul", { class: "notes" }, items.map((n) => /^FLAG: /.test(n)
-      ? h("li", null, h("strong", null, "Flag. "), n.replace(/^FLAG: /, ""))
-      : h("li", null, n)));
+    return h("ul", { class: "notes" }, items.map((n) => typeof n !== "string" ? h("li", null, n)
+      : /^FLAG: /.test(n) ? h("li", null, h("strong", null, "Flag. "), keyed(n.replace(/^FLAG: /, "")))
+        : h("li", null, keyed(n))));
   }
 
   // A chart says its finding, names its measure, then cites its source.
@@ -219,7 +252,7 @@
       h("div", { class: "chart-body" }, o.svg),
       h("div", { class: "chart-foot" },
         o.note ? h("p", { class: "chart-note" }, o.note) : null,
-        o.source ? h("p", { class: "chart-source" }, "Source: " + o.source) : null));
+        o.source ? h("p", { class: "chart-source" }, "Source: ", o.source) : null));
   }
 
   // A table wider than its box scrolls inside it. The box is then reachable
@@ -857,11 +890,16 @@
       // Free cash flow is NOPAT plus D&A less capex and the working capital
       // build, so the rows above it are signed as printed, not added: it is set
       // in bold, without the subtotal rule that would say they foot.
+      // The money rows share one precision, so each year's figures line up
+      // down its column: whole millions once revenue runs to a billion.
+      const moneyRows = shown.filter((r) => P.index.includes(r) && !pctRows.has(r) && r !== "Discount factor");
+      const largest = Math.max(0, ...moneyRows.flatMap((r) => P.values[P.index.indexOf(r)]).filter(isNum).map(Math.abs));
+      const dp = largest >= 1000 ? 0 : 1;
       const rows = shown.filter((r) => P.index.includes(r)).map((r) => {
         const vals = P.values[P.index.indexOf(r)];
         return h("tr", { class: r === "FCFF" ? "key" : null },
           h("th", { scope: "row" }, r),
-          vals.map((v) => h("td", { class: "num" }, pctRows.has(r) ? pct(v) : r === "Discount factor" ? fixed(v, 3) : money(v, Math.abs(v) >= 100 ? 0 : 1))));
+          vals.map((v) => h("td", { class: "num" }, pctRows.has(r) ? pct(v) : r === "Discount factor" ? fixed(v, 3) : money(v, dp))));
       });
       const ev = dcf.enterprise_value, eq = dcf.equity_value;
       const methods = [["gordon", "Gordon growth"], ["exit_multiple", "Exit multiple"], ["value_driver", "Value driver"]].filter(([k]) => isNum(ps[k]));
@@ -907,8 +945,8 @@
     const working = (text) => text.replace(/ x /g, " × ").replace(/ - /g, " " + MINUS + " ");
     const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" || r.label === "Cost of equity" ? "key" : null },
       h("th", { scope: "row" }, r.label),
-      h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
-      h("td", { class: "desc small" }, working(r.source))));
+      h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "weight" ? pct(r.value, 1) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
+      h("td", { class: "desc small" }, keyed(working(r.source), true))));
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("Enterprise value bridge", "USD millions"), table(["", ""], bridgeRows),
         h("p", { class: "note" }, "Convention: " + c.bridge.convention + "." + (bridgeAdds ? "" : " " + ROUNDING))),
@@ -1017,7 +1055,8 @@
           " of parts down to " + billions(walk.get("Equity value")) + " of equity",
         sub: "From each part’s value to the equity, USD millions. Over the diluted share count the equity is " + cash(S.per_share) + " a share.",
         svg: waterfall(S, walk, hasDiscount ? discount : 0, widthOf("sotp-body", "half")),
-        source: "techval, on " + who + "’s filings known on " + day(S.as_of) + " and the plan in examples/dis_sotp_plan.yaml.",
+        source: ["techval, on " + who + "’s filings known on " + day(S.as_of) + " and the plan in ",
+          h("a", { href: D.meta.repository + "/blob/main/examples/dis_sotp_plan.yaml" }, h("code", null, "examples/dis_sotp_plan.yaml")), "."],
       })));
     box.append(h("div", { class: "block" }, cap("Each part on its own multiple", "USD millions"),
       table(["", "EBITDA", "Multiple", "Enterprise value", "Where the multiple came from"], parts),
@@ -1235,7 +1274,8 @@
         ["Parameters", M.parameters.toLocaleString("en-US")],
       ].map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "desc" }, b))))),
       h("div", null, cap("Where it is weak"), notes([
-        "A company that had disclosed a peer group inside its training window scores " + fixed(E.warm.ndcg, 2) + "; one that had not scores " + fixed(E.cold.ndcg, 2) + ". techval peers says which case a company is before it prints the list.",
+        ["A company that had disclosed a peer group inside its training window scores " + fixed(E.warm.ndcg, 2) + "; one that had not scores " + fixed(E.cold.ndcg, 2) + ". ",
+          h("code", null, "techval peers"), " says which case a company is before it prints the list."],
         "The labels are compensation peer groups, which lean toward the filer’s labour market and size band, and the model inherits both.",
         E.named_outside_universe.toLocaleString("en-US") + " of the " + E.named_peers.toLocaleString("en-US") + " peers named in the scored proxies are outside the universe, mostly listed companies whose features or business description could not be built (" + E.outside_most_named.map((o) => o.ticker).join(", ") + ") and some acquired mid-sample. No method can rank them, which caps recall at " + pct(E.recall_ceiling) + " for all of them alike.",
         "Each company is scored once per proxy, and a company’s proxies repeat most of one peer table, so the " + H.queries + " are not independent. Counting each company once, by averaging its proxies, the model still beats the baseline for " + pct(H.company_win_rate, 0) + " of the " + H.companies + " companies, with a t-statistic of " + fixed(H.company_t, 1) + " against " + fixed(H.t, 1) + " on the proxies.",

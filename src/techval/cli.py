@@ -361,6 +361,9 @@ def _render_wacc(w) -> None:
         v = r["value"]
         if kind == "rate" or kind == "ratio":
             shown = f"{v:.2%}" if kind == "rate" else f"{v:,.2f}"
+        elif kind == "weight":
+            # A capital weight, shown as the share the WACC working multiplies by.
+            shown = f"{v:.1%}"
         elif kind == "beta":
             shown = f"{v:,.3f}"
         elif kind == "usd_mm":
