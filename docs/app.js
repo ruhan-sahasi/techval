@@ -114,10 +114,20 @@
       }
     }
   }
+  // The engine writes plain ASCII. Its text is set as a typesetter would set
+  // it: a quotation in curly quotes, an apostrophe curled, and a true minus
+  // before a figure, as in "EBIT of -133mm". Code keeps its own characters.
+  function typeset(text) {
+    return text
+      .replace(/(^|[\s(])'(?=\S)/g, "$1\u2018")
+      .replace(/'/g, "\u2019")
+      .replace(/(^|[\s(])-(?=\d)/g, "$1" + MINUS);
+  }
   function append(node, kids) {
+    const literal = node.tagName === "CODE" || node.tagName === "PRE";
     for (const kid of kids.flat(Infinity)) {
       if (kid === null || kid === undefined || kid === false) continue;
-      node.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+      node.append(kid instanceof Node ? kid : document.createTextNode(literal ? String(kid) : typeset(String(kid))));
     }
   }
   function clear(node) {
