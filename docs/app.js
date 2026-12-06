@@ -717,7 +717,8 @@
 
   // A grid of values, shaded from its own lowest to its highest cell in one
   // hue, with the base case outlined. ``diverging`` shades around zero instead:
-  // blue above, orange below, nothing at zero.
+  // blue above, orange below, nothing at zero. The row variable is named in
+  // the corner and the column variable once, over the columns it spans.
   function heat(grid, opts) {
     const flat = grid.values.flat().filter(isNum);
     const min = Math.min(...flat), max = Math.max(...flat);
@@ -745,7 +746,10 @@
           : null),
       h("span", null, opts.format(max)),
       opts.diverging ? h("span", { class: "scale-words" }, max <= 0 ? "all dilutive" : min >= 0 ? "all accretive" : "dilutive to accretive") : null);
-    const head = h("tr", null, h("th", { scope: "col" }, opts.corner || ""), grid.columns.map((c) => h("th", { scope: "col" }, c)));
+    const across = opts.across
+      ? h("tr", null, h("td", { class: "corner" }), h("th", { scope: "colgroup", colspan: String(grid.columns.length), class: "across" }, opts.across))
+      : null;
+    const head = h("tr", null, h("th", { scope: "col" }, opts.corner || ""), (opts.heads || grid.columns).map((c) => h("th", { scope: "col" }, c)));
     const body = grid.index.map((r, i) => h("tr", null,
       h("th", { scope: "row" }, r),
       grid.values[i].map((v, j) => h("td", {
@@ -753,8 +757,14 @@
         class: base && i === base[0] && j === base[1] ? "base" : null,
       }, opts.format(v)))));
     return h("div", { class: "heat-grid" },
-      h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, head), h("tbody", null, body))),
+      h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, across, head), h("tbody", null, body))),
       key);
+  }
+
+  // The note under a DCF grid names the base case its outline marks.
+  function baseCase(grid, what) {
+    const i = Math.floor(grid.index.length / 2), k = Math.floor(grid.columns.length / 2);
+    return "The base case is outlined: a WACC of " + grid.index[i] + " and " + what + " of " + grid.columns[k] + ".";
   }
 
   function bars(items, opts) {
@@ -860,12 +870,13 @@
         h("div", { class: "stack" },
           c.sensitivity && c.sensitivity.growth
             ? h("div", null, cap("Price per share as the WACC and terminal growth move", "dollars"),
-              heat(c.sensitivity.growth, { corner: "WACC", format: (v) => fixed(v, 1), markBase: true }),
-              h("p", { class: "note" }, "Rows are the WACC, columns terminal growth; the base case is outlined."))
+              heat(c.sensitivity.growth, { corner: "WACC", across: "Terminal growth", format: (v) => fixed(v, 1), markBase: true }),
+              h("p", { class: "note" }, baseCase(c.sensitivity.growth, "terminal growth")))
             : null,
           c.sensitivity && c.sensitivity.exit
             ? h("div", null, cap("Price per share as the WACC and exit multiple move", "dollars"),
-              heat(c.sensitivity.exit, { corner: "WACC", format: (v) => fixed(v, 1), markBase: true }))
+              heat(c.sensitivity.exit, { corner: "WACC", across: "Exit multiple", format: (v) => fixed(v, 1), markBase: true }),
+              h("p", { class: "note" }, baseCase(c.sensitivity.exit, "an exit multiple")))
             : null,
           h("div", null, cap("What the DCF checked"), notes((dcf.checks || []).slice(0, 4))))));
     }
@@ -1104,7 +1115,7 @@
       h("div", null, cap("Year-one accretion", "USD millions, per share in dollars"), table(["", ""], accRows),
         accAdds ? null : h("p", { class: "note" }, ROUNDING)),
       h("div", null, cap(S.label.replace(/, cents per share$/, ""), "cents per share, by premium and the share paid in stock"),
-        heat(S, { corner: "Premium", diverging: true, format: (v) => fixed(v, 1), base }),
+        heat(S, { corner: "Premium", across: "Share paid in stock", heads: S.columns.map((c) => c.replace(/ stock$/, "")), diverging: true, format: (v) => fixed(v, 1), base }),
         h("p", { class: "note" }, "Orange cells dilute earnings and blue ones would add to them" + (base ? "; the deal as modelled is outlined" : "") + "." + why))));
     const contrib = M.contribution.map((r) => h("tr", null, h("th", { scope: "row" }, r.metric),
       h("td", { class: "num" }, money(r.acquirer, 0)), h("td", { class: "num" }, pct(r.acquirer_pct)),

@@ -547,7 +547,10 @@ table.ledger.fit { width: auto; }
 .heat { border-collapse: separate; border-spacing: 2px; font-variant-numeric: tabular-nums lining-nums; margin-inline: -2px; }
 .heat th, .heat td { padding: var(--s1) var(--s2); text-align: right; white-space: nowrap; }
 .heat td { border-radius: 2px; min-width: 4.5em; }
+.heat td.corner { min-width: 0; }
 .heat thead th { color: var(--ink-2); font-weight: 600; font-size: var(--t-xs); vertical-align: bottom; }
+/* The column variable, named once and ruled across the columns it spans. */
+.heat thead th.across { text-align: center; padding-bottom: 2px; border-bottom: 1px solid var(--rule-strong); }
 .heat tbody th { color: var(--ink-2); font-weight: 600; font-size: var(--t-xs); padding-right: var(--s3); }
 .heat td.base { box-shadow: inset 0 0 0 2px var(--ink); font-weight: 600; }
 /* A grid's scale, drawn in the colours its cells use. */
