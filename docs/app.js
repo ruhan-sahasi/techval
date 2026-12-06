@@ -190,6 +190,10 @@
       : null;
     const t = h("table", { class: "ledger" + (opts.class ? " " + opts.class : "") }, head, h("tbody", null, rows));
     padNumbers(t, "td.num");
+    // A row label long enough to crowd the figures on a phone may wrap there.
+    for (const th of t.querySelectorAll('tbody th[scope="row"]')) {
+      if (th.textContent.length > 14) th.classList.add("long");
+    }
     return h("div", { class: "scroll" }, t);
   }
   function cap(title, unit) {

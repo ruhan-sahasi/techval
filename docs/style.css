@@ -455,6 +455,9 @@ table.ledger.fit { width: auto; }
   .ledger tr > :first-child { padding-left: 0; }
   .ledger tr > :last-child { padding-right: 0; }
   .statement th[scope="row"] { white-space: normal; }
+  /* A long row label takes a second line rather than push the figures out of
+     view; a short one, a ticker or a single word, stays as narrow as it is. */
+  .ledger th.long { white-space: normal; min-width: 6em; }
 }
 
 .statements-grid { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: var(--s7); align-items: start; }
