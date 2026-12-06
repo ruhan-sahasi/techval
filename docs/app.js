@@ -864,11 +864,16 @@
       // Free cash flow is NOPAT plus D&A less capex and the working capital
       // build, so the rows above it are signed as printed, not added: it is set
       // in bold, without the subtotal rule that would say they foot.
+      // The money rows share one precision, so each year's figures line up
+      // down its column: whole millions once revenue runs to a billion.
+      const moneyRows = shown.filter((r) => P.index.includes(r) && !pctRows.has(r) && r !== "Discount factor");
+      const largest = Math.max(0, ...moneyRows.flatMap((r) => P.values[P.index.indexOf(r)]).filter(isNum).map(Math.abs));
+      const dp = largest >= 1000 ? 0 : 1;
       const rows = shown.filter((r) => P.index.includes(r)).map((r) => {
         const vals = P.values[P.index.indexOf(r)];
         return h("tr", { class: r === "FCFF" ? "key" : null },
           h("th", { scope: "row" }, r),
-          vals.map((v) => h("td", { class: "num" }, pctRows.has(r) ? pct(v) : r === "Discount factor" ? fixed(v, 3) : money(v, Math.abs(v) >= 100 ? 0 : 1))));
+          vals.map((v) => h("td", { class: "num" }, pctRows.has(r) ? pct(v) : r === "Discount factor" ? fixed(v, 3) : money(v, dp))));
       });
       const ev = dcf.enterprise_value, eq = dcf.equity_value;
       const methods = [["gordon", "Gordon growth"], ["exit_multiple", "Exit multiple"], ["value_driver", "Value driver"]].filter(([k]) => isNum(ps[k]));
