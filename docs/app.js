@@ -208,7 +208,7 @@
   }
   function notes(items) {
     if (!items || !items.length) return null;
-    return h("ul", { class: "notes" }, items.map((n) => /^FLAG: /.test(n)
+    return h("ul", { class: "notes" }, items.map((n) => typeof n === "string" && /^FLAG: /.test(n)
       ? h("li", null, h("strong", null, "Flag. "), n.replace(/^FLAG: /, ""))
       : h("li", null, n)));
   }
@@ -1242,7 +1242,8 @@
         ["Parameters", M.parameters.toLocaleString("en-US")],
       ].map(([a, b]) => h("tr", null, h("th", { scope: "row" }, a), h("td", { class: "desc" }, b))))),
       h("div", null, cap("Where it is weak"), notes([
-        "A company that had disclosed a peer group inside its training window scores " + fixed(E.warm.ndcg, 2) + "; one that had not scores " + fixed(E.cold.ndcg, 2) + ". techval peers says which case a company is before it prints the list.",
+        ["A company that had disclosed a peer group inside its training window scores " + fixed(E.warm.ndcg, 2) + "; one that had not scores " + fixed(E.cold.ndcg, 2) + ". ",
+          h("code", null, "techval peers"), " says which case a company is before it prints the list."],
         "The labels are compensation peer groups, which lean toward the filer’s labour market and size band, and the model inherits both.",
         E.named_outside_universe.toLocaleString("en-US") + " of the " + E.named_peers.toLocaleString("en-US") + " peers named in the scored proxies are outside the universe, mostly listed companies whose features or business description could not be built (" + E.outside_most_named.map((o) => o.ticker).join(", ") + ") and some acquired mid-sample. No method can rank them, which caps recall at " + pct(E.recall_ceiling) + " for all of them alike.",
         "Each company is scored once per proxy, and a company’s proxies repeat most of one peer table, so the " + H.queries + " are not independent. Counting each company once, by averaging its proxies, the model still beats the baseline for " + pct(H.company_win_rate, 0) + " of the " + H.companies + " companies, with a t-statistic of " + fixed(H.company_t, 1) + " against " + fixed(H.t, 1) + " on the proxies.",
