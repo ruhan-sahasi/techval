@@ -127,6 +127,25 @@ def test_every_dollar_line_but_revenue_is_read_against_revenue(committed):
                 assert line["pct_of_revenue"] == pytest.approx(line["value"] / revenue, rel=1e-5), (ticker, key)
 
 
+def test_no_sentence_on_the_page_reads_as_a_script_error(committed):
+    """The engine once wrote "Stock-funded rule: undefined.", which on a web
+    page reads as a broken script rather than a rule that gives no answer."""
+    found = []
+
+    def walk(node):
+        if isinstance(node, dict):
+            for v in node.values():
+                walk(v)
+        elif isinstance(node, list):
+            for v in node:
+                walk(v)
+        elif isinstance(node, str) and re.search(r"\b(undefined|NaN)\b", node):
+            found.append(node[:80])
+
+    walk(committed)
+    assert not found
+
+
 def test_only_the_software_companies_are_valued_on_the_software_defaults(committed):
     assert committed["valued"] == ["DDOG", "CRWD", "MDB", "ZS"]
     assert committed["companies"]["DIS"]["valued"] is False

@@ -1145,7 +1145,7 @@ def _rule_of_thumb_checks(
 
     if acq_yield is None:
         checks.append(
-            f"Stock-funded rule: undefined. {acq_fin.ticker} earns "
+            f"Stock-funded rule: does not apply. {acq_fin.ticker} earns "
             f"{acq_ni:,.0f}mm, so it has no earnings yield and no P/E to compare "
             "against the multiple it is paying. A loss-making acquirer paying in "
             "stock dilutes its loss per share whenever the target loses money too, "
@@ -1153,7 +1153,7 @@ def _rule_of_thumb_checks(
         )
     elif tgt_yield is None:
         checks.append(
-            f"Stock-funded rule: undefined. {tgt_fin.ticker} earns {tgt_ni:,.0f}mm, "
+            f"Stock-funded rule: does not apply. {tgt_fin.ticker} earns {tgt_ni:,.0f}mm, "
             f"so the yield bought at the offer is negative. Against "
             f"{acq_fin.ticker}'s {acq_yield:.2%} the deal is dilutive on any stock "
             "mix until synergies turn the target's earnings positive."
@@ -1178,7 +1178,7 @@ def _rule_of_thumb_checks(
 
     if tgt_yield is None:
         checks.append(
-            "Cash-funded rule: undefined. A negative earnings yield cannot be "
+            "Cash-funded rule: does not apply. A negative earnings yield cannot be "
             f"compared with the {cash_cost:.2%} after-tax cost of the cash; the "
             "target has to earn something before borrowing to buy it can pay."
         )

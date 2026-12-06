@@ -19777,8 +19777,8 @@ window.TECHVAL = {
   "as_of": "2026-09-10",
   "breakeven_synergies": 1039.34,
   "checks": [
-   "Stock-funded rule: undefined. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
-   "Cash-funded rule: undefined. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
+   "Stock-funded rule: does not apply. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
+   "Cash-funded rule: does not apply. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
    "Sources and uses balance at 34,596mm: 17,298mm of new debt, 0mm of balance sheet cash and 17,298mm of stock against 34,596mm of equity purchased plus 0mm of fees."
   ],
   "consideration": [
