@@ -819,10 +819,15 @@ def compute_wacc(
             if len(rates) == 1
             else "its own tax rate"
         )
+        # Each peer's slope is adjusted, or left raw, before it is unlevered.
+        slope = (
+            "Blume-adjusted slope"
+            if mkt_cfg.beta_adjustment == "blume"
+            else "raw OLS slope"
+        )
         unlevered_source = (
-            f"Hamada on each peer at its own D/E and {at_tax}, then the "
-            f"{pool_label}. {mkt_cfg.beta_adjustment} adjustment applied to each "
-            "peer regression"
+            f"Hamada on each peer's {slope} at its own D/E and {at_tax}, "
+            f"then the {pool_label}"
         )
     else:
         regression = estimate_beta(
@@ -844,7 +849,8 @@ def compute_wacc(
         beta_source = (
             f"OLS of {regression.n_observations} weekly returns on "
             f"{mkt_cfg.market_index} over {window}, "
-            f"s.e. {regression.stderr:,.2f}, {mkt_cfg.beta_adjustment} adjustment"
+            f"s.e. {regression.stderr:,.2f}, "
+            + ("Blume-adjusted" if mkt_cfg.beta_adjustment == "blume" else "unadjusted")
         )
         if short:
             stock_start = market_data.prices(fin.ticker).dates[0]

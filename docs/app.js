@@ -54,6 +54,9 @@
   const plus = (v, dp) => (v > 0 ? "+" : "") + fixed(v, dp);
   const billions = (mm) => "$" + nf(1).format(mm / 1000) + " billion";
   const sci = (v) => signed(v.toExponential(1)).replace("e-", "e" + MINUS).replace("e+", "e");
+  // The engine writes its notes as fragments; one that opens a sentence gets
+  // its capital.
+  const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   function day(iso) {
     if (!iso) return "";
@@ -118,6 +121,11 @@
   const live = byId("chart-live");
   const say = (text) => { if (live) live.textContent = text; };
 
+  // A hyphenated word such as non-current wraps as a whole, never at its hyphen.
+  function keepHyphens(text) {
+    return String(text).split(/(\S+-\S+)/).map((part, i) => i % 2 ? h("span", { class: "nobr" }, part) : part);
+  }
+
   // XBRL tags run to sixty letters with no spaces; they may break between words.
   function tagText(tag) {
     const out = [];
@@ -130,8 +138,8 @@
 
   // Charts are drawn at the width they will occupy, so a 13px label stays
   // 13px instead of being scaled with the whole drawing. A half-width chart
-  // sits in a two-column grid that the stylesheet folds to one column at 900px.
-  const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 900px)") : { matches: false };
+  // sits in a two-column grid that the stylesheet folds to one column at 960px.
+  const oneColumn = window.matchMedia ? window.matchMedia("(max-width: 960px)") : { matches: false };
   // While the page prints, every chart is drawn for the paper, one to a row.
   // Those redraws are quiet: a chart that gets its focus back shows no
   // tooltip and announces nothing.
@@ -182,6 +190,10 @@
       : null;
     const t = h("table", { class: "ledger" + (opts.class ? " " + opts.class : "") }, head, h("tbody", null, rows));
     padNumbers(t, "td.num");
+    // A row label long enough to crowd the figures on a phone may wrap there.
+    for (const th of t.querySelectorAll('tbody th[scope="row"]')) {
+      if (th.textContent.length > 14) th.classList.add("long");
+    }
     return h("div", { class: "scroll" }, t);
   }
   function cap(title, unit) {
@@ -547,16 +559,16 @@
       legendFor(st),
       st.warnings && st.warnings.length
         ? h("div", { class: "mt" }, cap("What the engine flagged while reading the filings"),
-          notes(st.warnings.map((w) => w.charAt(0).toUpperCase() + w.slice(1))))
+          notes(st.warnings.map(capital)))
         : null,
       h("details", { class: "more" },
         h("summary", null, "All " + st.provenance.length + " concepts the statements read, and their tags"),
         table(["Concept", "Tag", "Method", "Last filed"], st.provenance.map((p) =>
           h("tr", null,
-            h("th", { scope: "row" }, p.concept),
-            h("td", { class: "mono small" }, p.tag ? tagText(p.tag) : "none"),
-            h("td", { class: "desc small" }, p.method + (p.note ? ". " + p.note : "")),
-            h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))))),
+            h("th", { scope: "row" }, keepHyphens(p.concept)),
+            h("td", { class: "mono small" }, p.tag ? tagText(p.tag.replace(/ - /g, " " + MINUS + " ")) : "none"),
+            h("td", { class: "desc small" }, p.method + (p.note ? ". " + capital(p.note) : "")),
+            h("td", { class: "num small" }, p.filed ? day(p.filed) : ""))), { class: "concepts" })),
     ]);
     renderProvenance(st.lines.find((l) => l.key === lineKey), st);
   }
@@ -717,7 +729,8 @@
 
   // A grid of values, shaded from its own lowest to its highest cell in one
   // hue, with the base case outlined. ``diverging`` shades around zero instead:
-  // blue above, orange below, nothing at zero.
+  // blue above, orange below, nothing at zero. The row variable is named in
+  // the corner and the column variable once, over the columns it spans.
   function heat(grid, opts) {
     const flat = grid.values.flat().filter(isNum);
     const min = Math.min(...flat), max = Math.max(...flat);
@@ -745,7 +758,10 @@
           : null),
       h("span", null, opts.format(max)),
       opts.diverging ? h("span", { class: "scale-words" }, max <= 0 ? "all dilutive" : min >= 0 ? "all accretive" : "dilutive to accretive") : null);
-    const head = h("tr", null, h("th", { scope: "col" }, opts.corner || ""), grid.columns.map((c) => h("th", { scope: "col" }, c)));
+    const across = opts.across
+      ? h("tr", null, h("td", { class: "corner" }), h("th", { scope: "colgroup", colspan: String(grid.columns.length), class: "across" }, opts.across))
+      : null;
+    const head = h("tr", null, h("th", { scope: "col" }, opts.corner || ""), (opts.heads || grid.columns).map((c) => h("th", { scope: "col" }, c)));
     const body = grid.index.map((r, i) => h("tr", null,
       h("th", { scope: "row" }, r),
       grid.values[i].map((v, j) => h("td", {
@@ -753,8 +769,14 @@
         class: base && i === base[0] && j === base[1] ? "base" : null,
       }, opts.format(v)))));
     return h("div", { class: "heat-grid" },
-      h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, head), h("tbody", null, body))),
+      h("div", { class: "scroll" }, h("table", { class: "heat" }, h("thead", null, across, head), h("tbody", null, body))),
       key);
+  }
+
+  // The note under a DCF grid names the base case its outline marks.
+  function baseCase(grid, what) {
+    const i = Math.floor(grid.index.length / 2), k = Math.floor(grid.columns.length / 2);
+    return "The base case is outlined: a WACC of " + grid.index[i] + " and " + what + " of " + grid.columns[k] + ".";
   }
 
   function bars(items, opts) {
@@ -815,7 +837,7 @@
           (upload ? "the " + cash(c.price.close) + " you entered." : "a close of " + cash(c.price.close) + ".")
         : "No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + "."),
       sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) + "." +
-        (how ? " " + how.charAt(0).toUpperCase() + how.slice(1) + "." : ""),
+        (how ? " " + capital(how) + "." : ""),
       svg: drawn ? football(c.football, {
         width: widthOf("valuation-body"),
         priceLabel: upload ? "Price" : "Close",
@@ -860,12 +882,13 @@
         h("div", { class: "stack" },
           c.sensitivity && c.sensitivity.growth
             ? h("div", null, cap("Price per share as the WACC and terminal growth move", "dollars"),
-              heat(c.sensitivity.growth, { corner: "WACC", format: (v) => fixed(v, 1), markBase: true }),
-              h("p", { class: "note" }, "Rows are the WACC, columns terminal growth; the base case is outlined."))
+              heat(c.sensitivity.growth, { corner: "WACC", across: "Terminal growth", format: (v) => fixed(v, 1), markBase: true }),
+              h("p", { class: "note" }, baseCase(c.sensitivity.growth, "terminal growth")))
             : null,
           c.sensitivity && c.sensitivity.exit
             ? h("div", null, cap("Price per share as the WACC and exit multiple move", "dollars"),
-              heat(c.sensitivity.exit, { corner: "WACC", format: (v) => fixed(v, 1), markBase: true }))
+              heat(c.sensitivity.exit, { corner: "WACC", across: "Exit multiple", format: (v) => fixed(v, 1), markBase: true }),
+              h("p", { class: "note" }, baseCase(c.sensitivity.exit, "an exit multiple")))
             : null,
           h("div", null, cap("What the DCF checked"), notes((dcf.checks || []).slice(0, 4))))));
     }
@@ -879,10 +902,13 @@
       h("th", { scope: "row" }, label.replace(/^- /, MINUS + " ")),
       h("td", { class: "num" }, label === "Share price" ? dollars(v) : money(v))));
     // The cost of capital is built up, not added up: its results are bold.
+    // Its working is set with true signs: the engine's spaced " x " is always a
+    // product and " - " a difference, while a multiple such as 1.4x has no space.
+    const working = (text) => text.replace(/ x /g, " × ").replace(/ - /g, " " + MINUS + " ");
     const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" || r.label === "Cost of equity" ? "key" : null },
       h("th", { scope: "row" }, r.label),
       h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
-      h("td", { class: "desc small" }, r.source)));
+      h("td", { class: "desc small" }, working(r.source))));
     box.append(h("div", { class: "grid-2 block" },
       h("div", null, cap("Enterprise value bridge", "USD millions"), table(["", ""], bridgeRows),
         h("p", { class: "note" }, "Convention: " + c.bridge.convention + "." + (bridgeAdds ? "" : " " + ROUNDING))),
@@ -1084,8 +1110,17 @@
     const sideSum = (side) => M.sources_uses.filter(([s]) => s === side).map(([, , v]) => v);
     const totals = M.sources_uses.filter(([s]) => s === "Total").map(([, , v]) => v);
     const suAdds = totals.length !== 2 || (foots(sideSum("Use"), totals[0], 0) && foots(sideSum("Source"), totals[1], 0));
-    const su = M.sources_uses.map(([side, label, v]) => h("tr", { class: side === "Total" ? "total" : null },
-      h("th", { scope: "row" }, label), h("td", { class: "desc" }, side === "Total" ? "" : side), h("td", { class: "num" }, money(v, 0))));
+    // Uses and sources are two groups, each headed once and closed by its
+    // total, rather than a column that says "Use" or "Source" on every row.
+    const su = [];
+    let side = null;
+    for (const [kind, label, v] of M.sources_uses) {
+      if (kind !== "Total" && kind !== side) {
+        side = kind;
+        su.push(h("tr", { class: "group" }, h("th", { scope: "rowgroup", colspan: "2" }, kind === "Use" ? "Uses" : "Sources")));
+      }
+      su.push(h("tr", { class: kind === "Total" ? "total" : null }, h("th", { scope: "row" }, label), h("td", { class: "num" }, money(v, 0))));
+    }
 
     // The deal as modelled, found in the grid by its labels.
     const S = M.sensitivity;
@@ -1104,14 +1139,14 @@
       h("div", null, cap("Year-one accretion", "USD millions, per share in dollars"), table(["", ""], accRows),
         accAdds ? null : h("p", { class: "note" }, ROUNDING)),
       h("div", null, cap(S.label.replace(/, cents per share$/, ""), "cents per share, by premium and the share paid in stock"),
-        heat(S, { corner: "Premium", diverging: true, format: (v) => fixed(v, 1), base }),
+        heat(S, { corner: "Premium", across: "Share paid in stock", heads: S.columns.map((c) => c.replace(/ stock$/, "")), diverging: true, format: (v) => fixed(v, 1), base }),
         h("p", { class: "note" }, "Orange cells dilute earnings and blue ones would add to them" + (base ? "; the deal as modelled is outlined" : "") + "." + why))));
     const contrib = M.contribution.map((r) => h("tr", null, h("th", { scope: "row" }, r.metric),
       h("td", { class: "num" }, money(r.acquirer, 0)), h("td", { class: "num" }, pct(r.acquirer_pct)),
       h("td", { class: "num" }, money(r.target, 0)), h("td", { class: "num" }, pct(r.target_pct))));
     box.append(h("div", { class: "grid-2 block" },
-      h("div", null, cap("Sources and uses", "USD millions"), table(["", "", ""], su), suAdds ? null : h("p", { class: "note" }, ROUNDING)),
-      h("div", null, cap("Contribution against ownership", "USD millions"), table(["", acq.ticker, "%", tgt.ticker, "%"], contrib),
+      h("div", null, cap("Sources and uses", "USD millions"), table(["", ""], su), suAdds ? null : h("p", { class: "note" }, ROUNDING)),
+      h("div", null, cap("Contribution against ownership", "USD millions"), table(["", acq.ticker, "% of total", tgt.ticker, "% of total"], contrib),
         h("p", { class: "note" }, tgt.ticker + "’s holders end up with " + pct(M.ownership.target) + " of the combined shares for " + pct(M.contribution[0].target_pct) + " of the combined " + M.contribution[0].metric.toLowerCase() + "."))));
     box.append(h("details", { class: "more" }, h("summary", null, "What the merger model checked"), notes([...M.checks, ...M.notes])));
   }
@@ -1395,6 +1430,8 @@
         tick(disclosed.has(t), "named in the proxy")));
       const foundByModel = new Set(q.ranked.encoder);
       const hits = (m) => q.ranked[m].filter((t) => disclosed.has(t)).length;
+      // A named peer the model has no features for is in no list but the proxy's.
+      const outside = q.disclosed.filter((t) => !E.names[t]).length;
       clear(body).append(
         h("div", { class: "query-head" },
           h("h3", null, (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed)),
@@ -1407,9 +1444,11 @@
         h("div", { class: "lists" },
           h("div", { class: "list" },
             h("h4", null, "Named in the proxy"),
-            h("p", { class: "score" }, q.disclosed.length + " peers"),
+            h("p", { class: "score" }, q.disclosed.length + " peers" + (outside ? ", " + outside + " outside the universe" : "")),
             h("ul", null, q.disclosed.map((t) => h("li", { class: foundByModel.has(t) ? "hit" : null },
-              h("span", { class: "tk" }, t), h("span", { class: "nm" }, name(t)), tick(foundByModel.has(t), "found by the model"))))),
+              h("span", { class: "tk" }, t),
+              E.names[t] ? h("span", { class: "nm" }, name(t)) : h("span", { class: "nm out" }, "outside the universe"),
+              tick(foundByModel.has(t), "found by the model"))))),
           h("div", { class: "list" },
             h("h4", null, "The model’s top 10"),
             h("p", { class: "score" }, hits("encoder") + " of 10 named, NDCG@10 " + fixed(q.ndcg.encoder, 2)),
@@ -1604,7 +1643,7 @@
           betas: D.upload.peer_betas,
         }, picked.entity);
         if (out.refused) {
-          tell(h("strong", null, "The engine refused it. "), out.refused.charAt(0).toUpperCase() + out.refused.slice(1));
+          tell(h("strong", null, "The engine refused it. "), capital(out.refused));
           return;
         }
         const c = out.ok;
@@ -1657,7 +1696,9 @@
 
   function renderFooter() {
     append(clear(byId("footer-body")), [
-      h("p", null, "Built by ", h("code", null, "python -m techval.showcase"), " from the filings recorded on " + day(D.meta.as_of) + " and committed under tests/fixtures. Prices are the recorded daily closes and the risk-free rate is pinned at " + pct(D.meta.risk_free, 2) + ", so the page is the same on every machine."),
+      h("p", null, "Built by ", h("code", null, "python -m techval.showcase"), " from the filings recorded on " + day(D.meta.as_of) + " and committed under ",
+        h("a", { href: D.meta.repository + "/tree/main/tests/fixtures" }, h("code", null, "tests/fixtures")),
+        ". Prices are the recorded daily closes and the risk-free rate is pinned at " + pct(D.meta.risk_free, 2) + ", so the page is the same on every machine."),
       h("p", null, h("a", { href: D.meta.repository }, "Source on GitHub"), ". ",
         h("a", { href: D.meta.repository + "/blob/main/docs/methodology.md" }, "Methodology"), ". MIT licence."),
       h("p", { class: "colophon" }, "Set in Source Serif 4 and Source Sans 3, with IBM Plex Mono for tags and code. " +
@@ -1707,12 +1748,14 @@
     markScrollers();
   }
 
-  // A width change big enough to need new charts redraws them.
+  // A width change big enough to need new charts redraws them. A smaller one
+  // still measures the scrolling tables again: a few pixels can tip one over.
   let drawnAt = window.innerWidth;
   window.addEventListener("resize", () => {
     clearTimeout(window.__techvalResize);
     window.__techvalResize = setTimeout(() => {
-      if (printing || Math.abs(window.innerWidth - drawnAt) < 40) return;
+      if (printing) return;
+      if (Math.abs(window.innerWidth - drawnAt) < 40) { markScrollers(); return; }
       drawnAt = window.innerWidth;
       redrawCharts();
     }, 150);

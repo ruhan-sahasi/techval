@@ -1231,7 +1231,7 @@ window.TECHVAL = {
      {
       "kind": "beta",
       "label": "Unlevered beta",
-      "source": "Hamada on each peer at its own D/E and a 24.0% tax rate, then the median. raw adjustment applied to each peer regression",
+      "source": "Hamada on each peer's raw OLS slope at its own D/E and a 24.0% tax rate, then the median",
       "value": 1.28546
      },
      {
@@ -2555,7 +2555,7 @@ window.TECHVAL = {
      {
       "kind": "beta",
       "label": "Unlevered beta",
-      "source": "Hamada on each peer at its own D/E and a 24.0% tax rate, then the median. raw adjustment applied to each peer regression",
+      "source": "Hamada on each peer's raw OLS slope at its own D/E and a 24.0% tax rate, then the median",
       "value": 1.6241
      },
      {
@@ -4534,7 +4534,7 @@ window.TECHVAL = {
      {
       "kind": "beta",
       "label": "Unlevered beta",
-      "source": "Hamada on each peer at its own D/E and a 24.0% tax rate, then the median. raw adjustment applied to each peer regression",
+      "source": "Hamada on each peer's raw OLS slope at its own D/E and a 24.0% tax rate, then the median",
       "value": 1.28546
      },
      {
@@ -5692,7 +5692,7 @@ window.TECHVAL = {
      {
       "kind": "beta",
       "label": "Unlevered beta",
-      "source": "Hamada on each peer at its own D/E and a 24.0% tax rate, then the median. raw adjustment applied to each peer regression",
+      "source": "Hamada on each peer's raw OLS slope at its own D/E and a 24.0% tax rate, then the median",
       "value": 1.6241
      },
      {
@@ -20123,7 +20123,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "91dec1062523b977",
+  "engine": "faf75ed126434411",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

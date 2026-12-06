@@ -68,6 +68,8 @@ def test_an_upload_is_valued_on_the_four_software_betas(ddog, committed):
     assert "median of 4 peer unlevered betas (" in source
     for t in showcase.SOFTWARE:
         assert t in source
+    # The source names the slope each peer was unlevered from, in one clause.
+    assert rows["Unlevered beta"]["source"].startswith("Hamada on each peer's raw OLS slope at its own D/E")
     assert rows["Risk-free rate"]["value"] == pytest.approx(committed["meta"]["risk_free"])
     assert "Regression R-squared" not in rows
 
