@@ -283,6 +283,18 @@ def test_buildup_names_a_source_for_every_input(ddog, ddog_bridge, market, assum
     assert {"Risk-free rate", "Equity risk premium", "Cost of equity", "WACC"} <= labels
 
 
+def test_the_capital_weights_are_the_shares_the_working_multiplies_by(ddog, ddog_bridge, market, assumptions):
+    """The WACC working reads "98.8% x 13.02% + 1.2% x 8.57%", so the weights'
+    own rows are shares of capital, set as percentages, not ratios like D/E."""
+    w = compute_wacc(ddog, ddog_bridge, market, assumptions)
+    rows = {r["label"]: r for r in w.buildup_rows()}
+    equity, debt = rows["Weight of equity"], rows["Weight of debt"]
+    assert (equity["kind"], debt["kind"]) == ("weight", "weight")
+    assert rows["Debt / equity"]["kind"] == "ratio"
+    assert equity["value"] + debt["value"] == pytest.approx(1.0)
+    assert rows["WACC"]["source"].startswith(f"{equity['value']:.1%} x ")
+
+
 def test_peer_betas_are_unlevered_then_relevered(ddog, ddog_bridge, market, assumptions):
     """Peer betas should reach the result through the median of asset betas."""
     peers = []

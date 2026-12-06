@@ -1277,13 +1277,13 @@ window.TECHVAL = {
       "value": 0.00351103
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 213,281mm",
       "value": 0.996501
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.00349874
@@ -2601,13 +2601,13 @@ window.TECHVAL = {
       "value": 0.011923
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 83,645mm",
       "value": 0.988218
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.0117825
@@ -4580,13 +4580,13 @@ window.TECHVAL = {
       "value": 0.000904287
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 29,241mm",
       "value": 0.999097
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.00090347
@@ -5738,13 +5738,13 @@ window.TECHVAL = {
       "value": 0.0637431
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of equity",
       "source": "E / (D + E) on 28,309mm",
       "value": 0.940077
      },
      {
-      "kind": "ratio",
+      "kind": "weight",
       "label": "Weight of debt",
       "source": "D / (D + E) on gross debt, not net",
       "value": 0.0599234
@@ -20123,7 +20123,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "faf75ed126434411",
+  "engine": "05329538ac71190e",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
