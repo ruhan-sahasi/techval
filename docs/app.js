@@ -10,6 +10,13 @@
 
   const D = window.TECHVAL;
   if (!D) return;
+  // EDGAR's conformed names keep a state of incorporation, as in "Corning Inc
+  // /ny" or "Qualcomm Inc/de"; the page names a company without it.
+  if (D.encoder && D.encoder.names) {
+    for (const t of Object.keys(D.encoder.names)) {
+      D.encoder.names[t] = D.encoder.names[t].replace(/\s*\/[a-z]{2}$/i, "");
+    }
+  }
 
   // ------------------------------------------------------------- formatting
 
