@@ -143,6 +143,18 @@ def test_a_refusal_names_every_field_that_failed(tmp_path):
     assert "comps.peers" in message
 
 
+@pytest.mark.parametrize("key", ["acquirer_conversion_price", "target_conversion_price"])
+def test_each_side_of_a_merger_takes_a_strike_only_as_a_price(tmp_path, key):
+    """A side's strike divides its notes into shares, so zero is refused by name."""
+    assert getattr(
+        Assumptions.load(_write(tmp_path, f"merger:\n  {key}: 148.15\n")).merger, key
+    ) == pytest.approx(148.15)
+    with pytest.raises(ConfigError) as exc:
+        Assumptions.load(_write(tmp_path, f"merger:\n  {key}: 0\n"))
+    assert f"merger.{key}" in str(exc.value)
+    assert "greater than 0" in str(exc.value)
+
+
 def test_a_hand_written_consistency_check_is_not_swallowed(tmp_path):
     """``DCFAssumptions`` raises ConfigError from inside a validator already.
 

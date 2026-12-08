@@ -518,6 +518,26 @@ class MergerAssumptions(_Base):
             "walk as the deal fees are. Only read with refinance_target_debt on."
         ),
     )
+    acquirer_conversion_price: float | None = Field(
+        None,
+        gt=0.0,
+        description=(
+            "The conversion price of the acquirer's convertible notes, from its own "
+            "notes footnote. convertibles.conversion_price is one company's strike "
+            "and a merger prices two, so neither side takes it. Null leaves the "
+            "acquirer's notes to the treatment alone, which under auto is debt."
+        ),
+    )
+    target_conversion_price: float | None = Field(
+        None,
+        gt=0.0,
+        description=(
+            "The conversion price of the target's convertible notes, from its own "
+            "notes footnote. It decides whether the offer converts them, and so "
+            "whether the price buys their shares or assumes their principal. Null "
+            "leaves them to the treatment alone, which under auto is debt."
+        ),
+    )
     deal_fees: float = Field(0.0, description="Advisory and other one-time fees, USD mm.")
     financing_fees: float = 0.0
     financing_fee_amort_years: int = 7

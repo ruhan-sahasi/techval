@@ -323,6 +323,59 @@ def test_the_accretion_row_prints_the_dollars_the_model_computed(tmp_path):
 
 
 # --------------------------------------------------------------------------- #
+# a strike reaches only the side of a merger it was set for
+# --------------------------------------------------------------------------- #
+
+
+def _datadog_buys_zscaler(tmp_path: Path, merger: str = "", body: str = "") -> str:
+    """``merger DDOG ZS`` at a 30% premium, flattened: both carry convertible notes."""
+    config = _config(tmp_path, "merger:\n  offer_premium: 0.30\n" + merger + body)
+    result = runner.invoke(
+        C.app, ["merger", "DDOG", "ZS", "--as-of", AS_OF, "-c", str(config)]
+    )
+    if result.exception is not None and not isinstance(result.exception, SystemExit):
+        raise result.exception
+    assert result.exit_code == 0, result.output
+    return flat(result.output)
+
+
+def _figures(text: str) -> str:
+    """Everything the merger command prints above its notes."""
+    return text.split(" Notes - ")[0]
+
+
+def test_the_strike_in_the_convertibles_block_reaches_neither_side_of_a_merger(tmp_path):
+    """It is one company's strike, and the worked example's is Datadog's 148.15.
+
+    Both sides of ``merger DDOG ZS`` took it. Zscaler's 1,696mm of notes left its
+    net debt as though they converted at Datadog's strike, and the price bought
+    11.45mm conversion shares on top: 2,472mm more paid on another company's
+    indenture.
+    """
+    plain = _datadog_buys_zscaler(tmp_path)
+    unnamed = _datadog_buys_zscaler(
+        tmp_path, body="convertibles:\n  conversion_price: 148.15\n"
+    )
+    assert "Equity purchase price 34,596.09" in plain
+    assert _figures(unnamed) == _figures(plain)
+    assert "The 148.15 in convertibles.conversion_price is one company's strike" in unnamed
+
+
+def test_each_side_of_a_merger_takes_the_strike_set_for_it(tmp_path):
+    target = _datadog_buys_zscaler(tmp_path, merger="  target_conversion_price: 148.15\n")
+    assert "Equity purchase price 37,068.54" in target
+    assert "ZS's 1,696mm of convertible notes convert at the 215.93 offer" in target
+
+    # Datadog's 985.5mm of notes leave its net debt, and the price does not move.
+    acquirer = _datadog_buys_zscaler(
+        tmp_path, merger="  acquirer_conversion_price: 148.15\n"
+    )
+    assert "Equity purchase price 34,596.09" in acquirer
+    assert "Pro forma net debt of 10,535mm" in acquirer
+    assert "Pro forma net debt of 11,520mm" in _datadog_buys_zscaler(tmp_path)
+
+
+# --------------------------------------------------------------------------- #
 # the chart
 # --------------------------------------------------------------------------- #
 
