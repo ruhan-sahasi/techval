@@ -475,6 +475,14 @@ def test_the_mix_check_compares_share_of_value_against_share_of_revenue(assumpti
     assert line.startswith("FLAG:")
 
 
+def test_the_wedge_between_two_shares_is_given_in_points(assumptions):
+    """The gap between 73.7% of value and 60.0% of revenue read "a wedge of
+    +13.7%", a proportion of something, where it is a difference of shares."""
+    r = _run(assumptions, **CORP)
+    line = next(c for c in r.checks if "Largest segment" in c)
+    assert "of revenue, a wedge of +13.7 points." in line
+
+
 def test_multiples_spanning_an_implausible_range_are_flagged(assumptions):
     multiples = {
         "Cable": ("ebitda", 3.0, "distressed cable peers"),

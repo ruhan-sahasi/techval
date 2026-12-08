@@ -108,10 +108,14 @@
     }
   }
   // The engine writes plain ASCII. Its text is set as a typesetter would set
-  // it: a quotation in curly quotes, an apostrophe curled, and a true minus
-  // before a figure, as in "EBIT of -133mm". Code keeps its own characters.
+  // it: a quotation in curly quotes, an apostrophe curled, a true minus
+  // before a figure, as in "EBIT of -133mm", and a date, or a span of dates
+  // written 2025-02-01..2026-01-31, as the page writes its own. Code keeps
+  // its own characters.
+  const ISO_DAYS = /\b(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?\b/g;
   function typeset(text) {
     return text
+      .replace(ISO_DAYS, (_, start, end) => (end ? span(start, end) : day(start)))
       .replace(/(^|[\s(])'(?=\S)/g, "$1\u2018")
       .replace(/'/g, "\u2019")
       .replace(/(^|[\s(])-(?=\d)/g, "$1" + MINUS);
@@ -230,6 +234,15 @@
     return h("ul", { class: "notes" }, items.map((n) => typeof n !== "string" ? h("li", null, n)
       : /^FLAG: /.test(n) ? h("li", null, h("strong", null, "Flag. "), keyed(n.replace(/^FLAG: /, "")))
         : h("li", null, keyed(n))));
+  }
+  // A peer's flags sit under its ticker, as its row sits under it in the
+  // table, rather than each flag repeating the ticker ahead of a colon.
+  function flagsByPeer(flags) {
+    if (!flags || !flags.length) return null;
+    const tickers = [...new Set(flags.map((f) => f.ticker))];
+    return tickers.map((t) => h("div", { class: "flag-group" },
+      h("h4", null, t),
+      notes(flags.filter((f) => f.ticker === t).map((f) => f.flag))));
   }
 
   // A chart says its finding, names its measure, then cites its source.
@@ -986,7 +999,7 @@
     if (comps) {
       const T = comps.table;
       const fmtCol = (col, v) => /growth|margin/i.test(col) ? pct(v) : /^EV\/|^P\/E/.test(col) ? mult(v) : col === "Price" ? fixed(v, 2) : money(v, 0);
-      const cols = ["Price", "Market cap", "EV", "Revenue", "Rev growth", "Gross margin", "EV/Revenue", "EV/Gross Profit", "EV/EBITDA", "P/E"].filter((x) => T.columns.includes(x));
+      const cols = ["Price", "Market cap", "EV", "Revenue", "Rev growth", "Gross margin", "EV/Revenue", "EV/Gross Profit", "EV/EBITDA", "EV/EBIT", "P/E"].filter((x) => T.columns.includes(x));
       const rows = T.index.map((t, i) => h("tr", null, h("th", { scope: "row" }, t),
         cols.map((col) => {
           const v = T.values[i][T.columns.indexOf(col)];
@@ -1008,7 +1021,7 @@
 
     // The notes that close the section, kept together as one list of extras.
     box.append(h("div", { class: "more-group" },
-      comps ? h("details", { class: "more" }, h("summary", null, "What the comps flagged"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag))) : null,
+      comps ? h("details", { class: "more" }, h("summary", null, "What the comps flagged"), flagsByPeer(comps.flags)) : null,
       h("details", { class: "more" },
         h("summary", null, "Everything the engine noted while valuing " + name),
         notes([...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])]))));

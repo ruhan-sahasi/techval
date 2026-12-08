@@ -581,6 +581,8 @@ table.ledger.fit { width: auto; }
 .notes li { max-width: 80ch; }
 .notes li + li { margin-top: var(--s3); }
 .notes li strong { color: var(--ink); font-weight: 600; }
+.flag-group + .flag-group { margin-top: var(--s5); }
+.flag-group h4 { margin-bottom: var(--s2); }
 
 details.more { margin-top: var(--s5); }
 details.more > summary {

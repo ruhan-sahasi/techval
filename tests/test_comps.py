@@ -90,6 +90,24 @@ def test_negative_earnings_suppress_the_multiple_and_flag_it(result):
             assert p.pe is None
 
 
+def test_each_flag_is_a_sentence(result):
+    """The flags print under the table among notes that are all sentences.
+
+    They were fragments, "EV/EBIT NM: EBIT margin -2.5%", and Zscaler's loss
+    was flagged as "P/E NM: GAAP net loss" with no figure for the loss.
+    """
+    flags = {p.ticker: p.flags for p in [*result.peers, result.target]}
+    assert "EV/EBIT is NM: the EBIT margin is -2.5%." in flags["CRWD"]
+    assert (
+        "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%."
+        in flags["CRWD"]
+    )
+    assert "P/E is NM: GAAP net income is a loss of 63mm." in flags["ZS"]
+    for ticker, said in flags.items():
+        for f in said:
+            assert f[0].isupper() and f.endswith("."), (ticker, f)
+
+
 def test_multiple_past_the_cut_off_is_withheld(assumptions, market):
     """A 3,000x EV/EBITDA measures a margin near zero, not a valuation."""
     assumptions.comps.peers = ["MDB"]
@@ -193,6 +211,69 @@ def test_no_meaningful_peer_means_no_implied_row(result):
     if result.stats.loc["n", "EV/EBITDA"] == 0:
         assert "EV/EBITDA" not in result.implied.index
         assert any("EV/EBITDA" in n for n in result.notes)
+
+
+def test_the_notes_say_whose_enterprise_value_the_lease_basis_covers(result):
+    """It read "Enterprise value on the basis: operating leases excluded, ...",
+    which names a basis without saying that the target and every peer share it."""
+    assert (
+        "Enterprise value follows one lease convention for the target and every "
+        "peer: operating leases excluded, EBITDA basis (ASC 842)." in result.notes
+    )
+
+
+def _about(notes: list[str], label: str) -> list[str]:
+    """The notes that open on one multiple's name."""
+    return [n for n in notes if n.startswith((label + ":", label + " "))]
+
+
+def test_a_multiple_no_peer_prices_is_noted_once(result):
+    """Datadog's three peers price no EV/EBITDA, EV/EBIT or P/E between them.
+
+    The notes said so twice for each: "EV/EBITDA: no peer produced a meaningful
+    value." and then "EV/EBITDA is not applied: no peer in the set produced a
+    meaningful EV/EBITDA, so there is no percentile to apply."
+    """
+    for label in ("EV/EBITDA", "EV/EBIT", "P/E"):
+        assert result.stats.loc["n", label] == 0
+        said = [n for n in _about(result.notes, label) if "no peer" in n.lower()]
+        assert len(said) == 1, said
+
+
+def test_a_target_without_the_metric_still_hears_that_no_peer_priced_it(
+    assumptions, market
+):
+    """CrowdStrike's EBIT is negative and none of its peers prices an EV/EBIT.
+
+    With one note per multiple, the peers' half of the reason has to live in the
+    note that gives the target's half, or it is lost.
+    """
+    assumptions.comps.peers = ["DDOG", "MDB", "ZS"]
+    r = run_comps("CRWD", assumptions, FixtureClient(), market)
+    (ebit,) = _about(r.notes, "EV/EBIT")
+    assert ebit.startswith(
+        "EV/EBIT is not applied: CRWD's own EBIT of -133mm is not positive."
+    )
+    assert ebit.endswith(" No peer produced a meaningful EV/EBIT either.")
+
+
+def test_a_target_metric_that_is_not_reported_is_not_called_negative(
+    assumptions, market
+):
+    """CrowdStrike files no combined D&A tag, so its EBITDA is not reported.
+
+    The note went on to the reason for a negative EBITDA, that a positive
+    multiple on a negative denominator returns a negative value, about a figure
+    that is not there at all.
+    """
+    assumptions.comps.peers = ["DDOG", "MDB", "ZS"]
+    r = run_comps("CRWD", assumptions, FixtureClient(), market)
+    (ebitda,) = _about(r.notes, "EV/EBITDA")
+    assert ebitda.startswith(
+        "EV/EBITDA is not applied: CRWD's own EBITDA is not reported, so there is "
+        "nothing to apply the peers' multiple to."
+    )
+    assert "denominator" not in ebitda
 
 
 # --------------------------------------------------------------------------- #
@@ -386,15 +467,10 @@ def test_the_ev_ebit_flag_quotes_the_margin_it_divided_by(assumptions, market):
     r = run_comps("MDB", assumptions, FixtureClient(), market)
     flags = {p.ticker: " ".join(p.flags) for p in r.peers}
     assert "exceeds the 100x cut-off on an EBIT-before-rent margin of 1.8%" in flags["DDOG"]
-    assert "EV/EBIT NM: EBIT-before-rent margin -1.5%" in flags["ZS"]
+    assert "EV/EBIT is NM: the EBIT-before-rent margin is -1.5%." in flags["ZS"]
 
-def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
-    """Cash above market cap plus debt makes every EV multiple negative.
-
-    Negative multiples would drag the whole percentile distribution below zero,
-    so they are withheld with the reason on show while P/E, an equity multiple,
-    survives on its own merits.
-    """
+def _cashbox(assumptions) -> PeerMetrics:
+    """A company holding more cash than its equity and debt are worth."""
     fin = hand_financials(
         ticker="CASHBOX", entity_name="Cashbox", cik=1, as_of=date(2026, 6, 30),
         revenue=500.0, gross_profit=350.0, ebit=40.0, da=10.0, sbc=0.0,
@@ -404,13 +480,38 @@ def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
     )
     # Priced at 10.00 the equity is 1,000mm against 2,000mm of cash: EV -1,000mm.
     empty = CompanyFacts({"cik": 1, "entityName": "Cashbox", "facts": {}}, "CASHBOX")
-    m = compute_peer_metrics(fin, empty, 10.0, assumptions)
+    return compute_peer_metrics(fin, empty, 10.0, assumptions)
+
+
+def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
+    """Cash above market cap plus debt makes every EV multiple negative.
+
+    Negative multiples would drag the whole percentile distribution below zero,
+    so they are withheld with the reason on show while P/E, an equity multiple,
+    survives on its own merits.
+    """
+    m = _cashbox(assumptions)
     assert m.enterprise_value <= 0
     assert m.ev_revenue is None and m.ev_ebitda is None and m.ev_ebit is None
     # EV/Gross Profit has no ceiling to catch it, and came through at -2.9x.
     assert m.ev_gross_profit is None
     assert m.pe is not None and m.pe > 0
     assert any("not positive" in f for f in m.flags)
+
+
+def test_a_negative_enterprise_value_is_the_one_reason_given(assumptions):
+    """Each EV multiple was flagged on its own denominator as well.
+
+    "EV/EBITDA is NM: the EBITDA margin is 10.0%" gave a healthy margin as the
+    reason, and EV/Revenue's "the numerator is not meaningful" gave none. The
+    reason is the enterprise value, and one flag gives it for all four.
+    """
+    m = _cashbox(assumptions)
+    ev = [f for f in m.flags if f.startswith("EV")]
+    assert ev == [
+        "EV multiples are NM: enterprise value of -1,000mm is not positive, because "
+        "cash and investments exceed market capitalisation plus debt."
+    ]
 
 
 def test_convertibles_without_a_strike_are_flagged_once(assumptions):

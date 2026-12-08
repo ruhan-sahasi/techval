@@ -275,6 +275,60 @@ def test_exit_valuation_is_omitted_rather_than_guessed(
     assert any("exit" in n.lower() for n in d.notes + d.checks)
 
 
+def test_the_omitted_exit_method_is_the_only_thing_said_to_be_missing(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """The note said "only the Gordon value is reported" beside a value-driver
+    value, and told the reader to run the comps on a page whose comps had run
+    and found no peer with a meaningful EV/EBITDA."""
+    assumptions.dcf.exit_multiple = None
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions, peer_median_ev_ebitda=None)
+    assert d.per_share_value_driver is not None
+    assert (
+        "The exit method is omitted: dcf.exit_multiple is not set, and the comps "
+        "supplied no peer median EV/EBITDA to use in its place. A multiple is not "
+        "invented here." in d.notes
+    )
+    assert not [n for n in d.notes if "only the Gordon" in n]
+
+
+def test_the_untaxed_loss_note_says_what_tracking_carries_forward(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """It closed on "Set dcf.nol.track to carry that carryforward forward"."""
+    assumptions.dcf.nol.track = False
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    (note,) = [n for n in d.checks if n.startswith("NOPAT is struck at")]
+    assert note.endswith(
+        " Set dcf.nol.track to carry those losses forward against later profits."
+    )
+
+
+def test_a_return_is_read_with_the_article_its_figure_takes(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """CrowdStrike's value driver read "being 2.50% growth at a 11.3% return"."""
+    assumptions.dcf.terminal.terminal_roic = 0.113
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    assert any("growth at an 11.3% return on" in c for c in d.checks)
+    assert "at an 11.3% return on capital" in d.terminal_value_driver.note
+
+
+def test_a_method_naming_a_terminal_value_is_hyphenated(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """Datadog's checks said "Value driver terminal value is 74% of enterprise
+    value." two lines above "Value-driver terminal value of 8,538mm"."""
+    assumptions.dcf.exit_multiple = 20.0
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    shares = [
+        c.removeprefix("FLAG: ") for c in d.checks if "terminal value is" in c
+    ]
+    assert any(c.startswith("Exit-multiple terminal value is ") for c in shares)
+    assert any(c.startswith("Value-driver terminal value is ") for c in shares)
+    assert not [c for c in shares if c.startswith(("Exit multiple", "Value driver"))]
+
+
 def test_terminal_growth_above_wacc_is_rejected(
     ddog, ddog_bridge, assumptions, wacc_result
 ):
@@ -1178,7 +1232,7 @@ def test_value_driver_and_gordon_agree_when_the_reinvestment_agrees(
     steady_gordon = (nopat - reinvestment) / (PINNED_WACC - g)
     assert second.terminal_value_driver.value == pytest.approx(steady_gordon, rel=1e-9)
 
-    line = next(c for c in second.checks if "Value-driver terminal value" in c)
+    line = next(c for c in second.checks if c.startswith("Value-driver terminal value of "))
     assert f"{reinvestment:,.0f}mm" in line
     assert "reinvests 0mm" in line
 

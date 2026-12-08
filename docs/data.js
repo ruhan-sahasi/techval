@@ -72,15 +72,15 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
+      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
+      "flag": "EV/EBIT is NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "P/E NM: 465x exceeds the 75x cut-off on a net margin of 4.5%",
+      "flag": "P/E is NM: 465x exceeds the 75x cut-off on a net margin of 4.5%.",
       "ticker": "DDOG"
      },
      {
@@ -88,15 +88,15 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%",
+      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -0.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -0.5%.",
       "ticker": "MDB"
      },
      {
-      "flag": "P/E NM: 496x exceeds the 75x cut-off on a net margin of 2.1%",
+      "flag": "P/E is NM: 496x exceeds the 75x cut-off on a net margin of 2.1%.",
       "ticker": "MDB"
      },
      {
@@ -108,15 +108,15 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
+      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -4.0%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -4.0%.",
       "ticker": "ZS"
      },
      {
-      "flag": "P/E NM: GAAP net loss",
+      "flag": "P/E is NM: GAAP net income is a loss of 63mm.",
       "ticker": "ZS"
      }
     ],
@@ -159,15 +159,12 @@ window.TECHVAL = {
      ]
     },
     "notes": [
-     "Enterprise value on the basis: operating leases excluded, EBITDA basis (ASC 842).",
+     "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
-     "EV/EBITDA is not applied: CRWD's own EBITDA is not reported. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
-     "EV/EBIT is not applied: CRWD's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
+     "EV/EBITDA is not applied: CRWD's own EBITDA is not reported, so there is nothing to apply the peers' multiple to. No peer produced a meaningful EV/EBITDA either.",
+     "EV/EBIT is not applied: CRWD's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either.",
      "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
     ],
     "peers": [
@@ -307,13 +304,13 @@ window.TECHVAL = {
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 8.2x terminal EBITDA of 2,176mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
      "FLAG: Gordon terminal value is 84% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "FLAG: Value driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 37mm on 1,507mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 11.25% WACC, so its terminal value is NOPAT/WACC, 13,389mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
-     "Value-driver terminal value of 13,389mm against 16,785mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 37mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 335mm, being 2.50% growth at a 11.3% return on 1,507mm of NOPAT. The value driver reinvests 297mm more, which is 3,396mm off the terminal value.",
+     "Value-driver terminal value of 13,389mm against 16,785mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 37mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 335mm, being 2.50% growth at an 11.3% return on 1,507mm of NOPAT. The value driver reinvests 297mm more, which is 3,396mm off the terminal value.",
      "Gordon as reported is 16,916mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 7.6%. The gap is deliberate or it is an oversight; it is not neutral.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry that carryforward forward."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -329,7 +326,7 @@ window.TECHVAL = {
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
      "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -2,466mm, -45.7% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
-     "No exit multiple is available, so only the Gordon value is reported. Set dcf.exit_multiple or run the comps to supply a peer median. A multiple is not invented here.",
+     "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 11.25%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
     "per_share": {
@@ -1120,7 +1117,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ShortTermInvestments (newest 2025-01-31)); read as zero",
+      "note": "only stale tags found: ShortTermInvestments (last dated 2025-01-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -1192,8 +1189,8 @@ window.TECHVAL = {
     "ticker": "CRWD",
     "ttm_end": "2026-07-31",
     "warnings": [
-     "operating lease cost: only reported annually, so the figure shown is 2025-02-01..2026-01-31, not the trailing twelve months",
-     "4-for-1 share split in effect by the filing of 2026-08-27. Share counts and per-share figures from earlier filings have been restated into current units before any period was aggregated"
+     "Operating lease cost is reported only annually, so the figure shown covers 2025-02-01..2026-01-31, not the trailing twelve months.",
+     "A 4-for-1 share split was in effect by the filing of 2026-08-27. Share counts and per-share figures from earlier filings have been restated into current units before any period was aggregated."
     ]
    },
    "valued": true,
@@ -1365,15 +1362,15 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBITDA NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags",
+      "flag": "EV/EBITDA is NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags.",
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -2.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -2.5%.",
       "ticker": "CRWD"
      },
      {
-      "flag": "P/E NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%",
+      "flag": "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%.",
       "ticker": "CRWD"
      },
      {
@@ -1381,15 +1378,15 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%",
+      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -0.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -0.5%.",
       "ticker": "MDB"
      },
      {
-      "flag": "P/E NM: 496x exceeds the 75x cut-off on a net margin of 2.1%",
+      "flag": "P/E is NM: 496x exceeds the 75x cut-off on a net margin of 2.1%.",
       "ticker": "MDB"
      },
      {
@@ -1401,15 +1398,15 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
+      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -4.0%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -4.0%.",
       "ticker": "ZS"
      },
      {
-      "flag": "P/E NM: GAAP net loss",
+      "flag": "P/E is NM: GAAP net income is a loss of 63mm.",
       "ticker": "ZS"
      }
     ],
@@ -1452,13 +1449,10 @@ window.TECHVAL = {
      ]
     },
     "notes": [
-     "Enterprise value on the basis: operating leases excluded, EBITDA basis (ASC 842).",
+     "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
      "EV/EBIT is not applied: no peer in the set produced a meaningful EV/EBIT, so there is no percentile to apply.",
      "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
@@ -1600,12 +1594,12 @@ window.TECHVAL = {
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 6.9x terminal EBITDA of 1,599mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
      "FLAG: Gordon terminal value is 78% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "Value driver terminal value is 74% of enterprise value.",
+     "Value-driver terminal value is 74% of enterprise value.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 28mm on 1,108mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 12.97% WACC, so its terminal value is NOPAT/WACC, 8,538mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
      "Value-driver terminal value of 8,538mm against 10,313mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 28mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 213mm, being 2.50% growth at a 13.0% return on 1,108mm of NOPAT. The value driver reinvests 186mm more, which is 1,775mm off the terminal value.",
      "Gordon as reported is 10,394mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry that carryforward forward."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -1621,7 +1615,7 @@ window.TECHVAL = {
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
      "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -808mm, -20.4% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
-     "No exit multiple is available, so only the Gordon value is reported. Set dcf.exit_multiple or run the comps to supply a peer median. A multiple is not invented here.",
+     "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 12.97%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
     "per_share": {
@@ -2321,7 +2315,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ConvertibleNotesPayableCurrent (newest 2025-12-31)); read as zero",
+      "note": "only stale tags found: ConvertibleNotesPayableCurrent (last dated 2025-12-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -3013,7 +3007,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (FinanceLeaseLiabilityNoncurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: FinanceLeaseLiabilityNoncurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3022,7 +3016,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (FinanceLeaseLiabilityCurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: FinanceLeaseLiabilityCurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3040,7 +3034,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (OperatingLeaseLiabilityNoncurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: OperatingLeaseLiabilityNoncurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3049,7 +3043,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (OperatingLeaseLiabilityCurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: OperatingLeaseLiabilityCurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3274,7 +3268,7 @@ window.TECHVAL = {
     "ticker": "DIS",
     "ttm_end": "2026-06-27",
     "warnings": [
-     "operating lease cost: only reported annually, so the figure shown is 2024-09-29..2025-09-27, not the trailing twelve months"
+     "Operating lease cost is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months."
     ]
    },
    "valued": false
@@ -3349,15 +3343,15 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
+      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
+      "flag": "EV/EBIT is NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "P/E NM: 465x exceeds the 75x cut-off on a net margin of 4.5%",
+      "flag": "P/E is NM: 465x exceeds the 75x cut-off on a net margin of 4.5%.",
       "ticker": "DDOG"
      },
      {
@@ -3365,15 +3359,15 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBITDA NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags",
+      "flag": "EV/EBITDA is NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags.",
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -2.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -2.5%.",
       "ticker": "CRWD"
      },
      {
-      "flag": "P/E NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%",
+      "flag": "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%.",
       "ticker": "CRWD"
      },
      {
@@ -3385,15 +3379,15 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
+      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -4.0%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -4.0%.",
       "ticker": "ZS"
      },
      {
-      "flag": "P/E NM: GAAP net loss",
+      "flag": "P/E is NM: GAAP net income is a loss of 63mm.",
       "ticker": "ZS"
      }
     ],
@@ -3436,15 +3430,12 @@ window.TECHVAL = {
      ]
     },
     "notes": [
-     "Enterprise value on the basis: operating leases excluded, EBITDA basis (ASC 842).",
+     "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
-     "EV/EBIT is not applied: MDB's own EBIT of -15mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
+     "EV/EBIT is not applied: MDB's own EBIT of -15mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either.",
      "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
     ],
     "peers": [
@@ -3584,13 +3575,13 @@ window.TECHVAL = {
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 8.2x terminal EBITDA of 1,122mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
      "FLAG: Gordon terminal value is 82% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "FLAG: Value driver terminal value is 78% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Value-driver terminal value is 78% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 19mm on 777mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 11.26% WACC, so its terminal value is NOPAT/WACC, 6,902mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
-     "Value-driver terminal value of 6,902mm against 8,652mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 19mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 173mm, being 2.50% growth at a 11.3% return on 777mm of NOPAT. The value driver reinvests 153mm more, which is 1,750mm off the terminal value.",
+     "Value-driver terminal value of 6,902mm against 8,652mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 19mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 173mm, being 2.50% growth at an 11.3% return on 777mm of NOPAT. The value driver reinvests 153mm more, which is 1,750mm off the terminal value.",
      "Gordon as reported is 8,720mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 0.3%. The gap is deliberate or it is an oversight; it is not neutral.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry that carryforward forward."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -3606,7 +3597,7 @@ window.TECHVAL = {
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
      "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported 88mm, 3.2% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
-     "No exit multiple is available, so only the Gordon value is reported. Set dcf.exit_multiple or run the comps to supply a peer median. A multiple is not invented here.",
+     "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 11.26%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
     "per_share": {
@@ -4288,7 +4279,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ConvertibleDebtNoncurrent (newest 2025-01-31)); read as zero",
+      "note": "only stale tags found: ConvertibleDebtNoncurrent (last dated 2025-01-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -4669,15 +4660,15 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
+      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
+      "flag": "EV/EBIT is NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "P/E NM: 465x exceeds the 75x cut-off on a net margin of 4.5%",
+      "flag": "P/E is NM: 465x exceeds the 75x cut-off on a net margin of 4.5%.",
       "ticker": "DDOG"
      },
      {
@@ -4685,15 +4676,15 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBITDA NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags",
+      "flag": "EV/EBITDA is NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags.",
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -2.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -2.5%.",
       "ticker": "CRWD"
      },
      {
-      "flag": "P/E NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%",
+      "flag": "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%.",
       "ticker": "CRWD"
      },
      {
@@ -4701,15 +4692,15 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%",
+      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -0.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -0.5%.",
       "ticker": "MDB"
      },
      {
-      "flag": "P/E NM: 496x exceeds the 75x cut-off on a net margin of 2.1%",
+      "flag": "P/E is NM: 496x exceeds the 75x cut-off on a net margin of 2.1%.",
       "ticker": "MDB"
      }
     ],
@@ -4752,16 +4743,13 @@ window.TECHVAL = {
      ]
     },
     "notes": [
-     "Enterprise value on the basis: operating leases excluded, EBITDA basis (ASC 842).",
+     "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
-     "EV/EBIT is not applied: ZS's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
-     "P/E is not applied: ZS's own net income of -63mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation."
+     "EV/EBIT is not applied: ZS's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either.",
+     "P/E is not applied: ZS's own net income of -63mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful P/E either."
     ],
     "peers": [
      "DDOG",
@@ -4900,13 +4888,13 @@ window.TECHVAL = {
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 7.0x terminal EBITDA of 1,352mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
      "FLAG: Gordon terminal value is 83% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "FLAG: Value driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 23mm on 936mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 12.85% WACC, so its terminal value is NOPAT/WACC, 7,286mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
      "Value-driver terminal value of 7,286mm against 8,821mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 23mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 182mm, being 2.50% growth at a 12.8% return on 936mm of NOPAT. The value driver reinvests 159mm more, which is 1,535mm off the terminal value.",
      "Gordon as reported is 8,890mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 8.3%. The gap is deliberate or it is an oversight; it is not neutral.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry that carryforward forward."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -4922,7 +4910,7 @@ window.TECHVAL = {
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
      "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -1,339mm, -40.0% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
-     "No exit multiple is available, so only the Gordon value is reported. Set dcf.exit_multiple or run the comps to supply a peer median. A multiple is not invented here.",
+     "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 12.85%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
     "per_share": {
@@ -5373,7 +5361,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (LongTermDebt (newest 2025-04-30)); read as zero",
+      "note": "only stale tags found: LongTermDebt (last dated 2025-04-30); read as zero",
       "period": null,
       "tag": null
      },
@@ -5391,7 +5379,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (LongTermDebt (newest 2025-04-30)); read as zero",
+      "note": "only stale tags found: LongTermDebt (last dated 2025-04-30); read as zero",
       "period": null,
       "tag": null
      },
@@ -5454,7 +5442,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ConvertibleNotesPayableCurrent (newest 2025-07-31)); read as zero",
+      "note": "only stale tags found: ConvertibleNotesPayableCurrent (last dated 2025-07-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -19969,7 +19957,7 @@ window.TECHVAL = {
   "as_of": "2025-11-14",
   "checks": [
    "Segments add to 96,294mm of revenue against consolidated 94,425mm, 102.0% of the company.",
-   "FLAG: Largest segment 'Experiences' is 70.4% of the value of the parts at 13.0x EV/EBITDA and 37.5% of revenue, a wedge of +32.9%. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
+   "FLAG: Largest segment 'Experiences' is 70.4% of the value of the parts at 13.0x EV/EBITDA and 37.5% of revenue, a wedge of +32.9 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
    "EV/EBITDA multiples supplied span 7.0x to 13.0x, 1.9 times.",
    "Capitalised corporate cost is 12,808mm, 5.4% of the gross value of the parts.",
    "Sum of the parts is -3.9% against the market enterprise value, -9,013mm."
@@ -20114,7 +20102,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "9a333924d37a45dd",
+  "engine": "89a584872cf15f3d",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
