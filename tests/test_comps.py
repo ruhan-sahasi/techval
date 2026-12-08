@@ -516,8 +516,9 @@ def test_a_negative_enterprise_value_is_the_one_reason_given(assumptions):
 
 def test_convertibles_without_a_strike_are_flagged_once(assumptions):
     """A peer's flags open with its EV bridge's notes, which already say its
-    convertibles sit in debt for want of a strike; the target's do not, so
-    the comps say it for the target alone."""
+    convertibles sit in debt for want of a strike. The target's flags leave
+    its bridge out: the comps keep that bridge, and its notes are printed
+    once, by the comps command or by the report's own bridge section."""
     fin = hand_financials(
         ticker="CONV", entity_name="Conv", cik=1, as_of=date(2026, 6, 30),
         revenue=500.0, gross_profit=350.0, ebit=40.0, da=10.0, sbc=0.0,
@@ -526,10 +527,27 @@ def test_convertibles_without_a_strike_are_flagged_once(assumptions):
         diluted_shares=100.0, basic_shares=100.0, cash=100.0, convertible_debt=300.0,
     )
     empty = CompanyFacts({"cik": 1, "entityName": "Conv", "facts": {}}, "CONV")
-    for is_target in (False, True):
+    for is_target, said in ((False, 1), (True, 0)):
         m = compute_peer_metrics(fin, empty, 20.0, assumptions, is_target=is_target)
         assert m.enterprise_value == pytest.approx(20.0 * 100.0 + 300.0 - 100.0)
-        assert sum("300mm of convertible notes" in f or "Convertible notes of 300mm" in f for f in m.flags) == 1, m.flags
+        assert sum("300mm of convertible notes" in f or "Convertible notes of 300mm" in f for f in m.flags) == said, m.flags
+
+
+def test_the_comps_keep_the_bridge_their_implied_prices_walk_through(result):
+    """Each implied price is an implied enterprise value walked back to equity
+    through the target's bridge. The result keeps that bridge, so a command
+    that prints none of its own can still say what it noted: here, that
+    Datadog's convertible notes sit in debt for want of a conversion price."""
+    bridge = result.bridge
+    assert bridge.ticker == "DDOG"
+    row = result.implied.loc["EV/Revenue"]
+    assert row["Implied price low"] == pytest.approx(
+        equity_value_from_ev(row["Implied EV low"], bridge) / bridge.diluted_shares
+    )
+    assert any(
+        n.startswith("Convertible notes of") and "Set convertibles.conversion_price" in n
+        for n in bridge.notes
+    )
 
 
 def test_a_peer_is_told_how_its_own_strike_can_be_supplied(assumptions):
