@@ -108,10 +108,14 @@
     }
   }
   // The engine writes plain ASCII. Its text is set as a typesetter would set
-  // it: a quotation in curly quotes, an apostrophe curled, and a true minus
-  // before a figure, as in "EBIT of -133mm". Code keeps its own characters.
+  // it: a quotation in curly quotes, an apostrophe curled, a true minus
+  // before a figure, as in "EBIT of -133mm", and a date, or a span of dates
+  // written 2025-02-01..2026-01-31, as the page writes its own. Code keeps
+  // its own characters.
+  const ISO_DAYS = /\b(\d{4}-\d{2}-\d{2})(?:\.\.(\d{4}-\d{2}-\d{2}))?\b/g;
   function typeset(text) {
     return text
+      .replace(ISO_DAYS, (_, start, end) => (end ? span(start, end) : day(start)))
       .replace(/(^|[\s(])'(?=\S)/g, "$1\u2018")
       .replace(/'/g, "\u2019")
       .replace(/(^|[\s(])-(?=\d)/g, "$1" + MINUS);
