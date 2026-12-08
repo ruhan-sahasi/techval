@@ -789,7 +789,8 @@ def compute_wacc(
         )
         beta_source = (
             f"{pool_label} of {len(peer_betas)} peer unlevered betas ({tickers}), "
-            f"relevered at {debt_to_equity:,.2f}x D/E and {with_article(f'{tax_rate:.1%}')} tax rate"
+            f"relevered at {debt_to_equity:,.2f}x D/E and "
+            f"{with_article(f'{tax_rate:.1%}')} tax rate"
         )
         # The regression quality has to reach the reader on this path too, or
         # the pooling laundered the uncertainty out of sight. A median of six
@@ -867,7 +868,8 @@ def compute_wacc(
                 f"{asked:g} years market.beta_lookback_years asks for, because {why}."
             )
         unlevered_source = (
-            f"Hamada at {debt_to_equity:,.2f}x D/E and {with_article(f'{tax_rate:.1%}')} tax rate"
+            f"Hamada at {debt_to_equity:,.2f}x D/E and "
+            f"{with_article(f'{tax_rate:.1%}')} tax rate"
         )
         if regression.r_squared < 0.10:
             notes.append(
@@ -968,7 +970,8 @@ def compute_wacc(
         notes.append(
             f"{fin.ticker} is net cash by {-bridge.net_debt:,.0f}mm. Weights still use "
             f"gross debt of {debt:,.0f}mm, because the tax shield attaches to debt "
-            f"outstanding and not to a net position. At {with_article(f'{weight_debt:.1%}')} debt "
+            "outstanding and not to a net position. At "
+            f"{with_article(f'{weight_debt:.1%}')} debt "
             f"weight the WACC is {abs(gap) * 1e4:,.0f}bp "
             f"{'below' if gap >= 0 else 'above'} the cost of equity."
         )

@@ -1272,7 +1272,8 @@ def _rule_of_thumb_checks(
         checks.append(
             f"Cash-funded rule: the target yields {tgt_yield:.2%} at the offer "
             f"against an after-tax cost of cash of {cash_cost:.2%} "
-            f"({pretax_cash_cost:.2%} pre-tax at {with_article(f'{tax_rate:.0%}')} rate). A pure cash "
+            f"({pretax_cash_cost:.2%} pre-tax at "
+            f"{with_article(f'{tax_rate:.0%}')} rate). A pure cash "
             "deal is "
             + ("accretive" if tgt_yield > cash_cost else "dilutive")
             + f" before synergies. The crossover offer is {crossover_price:,.2f} per "
@@ -1311,7 +1312,10 @@ def _rule_of_thumb_checks(
         paid = cons.refinancing_premium_paid
         premium = ""
         if paid:
-            premium = f", on top of {with_article(f'{paid:,.0f}mm')} prepayment premium paid once at close"
+            premium = (
+                f", on top of {with_article(f'{paid:,.0f}mm')} prepayment premium "
+                "paid once at close"
+            )
             if spread < 0:
                 years = paid / -spread
                 premium += f", which the lower rate takes {years:,.1f} years to earn back"
@@ -2036,7 +2040,8 @@ def _purchase_accounting_checks(
             )
         if pa.target_carryforward:
             line += (
-                f" The target's is booked as {with_article(f'{opening.deferred_tax_asset:,.0f}mm')} "
+                " The target's is booked as "
+                f"{with_article(f'{opening.deferred_tax_asset:,.0f}mm')} "
                 "deferred tax asset in the opening balance sheet, which takes goodwill "
                 "down by as much."
                 if opening.deferred_tax_asset

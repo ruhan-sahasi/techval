@@ -1341,13 +1341,15 @@ def _cross_checks(
 
     if assumptions.dcf.nol.track:
         out.append(
-            f"NOPAT is struck on cash taxes at {with_article(f'{tax_rate:.1%}')} rate after the "
+            "NOPAT is struck on cash taxes at "
+            f"{with_article(f'{tax_rate:.1%}')} rate after the "
             "carryforward shelters what the limitation allows, so a loss year pays "
             "nothing and adds to the balance."
         )
     else:
         out.append(
-            f"NOPAT is struck at {with_article(f'{tax_rate:.1%}')} tax rate, with no benefit taken on "
+            f"NOPAT is struck at {with_article(f'{tax_rate:.1%}')} tax rate, "
+            "with no benefit taken on "
             "a loss year, since a loss creates a carryforward rather than a refund. "
             "Set dcf.nol.track to carry those losses forward against later profits."
         )
@@ -1531,7 +1533,8 @@ def _value_driver_check(
         f"are one statement whenever the reinvestment agrees: Gordon spends "
         f"{steady.reinvestment:,.0f}mm in the first perpetuity year, capex plus "
         f"the working-capital change less D&A, and the value driver derives "
-        f"{reinvestment_vd:,.0f}mm, being {g:.2%} growth at {with_article(f'{roic:.1%}')} return on "
+        f"{reinvestment_vd:,.0f}mm, being {g:.2%} growth at "
+        f"{with_article(f'{roic:.1%}')} return on "
         f"{nopat:,.0f}mm of NOPAT. The value driver reinvests {abs(gap):,.0f}mm "
         f"{'more' if gap >= 0 else 'less'}, which is {abs(gap) / (wacc - g):,.0f}mm "
         f"{'off' if gap >= 0 else 'onto'} the terminal value."
@@ -1687,7 +1690,8 @@ def _nol_check(
         if equity_value > 0:
             # The statute's own formula run backwards, so a mistyped cap shows.
             out.append(
-                f"{with_article(f'{cap:,.0f}mm', start=True)} cap is {cap / equity_value:.2%} of today's "
+                f"{with_article(f'{cap:,.0f}mm', start=True)} cap is "
+                f"{cap / equity_value:.2%} of today's "
                 f"{equity_value:,.0f}mm equity value. The cap is the equity value "
                 "just before the change times the IRS long-term tax-exempt rate, "
                 "so that is the rate it implies for a change at today's price; a "

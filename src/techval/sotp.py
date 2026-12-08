@@ -717,7 +717,8 @@ def run_sotp(
     net_ev = subtotal + discount
     if rate > 0:
         notes.append(
-            f"{with_article(f'{rate:.1%}', start=True)} conglomerate discount takes off {-discount:,.0f}mm. The "
+            f"{with_article(f'{rate:.1%}', start=True)} conglomerate discount takes "
+            f"off {-discount:,.0f}mm. The "
             "diversification literature supports something in the 5 to 15 percent "
             "range; against that, a discount assumed rather than observed can be "
             "tuned until the sum of the parts agrees with whatever answer was "

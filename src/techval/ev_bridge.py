@@ -203,7 +203,8 @@ def build_ev_bridge(
                 treatment = "if_converted"
                 notes.append(
                     f"Convertible notes of {fin.convertible_debt:,.0f}mm are in the "
-                    f"money at {price:,.2f} against {with_article(f'{conv_cfg.conversion_price:,.2f}')} "
+                    f"money at {price:,.2f} against "
+                    f"{with_article(f'{conv_cfg.conversion_price:,.2f}')} "
                     "conversion price. Under ASU 2020-06 their shares are already in "
                     "diluted WASO, so they are carried as equity, not debt."
                 )
