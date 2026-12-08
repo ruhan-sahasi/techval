@@ -135,6 +135,19 @@ def test_out_of_the_money_convertible_is_debt(ddog, assumptions, market):
     assert b.convertible_in_debt == pytest.approx(ddog.convertible_debt)
 
 
+def test_an_out_of_the_money_strike_takes_the_article_it_is_read_with(
+    ddog, assumptions, market
+):
+    """The in-the-money note picks its article by the figure; this one wrote
+    "a" before any strike, so a strike of 800 read "a 800.00 conversion price"."""
+    assumptions.convertibles.treatment = "auto"
+    assumptions.convertibles.conversion_price = 800.0
+    b = build_ev_bridge(ddog, market.spot("DDOG"), assumptions)
+
+    note = next(n for n in b.notes if "out of the money" in n)
+    assert "against an 800.00 conversion price" in note
+
+
 def test_double_count_is_exactly_the_convertible_balance(ddog, assumptions, market):
     """The size of the error the default is there to prevent."""
     price = market.spot("DDOG")

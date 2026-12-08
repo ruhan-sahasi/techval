@@ -213,9 +213,10 @@ def build_ev_bridge(
                 treatment = "debt"
                 notes.append(
                     f"Convertible notes of {fin.convertible_debt:,.0f}mm are out of "
-                    f"the money at {price:,.2f} against a "
-                    f"{conv_cfg.conversion_price:,.2f} conversion price, so their "
-                    "shares are excluded from diluted WASO and they are debt."
+                    f"the money at {price:,.2f} against "
+                    f"{with_article(f'{conv_cfg.conversion_price:,.2f}')} "
+                    "conversion price, so their shares are excluded from diluted "
+                    "WASO and they are debt."
                 )
         else:
             treatment = "debt"
