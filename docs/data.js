@@ -64,7 +64,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -100,7 +100,7 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -1393,7 +1393,7 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -3341,7 +3341,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -3377,7 +3377,7 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -4661,7 +4661,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -20113,7 +20113,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "f91375192d2fe872",
+  "engine": "efe5c8b96f26c690",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

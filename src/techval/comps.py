@@ -77,7 +77,7 @@ from . import tags
 from .config import Assumptions
 from .edgar import CompanyFacts, EdgarClient
 from .errors import ConfigError, DataSourceError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, build_ev_bridge, equity_value_from_ev
+from .ev_bridge import SET_THE_STRIKE, EVBridge, build_ev_bridge, equity_value_from_ev
 from .financials import Financials, build_financials
 from .market import MarketData
 
@@ -415,7 +415,20 @@ def compute_peer_metrics(
     """
     bridge = build_ev_bridge(fin, price, _for_company(assumptions, is_target))
     ev = bridge.enterprise_value
-    flags: list[str] = list(bridge.notes) if not is_target else []
+    # A peer is priced with no strike (see _for_company), and setting one would
+    # change the target, not the peer, so its note says how to supply its own.
+    flags: list[str] = (
+        [
+            n.replace(
+                SET_THE_STRIKE,
+                f"Value {fin.ticker} as the target, with the conversion price from "
+                "its notes footnote, to resolve this.",
+            )
+            for n in bridge.notes
+        ]
+        if not is_target
+        else []
+    )
 
     # A negative enterprise value means the market prices the equity below the
     # cash on hand. It happens, and every EV multiple built on it comes out

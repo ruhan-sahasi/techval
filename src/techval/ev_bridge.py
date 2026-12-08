@@ -49,6 +49,11 @@ from .config import Assumptions
 from .errors import ConfigError
 from .financials import Financials
 
+# What the bridge tells a reader to do about convertibles carried as debt for
+# want of a strike. The comps put other words in its place on a peer, which
+# never takes the configured strike.
+SET_THE_STRIKE = "Set convertibles.conversion_price from the notes footnote to resolve this."
+
 
 @dataclass
 class EVBridge:
@@ -216,8 +221,7 @@ def build_ev_bridge(
                 f"Convertible notes of {fin.convertible_debt:,.0f}mm are carried as "
                 "debt because no conversion price was supplied. If they are in the "
                 "money their shares are already inside diluted WASO and enterprise "
-                "value is overstated by up to that amount. Set "
-                "convertibles.conversion_price from the notes footnote to resolve this."
+                "value is overstated by up to that amount. " + SET_THE_STRIKE
             )
 
     convertible_in_debt = fin.convertible_debt if treatment == "debt" else 0.0

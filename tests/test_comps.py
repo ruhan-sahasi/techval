@@ -431,6 +431,26 @@ def test_convertibles_without_a_strike_are_flagged_once(assumptions):
         assert sum("300mm of convertible notes" in f or "Convertible notes of 300mm" in f for f in m.flags) == 1, m.flags
 
 
+def test_a_peer_is_told_how_its_own_strike_can_be_supplied(assumptions):
+    """The configured conversion price is the target's and never reaches a peer,
+    so a peer's note must not tell the reader to set it: that would price the
+    target on the peer's strike and leave the peer as it was."""
+    fin = hand_financials(
+        ticker="CONV", entity_name="Conv", cik=1, as_of=date(2026, 6, 30),
+        revenue=500.0, gross_profit=350.0, ebit=40.0, da=10.0, sbc=0.0,
+        net_income=50.0, pretax_income=60.0, tax_expense=10.0,
+        interest_expense=0.0, operating_lease_cost=0.0, capex=5.0,
+        diluted_shares=100.0, basic_shares=100.0, cash=100.0, convertible_debt=300.0,
+    )
+    empty = CompanyFacts({"cik": 1, "entityName": "Conv", "facts": {}}, "CONV")
+    peer = compute_peer_metrics(fin, empty, 20.0, assumptions)
+    note = next(f for f in peer.flags if "Convertible notes of 300mm" in f)
+    assert "convertibles.conversion_price" not in note
+    assert note.endswith("Value CONV as the target, with the conversion price from its notes footnote, to resolve this.")
+    bridge = build_ev_bridge(fin, 20.0, assumptions)
+    assert any("Set convertibles.conversion_price" in n for n in bridge.notes)
+
+
 # --------------------------------------------------------------------------- #
 # warranted multiples from a regression on fundamentals
 # --------------------------------------------------------------------------- #
