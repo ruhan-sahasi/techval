@@ -579,6 +579,22 @@
 
   // --------------------------------------------------------- the statements
 
+  // EDGAR registers some names in capitals, "CROWDSTRIKE HOLDINGS, INC.", and
+  // some with a trailing slash, "WALT DISNEY CO/". Such a name is set in
+  // sentence case: a word of four letters or more, or a corporate suffix, is
+  // lowered after its first letter, so a short acronym such as IBM or AT&T is
+  // left alone, and the company's own spelling of its short name is kept.
+  function registered(st) {
+    let n = st.name.replace(/\s*\/[A-Z]{0,2}$/, "");
+    if (/[A-Z]/.test(n) && n === n.toUpperCase()) {
+      n = n.replace(/[A-Z][A-Z.']*/g, (w) => (w.replace(/[^A-Z]/g, "").length >= 4 || /^(INC|CO|CORP|LTD)\.?$/.test(w)
+        ? w.charAt(0) + w.slice(1).toLowerCase() : w));
+      const short = st.short_name || "";
+      if (short && n.toLowerCase().startsWith(short.toLowerCase())) n = short + n.slice(short.length);
+    }
+    return n;
+  }
+
   function renderStatements() {
     const c = companies[ticker];
     const st = c.statements;
@@ -606,7 +622,7 @@
         h("td", { class: "num desc" }, isNum(l.pct_of_revenue) ? pct(l.pct_of_revenue) : ""));
     });
     append(clear(byId("statement-table")), [
-      h("p", { class: "sub" }, st.name + ", CIK " + st.cik + ". Twelve months to " + day(st.ttm_end) + ", USD millions."),
+      h("p", { class: "sub" }, registered(st) + ", CIK " + st.cik + ". Twelve months to " + day(st.ttm_end) + ", USD millions."),
       table(["", "TTM", "% of revenue"], rows, { class: "statement" }),
       legendFor(st),
       st.warnings && st.warnings.length
@@ -683,7 +699,7 @@
     if (l.note) box.append(h("p", null, l.note));
     const links = [];
     if (l.raw_url) links.push(h("a", { href: l.raw_url }, "Raw facts for this tag on data.sec.gov"));
-    links.push(h("a", { href: st.edgar_url }, st.name + " on EDGAR"));
+    links.push(h("a", { href: st.edgar_url }, registered(st) + " on EDGAR"));
     box.append(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
   }
 
