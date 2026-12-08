@@ -476,8 +476,13 @@ def compute_peer_metrics(
     )
 
     def take(
-        metric: str, numerator: float, denominator: float | None, note: str
+        metric: str, numerator: float | None, denominator: float | None, note: str
     ) -> float | None:
+        if numerator is None:
+            # Enterprise value is not positive, and the flag above says so once
+            # for every EV multiple. The multiple's own denominator is not the
+            # reason, and its note would give that as the reason.
+            return None
         try:
             return _ratio(numerator, denominator)
         except NotMeaningfulError as exc:

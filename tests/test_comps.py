@@ -469,13 +469,8 @@ def test_the_ev_ebit_flag_quotes_the_margin_it_divided_by(assumptions, market):
     assert "exceeds the 100x cut-off on an EBIT-before-rent margin of 1.8%" in flags["DDOG"]
     assert "EV/EBIT is NM: the EBIT-before-rent margin is -1.5%." in flags["ZS"]
 
-def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
-    """Cash above market cap plus debt makes every EV multiple negative.
-
-    Negative multiples would drag the whole percentile distribution below zero,
-    so they are withheld with the reason on show while P/E, an equity multiple,
-    survives on its own merits.
-    """
+def _cashbox(assumptions) -> PeerMetrics:
+    """A company holding more cash than its equity and debt are worth."""
     fin = hand_financials(
         ticker="CASHBOX", entity_name="Cashbox", cik=1, as_of=date(2026, 6, 30),
         revenue=500.0, gross_profit=350.0, ebit=40.0, da=10.0, sbc=0.0,
@@ -485,13 +480,38 @@ def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
     )
     # Priced at 10.00 the equity is 1,000mm against 2,000mm of cash: EV -1,000mm.
     empty = CompanyFacts({"cik": 1, "entityName": "Cashbox", "facts": {}}, "CASHBOX")
-    m = compute_peer_metrics(fin, empty, 10.0, assumptions)
+    return compute_peer_metrics(fin, empty, 10.0, assumptions)
+
+
+def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
+    """Cash above market cap plus debt makes every EV multiple negative.
+
+    Negative multiples would drag the whole percentile distribution below zero,
+    so they are withheld with the reason on show while P/E, an equity multiple,
+    survives on its own merits.
+    """
+    m = _cashbox(assumptions)
     assert m.enterprise_value <= 0
     assert m.ev_revenue is None and m.ev_ebitda is None and m.ev_ebit is None
     # EV/Gross Profit has no ceiling to catch it, and came through at -2.9x.
     assert m.ev_gross_profit is None
     assert m.pe is not None and m.pe > 0
     assert any("not positive" in f for f in m.flags)
+
+
+def test_a_negative_enterprise_value_is_the_one_reason_given(assumptions):
+    """Each EV multiple was flagged on its own denominator as well.
+
+    "EV/EBITDA is NM: the EBITDA margin is 10.0%" gave a healthy margin as the
+    reason, and EV/Revenue's "the numerator is not meaningful" gave none. The
+    reason is the enterprise value, and one flag gives it for all four.
+    """
+    m = _cashbox(assumptions)
+    ev = [f for f in m.flags if f.startswith("EV")]
+    assert ev == [
+        "EV multiples are NM: enterprise value of -1,000mm is not positive, because "
+        "cash and investments exceed market capitalisation plus debt."
+    ]
 
 
 def test_convertibles_without_a_strike_are_flagged_once(assumptions):
