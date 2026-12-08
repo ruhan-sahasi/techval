@@ -90,6 +90,24 @@ def test_negative_earnings_suppress_the_multiple_and_flag_it(result):
             assert p.pe is None
 
 
+def test_each_flag_is_a_sentence(result):
+    """The flags print under the table among notes that are all sentences.
+
+    They were fragments, "EV/EBIT NM: EBIT margin -2.5%", and Zscaler's loss
+    was flagged as "P/E NM: GAAP net loss" with no figure for the loss.
+    """
+    flags = {p.ticker: p.flags for p in [*result.peers, result.target]}
+    assert "EV/EBIT is NM: the EBIT margin is -2.5%." in flags["CRWD"]
+    assert (
+        "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%."
+        in flags["CRWD"]
+    )
+    assert "P/E is NM: GAAP net income is a loss of 63mm." in flags["ZS"]
+    for ticker, said in flags.items():
+        for f in said:
+            assert f[0].isupper() and f.endswith("."), (ticker, f)
+
+
 def test_multiple_past_the_cut_off_is_withheld(assumptions, market):
     """A 3,000x EV/EBITDA measures a margin near zero, not a valuation."""
     assumptions.comps.peers = ["MDB"]
@@ -449,7 +467,7 @@ def test_the_ev_ebit_flag_quotes_the_margin_it_divided_by(assumptions, market):
     r = run_comps("MDB", assumptions, FixtureClient(), market)
     flags = {p.ticker: " ".join(p.flags) for p in r.peers}
     assert "exceeds the 100x cut-off on an EBIT-before-rent margin of 1.8%" in flags["DDOG"]
-    assert "EV/EBIT NM: EBIT-before-rent margin -1.5%" in flags["ZS"]
+    assert "EV/EBIT is NM: the EBIT-before-rent margin is -1.5%." in flags["ZS"]
 
 def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
     """Cash above market cap plus debt makes every EV multiple negative.

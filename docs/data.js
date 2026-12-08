@@ -72,15 +72,15 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
+      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
+      "flag": "EV/EBIT is NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "P/E NM: 465x exceeds the 75x cut-off on a net margin of 4.5%",
+      "flag": "P/E is NM: 465x exceeds the 75x cut-off on a net margin of 4.5%.",
       "ticker": "DDOG"
      },
      {
@@ -88,15 +88,15 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%",
+      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -0.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -0.5%.",
       "ticker": "MDB"
      },
      {
-      "flag": "P/E NM: 496x exceeds the 75x cut-off on a net margin of 2.1%",
+      "flag": "P/E is NM: 496x exceeds the 75x cut-off on a net margin of 2.1%.",
       "ticker": "MDB"
      },
      {
@@ -108,15 +108,15 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
+      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -4.0%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -4.0%.",
       "ticker": "ZS"
      },
      {
-      "flag": "P/E NM: GAAP net loss",
+      "flag": "P/E is NM: GAAP net income is a loss of 63mm.",
       "ticker": "ZS"
      }
     ],
@@ -1362,15 +1362,15 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBITDA NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags",
+      "flag": "EV/EBITDA is NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags.",
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -2.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -2.5%.",
       "ticker": "CRWD"
      },
      {
-      "flag": "P/E NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%",
+      "flag": "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%.",
       "ticker": "CRWD"
      },
      {
@@ -1378,15 +1378,15 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%",
+      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -0.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -0.5%.",
       "ticker": "MDB"
      },
      {
-      "flag": "P/E NM: 496x exceeds the 75x cut-off on a net margin of 2.1%",
+      "flag": "P/E is NM: 496x exceeds the 75x cut-off on a net margin of 2.1%.",
       "ticker": "MDB"
      },
      {
@@ -1398,15 +1398,15 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
+      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -4.0%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -4.0%.",
       "ticker": "ZS"
      },
      {
-      "flag": "P/E NM: GAAP net loss",
+      "flag": "P/E is NM: GAAP net income is a loss of 63mm.",
       "ticker": "ZS"
      }
     ],
@@ -3343,15 +3343,15 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
+      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
+      "flag": "EV/EBIT is NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "P/E NM: 465x exceeds the 75x cut-off on a net margin of 4.5%",
+      "flag": "P/E is NM: 465x exceeds the 75x cut-off on a net margin of 4.5%.",
       "ticker": "DDOG"
      },
      {
@@ -3359,15 +3359,15 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBITDA NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags",
+      "flag": "EV/EBITDA is NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags.",
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -2.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -2.5%.",
       "ticker": "CRWD"
      },
      {
-      "flag": "P/E NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%",
+      "flag": "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%.",
       "ticker": "CRWD"
      },
      {
@@ -3379,15 +3379,15 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
+      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -4.0%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -4.0%.",
       "ticker": "ZS"
      },
      {
-      "flag": "P/E NM: GAAP net loss",
+      "flag": "P/E is NM: GAAP net income is a loss of 63mm.",
       "ticker": "ZS"
      }
     ],
@@ -4660,15 +4660,15 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
+      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
+      "flag": "EV/EBIT is NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%.",
       "ticker": "DDOG"
      },
      {
-      "flag": "P/E NM: 465x exceeds the 75x cut-off on a net margin of 4.5%",
+      "flag": "P/E is NM: 465x exceeds the 75x cut-off on a net margin of 4.5%.",
       "ticker": "DDOG"
      },
      {
@@ -4676,15 +4676,15 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBITDA NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags",
+      "flag": "EV/EBITDA is NM: EBITDA (after operating lease cost, per ASC 842) cannot be formed from this filer's tags.",
       "ticker": "CRWD"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -2.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -2.5%.",
       "ticker": "CRWD"
      },
      {
-      "flag": "P/E NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%",
+      "flag": "P/E is NM: 4,724x exceeds the 75x cut-off on a net margin of 0.8%.",
       "ticker": "CRWD"
      },
      {
@@ -4692,15 +4692,15 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%",
+      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBIT NM: EBIT margin -0.5%",
+      "flag": "EV/EBIT is NM: the EBIT margin is -0.5%.",
       "ticker": "MDB"
      },
      {
-      "flag": "P/E NM: 496x exceeds the 75x cut-off on a net margin of 2.1%",
+      "flag": "P/E is NM: 496x exceeds the 75x cut-off on a net margin of 2.1%.",
       "ticker": "MDB"
      }
     ],

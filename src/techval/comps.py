@@ -167,7 +167,7 @@ class PeerMetrics:
             "EV/EBITDA": self.ev_ebitda,
             "EV/EBIT": self.ev_ebit,
             "P/E": self.pe,
-            "Flags": "; ".join(self.flags),
+            "Flags": " ".join(self.flags),
         }
 
 
@@ -282,7 +282,7 @@ def _ratio(numerator: float | None, denominator: float | None) -> float:
     if denominator is None:
         raise NotMeaningfulError("the denominator is not reported")
     if denominator <= 0:
-        raise NotMeaningfulError(f"denominator of {denominator:,.0f}mm is not positive")
+        raise NotMeaningfulError(f"the denominator of {denominator:,.0f}mm is not positive")
     return numerator / denominator
 
 
@@ -350,15 +350,15 @@ def _revenue_growth(
     )
     if raw is None:
         flags.append(
-            "Revenue growth NM: the twelve months ended "
-            f"{prior_as_of} cannot be tiled from the periods this filer reports"
+            "Revenue growth is NM: the twelve months ended "
+            f"{prior_as_of} cannot be tiled from the periods this filer reports."
         )
         return None
 
     prior = raw / _MM
     if prior <= 0:
         flags.append(
-            f"Revenue growth NM: prior-year revenue of {prior:,.0f}mm is not positive"
+            f"Revenue growth is NM: prior-year revenue of {prior:,.0f}mm is not positive."
         )
         return None
 
@@ -368,7 +368,7 @@ def _revenue_growth(
     if current and prov.tag and prov.tag != current:
         flags.append(
             f"Revenue growth spans two tags: {current} this year against "
-            f"{prov.tag} a year ago"
+            f"{prov.tag} a year ago."
         )
     return fin.revenue / prior - 1.0
 
@@ -437,8 +437,8 @@ def compute_peer_metrics(
     ev_numerator: float | None = ev
     if ev <= 0:
         flags.append(
-            f"EV multiples NM: enterprise value of {ev:,.0f}mm is not positive; "
-            "cash and investments exceed market capitalisation plus debt"
+            f"EV multiples are NM: enterprise value of {ev:,.0f}mm is not positive, "
+            "because cash and investments exceed market capitalisation plus debt."
         )
         ev_numerator = None
 
@@ -481,7 +481,7 @@ def compute_peer_metrics(
         try:
             return _ratio(numerator, denominator)
         except NotMeaningfulError as exc:
-            flags.append(f"{metric} NM: {note or exc}")
+            flags.append(f"{metric} is NM: {note or exc}.")
             return None
 
     if unleased:
@@ -489,9 +489,9 @@ def compute_peer_metrics(
     elif ebitda is None:
         ebitda_note = f"{basis} cannot be formed from this filer's tags"
     elif ebitda_margin is None:
-        ebitda_note = "no revenue reported"
+        ebitda_note = "no revenue is reported"
     else:
-        ebitda_note = f"EBITDA margin {ebitda_margin:.1%}"
+        ebitda_note = f"the EBITDA margin is {ebitda_margin:.1%}"
 
     def cap(metric: str, value: float | None, ceiling: float, basis_note: str):
         """Withhold a multiple whose denominator has collapsed toward zero.
@@ -503,7 +503,7 @@ def compute_peer_metrics(
         if value is None or value <= ceiling:
             return value
         flags.append(
-            f"{metric} NM: {value:,.0f}x exceeds the {ceiling:,.0f}x cut-off {basis_note}"
+            f"{metric} is NM: {value:,.0f}x exceeds the {ceiling:,.0f}x cut-off {basis_note}."
         )
         return None
 
@@ -521,7 +521,7 @@ def compute_peer_metrics(
         if unleased
         else f"{ebit_basis} cannot be formed from this filer's tags"
         if ebit_den is None
-        else f"{ebit_label} {ebit_margin:.1%}"
+        else f"the {ebit_label} is {ebit_margin:.1%}"
     )
 
     ev_ebitda = take("EV/EBITDA", ev_numerator, ebitda, ebitda_note)
@@ -529,9 +529,9 @@ def compute_peer_metrics(
         # Above the cut-off the multiple is measuring how close the margin is to
         # zero, not how the market prices the business.
         flags.append(
-            f"EV/EBITDA NM: {ev_ebitda:,.0f}x exceeds the "
+            f"EV/EBITDA is NM: {ev_ebitda:,.0f}x exceeds the "
             f"{assumptions.comps.ev_ebitda_nm_threshold:,.0f}x cut-off on an "
-            f"EBITDA margin of {ebitda_margin:.1%}"
+            f"EBITDA margin of {ebitda_margin:.1%}."
         )
         ev_ebitda = None
 
@@ -543,8 +543,8 @@ def compute_peer_metrics(
         # flags leave the bridge out, so they need it said here.
         flags.append(
             f"EV carries {bridge.convertible_in_debt:,.0f}mm of convertible notes as "
-            "debt with no conversion price supplied; if they are in the money EV is "
-            "overstated by up to that amount"
+            "debt with no conversion price supplied. If they are in the money, EV is "
+            "overstated by up to that amount."
         )
 
     return PeerMetrics(
@@ -570,7 +570,7 @@ def compute_peer_metrics(
             fin.gross_profit,
             "gross profit is not tagged in this filer's statements"
             if fin.gross_profit is None
-            else f"gross margin {fin.gross_margin:.1%}",
+            else f"the gross margin is {fin.gross_margin:.1%}",
         ),
         ev_ebitda=ev_ebitda,
         ev_ebit=cap(
@@ -585,7 +585,9 @@ def compute_peer_metrics(
                 "P/E",
                 bridge.equity_value,
                 fin.net_income,
-                "GAAP net loss" if fin.net_income < 0 else "",
+                f"GAAP net income is a loss of {-fin.net_income:,.0f}mm"
+                if fin.net_income < 0
+                else "",
             ),
             assumptions.comps.pe_nm_threshold,
             f"on a net margin of {(fin.net_income / fin.revenue if fin.revenue else 0):.1%}",
