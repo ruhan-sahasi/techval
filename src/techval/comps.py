@@ -654,21 +654,22 @@ def _implied_frame(
         vals = _observed(peers, attr)
 
         if metric is None or metric <= 0:
-            shown = (
-                "is not reported"
+            # A figure that is missing and one that is negative fail for
+            # different reasons, and the note gives the one that applies.
+            why = (
+                f"{target.ticker}'s own {metric_text} is not reported, so there is "
+                "nothing to apply the peers' multiple to."
                 if metric is None
-                else f"of {metric:,.0f}mm is not positive"
+                else f"{target.ticker}'s own {metric_text} of {metric:,.0f}mm is not "
+                "positive. A positive multiple on a negative denominator returns a "
+                "negative value, which is not a valuation."
             )
             # The row is missing for the target's reason; if the peers gave
             # nothing either, that is said here, since it is said nowhere else.
             either = (
                 f" No peer produced a meaningful {label} either." if vals.size == 0 else ""
             )
-            notes.append(
-                f"{label} is not applied: {target.ticker}'s own {metric_text} {shown}. "
-                "A positive multiple on a negative denominator returns a negative "
-                f"value, which is not a valuation.{either}"
-            )
+            notes.append(f"{label} is not applied: {why}{either}")
             continue
         if vals.size == 0:
             notes.append(

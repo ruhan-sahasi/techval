@@ -230,6 +230,25 @@ def test_a_target_without_the_metric_still_hears_that_no_peer_priced_it(
     assert ebit.endswith(" No peer produced a meaningful EV/EBIT either.")
 
 
+def test_a_target_metric_that_is_not_reported_is_not_called_negative(
+    assumptions, market
+):
+    """CrowdStrike files no combined D&A tag, so its EBITDA is not reported.
+
+    The note went on to the reason for a negative EBITDA, that a positive
+    multiple on a negative denominator returns a negative value, about a figure
+    that is not there at all.
+    """
+    assumptions.comps.peers = ["DDOG", "MDB", "ZS"]
+    r = run_comps("CRWD", assumptions, FixtureClient(), market)
+    (ebitda,) = _about(r.notes, "EV/EBITDA")
+    assert ebitda.startswith(
+        "EV/EBITDA is not applied: CRWD's own EBITDA is not reported, so there is "
+        "nothing to apply the peers' multiple to."
+    )
+    assert "denominator" not in ebitda
+
+
 # --------------------------------------------------------------------------- #
 # conventions
 # --------------------------------------------------------------------------- #
