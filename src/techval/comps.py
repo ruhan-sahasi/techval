@@ -251,6 +251,9 @@ class CompsResult:
     exclusions: list[PeerExclusion]
     stats: pd.DataFrame
     implied: pd.DataFrame
+    # The target's own bridge. Every implied price walks back to equity through
+    # it, so a command that prints no bridge prints its notes with the comps.
+    bridge: EVBridge
     notes: list[str] = field(default_factory=list)
     # None whenever comps.regression.enabled is off, and also whenever it is on
     # but the sample will not carry a fit. The reason is in ``notes`` either way.
@@ -417,6 +420,8 @@ def compute_peer_metrics(
     ev = bridge.enterprise_value
     # A peer is priced with no strike (see _for_company), and setting one would
     # change the target, not the peer, so its note says how to supply its own.
+    # The target's bridge notes are left out: run_comps keeps that bridge on
+    # its result, and whatever prints the comps prints its notes once.
     flags: list[str] = (
         [
             n.replace(
@@ -539,18 +544,6 @@ def compute_peer_metrics(
             f"EBITDA margin of {ebitda_margin:.1%}."
         )
         ev_ebitda = None
-
-    conv = assumptions.convertibles.conversion_price
-    if is_target and bridge.convertible_in_debt > 0 and conv is None:
-        # If the converts are in the money their shares already sit inside
-        # diluted WASO, and this EV counts the instrument twice. A peer's flags
-        # open with its bridge's notes, which say so already; the target's
-        # flags leave the bridge out, so they need it said here.
-        flags.append(
-            f"EV carries {bridge.convertible_in_debt:,.0f}mm of convertible notes as "
-            "debt with no conversion price supplied. If they are in the money, EV is "
-            "overstated by up to that amount."
-        )
 
     return PeerMetrics(
         ticker=fin.ticker,
@@ -1137,6 +1130,7 @@ def run_comps(
         exclusions=exclusions,
         stats=stats,
         implied=implied,
+        bridge=target_bridge,
         notes=notes,
         regression=regression,
     )

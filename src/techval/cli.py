@@ -445,7 +445,13 @@ def _render_dcf(d) -> None:
     print_notes(console, d.notes)
 
 
-def _render_comps(result) -> None:
+def _render_comps(result, *, bridge_shown: bool = False) -> None:
+    """The comp set, its statistics and the target's implied range.
+
+    ``bridge_shown`` says the target's bridge, notes and all, is already on
+    screen. Otherwise its notes are printed here, since every implied price
+    walks back to equity through that bridge.
+    """
     print_rule(console, f"Trading comparables: {result.target.ticker}")
     df = result.table()
     show = df[
@@ -501,6 +507,12 @@ def _render_comps(result) -> None:
         f"{p.ticker}: {f}" for p in result.peers for f in p.flags
     ]
     print_notes(console, flags, heading="Suppressed multiples")
+    if not bridge_shown:
+        print_notes(
+            console,
+            result.bridge.notes,
+            heading=f"{result.target.ticker}'s enterprise value bridge",
+        )
     print_notes(console, result.notes)
 
 
@@ -618,7 +630,7 @@ def value(
             )
 
         if comps_result is not None:
-            _render_comps(comps_result)
+            _render_comps(comps_result, bridge_shown=True)
 
         path = _chart(
             ticker, fin, market, d, comps_result, price, out,

@@ -21,6 +21,7 @@ from techval import cli as C
 from techval import commands_peers, commands_sotp
 from techval.dcf import run_dcf
 from techval.edgar import CompanyFacts
+from techval.ev_bridge import build_ev_bridge
 from techval.errors import MissingDataError
 from techval.financials import build_financials
 from techval.market import CsvSource
@@ -221,6 +222,43 @@ def test_the_value_report_carries_its_sections(tmp_path):
         "Output",
     ):
         assert heading in result.output, heading
+
+
+# --------------------------------------------------------------------------- #
+# the target's bridge notes are printed once, wherever its comps are
+# --------------------------------------------------------------------------- #
+
+
+def _targets_bridge(config: Path):
+    """DDOG's bridge as the comps build it, on diluted WASO."""
+    assumptions, client, market = C._setup(config, True, AS_OF)
+    fin = build_financials("DDOG", facts=client.company_facts("DDOG"))
+    return build_ev_bridge(fin, market.spot("DDOG"), assumptions)
+
+
+def test_the_comps_command_prints_what_the_targets_bridge_noted(tmp_path):
+    """``comps DDOG`` prints no bridge, yet its implied prices walk back to
+    equity through Datadog's. None of that bridge's notes were printed, so the
+    command never said that the convertible notes sit in debt for want of a
+    conversion price, or how to supply one."""
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    notes = _targets_bridge(config).notes
+    assert any("Set convertibles.conversion_price" in n for n in notes)
+    for note in notes:
+        assert text.count(note) == 1, note
+
+
+def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
+    """Its bridge section prints them, so the comps further down do not."""
+    config = _config(tmp_path)
+    text = flat(run_value("-c", str(config)).output)
+    caveat = next(
+        n for n in _targets_bridge(config).notes if "Set convertibles.conversion_price" in n
+    )
+    assert text.count(caveat) == 1
 
 
 # --------------------------------------------------------------------------- #
