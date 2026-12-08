@@ -255,11 +255,30 @@
         o.source ? h("p", { class: "chart-source" }, "Source: ", o.source) : null));
   }
 
+  // Each table is named by the caption set above it, so a screen reader that
+  // moves from table to table hears what each one holds, not just "table". A
+  // table under no caption takes the line that describes it instead.
+  let tableNames = 0;
+  function nameTables() {
+    for (const t of document.querySelectorAll("table:not([aria-labelledby])")) {
+      let caption = null, sub = null;
+      for (let el = (t.closest(".heat-grid") || t.closest(".scroll") || t).previousElementSibling; el && !caption; el = el.previousElementSibling) {
+        if (el.matches(".caption, summary, .specimen-head, h3")) caption = el;
+        else if (!sub && el.matches(".sub")) sub = el;
+      }
+      const by = caption || sub;
+      if (!by) continue;
+      if (!by.id) by.id = "table-name-" + ++tableNames;
+      t.setAttribute("aria-labelledby", by.id);
+    }
+  }
+
   // A table wider than its box scrolls inside it. The box is then reachable
   // from the keyboard, so the scroll is not for the mouse alone, and its row
   // labels stay put while the figures move under them, unless the labels
   // would take up most of the box themselves.
   function markScrollers() {
+    nameTables();
     for (const box of document.querySelectorAll(".scroll, pre.code")) {
       const over = box.scrollWidth > box.clientWidth + 1;
       if (over) {
