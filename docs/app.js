@@ -1272,7 +1272,7 @@
       h("div", { class: "grid-2 chart-pair" },
         chart({
           title: order[0].method === "encoder" ? "The two-tower model beats every simpler method" : "How each method ranks the named peers",
-          sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. The middle rows score each input with no learning on top; the dashed line is a random order.",
+          sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. It scores a ranking’s first " + E.k + " picks from 0, when none is a peer the proxy named, to 1, when the named peers fill the top places; a higher place counts for more. The middle rows score each input with no learning on top; the dashed line is a random order.",
           svg: bars(items, { name: "methods", label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half"), ref: { value: H.random, label: "random order" } }),
         }),
         chart({
