@@ -488,7 +488,7 @@ def _ebit_from_pretax(flow, prov, warnings, missing: MissingDataError) -> float:
     warnings.append(
         "EBIT: the filer tags no recent operating income, so it is pre-tax income plus "
         "interest expense, which also carries any other income or expense booked "
-        "below the operating line, interest earned on cash among it"
+        "below the operating line, interest earned on cash among it."
     )
     return pretax + interest
 
@@ -558,12 +558,12 @@ def _within_filed_dilution(diluted, warnings, prov, facts: CompanyFacts, as_of: 
         tags_tried=tiled.tags_tried,
     )
     warnings.append(
-        f"diluted shares: tiling the trailing year from filed diluted averages gave "
+        f"Diluted shares: tiling the trailing year from filed diluted averages gave "
         f"{diluted:,.2f}mm, outside the {basic + low:,.2f}mm to {basic + high:,.2f}mm "
         f"that the {basic:,.2f}mm basic average and the dilution filed for the "
         "trailing year's periods allow. Diluted averages of overlapping periods do "
         "not subtract, so the count is the basic average plus the "
-        f"{dilution:,.2f}mm of dilution filed for {period}"
+        f"{dilution:,.2f}mm of dilution filed for {period}."
     )
     return rebuilt
 
@@ -607,9 +607,9 @@ def _diluted_shares(flow, warnings, prov, facts: CompanyFacts, as_of: date) -> f
                 ),
             ) from no_basic
         warnings.append(
-            f"diluted shares: the filer reports no diluted count, and with a net loss "
+            f"Diluted shares: the filer reports no diluted count, and with a net loss "
             f"of {-net_income:,.1f}mm every potential share is anti-dilutive, so the "
-            "basic weighted average is the diluted one"
+            "basic weighted average is the diluted one."
         )
         return basic
     return _within_filed_dilution(diluted, warnings, prov, facts, as_of)
@@ -656,9 +656,10 @@ def build_financials(
         prov[concept] = p
         if p.method.startswith("latest filed fiscal year"):
             warnings.append(
-                f"{concept}: only reported annually, so the figure shown is "
+                f"{concept[:1].upper()}{concept[1:]} is reported only annually, so "
+                "the figure shown covers "
                 f"{p.periods[0] if p.periods else 'the latest fiscal year'}, not "
-                "the trailing twelve months"
+                "the trailing twelve months."
             )
         return None if val is None else val / scale
 
@@ -749,7 +750,7 @@ def build_financials(
             f"{inside_debt:,.1f}mm of finance lease liabilities is inside the "
             f"debt figure, because the filer tags its debt line as "
             f"{' and '.join(debt.source_tags)}. It is not added a second time "
-            "through the lease line"
+            "through the lease line."
         )
 
     convertible_nc = (
@@ -771,9 +772,9 @@ def build_financials(
     convertible = convertible_nc + convertible_cur
     if convertible > 0 and abs(straight - convertible) < 1e-6:
         warnings.append(
-            f"straight debt: {debt.describe()} reads {straight:,.1f}mm, the same "
+            f"Straight debt: {debt.describe()} reads {straight:,.1f}mm, the same "
             f"balance as the convertible notes at {as_of}, so it is the notes tagged "
-            "twice and is counted once, as convertible debt"
+            "twice and is counted once, as convertible debt."
         )
         straight = 0.0
 
@@ -1046,7 +1047,9 @@ def _debt_control(
                     "sheet and supply it, or value the equity directly"
                 ),
             )
-        warnings.append(detail + ". The gap is not explained by the ladder")
+        warnings.append(
+            f"{detail[:1].upper()}{detail[1:]}. The gap is not explained by the ladder."
+        )
 
     # The overstatement arm compares straight debt alone, not the whole of the
     # claims. A filer's total-debt concept need not contain its convertibles or
@@ -1057,10 +1060,10 @@ def _debt_control(
     # flag a balance sheet that is already right.
     if live_totals and fin.straight_debt - max(live_totals) >= material:
         warnings.append(
-            f"straight debt resolved to {fin.straight_debt:,.1f}mm against a "
+            f"Straight debt resolved to {fin.straight_debt:,.1f}mm against a "
             f"reported total of {max(live_totals):,.1f}mm at {as_of}. The usual "
             "cause is a finance lease counted both inside a debt caption and "
-            "again on its own tag"
+            "again on its own tag."
         )
 
 
@@ -1090,16 +1093,17 @@ def _run_controls(
         and fin.interest_expense > 1.0
     ):
         warnings.append(
-            f"no debt tag resolved, yet {fin.interest_expense:,.1f}mm of interest "
-            "expense was reported; the filer may tag borrowings under a concept "
-            "outside the ladder in tags.py"
+            f"No debt tag resolved, yet {fin.interest_expense:,.1f}mm of interest "
+            "expense was reported. The filer may tag borrowings under a concept "
+            "outside the ladder in tags.py."
         )
 
     note = facts.split_note()
     if note:
         warnings.append(
-            f"{note}. Share counts and per-share figures from earlier filings have "
-            "been restated into current units before any period was aggregated"
+            f"{note[:1].upper()}{note[1:]}. Share counts and per-share figures from "
+            "earlier filings have been restated into current units before any "
+            "period was aggregated."
         )
 
     # Tie share count back to the filer's own arithmetic. Net income divided by
@@ -1122,7 +1126,7 @@ def _run_controls(
                 f"EPS tie-out: net income over diluted shares gives "
                 f"{implied:,.2f}, against {eps_reported:,.2f} summed from the "
                 "filings. A gap this size usually means share counts from either "
-                "side of a corporate action have been mixed"
+                "side of a corporate action have been mixed."
             )
 
     if fin.current_assets:
@@ -1133,9 +1137,9 @@ def _run_controls(
         residual = fin.current_assets - accounted
         if residual > 0.25 * fin.current_assets:
             warnings.append(
-                f"balance-sheet tie-out: {residual:,.0f}mm of current assets "
+                f"Balance-sheet tie-out: {residual:,.0f}mm of current assets "
                 f"({residual / fin.current_assets:.0%}) is not explained by cash, "
                 "short-term investments or receivables. If any of it is marketable "
                 "securities tagged outside the ladder, enterprise value is "
-                "overstated by that amount"
+                "overstated by that amount."
             )

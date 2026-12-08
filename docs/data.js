@@ -1189,8 +1189,8 @@ window.TECHVAL = {
     "ticker": "CRWD",
     "ttm_end": "2026-07-31",
     "warnings": [
-     "operating lease cost: only reported annually, so the figure shown is 2025-02-01..2026-01-31, not the trailing twelve months",
-     "4-for-1 share split in effect by the filing of 2026-08-27. Share counts and per-share figures from earlier filings have been restated into current units before any period was aggregated"
+     "Operating lease cost is reported only annually, so the figure shown covers 2025-02-01..2026-01-31, not the trailing twelve months.",
+     "A 4-for-1 share split was in effect by the filing of 2026-08-27. Share counts and per-share figures from earlier filings have been restated into current units before any period was aggregated."
     ]
    },
    "valued": true,
@@ -3268,7 +3268,7 @@ window.TECHVAL = {
     "ticker": "DIS",
     "ttm_end": "2026-06-27",
     "warnings": [
-     "operating lease cost: only reported annually, so the figure shown is 2024-09-29..2025-09-27, not the trailing twelve months"
+     "Operating lease cost is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months."
     ]
    },
    "valued": false
@@ -20102,7 +20102,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "8b1ddc2a293123c6",
+  "engine": "3bba79ed2256d6a2",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

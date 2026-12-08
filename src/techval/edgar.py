@@ -51,6 +51,7 @@ import requests
 from . import former_tickers
 from .tags import Renamed
 from .errors import DataSourceError, MissingDataError, StaleDataError
+from .prose import with_article
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
@@ -721,7 +722,8 @@ class CompanyFacts:
         if not splits:
             return None
         return "; ".join(
-            f"{f:g}-for-1 share split in effect by the filing of {d}"
+            f"{with_article(f'{f:g}-for-1')} share split was in effect by the "
+            f"filing of {d}"
             for d, f in splits
         )
 

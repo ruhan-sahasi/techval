@@ -245,7 +245,7 @@ def test_a_diluted_count_no_filed_period_supports_is_rebuilt_from_basic():
     assert fin.diluted_shares == pytest.approx(333.30 + (357.330 - 334.778), abs=0.005)
     assert fin.provenance["diluted shares"].periods[-1] == "2024-01-01..2024-09-30"
     assert any(
-        w.startswith("diluted shares: tiling the trailing year from filed diluted averages "
+        w.startswith("Diluted shares: tiling the trailing year from filed diluted averages "
                      "gave 376.37mm, outside the 333.30mm to 359.56mm")
         for w in fin.warnings
     )
@@ -266,7 +266,7 @@ def test_a_diluted_count_below_the_basic_one_is_rebuilt():
 
 def test_a_diluted_count_the_filed_periods_support_is_kept(ddog):
     assert ddog.provenance["diluted shares"].tag == "WeightedAverageNumberOfDilutedSharesOutstanding"
-    assert not any(w.startswith("diluted shares") for w in ddog.warnings)
+    assert not any(w.startswith("Diluted shares") for w in ddog.warnings)
 
 
 # --------------------------------------------------------------------------- #
@@ -1144,3 +1144,70 @@ def test_a_net_interest_figure_is_read_as_filed():
     assert fin.provenance["interest expense"].tag == "InterestIncomeExpenseNet"
     assert fin.interest_expense == pytest.approx(-(11.059 - 6.038) + 6.374)
     assert not fin.provenance["interest expense"].note
+
+
+def _no_operating_income() -> CompanyFacts:
+    stripped = copy.deepcopy(load_payload("DDOG"))
+    del stripped["facts"]["us-gaap"]["OperatingIncomeLoss"]
+    return CompanyFacts(stripped, "DDOG")
+
+
+@pytest.mark.parametrize(
+    ("ticker", "facts", "about"),
+    [
+        ("CRWD", lambda: load_facts("CRWD"), "share split"),
+        ("VZ", lambda: load_facts("VZ"), "tie-out"),
+        (
+            "VZ",
+            lambda: load_facts("VZ", knowledge_date=date(2026, 3, 1)),
+            "inside the debt figure",
+        ),
+        (
+            "DDOG",
+            lambda: load_facts("DDOG", knowledge_date=date(2024, 11, 15)),
+            "filed diluted averages",
+        ),
+        (
+            "ZS",
+            lambda: load_facts("ZS", knowledge_date=date(2024, 3, 15)),
+            "notes tagged twice",
+        ),
+        (
+            "DDOG",
+            lambda: CompanyFacts(_without_diluted(loss=True), "DDOG"),
+            "anti-dilutive",
+        ),
+        ("DDOG", _no_operating_income, "no recent operating income"),
+        (
+            "TEST",
+            lambda: _facts_with_debt(
+                {
+                    "LongTermDebtNoncurrent": [("2026-06-30", 9_409e6)],
+                    "SeniorNotes": [("2026-06-30", 10_876e6)],
+                }
+            ),
+            "not explained by the ladder",
+        ),
+    ],
+)
+def test_every_warning_the_statements_raise_is_a_sentence(ticker, facts, about):
+    """They print under "Data quality" and on the page among notes that are
+    all sentences, and they were fragments with neither a capital nor a full
+    stop: "operating lease cost: only reported annually, so the figure shown
+    is 2025-02-01..2026-01-31, not the trailing twelve months"."""
+    fin = build_financials(ticker, facts=facts())
+    assert any(about in w for w in fin.warnings), fin.warnings
+    for w in fin.warnings:
+        assert (w[0].isupper() or w[0].isdigit()) and w.endswith("."), w
+
+
+def test_the_warnings_on_crowdstrikes_page_read_as_sentences():
+    """A figure is not a period, and a split was in effect rather than being it."""
+    crwd = build_financials("CRWD", facts=load_facts("CRWD"))
+    assert crwd.warnings == [
+        "Operating lease cost is reported only annually, so the figure shown "
+        "covers 2025-02-01..2026-01-31, not the trailing twelve months.",
+        "A 4-for-1 share split was in effect by the filing of 2026-08-27. Share "
+        "counts and per-share figures from earlier filings have been restated "
+        "into current units before any period was aggregated.",
+    ]
