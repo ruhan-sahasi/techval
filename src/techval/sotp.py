@@ -841,7 +841,7 @@ def _checks(
     line = (
         f"Largest segment {largest.name!r} is {largest.share_of_total:.1%} of the "
         f"value of the parts at {largest.multiple:,.1f}x {largest.multiple_label} "
-        f"and {revenue_share:.1%} of revenue, a wedge of {wedge:+.1%}."
+        f"and {revenue_share:.1%} of revenue, a wedge of {wedge * 100:+.1f} points."
     )
     if abs(wedge) > _CONCENTRATION_FLAG:
         line = "FLAG: " + line + (
