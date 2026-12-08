@@ -200,10 +200,12 @@ _NOL_TAGS = ("OperatingLossCarryforwards",)
 # almost four quarters behind the balance sheet the rest of the model uses.
 _NOL_TOLERANCE_DAYS = 400
 
+# Each opens a sentence about its terminal value, which it modifies, so the
+# two-word methods are hyphenated as the notes hyphenate them.
 _TV_LABELS = {
     "gordon": "Gordon",
-    "exit_multiple": "Exit multiple",
-    "value_driver": "Value driver",
+    "exit_multiple": "Exit-multiple",
+    "value_driver": "Value-driver",
 }
 
 

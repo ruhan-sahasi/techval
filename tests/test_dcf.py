@@ -314,6 +314,21 @@ def test_a_return_is_read_with_the_article_its_figure_takes(
     assert "at an 11.3% return on capital" in d.terminal_value_driver.note
 
 
+def test_a_method_naming_a_terminal_value_is_hyphenated(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """Datadog's checks said "Value driver terminal value is 74% of enterprise
+    value." two lines above "Value-driver terminal value of 8,538mm"."""
+    assumptions.dcf.exit_multiple = 20.0
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    shares = [
+        c.removeprefix("FLAG: ") for c in d.checks if "terminal value is" in c
+    ]
+    assert any(c.startswith("Exit-multiple terminal value is ") for c in shares)
+    assert any(c.startswith("Value-driver terminal value is ") for c in shares)
+    assert not [c for c in shares if c.startswith(("Exit multiple", "Value driver"))]
+
+
 def test_terminal_growth_above_wacc_is_rejected(
     ddog, ddog_bridge, assumptions, wacc_result
 ):
@@ -1217,7 +1232,7 @@ def test_value_driver_and_gordon_agree_when_the_reinvestment_agrees(
     steady_gordon = (nopat - reinvestment) / (PINNED_WACC - g)
     assert second.terminal_value_driver.value == pytest.approx(steady_gordon, rel=1e-9)
 
-    line = next(c for c in second.checks if "Value-driver terminal value" in c)
+    line = next(c for c in second.checks if c.startswith("Value-driver terminal value of "))
     assert f"{reinvestment:,.0f}mm" in line
     assert "reinvests 0mm" in line
 
