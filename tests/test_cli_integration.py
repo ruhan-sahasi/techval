@@ -251,6 +251,18 @@ def test_the_comps_command_prints_what_the_targets_bridge_noted(tmp_path):
         assert text.count(note) == 1, note
 
 
+def test_the_peers_flags_are_headed_as_flags(tmp_path):
+    """A peer's flags open with its bridge's notes, which suppress nothing:
+    Zscaler's convertible notes and CrowdStrike's net cash were listed under
+    "Suppressed multiples". The list is headed as the other commands head theirs."""
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert "Suppressed multiples" not in text
+    assert " Flags - CRWD: Enterprise value sits " in text
+
+
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
     """Its bridge section prints them, so the comps further down do not."""
     config = _config(tmp_path)

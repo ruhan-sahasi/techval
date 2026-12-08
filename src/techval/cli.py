@@ -506,7 +506,7 @@ def _render_comps(result, *, bridge_shown: bool = False) -> None:
     flags = [
         f"{p.ticker}: {f}" for p in result.peers for f in p.flags
     ]
-    print_notes(console, flags, heading="Suppressed multiples")
+    print_notes(console, flags, heading="Flags")
     if not bridge_shown:
         print_notes(
             console,
