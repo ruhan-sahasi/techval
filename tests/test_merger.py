@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import replace
 from datetime import date
 
@@ -269,6 +270,26 @@ def test_contribution_percentages_are_withheld_on_a_negative_metric(hand_case):
     assert ebit_row.acquirer_pct is None
     assert ebit_row.target_pct is None
     assert ebit_row.acquirer == pytest.approx(-400.0)
+
+
+def test_every_merger_note_reads_as_a_sentence(hand_case):
+    """The notes print one to a line, in the CLI and on the page, so each starts
+    as a sentence does, or with the setting it names, and ends with a full stop."""
+    _, a, acq, tgt = hand_case
+    runs = [_rerun(replace(acq, net_income=20.0), tgt, a)]
+    a.merger.synergies.phase_in_year_one = 0.5
+    a.merger.synergies.cost_to_achieve = 300.0
+    a.merger.include_intangible_amortization = True
+    a.merger.intangible_step_up = 400.0
+    runs.append(_rerun(acq, tgt, a))
+    runs.append(_rerun(replace(acq, ebit=-400.0, net_income=-300.0), tgt, a))
+    notes = [n for r in runs for n in (*r.accretion.notes, *r.notes)]
+    assert len(notes) >= 8
+    for note in notes:
+        assert re.match(r"[A-Z0-9]|[a-z_]+\.[a-z_]", note), note
+        assert note.endswith("."), note
+    withheld = "Contribution shares for EBITDA, EBIT and net income are withheld because one side"
+    assert any(n.startswith(withheld) for n in notes)
 
 
 def test_contribution_is_shown_where_both_sides_are_positive(hand_case):

@@ -77,7 +77,7 @@ from . import tags
 from .config import Assumptions
 from .edgar import CompanyFacts, EdgarClient
 from .errors import ConfigError, DataSourceError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, build_ev_bridge, equity_value_from_ev
+from .ev_bridge import SET_THE_STRIKE, EVBridge, build_ev_bridge, equity_value_from_ev
 from .financials import Financials, build_financials
 from .market import MarketData
 
@@ -415,7 +415,20 @@ def compute_peer_metrics(
     """
     bridge = build_ev_bridge(fin, price, _for_company(assumptions, is_target))
     ev = bridge.enterprise_value
-    flags: list[str] = list(bridge.notes) if not is_target else []
+    # A peer is priced with no strike (see _for_company), and setting one would
+    # change the target, not the peer, so its note says how to supply its own.
+    flags: list[str] = (
+        [
+            n.replace(
+                SET_THE_STRIKE,
+                f"Value {fin.ticker} as the target, with the conversion price from "
+                "its notes footnote, to resolve this.",
+            )
+            for n in bridge.notes
+        ]
+        if not is_target
+        else []
+    )
 
     # A negative enterprise value means the market prices the equity below the
     # cash on hand. It happens, and every EV multiple built on it comes out
@@ -523,10 +536,11 @@ def compute_peer_metrics(
         ev_ebitda = None
 
     conv = assumptions.convertibles.conversion_price
-    if bridge.convertible_in_debt > 0 and conv is None:
-        # Worth flagging on every peer that carries converts: if they are in the
-        # money their shares already sit inside diluted WASO, and this EV counts
-        # the instrument twice.
+    if is_target and bridge.convertible_in_debt > 0 and conv is None:
+        # If the converts are in the money their shares already sit inside
+        # diluted WASO, and this EV counts the instrument twice. A peer's flags
+        # open with its bridge's notes, which say so already; the target's
+        # flags leave the bridge out, so they need it said here.
         flags.append(
             f"EV carries {bridge.convertible_in_debt:,.0f}mm of convertible notes as "
             "debt with no conversion price supplied; if they are in the money EV is "

@@ -64,7 +64,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -73,10 +73,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
-      "ticker": "DDOG"
-     },
-     {
-      "flag": "EV carries 986mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "DDOG"
      },
      {
@@ -104,7 +100,7 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -113,10 +109,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
-      "ticker": "ZS"
-     },
-     {
-      "flag": "EV carries 1,696mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "ZS"
      },
      {
@@ -1401,7 +1393,7 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -1410,10 +1402,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
-      "ticker": "ZS"
-     },
-     {
-      "flag": "EV carries 1,696mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "ZS"
      },
      {
@@ -3353,7 +3341,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -3362,10 +3350,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
-      "ticker": "DDOG"
-     },
-     {
-      "flag": "EV carries 986mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "DDOG"
      },
      {
@@ -3393,7 +3377,7 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -3402,10 +3386,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
-      "ticker": "ZS"
-     },
-     {
-      "flag": "EV carries 1,696mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "ZS"
      },
      {
@@ -4681,7 +4661,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -4690,10 +4670,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
-      "ticker": "DDOG"
-     },
-     {
-      "flag": "EV carries 986mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "DDOG"
      },
      {
@@ -5937,16 +5913,16 @@ window.TECHVAL = {
    "A": "Agilent Technologies, Inc.",
    "AAPL": "Apple Inc.",
    "ABNB": "Airbnb, Inc.",
-   "ACIW": "Aci Worldwide, Inc.",
+   "ACIW": "ACI Worldwide, Inc.",
    "ACN": "Accenture plc",
    "ADBE": "Adobe Inc.",
    "ADI": "Analog Devices Inc",
    "ADSK": "Autodesk, Inc.",
    "AKAM": "Akamai Technologies Inc",
-   "AMAT": "Applied Materials Inc /de",
+   "AMAT": "Applied Materials Inc",
    "AMD": "Advanced Micro Devices Inc",
-   "AMT": "American Tower Corp /ma",
-   "AMZN": "Amazon Com Inc",
+   "AMT": "American Tower Corp",
+   "AMZN": "Amazon.com Inc",
    "ANET": "Arista Networks, Inc.",
    "APP": "AppLovin Corp",
    "AVGO": "Broadcom Inc.",
@@ -5955,7 +5931,7 @@ window.TECHVAL = {
    "BSX": "Boston Scientific Corp",
    "CCI": "Crown Castle Inc.",
    "CDNS": "Cadence Design Systems Inc",
-   "CHTR": "Charter Communications, Inc. /mo",
+   "CHTR": "Charter Communications, Inc.",
    "CHWY": "Chewy, Inc.",
    "CIEN": "Ciena Corp",
    "CMCSA": "Comcast Corp",
@@ -5963,11 +5939,11 @@ window.TECHVAL = {
    "CRM": "Salesforce, Inc.",
    "CRWD": "CrowdStrike Holdings, Inc.",
    "CSCO": "Cisco Systems, Inc.",
-   "CSGP": "Costar Group, Inc.",
+   "CSGP": "CoStar Group, Inc.",
    "CTSH": "Cognizant Technology Solutions Corp",
    "CVLT": "Commvault Systems Inc",
    "DASH": "DoorDash, Inc.",
-   "DBD": "DIEBOLD NIXDORF, Inc",
+   "DBD": "Diebold Nixdorf, Inc",
    "DBX": "Dropbox, Inc.",
    "DDOG": "Datadog, Inc.",
    "DELL": "Dell Technologies Inc.",
@@ -5975,10 +5951,10 @@ window.TECHVAL = {
    "DLB": "Dolby Laboratories, Inc.",
    "DLR": "Digital Realty Trust, Inc.",
    "DOCU": "Docusign, Inc.",
-   "DOV": "DOVER Corp",
+   "DOV": "Dover Corp",
    "DT": "Dynatrace, Inc.",
    "DXC": "DXC Technology Co",
-   "EBAY": "Ebay Inc",
+   "EBAY": "eBay Inc",
    "EEFT": "Euronet Worldwide, Inc.",
    "EPAM": "EPAM Systems, Inc.",
    "EQIX": "Equinix Inc",
@@ -5996,9 +5972,9 @@ window.TECHVAL = {
    "FLEX": "Flex Ltd.",
    "FSLR": "First Solar, Inc.",
    "FTNT": "Fortinet, Inc.",
-   "G": "Genpact LTD",
+   "G": "Genpact Ltd",
    "GEN": "Gen Digital Inc.",
-   "GLW": "Corning Inc /ny",
+   "GLW": "Corning Inc",
    "GPN": "Global Payments Inc",
    "GTM": "ZoomInfo Technologies Inc.",
    "GWRE": "Guidewire Software, Inc.",
@@ -6012,7 +5988,7 @@ window.TECHVAL = {
    "JKHY": "Jack Henry & Associates Inc",
    "KEYS": "Keysight Technologies, Inc.",
    "LBTYA": "Liberty Global Ltd.",
-   "LHX": "L3harris Technologies, Inc. /de",
+   "LHX": "L3Harris Technologies, Inc.",
    "LRCX": "Lam Research Corp",
    "LUMN": "Lumen Technologies, Inc.",
    "LYFT": "Lyft, Inc.",
@@ -6026,7 +6002,7 @@ window.TECHVAL = {
    "MSI": "Motorola Solutions, Inc.",
    "MTCH": "Match Group, Inc.",
    "MU": "Micron Technology Inc",
-   "NEE": "Nextera Energy Inc",
+   "NEE": "NextEra Energy Inc",
    "NET": "Cloudflare, Inc.",
    "NFLX": "Netflix Inc",
    "NOW": "ServiceNow, Inc.",
@@ -6038,24 +6014,24 @@ window.TECHVAL = {
    "NYT": "New York Times Co",
    "OKTA": "Okta, Inc.",
    "OMC": "Omnicom Group Inc.",
-   "ON": "On Semiconductor Corp",
+   "ON": "ON Semiconductor Corp",
    "ORCL": "Oracle Corp",
    "OTEX": "Open Text Corp",
-   "OUT": "OUTFRONT Media Inc.",
+   "OUT": "Outfront Media Inc.",
    "PANW": "Palo Alto Networks Inc",
    "PATH": "UiPath, Inc.",
    "PAYC": "Paycom Software, Inc.",
    "PAYX": "Paychex Inc",
    "PCTY": "Paylocity Holding Corp",
-   "PG": "PROCTER & GAMBLE Co",
+   "PG": "Procter & Gamble Co",
    "PH": "Parker-Hannifin Corp",
    "PINS": "Pinterest, Inc.",
    "PLD": "Prologis, Inc.",
    "PLTK": "Playtika Holding Corp.",
    "PLTR": "Palantir Technologies Inc.",
-   "PTC": "Ptc Inc.",
+   "PTC": "PTC Inc.",
    "PYPL": "PayPal Holdings, Inc.",
-   "QCOM": "Qualcomm Inc/de",
+   "QCOM": "Qualcomm Inc",
    "QLYS": "Qualys, Inc.",
    "QRVO": "Qorvo, Inc.",
    "RBLX": "Roblox Corp",
@@ -6063,9 +6039,9 @@ window.TECHVAL = {
    "ROK": "Rockwell Automation, Inc",
    "ROKU": "Roku, Inc",
    "ROP": "Roper Technologies Inc",
-   "SBAC": "Sba Communications Corp",
+   "SBAC": "SBA Communications Corp",
    "SHOP": "Shopify Inc.",
-   "SIRI": "Sirius Xm Holdings Inc.",
+   "SIRI": "Sirius XM Holdings Inc.",
    "SMCI": "Super Micro Computer, Inc.",
    "SNAP": "Snap Inc",
    "SNOW": "Snowflake Inc.",
@@ -6075,7 +6051,7 @@ window.TECHVAL = {
    "STX": "Seagate Technology Holdings plc",
    "SWKS": "Skyworks Solutions, Inc.",
    "T": "AT&T Inc.",
-   "TDC": "Teradata Corp /de",
+   "TDC": "Teradata Corp",
    "TEAM": "Atlassian Corp",
    "TEL": "TE Connectivity plc",
    "TER": "Teradyne, Inc",
@@ -6085,14 +6061,14 @@ window.TECHVAL = {
    "TRMB": "Trimble Inc.",
    "TSLA": "Tesla, Inc.",
    "TTD": "Trade Desk, Inc.",
-   "TTWO": "Take Two Interactive Software Inc",
+   "TTWO": "Take-Two Interactive Software Inc",
    "TWLO": "Twilio Inc",
    "TXN": "Texas Instruments Inc",
    "TYL": "Tyler Technologies Inc",
    "U": "Unity Software Inc.",
    "UBER": "Uber Technologies, Inc",
    "VEEV": "Veeva Systems Inc",
-   "VRSN": "Verisign Inc/ca",
+   "VRSN": "Verisign Inc",
    "VSAT": "Viasat Inc",
    "VZ": "Verizon Communications Inc",
    "WBD": "Warner Bros. Discovery, Inc.",
@@ -19859,11 +19835,11 @@ window.TECHVAL = {
    }
   ],
   "notes": [
-   "standalone EPS of 0.04 is below the 0.10 floor this engine will express a percentage against. Dividing by a base that close to zero produces a figure that moves with the denominator rather than with the deal. Read the cents per share instead.",
-   "deal fees of 0mm are funded in sources and uses but are excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
-   "purchase-accounting step-up amortisation is off, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
-   "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number",
-   "contribution shares for EBIT, Net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those",
+   "Standalone EPS of 0.04 is below the 0.10 floor this engine will express a percentage against. Dividing by a base that close to zero produces a figure that moves with the denominator rather than with the deal. Read the cents per share instead.",
+   "Deal fees of 0mm are funded in sources and uses but are excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
+   "Purchase-accounting step-up amortisation is off, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
+   "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",
+   "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
    "Exchange ratio: an offer of 215.93 against CRWD at 207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
    "Target shares are the trailing twelve month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change of control vesting of options and restricted stock and after any convertible settles. For a company still issuing equity every quarter the average understates that count, so the equity purchase price here is a floor, not a bid.",
    "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, the deferred revenue haircut, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
@@ -20137,7 +20113,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "f91375192d2fe872",
+  "engine": "efe5c8b96f26c690",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

@@ -10,13 +10,6 @@
 
   const D = window.TECHVAL;
   if (!D) return;
-  // EDGAR's conformed names keep a state of incorporation, as in "Corning Inc
-  // /ny" or "Qualcomm Inc/de"; the page names a company without it.
-  if (D.encoder && D.encoder.names) {
-    for (const t of Object.keys(D.encoder.names)) {
-      D.encoder.names[t] = D.encoder.names[t].replace(/\s*\/[a-z]{2}$/i, "");
-    }
-  }
 
   // ------------------------------------------------------------- formatting
 
@@ -255,11 +248,30 @@
         o.source ? h("p", { class: "chart-source" }, "Source: ", o.source) : null));
   }
 
+  // Each table is named by the caption set above it, so a screen reader that
+  // moves from table to table hears what each one holds, not just "table". A
+  // table under no caption takes the line that describes it instead.
+  let tableNames = 0;
+  function nameTables() {
+    for (const t of document.querySelectorAll("table:not([aria-labelledby])")) {
+      let caption = null, sub = null;
+      for (let el = (t.closest(".heat-grid") || t.closest(".scroll") || t).previousElementSibling; el && !caption; el = el.previousElementSibling) {
+        if (el.matches(".caption, summary, .specimen-head, h3")) caption = el;
+        else if (!sub && el.matches(".sub")) sub = el;
+      }
+      const by = caption || sub;
+      if (!by) continue;
+      if (!by.id) by.id = "table-name-" + ++tableNames;
+      t.setAttribute("aria-labelledby", by.id);
+    }
+  }
+
   // A table wider than its box scrolls inside it. The box is then reachable
   // from the keyboard, so the scroll is not for the mouse alone, and its row
   // labels stay put while the figures move under them, unless the labels
   // would take up most of the box themselves.
   function markScrollers() {
+    nameTables();
     for (const box of document.querySelectorAll(".scroll, pre.code")) {
       const over = box.scrollWidth > box.clientWidth + 1;
       if (over) {
@@ -548,7 +560,7 @@
           "aria-pressed": String(t === current),
           "data-switch": which + "-" + t,
           on: { click: () => choose(t) },
-        }, companies[t].statements.short_name, companies[t].upload
+        }, companies[t].statements.short_name, " ", companies[t].upload
           ? h("span", { class: "tk keep" }, "uploaded")
           : h("span", { class: "tk" }, companies[t].statements.ticker || t)));
       }
@@ -559,6 +571,22 @@
   }
 
   // --------------------------------------------------------- the statements
+
+  // EDGAR registers some names in capitals, "CROWDSTRIKE HOLDINGS, INC.", and
+  // some with a trailing slash, "WALT DISNEY CO/". Such a name is set in
+  // sentence case: a word of four letters or more, or a corporate suffix, is
+  // lowered after its first letter, so a short acronym such as IBM or AT&T is
+  // left alone, and the company's own spelling of its short name is kept.
+  function registered(st) {
+    let n = st.name.replace(/\s*\/[A-Z]{0,2}$/, "");
+    if (/[A-Z]/.test(n) && n === n.toUpperCase()) {
+      n = n.replace(/[A-Z][A-Z.']*/g, (w) => (w.replace(/[^A-Z]/g, "").length >= 4 || /^(INC|CO|CORP|LTD)\.?$/.test(w)
+        ? w.charAt(0) + w.slice(1).toLowerCase() : w));
+      const short = st.short_name || "";
+      if (short && n.toLowerCase().startsWith(short.toLowerCase())) n = short + n.slice(short.length);
+    }
+    return n;
+  }
 
   function renderStatements() {
     const c = companies[ticker];
@@ -587,7 +615,7 @@
         h("td", { class: "num desc" }, isNum(l.pct_of_revenue) ? pct(l.pct_of_revenue) : ""));
     });
     append(clear(byId("statement-table")), [
-      h("p", { class: "sub" }, st.name + ", CIK " + st.cik + ". Twelve months to " + day(st.ttm_end) + ", USD millions."),
+      h("p", { class: "sub" }, registered(st) + ", CIK " + st.cik + ". Twelve months to " + day(st.ttm_end) + ", USD millions."),
       table(["", "TTM", "% of revenue"], rows, { class: "statement" }),
       legendFor(st),
       st.warnings && st.warnings.length
@@ -664,7 +692,7 @@
     if (l.note) box.append(h("p", null, l.note));
     const links = [];
     if (l.raw_url) links.push(h("a", { href: l.raw_url }, "Raw facts for this tag on data.sec.gov"));
-    links.push(h("a", { href: st.edgar_url }, st.name + " on EDGAR"));
+    links.push(h("a", { href: st.edgar_url }, registered(st) + " on EDGAR"));
     box.append(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
   }
 
@@ -942,7 +970,10 @@
     // The cost of capital is built up, not added up: its results are bold.
     // Its working is set with true signs: the engine's spaced " x " is always a
     // product and " - " a difference, while a multiple such as 1.4x has no space.
-    const working = (text) => text.replace(/ x /g, " × ").replace(/ - /g, " " + MINUS + " ");
+    // A short bracket, "(1 − 24.0%)", holds together on a narrow line rather
+    // than leave its sign at the end of one line and its figure on the next.
+    const working = (text) => text.replace(/ x /g, " × ").replace(/ - /g, " " + MINUS + " ")
+      .replace(/\([^()]{1,12}\)/g, (group) => group.replace(/ /g, "\u00a0"));
     const waccRows = c.wacc.rows.map((r) => h("tr", { class: r.label === "WACC" || r.label === "Cost of equity" ? "key" : null },
       h("th", { scope: "row" }, r.label),
       h("td", { class: "num" }, r.kind === "rate" ? pct(r.value, 2) : r.kind === "weight" ? pct(r.value, 1) : r.kind === "beta" ? fixed(r.value, 3) : r.kind === "ratio" ? fixed(r.value, 2) : money(r.value, 0)),
@@ -1234,7 +1265,7 @@
       h("div", { class: "grid-2 chart-pair" },
         chart({
           title: order[0].method === "encoder" ? "The two-tower model beats every simpler method" : "How each method ranks the named peers",
-          sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. The middle rows score each input with no learning on top; the dashed line is a random order.",
+          sub: "NDCG@" + E.k + " on the same " + H.queries + " proxy statements. It scores a ranking’s first " + E.k + " picks from 0, when none is a peer the proxy named, to 1, when the named peers fill the top places; a higher place counts for more. The middle rows score each input with no learning on top; the dashed line is a random order.",
           svg: bars(items, { name: "methods", label: "NDCG at 10 by method", max: 1, width: widthOf("peers-body", "half"), ref: { value: H.random, label: "random order" } }),
         }),
         chart({
@@ -1465,8 +1496,10 @@
       select.value = String(queryIndex);
       const q = queries[queryIndex];
       const disclosed = new Set(q.disclosed);
+      // A row's parts sit in grid cells, which drop the spaces between them
+      // from the layout; the spaces stay in the text a screen reader speaks.
       const ranked = (method) => q.ranked[method].map((t, i) => h("li", { class: disclosed.has(t) ? "hit" : null },
-        h("span", { class: "rank" }, String(i + 1)), h("span", { class: "tk" }, t), h("span", { class: "nm" }, name(t)),
+        h("span", { class: "rank" }, String(i + 1)), " ", h("span", { class: "tk" }, t), " ", h("span", { class: "nm" }, name(t)), " ",
         tick(disclosed.has(t), "named in the proxy")));
       const foundByModel = new Set(q.ranked.encoder);
       const hits = (m) => q.ranked[m].filter((t) => disclosed.has(t)).length;
@@ -1477,17 +1510,17 @@
           h("h3", null, (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed)),
           h("p", null,
             (q.warm
-              ? "Warm start: an earlier proxy of its own was in the training window. "
-              : "Cold start: no proxy of its own was in the training window, the harder case, where the model averages " + fixed(E.cold.ndcg, 2) + " against " + fixed(E.warm.ndcg, 2) + ". ") +
+              ? "Warm start: an earlier proxy of its own was in the training window, the easier case, where the model averages " + fixed(E.warm.ndcg, 2) + ", against " + fixed(E.cold.ndcg, 2) + " from a cold start. "
+              : "Cold start: no proxy of its own was in the training window, the harder case, where the model averages " + fixed(E.cold.ndcg, 2) + ", against " + fixed(E.warm.ndcg, 2) + " from a warm start. ") +
             "Ranked on the features of " + day(q.panel_date) + ", the panel before the proxy. ",
-            q.proxy_url ? h("a", { href: q.proxy_url }, "Open the proxy on sec.gov") : null)),
+            q.proxy_url ? [h("a", { href: q.proxy_url }, "Open the proxy on sec.gov"), "."] : null)),
         h("div", { class: "lists" },
           h("div", { class: "list" },
             h("h4", null, "Named in the proxy"),
             h("p", { class: "score" }, q.disclosed.length + " peers" + (outside ? ", " + outside + " outside the universe" : "")),
             h("ul", null, q.disclosed.map((t) => h("li", { class: foundByModel.has(t) ? "hit" : null },
-              h("span", { class: "tk" }, t),
-              E.names[t] ? h("span", { class: "nm" }, name(t)) : h("span", { class: "nm out" }, "outside the universe"),
+              h("span", { class: "tk" }, t), " ",
+              E.names[t] ? h("span", { class: "nm" }, name(t)) : h("span", { class: "nm out" }, "outside the universe"), " ",
               tick(foundByModel.has(t), "found by the model"))))),
           h("div", { class: "list" },
             h("h4", null, "The model’s top 10"),

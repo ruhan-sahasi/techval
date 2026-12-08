@@ -213,6 +213,34 @@ def test_a_query_is_a_proxy_statement_not_a_company(committed):
     assert E["headline"]["companies"] < E["headline"]["queries"]
 
 
+@pytest.mark.parametrize(
+    ("registered", "ticker", "readable"),
+    [
+        ("WALT DISNEY CO/", "DIS", "Walt Disney Co"),
+        ("QUALCOMM INC/DE", "QCOM", "Qualcomm Inc"),
+        ("AMERICAN TOWER CORP /MA/", "AMT", "American Tower Corp"),
+        ("PTC INC.", "PTC", "PTC Inc."),
+        ("SBA COMMUNICATIONS CORP", "SBAC", "SBA Communications Corp"),
+        ("ETSY INC", "ETSY", "Etsy Inc"),
+        ("L3HARRIS TECHNOLOGIES, INC. /DE/", "LHX", "L3Harris Technologies, Inc."),
+        ("AT&T INC.", "T", "AT&T Inc."),
+        ("EBAY INC", "EBAY", "eBay Inc"),
+        ("DIEBOLD NIXDORF, Inc", "DBD", "Diebold Nixdorf, Inc"),
+        ("TE Connectivity plc", "TEL", "TE Connectivity plc"),
+    ],
+)
+def test_a_registered_name_is_set_as_a_reader_writes_it(registered, ticker, readable):
+    assert showcase._readable(registered, ticker) == readable
+
+
+def test_the_page_names_each_company_as_the_name_rules_do(committed):
+    """The names sit in the peer block, which only a full rebuild rewrites, so
+    a change to the rules must be carried into data.js by hand."""
+    names = showcase._names(showcase._peer_inputs(showcase.FIXTURES))
+    shown = committed["encoder"]["names"]
+    assert {t: names[t] for t in shown} == shown
+
+
 def test_every_query_on_the_page_carries_its_answer_key_and_rankings(committed):
     E = committed["encoder"]
     assert len(E["queries"]) == E["headline"]["queries"]
