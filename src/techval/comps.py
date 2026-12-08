@@ -659,10 +659,15 @@ def _implied_frame(
                 if metric is None
                 else f"of {metric:,.0f}mm is not positive"
             )
+            # The row is missing for the target's reason; if the peers gave
+            # nothing either, that is said here, since it is said nowhere else.
+            either = (
+                f" No peer produced a meaningful {label} either." if vals.size == 0 else ""
+            )
             notes.append(
                 f"{label} is not applied: {target.ticker}'s own {metric_text} {shown}. "
                 "A positive multiple on a negative denominator returns a negative "
-                "value, which is not a valuation."
+                f"value, which is not a valuation.{either}"
             )
             continue
         if vals.size == 0:
@@ -1087,11 +1092,11 @@ def run_comps(
         "free cash flow margin variant is common in growth equity; EBITDA margin "
         "is used here because it is available for the whole set from filings alone."
     )
+    # A multiple no peer produced is not noted here: _implied_frame says so in
+    # the note that explains why its row is missing, once.
     for _, label, _, _ in MULTIPLES:
         n = int(stats.loc["n", label])
-        if n == 0:
-            notes.append(f"{label}: no peer produced a meaningful value.")
-        elif n < 3:
+        if 0 < n < 3:
             notes.append(
                 f"{label}: {n} of {len(built)} peers contributed a value. A "
                 "percentile over that many names is a quotation, not a distribution."

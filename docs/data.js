@@ -163,11 +163,8 @@ window.TECHVAL = {
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
-     "EV/EBITDA is not applied: CRWD's own EBITDA is not reported. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
-     "EV/EBIT is not applied: CRWD's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
+     "EV/EBITDA is not applied: CRWD's own EBITDA is not reported. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBITDA either.",
+     "EV/EBIT is not applied: CRWD's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either.",
      "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
     ],
     "peers": [
@@ -1456,9 +1453,6 @@ window.TECHVAL = {
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
      "EV/EBIT is not applied: no peer in the set produced a meaningful EV/EBIT, so there is no percentile to apply.",
      "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
@@ -3440,11 +3434,8 @@ window.TECHVAL = {
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
-     "EV/EBIT is not applied: MDB's own EBIT of -15mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
+     "EV/EBIT is not applied: MDB's own EBIT of -15mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either.",
      "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
     ],
     "peers": [
@@ -4756,12 +4747,9 @@ window.TECHVAL = {
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA: no peer produced a meaningful value.",
-     "EV/EBIT: no peer produced a meaningful value.",
-     "P/E: no peer produced a meaningful value.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
-     "EV/EBIT is not applied: ZS's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation.",
-     "P/E is not applied: ZS's own net income of -63mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation."
+     "EV/EBIT is not applied: ZS's own EBIT of -133mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either.",
+     "P/E is not applied: ZS's own net income of -63mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful P/E either."
     ],
     "peers": [
      "DDOG",

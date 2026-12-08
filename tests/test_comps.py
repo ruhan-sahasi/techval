@@ -195,6 +195,41 @@ def test_no_meaningful_peer_means_no_implied_row(result):
         assert any("EV/EBITDA" in n for n in result.notes)
 
 
+def _about(notes: list[str], label: str) -> list[str]:
+    """The notes that open on one multiple's name."""
+    return [n for n in notes if n.startswith((label + ":", label + " "))]
+
+
+def test_a_multiple_no_peer_prices_is_noted_once(result):
+    """Datadog's three peers price no EV/EBITDA, EV/EBIT or P/E between them.
+
+    The notes said so twice for each: "EV/EBITDA: no peer produced a meaningful
+    value." and then "EV/EBITDA is not applied: no peer in the set produced a
+    meaningful EV/EBITDA, so there is no percentile to apply."
+    """
+    for label in ("EV/EBITDA", "EV/EBIT", "P/E"):
+        assert result.stats.loc["n", label] == 0
+        said = [n for n in _about(result.notes, label) if "no peer" in n.lower()]
+        assert len(said) == 1, said
+
+
+def test_a_target_without_the_metric_still_hears_that_no_peer_priced_it(
+    assumptions, market
+):
+    """CrowdStrike's EBIT is negative and none of its peers prices an EV/EBIT.
+
+    With one note per multiple, the peers' half of the reason has to live in the
+    note that gives the target's half, or it is lost.
+    """
+    assumptions.comps.peers = ["DDOG", "MDB", "ZS"]
+    r = run_comps("CRWD", assumptions, FixtureClient(), market)
+    (ebit,) = _about(r.notes, "EV/EBIT")
+    assert ebit.startswith(
+        "EV/EBIT is not applied: CRWD's own EBIT of -133mm is not positive."
+    )
+    assert ebit.endswith(" No peer produced a meaningful EV/EBIT either.")
+
+
 # --------------------------------------------------------------------------- #
 # conventions
 # --------------------------------------------------------------------------- #
