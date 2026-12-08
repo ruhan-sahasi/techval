@@ -548,7 +548,7 @@
           "aria-pressed": String(t === current),
           "data-switch": which + "-" + t,
           on: { click: () => choose(t) },
-        }, companies[t].statements.short_name, companies[t].upload
+        }, companies[t].statements.short_name, " ", companies[t].upload
           ? h("span", { class: "tk keep" }, "uploaded")
           : h("span", { class: "tk" }, companies[t].statements.ticker || t)));
       }
