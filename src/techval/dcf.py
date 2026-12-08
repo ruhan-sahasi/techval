@@ -1047,9 +1047,11 @@ def run_dcf(
     terminal_exit: TerminalValue | None = None
     ev_exit: float | None = None
     if multiple is None:
+        # The comps may have run and found no peer with a meaningful EV/EBITDA,
+        # and the value driver may still stand, so the note claims neither.
         notes.append(
-            "No exit multiple is available, so only the Gordon value is reported. "
-            "Set dcf.exit_multiple or run the comps to supply a peer median. A "
+            "The exit method is omitted: dcf.exit_multiple is not set, and the "
+            "comps supplied no peer median EV/EBITDA to use in its place. A "
             "multiple is not invented here."
         )
     elif terminal_ebitda <= 0:

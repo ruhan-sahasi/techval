@@ -275,6 +275,23 @@ def test_exit_valuation_is_omitted_rather_than_guessed(
     assert any("exit" in n.lower() for n in d.notes + d.checks)
 
 
+def test_the_omitted_exit_method_is_the_only_thing_said_to_be_missing(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """The note said "only the Gordon value is reported" beside a value-driver
+    value, and told the reader to run the comps on a page whose comps had run
+    and found no peer with a meaningful EV/EBITDA."""
+    assumptions.dcf.exit_multiple = None
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions, peer_median_ev_ebitda=None)
+    assert d.per_share_value_driver is not None
+    assert (
+        "The exit method is omitted: dcf.exit_multiple is not set, and the comps "
+        "supplied no peer median EV/EBITDA to use in its place. A multiple is not "
+        "invented here." in d.notes
+    )
+    assert not [n for n in d.notes if "only the Gordon" in n]
+
+
 def test_terminal_growth_above_wacc_is_rejected(
     ddog, ddog_bridge, assumptions, wacc_result
 ):
