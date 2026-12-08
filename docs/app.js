@@ -1510,10 +1510,10 @@
           h("h3", null, (name(q.ticker) || q.ticker) + ", proxy filed " + day(q.filed)),
           h("p", null,
             (q.warm
-              ? "Warm start: an earlier proxy of its own was in the training window. "
-              : "Cold start: no proxy of its own was in the training window, the harder case, where the model averages " + fixed(E.cold.ndcg, 2) + " against " + fixed(E.warm.ndcg, 2) + ". ") +
+              ? "Warm start: an earlier proxy of its own was in the training window, the easier case, where the model averages " + fixed(E.warm.ndcg, 2) + ", against " + fixed(E.cold.ndcg, 2) + " from a cold start. "
+              : "Cold start: no proxy of its own was in the training window, the harder case, where the model averages " + fixed(E.cold.ndcg, 2) + ", against " + fixed(E.warm.ndcg, 2) + " from a warm start. ") +
             "Ranked on the features of " + day(q.panel_date) + ", the panel before the proxy. ",
-            q.proxy_url ? h("a", { href: q.proxy_url }, "Open the proxy on sec.gov") : null)),
+            q.proxy_url ? [h("a", { href: q.proxy_url }, "Open the proxy on sec.gov"), "."] : null)),
         h("div", { class: "lists" },
           h("div", { class: "list" },
             h("h4", null, "Named in the proxy"),
