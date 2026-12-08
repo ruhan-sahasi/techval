@@ -76,10 +76,6 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV carries 986mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
-      "ticker": "DDOG"
-     },
-     {
       "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
       "ticker": "DDOG"
      },
@@ -113,10 +109,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
-      "ticker": "ZS"
-     },
-     {
-      "flag": "EV carries 1,696mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "ZS"
      },
      {
@@ -1410,10 +1402,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
-      "ticker": "ZS"
-     },
-     {
-      "flag": "EV carries 1,696mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "ZS"
      },
      {
@@ -3365,10 +3353,6 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV carries 986mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
-      "ticker": "DDOG"
-     },
-     {
       "flag": "EV/EBIT NM: 4,817x exceeds the 100x cut-off on an EBIT margin of 0.4%",
       "ticker": "DDOG"
      },
@@ -3402,10 +3386,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%",
-      "ticker": "ZS"
-     },
-     {
-      "flag": "EV carries 1,696mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "ZS"
      },
      {
@@ -4690,10 +4670,6 @@ window.TECHVAL = {
      },
      {
       "flag": "EV/EBITDA NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%",
-      "ticker": "DDOG"
-     },
-     {
-      "flag": "EV carries 986mm of convertible notes as debt with no conversion price supplied; if they are in the money EV is overstated by up to that amount",
       "ticker": "DDOG"
      },
      {

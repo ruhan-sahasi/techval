@@ -523,10 +523,11 @@ def compute_peer_metrics(
         ev_ebitda = None
 
     conv = assumptions.convertibles.conversion_price
-    if bridge.convertible_in_debt > 0 and conv is None:
-        # Worth flagging on every peer that carries converts: if they are in the
-        # money their shares already sit inside diluted WASO, and this EV counts
-        # the instrument twice.
+    if is_target and bridge.convertible_in_debt > 0 and conv is None:
+        # If the converts are in the money their shares already sit inside
+        # diluted WASO, and this EV counts the instrument twice. A peer's flags
+        # open with its bridge's notes, which say so already; the target's
+        # flags leave the bridge out, so they need it said here.
         flags.append(
             f"EV carries {bridge.convertible_in_debt:,.0f}mm of convertible notes as "
             "debt with no conversion price supplied; if they are in the money EV is "

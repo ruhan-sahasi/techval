@@ -413,6 +413,24 @@ def test_negative_enterprise_value_withholds_ev_multiples(assumptions):
     assert any("not positive" in f for f in m.flags)
 
 
+def test_convertibles_without_a_strike_are_flagged_once(assumptions):
+    """A peer's flags open with its EV bridge's notes, which already say its
+    convertibles sit in debt for want of a strike; the target's do not, so
+    the comps say it for the target alone."""
+    fin = hand_financials(
+        ticker="CONV", entity_name="Conv", cik=1, as_of=date(2026, 6, 30),
+        revenue=500.0, gross_profit=350.0, ebit=40.0, da=10.0, sbc=0.0,
+        net_income=50.0, pretax_income=60.0, tax_expense=10.0,
+        interest_expense=0.0, operating_lease_cost=0.0, capex=5.0,
+        diluted_shares=100.0, basic_shares=100.0, cash=100.0, convertible_debt=300.0,
+    )
+    empty = CompanyFacts({"cik": 1, "entityName": "Conv", "facts": {}}, "CONV")
+    for is_target in (False, True):
+        m = compute_peer_metrics(fin, empty, 20.0, assumptions, is_target=is_target)
+        assert m.enterprise_value == pytest.approx(20.0 * 100.0 + 300.0 - 100.0)
+        assert sum("300mm of convertible notes" in f or "Convertible notes of 300mm" in f for f in m.flags) == 1, m.flags
+
+
 # --------------------------------------------------------------------------- #
 # warranted multiples from a regression on fundamentals
 # --------------------------------------------------------------------------- #
