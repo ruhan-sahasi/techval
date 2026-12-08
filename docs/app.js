@@ -235,6 +235,15 @@
       : /^FLAG: /.test(n) ? h("li", null, h("strong", null, "Flag. "), keyed(n.replace(/^FLAG: /, "")))
         : h("li", null, keyed(n))));
   }
+  // A peer's flags sit under its ticker, as its row sits under it in the
+  // table, rather than each flag repeating the ticker ahead of a colon.
+  function flagsByPeer(flags) {
+    if (!flags || !flags.length) return null;
+    const tickers = [...new Set(flags.map((f) => f.ticker))];
+    return tickers.map((t) => h("div", { class: "flag-group" },
+      h("h4", null, t),
+      notes(flags.filter((f) => f.ticker === t).map((f) => f.flag))));
+  }
 
   // A chart says its finding, names its measure, then cites its source.
   // Its three parts, the caption, the drawing and the notes under it, are the
@@ -1012,7 +1021,7 @@
 
     // The notes that close the section, kept together as one list of extras.
     box.append(h("div", { class: "more-group" },
-      comps ? h("details", { class: "more" }, h("summary", null, "What the comps flagged"), notes(comps.flags.map((f) => f.ticker + ": " + f.flag))) : null,
+      comps ? h("details", { class: "more" }, h("summary", null, "What the comps flagged"), flagsByPeer(comps.flags)) : null,
       h("details", { class: "more" },
         h("summary", null, "Everything the engine noted while valuing " + name),
         notes([...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])]))));
