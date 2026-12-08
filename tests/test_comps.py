@@ -195,6 +195,15 @@ def test_no_meaningful_peer_means_no_implied_row(result):
         assert any("EV/EBITDA" in n for n in result.notes)
 
 
+def test_the_notes_say_whose_enterprise_value_the_lease_basis_covers(result):
+    """It read "Enterprise value on the basis: operating leases excluded, ...",
+    which names a basis without saying that the target and every peer share it."""
+    assert (
+        "Enterprise value follows one lease convention for the target and every "
+        "peer: operating leases excluded, EBITDA basis (ASC 842)." in result.notes
+    )
+
+
 def _about(notes: list[str], label: str) -> list[str]:
     """The notes that open on one multiple's name."""
     return [n for n in notes if n.startswith((label + ":", label + " "))]

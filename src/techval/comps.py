@@ -1079,7 +1079,10 @@ def run_comps(
 
     stats = _stats_frame(built)
 
-    notes.append(f"Enterprise value on the basis: {target_bridge.lease_convention}.")
+    notes.append(
+        "Enterprise value follows one lease convention for the target and every "
+        f"peer: {target_bridge.lease_convention}."
+    )
     notes.append(
         "Earnings multiples use the figure returned by the EV bridge, so a "
         "lease-inclusive enterprise value is never divided by a post-rent EBITDA."
