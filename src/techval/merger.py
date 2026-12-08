@@ -461,13 +461,13 @@ def _tax_rate(acq_fin: Financials, assumptions: Assumptions, notes: list[str]) -
             notes.append(
                 "tax.use_effective_rate is set but the acquirer's filed effective "
                 "rate is not meaningful (a loss, or a benefit against a profit), so "
-                f"the marginal rate of {rate:.1%} was used instead"
+                f"the marginal rate of {rate:.1%} was used instead."
             )
         else:
             rate = filed
             notes.append(
-                f"synergies and financing charges taxed at the acquirer's filed "
-                f"effective rate of {rate:.1%} rather than the marginal rate"
+                f"Synergies and financing charges are taxed at the acquirer's filed "
+                f"effective rate of {rate:.1%} rather than the marginal rate."
             )
     if not 0.0 <= rate < 1.0:
         raise ConfigError(
@@ -629,7 +629,7 @@ def build_consideration(
     if m.refinance_target_debt and not repaid:
         notes.append(
             f"merger.refinance_target_debt is on, but {tgt_fin.ticker} has no borrowings "
-            "the EV bridge counts as debt, so nothing is repaid at close"
+            "the EV bridge counts as debt, so nothing is repaid at close."
         )
 
     # Fees and any repayment are funded like the cash portion. Balance sheet cash
@@ -649,10 +649,10 @@ def build_consideration(
     cash_used = min(m.balance_sheet_cash_used, cash_need)
     if cash_used < m.balance_sheet_cash_used:
         notes.append(
-            f"only {cash_used:,.0f}mm of the {m.balance_sheet_cash_used:,.0f}mm of "
+            f"Only {cash_used:,.0f}mm of the {m.balance_sheet_cash_used:,.0f}mm of "
             "balance sheet cash configured is needed; the cash portion plus fees is "
             "smaller than the amount offered, so the excess stays on the balance "
-            "sheet and keeps earning"
+            "sheet and keeps earning."
         )
     new_debt = cash_need - cash_used
 
@@ -780,14 +780,14 @@ def _accretion_percent(accretion_dollars: float, standalone_eps: float) -> float
     """
     if standalone_eps <= 0:
         raise NotMeaningfulError(
-            f"standalone EPS of {standalone_eps:,.2f} is not positive, so percentage "
+            f"Standalone EPS of {standalone_eps:,.2f} is not positive, so percentage "
             "accretion inverts: an improvement in a loss divided by a negative base "
             "prints with the wrong sign. The cents per share figure is the only one "
             "that means anything here."
         )
     if standalone_eps < _MIN_EPS_FOR_PERCENT:
         raise NotMeaningfulError(
-            f"standalone EPS of {standalone_eps:,.2f} is below the "
+            f"Standalone EPS of {standalone_eps:,.2f} is below the "
             f"{_MIN_EPS_FOR_PERCENT:,.2f} floor this engine will express a percentage "
             "against. Dividing by a base that close to zero produces a figure that "
             "moves with the denominator rather than with the deal. Read the cents "
@@ -910,13 +910,13 @@ def _run_accretion(
 
     if cons.refinancing_premium_paid:
         notes.append(
-            f"the {cons.refinancing_premium_paid:,.0f}mm prepayment premium on the "
+            f"The {cons.refinancing_premium_paid:,.0f}mm prepayment premium on the "
             "target's refinanced borrowings is paid at close and funded in sources and "
             "uses, and kept out of this walk with the deal fees: it is a loss on "
-            "extinguishment booked once, at close, not a run-rate cost"
+            "extinguishment booked once, at close, not a run-rate cost."
         )
     notes.append(
-        f"deal fees of {m.deal_fees:,.0f}mm are funded in sources and uses but are "
+        f"Deal fees of {m.deal_fees:,.0f}mm are funded in sources and uses but are "
         "excluded from this walk. They are incurred once at close, so charging them "
         "against run-rate earnings would understate the earnings the deal actually "
         "leaves behind. Financing fees are in the walk, amortised over "
@@ -927,32 +927,32 @@ def _run_accretion(
         notes.append(
             f"{synergy_pretax:,.0f}mm of run-rate pre-tax synergies are phased in at "
             f"{syn.phase_in_year_one:.0%} in year one, so "
-            f"{synergy_pretax * syn.phase_in_year_one:,.0f}mm is credited here"
+            f"{synergy_pretax * syn.phase_in_year_one:,.0f}mm is credited here."
         )
     if syn.cost_to_achieve:
         notes.append(
-            f"the {syn.cost_to_achieve:,.0f}mm cost to achieve the synergies is kept "
+            f"The {syn.cost_to_achieve:,.0f}mm cost to achieve the synergies is kept "
             "out of this walk, as the deal fees are: it is spent once, and charging it "
             "against run-rate earnings would understate what the deal leaves behind. "
             + (
                 "The purchase accounting roll-forward charges it over "
                 f"{syn.cost_to_achieve_years} year"
-                f"{'s' if syn.cost_to_achieve_years > 1 else ''} as an operating expense"
+                f"{'s' if syn.cost_to_achieve_years > 1 else ''} as an operating expense."
                 if m.purchase_accounting.enabled
                 else "With merger.purchase_accounting on, the roll-forward charges it "
-                "year by year as an operating expense"
+                "year by year as an operating expense."
             )
         )
     if m.include_intangible_amortization:
         notes.append(
-            f"intangible step-up of {m.intangible_step_up:,.0f}mm is amortised over "
+            f"Intangible step-up of {m.intangible_step_up:,.0f}mm is amortised over "
             f"{m.intangible_life_years} years. No deferred tax liability is set up "
             "against it and no goodwill is computed, so this is the EPS charge only, "
             "not purchase accounting."
         )
     else:
         notes.append(
-            "purchase-accounting step-up amortisation is off, so this is a cash EPS "
+            "Purchase-accounting step-up amortisation is off, so this is a cash EPS "
             "basis. That is how the street quotes it, and it is the convention that "
             "makes a stock deal and a cash deal comparable."
         )
@@ -981,6 +981,11 @@ def _run_accretion(
 # --------------------------------------------------------------------------- #
 
 
+def _listed(words: list[str]) -> str:
+    """Words as a sentence lists them: 'EBIT', 'EBIT and net income', 'a, b and c'."""
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
 def _contribution(
     acq_fin: Financials, tgt_fin: Financials, notes: list[str]
 ) -> list[ContributionRow]:
@@ -997,7 +1002,7 @@ def _contribution(
             notes.append(
                 f"{metric} contribution is not shown: one side does not report the "
                 "components for it, and a share of a combined figure that is missing "
-                "half its input would be a made-up number"
+                "half its input would be a made-up number."
             )
             continue
         combined = a + t
@@ -1015,12 +1020,12 @@ def _contribution(
         rows.append(ContributionRow(metric, a, t, a / combined, t / combined))
     if negative:
         notes.append(
-            "contribution shares for "
-            + ", ".join(negative)
+            "Contribution shares for "
+            + _listed([m if m.isupper() else m.lower() for m in negative])
             + " are withheld because one side is negative. Dividing by a combined "
             "figure that a loss has pulled toward zero produces shares above 100% on "
             "one side and below zero on the other, and ranks the larger loss as the "
-            "larger contributor. The amounts are shown; read those"
+            "larger contributor. The amounts are shown; read those."
         )
     return rows
 
