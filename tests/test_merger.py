@@ -14,7 +14,7 @@ from techval.edgar import Provenance
 from techval.errors import ConfigError, MissingDataError
 from techval.ev_bridge import build_ev_bridge
 from techval.financials import Financials, build_financials
-from techval.merger import _target_book_equity, run_merger
+from techval.merger import _target_book_equity, run_merger, side_assumptions
 
 from conftest import hand_financials, load_facts, pinned_assumptions
 
@@ -283,6 +283,14 @@ def test_every_merger_note_reads_as_a_sentence(hand_case):
     a.merger.intangible_step_up = 400.0
     runs.append(_rerun(acq, tgt, a))
     runs.append(_rerun(replace(acq, ebit=-400.0, net_income=-300.0), tgt, a))
+    a.convertibles.conversion_price = 20.0
+    runs.append(
+        _rerun(
+            replace(acq, convertible_debt=300.0),
+            replace(tgt, convertible_debt=500.0),
+            a,
+        )
+    )
     notes = [n for r in runs for n in (*r.accretion.notes, *r.notes)]
     assert len(notes) >= 8
     for note in notes:
@@ -425,9 +433,15 @@ def test_zero_cost_cash_does_not_crash_the_run(hand_case):
 
 
 def _rerun(acq, tgt, a):
+    """The deal again, each side bridged as the merger command bridges it."""
     return run_merger(
-        acq, tgt, build_ev_bridge(acq, 60.0, a), build_ev_bridge(tgt, 25.0, a),
-        60.0, 25.0, a,
+        acq,
+        tgt,
+        build_ev_bridge(acq, 60.0, side_assumptions(a, "acquirer")),
+        build_ev_bridge(tgt, 25.0, side_assumptions(a, "target")),
+        60.0,
+        25.0,
+        a,
     )
 
 
@@ -1242,7 +1256,7 @@ def test_notes_the_offer_converts_are_bought_where_waso_left_them_out(hand_case)
     offer above 29.99 knocked 498mm off the price paid.
     """
     _, a, acq, tgt = hand_case
-    a.convertibles.conversion_price = 30.0
+    a.merger.target_conversion_price = 30.0
     tgt = replace(tgt, convertible_debt=500.0, basic_shares=100.0, diluted_shares=100.0)
     a.merger.offer_premium = None
 
@@ -1267,7 +1281,7 @@ def test_notes_the_offer_converts_are_not_deducted_from_book_equity(pa_case):
     book equity and 348mm less goodwill.
     """
     _, a, acq, tgt = pa_case
-    a.convertibles.conversion_price = 20.0
+    a.merger.target_conversion_price = 20.0
     outstanding = replace(
         tgt, convertible_debt=500.0, basic_shares=75.0, diluted_shares=100.0
     )
@@ -1280,6 +1294,63 @@ def test_notes_the_offer_converts_are_not_deducted_from_book_equity(pa_case):
     assert after.target_book_equity == pytest.approx(600.0)
     assert after.target_book_equity == pytest.approx(before.target_book_equity)
     assert after.goodwill_created == pytest.approx(before.goodwill_created)
+
+
+def test_the_offer_converts_the_targets_notes_only_on_the_targets_own_strike(hand_case):
+    """A strike comes from one company's notes footnote, and a merger prices two.
+
+    ``convertibles.conversion_price`` names neither company, and the offer bridge
+    took it for the target: 20.00, read from whichever indenture, converted the
+    target's 500mm of notes at the 32.50 offer. Set for the target, it does.
+    """
+    _, a, acq, tgt = hand_case
+    tgt = replace(tgt, convertible_debt=500.0, basic_shares=75.0, diluted_shares=100.0)
+    a.convertibles.conversion_price = 20.0
+    assert _rerun(acq, tgt, a).consideration.convertible_converted == 0.0
+
+    a.convertibles.conversion_price = None
+    a.merger.target_conversion_price = 20.0
+    assert _rerun(acq, tgt, a).consideration.convertible_converted == pytest.approx(500.0)
+
+
+def test_notes_carried_as_debt_for_want_of_a_strike_name_the_setting_for_it(hand_case):
+    """Neither bridge's notes reach the merger's, so the merger says it itself."""
+    _, a, acq, tgt = hand_case
+    acq = replace(acq, convertible_debt=300.0)
+    tgt = replace(tgt, convertible_debt=500.0)
+
+    notes = _rerun(acq, tgt, a).notes
+    assert any(
+        n.startswith(
+            "ACQ's 300mm of convertible notes are carried as debt, because "
+            "merger.acquirer_conversion_price is not set."
+        )
+        for n in notes
+    )
+    assert any(
+        n.startswith(
+            "TGT's 500mm of convertible notes are carried as debt, because "
+            "merger.target_conversion_price is not set, and whether the 32.50 offer "
+            "converts them turns on that strike."
+        )
+        for n in notes
+    )
+    assert not any("convertibles.conversion_price" in n for n in notes)
+
+    a.convertibles.conversion_price = 20.0
+    assert (
+        "The 20.00 in convertibles.conversion_price is one company's strike and a "
+        "merger prices two, so neither side takes it. Each side's own goes in "
+        "merger.acquirer_conversion_price or merger.target_conversion_price."
+    ) in _rerun(acq, tgt, a).notes
+
+    # Priced on their own strikes, or carried as debt by choice, nothing is said.
+    a.merger.acquirer_conversion_price = 90.0
+    a.merger.target_conversion_price = 40.0
+    assert not any("conversion_price" in n for n in _rerun(acq, tgt, a).notes)
+    a.merger.acquirer_conversion_price = a.merger.target_conversion_price = None
+    a.convertibles.treatment = "debt"
+    assert not any("conversion_price" in n for n in _rerun(acq, tgt, a).notes)
 
 
 def test_the_headline_leverage_counts_refinanced_debt_once(hand_case):

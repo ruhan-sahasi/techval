@@ -57,6 +57,8 @@ convertibles:
   # indenture and means nothing for anybody else, so peers in the comp set are
   # priced with treatment 'auto' and no conversion price: their notes go into
   # debt and the bridge says so. Run a peer as the target to price its own notes.
+  # A merger prices two companies, so neither side takes this one; each side's
+  # strike goes in merger.acquirer_conversion_price or target_conversion_price.
   #
   # ASU 2020-06 makes if-converted mandatory, so an in-the-money convertible's
   # shares are already inside diluted WASO. Counting the principal as debt as
@@ -190,6 +192,13 @@ merger:
   # Prepayment premium on the borrowings repaid, as a share of them: a make-whole
   # or call premium. Paid at close and kept out of run-rate EPS like the deal fees.
   refinancing_premium: 0.0
+
+  # Each side's convertible notes are priced on a strike from its own notes
+  # footnote, never on convertibles.conversion_price above. The target's decides
+  # whether the offer converts its notes. Null leaves a side's notes to the
+  # treatment alone, which under auto carries them as debt and says so.
+  acquirer_conversion_price: null
+  target_conversion_price: null
 
   deal_fees: 250.0          # one-time, excluded from run-rate EPS
   financing_fees: 90.0

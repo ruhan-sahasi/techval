@@ -51,7 +51,7 @@ from .ev_bridge import build_ev_bridge
 from .financials import build_financials
 from .football import valuation_rows
 from .market import CsvSource, MarketData
-from .merger import run_merger
+from .merger import run_merger, side_assumptions
 from .pagedata import (
     _frame,
     _num,
@@ -389,10 +389,10 @@ def merger_section(fixtures: Path, as_of: date = AS_OF) -> dict:
     client = RecordedClient(fixtures, knowledge_date=as_of)
     market = _market(fixtures, as_of)
     sides = {}
-    for t in (ACQUIRER, TARGET):
+    for t, side in ((ACQUIRER, "acquirer"), (TARGET, "target")):
         fin = build_financials(t, client=client)
         price = market.spot(t)
-        sides[t] = (fin, price, build_ev_bridge(fin, price, a))
+        sides[t] = (fin, price, build_ev_bridge(fin, price, side_assumptions(a, side)))
     (af, ap, ab), (tf, tp, tb) = sides[ACQUIRER], sides[TARGET]
     r = run_merger(af, tf, ab, tb, ap, tp, a)
     return {

@@ -40,7 +40,7 @@ from .ev_bridge import build_ev_bridge
 from .financials import build_financials
 from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
-from .merger import run_merger
+from .merger import run_merger, side_assumptions
 from .options import CONFIG, NO_CACHE, iso_date
 from .terminal import (
     format_money,
@@ -711,8 +711,13 @@ def merger(
     """Accretion/(dilution), contribution and breakeven synergies."""
     try:
         assumptions, client, market = _setup(config, no_cache, as_of)
-        acq_fin, acq_price, acq_bridge = _load(acquirer, client, market, assumptions)
-        tgt_fin, tgt_price, tgt_bridge = _load(target, client, market, assumptions)
+        # Each side is bridged on its own strike, never on one read for the other.
+        acq_fin, acq_price, acq_bridge = _load(
+            acquirer, client, market, side_assumptions(assumptions, "acquirer")
+        )
+        tgt_fin, tgt_price, tgt_bridge = _load(
+            target, client, market, side_assumptions(assumptions, "target")
+        )
         r = run_merger(
             acq_fin, tgt_fin, acq_bridge, tgt_bridge, acq_price, tgt_price, assumptions
         )

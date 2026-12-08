@@ -128,6 +128,7 @@ first year than the run rate says they should.
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+from typing import Literal
 
 import pandas as pd
 
@@ -503,6 +504,76 @@ def _offer_price(unaffected_price: float, assumptions: Assumptions) -> float:
     return price
 
 
+def side_assumptions(
+    assumptions: Assumptions, side: Literal["acquirer", "target"]
+) -> Assumptions:
+    """Assumptions as they apply to one side of the deal.
+
+    A conversion price is read from one company's notes footnote and means
+    nothing for another, and a merger prices two companies on one file.
+    ``convertibles.conversion_price`` does not say which of the two it belongs
+    to, so neither side takes it: each is priced on
+    ``merger.acquirer_conversion_price`` or ``merger.target_conversion_price``,
+    as the comps price a peer on no strike at all. The treatment is kept, since
+    it is a policy and not a fact about either company.
+    """
+    strike = {
+        "acquirer": assumptions.merger.acquirer_conversion_price,
+        "target": assumptions.merger.target_conversion_price,
+    }[side]
+    return assumptions.model_copy(
+        update={
+            "convertibles": assumptions.convertibles.model_copy(
+                update={"conversion_price": strike}
+            )
+        }
+    )
+
+
+def _strike_notes(
+    acq_fin: Financials,
+    tgt_fin: Financials,
+    offer_price: float,
+    assumptions: Assumptions,
+) -> list[str]:
+    """Convertible notes priced on no strike of their own, and a strike unused.
+
+    The merger shows neither bridge's notes, so a side's convertibles carried as
+    debt for want of a strike would otherwise pass in silence. Under ``debt`` a
+    strike changes nothing and there is nothing to say.
+    """
+    conv, m = assumptions.convertibles, assumptions.merger
+    if conv.treatment == "debt":
+        return []
+    acq_unpriced = acq_fin.convertible_debt > 0 and not m.acquirer_conversion_price
+    tgt_unpriced = tgt_fin.convertible_debt > 0 and not m.target_conversion_price
+    notes: list[str] = []
+    if conv.treatment == "auto" and acq_unpriced:
+        notes.append(
+            f"{acq_fin.ticker}'s {acq_fin.convertible_debt:,.0f}mm of convertible "
+            "notes are carried as debt, because merger.acquirer_conversion_price is "
+            "not set. If they are in the money their shares are already in diluted "
+            "WASO, and pro forma net debt is overstated by up to that amount. Set it "
+            f"from {acq_fin.ticker}'s notes footnote to resolve this."
+        )
+    if conv.treatment == "auto" and tgt_unpriced:
+        notes.append(
+            f"{tgt_fin.ticker}'s {tgt_fin.convertible_debt:,.0f}mm of convertible "
+            "notes are carried as debt, because merger.target_conversion_price is not "
+            f"set, and whether the {offer_price:,.2f} offer converts them turns on "
+            f"that strike. Set it from {tgt_fin.ticker}'s notes footnote to resolve "
+            "this."
+        )
+    if conv.conversion_price and (acq_unpriced or tgt_unpriced):
+        notes.append(
+            f"The {conv.conversion_price:,.2f} in convertibles.conversion_price is one "
+            "company's strike and a merger prices two, so neither side takes it. Each "
+            "side's own goes in merger.acquirer_conversion_price or "
+            "merger.target_conversion_price."
+        )
+    return notes
+
+
 def _net_debt(bridge: EVBridge) -> float:
     """Net debt on exactly the definition the EV bridge used.
 
@@ -584,7 +655,8 @@ def build_consideration(
     offer_price = _offer_price(tgt_price, assumptions)
     premium = offer_price / tgt_price - 1.0
 
-    tgt_bridge = build_ev_bridge(tgt_fin, offer_price, assumptions)
+    target = side_assumptions(assumptions, "target")
+    tgt_bridge = build_ev_bridge(tgt_fin, offer_price, target)
 
     # Notes the offer converts are bought through their shares. Where the filer
     # left those shares out of diluted WASO, antidilutive at the market price,
@@ -596,7 +668,7 @@ def build_consideration(
         if tgt_bridge.convertible_treatment == "if_converted"
         else 0.0
     )
-    bought = _conversion_shares_outside_waso(tgt_fin, assumptions) if converted else 0.0
+    bought = _conversion_shares_outside_waso(tgt_fin, target) if converted else 0.0
     if bought:
         notes.append(
             f"{tgt_fin.ticker}'s {converted:,.0f}mm of convertible notes convert at "
@@ -2088,9 +2160,10 @@ def run_merger(
 ) -> MergerResult:
     """Screen one deal: price it, fund it, and run year-one EPS.
 
-    ``acq_price`` and ``tgt_price`` are unaffected prices. Both bridges must have
-    been built under the same assumptions, which is what keeps the net debt
-    assumed here and the enterprise values quoted elsewhere on one definition.
+    ``acq_price`` and ``tgt_price`` are unaffected prices. Each bridge must have
+    been built under ``side_assumptions(assumptions, side)``, which keeps the net
+    debt assumed here and the enterprise values quoted elsewhere on one
+    definition, and each side's convertibles on its own strike.
     """
     notes: list[str] = []
     tax_rate = _tax_rate(acq_fin, assumptions, notes)
@@ -2102,6 +2175,7 @@ def run_merger(
     cons = build_consideration(
         acq_fin, tgt_fin, acq_price, tgt_price, assumptions, notes=notes
     )
+    notes.extend(_strike_notes(acq_fin, tgt_fin, cons.offer_price, assumptions))
     sources_uses = _sources_and_uses(cons, assumptions)
     accretion = _run_accretion(acq_fin, tgt_fin, cons, assumptions, tax_rate)
     contribution = _contribution(acq_fin, tgt_fin, notes)

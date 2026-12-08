@@ -550,7 +550,8 @@ engine compares it to the current price and picks the matching treatment,
 recording which and why. Without one it falls back to treating them as debt and
 prints a warning stating exactly how much enterprise value may be overstated. The
 warning is deliberately loud, because the silent version of this error is
-invisible in the output.
+invisible in the output. A merger prices two companies, and takes each one's
+strike from its own setting (§8).
 
 ### 4.3 Share count
 
@@ -1369,6 +1370,17 @@ run-rate walk with the deal fees because it is a loss on extinguishment booked
 once, and expensed rather than allocated, so goodwill does not move. Where the
 facility is cheaper than the debt it replaces, the check says how many years the
 saving takes to earn the premium back.
+
+**Each side's convertible notes are priced on a strike read for that side.** A
+conversion price comes from one company's notes footnote, and
+`convertibles.conversion_price` does not say which company's, so a merger
+applies it to neither. `merger.acquirer_conversion_price` and
+`merger.target_conversion_price` carry each side's own. The target's is tested
+at the offer, not the market price: notes the offer converts leave net debt,
+and where diluted WASO left their shares out as antidilutive, the price buys
+them. A side with no strike of its own is left to the treatment, which under
+`auto` carries its notes as debt, and a note names the setting that would price
+them.
 
 **Percentage accretion is withheld when the base will not support it.** The
 convention is to quote accretion as a percentage of standalone EPS, and that
