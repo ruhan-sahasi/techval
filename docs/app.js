@@ -999,7 +999,7 @@
     if (comps) {
       const T = comps.table;
       const fmtCol = (col, v) => /growth|margin/i.test(col) ? pct(v) : /^EV\/|^P\/E/.test(col) ? mult(v) : col === "Price" ? fixed(v, 2) : money(v, 0);
-      const cols = ["Price", "Market cap", "EV", "Revenue", "Rev growth", "Gross margin", "EV/Revenue", "EV/Gross Profit", "EV/EBITDA", "P/E"].filter((x) => T.columns.includes(x));
+      const cols = ["Price", "Market cap", "EV", "Revenue", "Rev growth", "Gross margin", "EV/Revenue", "EV/Gross Profit", "EV/EBITDA", "EV/EBIT", "P/E"].filter((x) => T.columns.includes(x));
       const rows = T.index.map((t, i) => h("tr", null, h("th", { scope: "row" }, t),
         cols.map((col) => {
           const v = T.values[i][T.columns.indexOf(col)];
