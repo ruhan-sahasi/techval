@@ -292,6 +292,18 @@ def test_the_omitted_exit_method_is_the_only_thing_said_to_be_missing(
     assert not [n for n in d.notes if "only the Gordon" in n]
 
 
+def test_the_untaxed_loss_note_says_what_tracking_carries_forward(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """It closed on "Set dcf.nol.track to carry that carryforward forward"."""
+    assumptions.dcf.nol.track = False
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    (note,) = [n for n in d.checks if n.startswith("NOPAT is struck at")]
+    assert note.endswith(
+        " Set dcf.nol.track to carry those losses forward against later profits."
+    )
+
+
 def test_terminal_growth_above_wacc_is_rejected(
     ddog, ddog_bridge, assumptions, wacc_result
 ):

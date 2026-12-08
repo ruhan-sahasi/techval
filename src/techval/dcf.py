@@ -1346,7 +1346,7 @@ def _cross_checks(
         out.append(
             f"NOPAT is struck at a {tax_rate:.1%} tax rate, with no benefit taken on "
             "a loss year, since a loss creates a carryforward rather than a refund. "
-            "Set dcf.nol.track to carry that carryforward forward."
+            "Set dcf.nol.track to carry those losses forward against later profits."
         )
     return out
 
