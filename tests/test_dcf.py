@@ -304,6 +304,16 @@ def test_the_untaxed_loss_note_says_what_tracking_carries_forward(
     )
 
 
+def test_a_return_is_read_with_the_article_its_figure_takes(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """CrowdStrike's value driver read "being 2.50% growth at a 11.3% return"."""
+    assumptions.dcf.terminal.terminal_roic = 0.113
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    assert any("growth at an 11.3% return on" in c for c in d.checks)
+    assert "at an 11.3% return on capital" in d.terminal_value_driver.note
+
+
 def test_terminal_growth_above_wacc_is_rejected(
     ddog, ddog_bridge, assumptions, wacc_result
 ):

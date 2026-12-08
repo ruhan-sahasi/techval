@@ -55,6 +55,7 @@ import numpy as np
 import pandas as pd
 
 from ..errors import ConfigError, NotMeaningfulError
+from ..prose import with_article
 from .protocol import EvalResult, PairedDelta, spearman
 
 # Mirrors assumptions.ml.walk_forward_folds. A caller holding an Assumptions
@@ -180,7 +181,7 @@ def walk_forward_folds(
     if first_test is None:
         raise ConfigError(
             f"no walk-forward split leaves {floor} training observations before the "
-            f"first of {n_folds} test blocks under a {embargo_days}-day embargo: "
+            f"first of {n_folds} test blocks under {with_article(f'{embargo_days}-day')} embargo: "
             f"{d.size} observations across {n_dates} dates from {timeline[0]} to "
             f"{timeline[-1]}. Shorten the embargo, lower min_train, or accept that "
             "the sample does not support this evaluation"
@@ -195,7 +196,7 @@ def walk_forward_folds(
         n_train = int(train_mask.sum())
         if n_train == 0:
             raise ConfigError(
-                f"a {embargo_days}-day embargo leaves fold {i} (test from {test_start}) "
+                f"{with_article(f'{embargo_days}-day')} embargo leaves fold {i} (test from {test_start}) "
                 "with no training observations at all"
             )
         folds.append(

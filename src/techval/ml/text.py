@@ -77,6 +77,7 @@ import pandas as pd
 
 from ..config import Assumptions, ml_cache_root
 from ..errors import ConfigError, MissingDataError
+from ..prose import with_article
 
 # Bumped whenever a change here would make a cached matrix mean something
 # different from a freshly fitted one. It is part of the cache key, so an old
@@ -898,7 +899,7 @@ def fit_text_features(
     k = min(dim, n_terms - 1, n_docs - 1)
     if k < 2:
         raise ConfigError(
-            f"cannot reduce a {n_docs} by {n_terms} term-document matrix to two "
+            f"cannot reduce {with_article(str(n_docs))} by {n_terms} term-document matrix to two "
             "or more dimensions. After pruning, this corpus has too few surviving "
             "terms to project onto anything; widen the corpus."
         )

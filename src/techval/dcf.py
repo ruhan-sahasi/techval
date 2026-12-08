@@ -174,6 +174,7 @@ from .config import Assumptions, DCFAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, equity_value_from_dcf_ev
 from .financials import Financials
+from .prose import with_article
 
 if TYPE_CHECKING:  # the WACC build is a peer module, imported for typing only
     from .wacc import WACCResult
@@ -1129,7 +1130,7 @@ def run_dcf(
             pct_of_ev=pv_vd / ev_vd if ev_vd else float("nan"),
             note=(
                 f"Steady-state NOPAT of {steady.nopat_for_value:,.0f}mm growing at "
-                f"{g:.2%} at a {roic:.1%} return on capital, so "
+                f"{g:.2%} at {with_article(f'{roic:.1%}')} return on capital, so "
                 f"{g / roic:.1%} of NOPAT is reinvested to fund the growth and the "
                 f"rest is capitalised. Discounted on the Gordon clock."
             ),
@@ -1338,13 +1339,13 @@ def _cross_checks(
 
     if assumptions.dcf.nol.track:
         out.append(
-            f"NOPAT is struck on cash taxes at a {tax_rate:.1%} rate after the "
+            f"NOPAT is struck on cash taxes at {with_article(f'{tax_rate:.1%}')} rate after the "
             "carryforward shelters what the limitation allows, so a loss year pays "
             "nothing and adds to the balance."
         )
     else:
         out.append(
-            f"NOPAT is struck at a {tax_rate:.1%} tax rate, with no benefit taken on "
+            f"NOPAT is struck at {with_article(f'{tax_rate:.1%}')} tax rate, with no benefit taken on "
             "a loss year, since a loss creates a carryforward rather than a refund. "
             "Set dcf.nol.track to carry those losses forward against later profits."
         )
@@ -1528,7 +1529,7 @@ def _value_driver_check(
         f"are one statement whenever the reinvestment agrees: Gordon spends "
         f"{steady.reinvestment:,.0f}mm in the first perpetuity year, capex plus "
         f"the working-capital change less D&A, and the value driver derives "
-        f"{reinvestment_vd:,.0f}mm, being {g:.2%} growth at a {roic:.1%} return on "
+        f"{reinvestment_vd:,.0f}mm, being {g:.2%} growth at {with_article(f'{roic:.1%}')} return on "
         f"{nopat:,.0f}mm of NOPAT. The value driver reinvests {abs(gap):,.0f}mm "
         f"{'more' if gap >= 0 else 'less'}, which is {abs(gap) / (wacc - g):,.0f}mm "
         f"{'off' if gap >= 0 else 'onto'} the terminal value."
@@ -1684,7 +1685,7 @@ def _nol_check(
         if equity_value > 0:
             # The statute's own formula run backwards, so a mistyped cap shows.
             out.append(
-                f"A {cap:,.0f}mm cap is {cap / equity_value:.2%} of today's "
+                f"{with_article(f'{cap:,.0f}mm', start=True)} cap is {cap / equity_value:.2%} of today's "
                 f"{equity_value:,.0f}mm equity value. The cap is the equity value "
                 "just before the change times the IRS long-term tax-exempt rate, "
                 "so that is the rate it implies for a change at today's price; a "

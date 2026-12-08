@@ -95,6 +95,7 @@ from .config import Assumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, equity_value_from_dcf_ev
 from .financials import Financials
+from .prose import with_article
 
 # Metric key -> (how it prints, whether it is an earnings figure). Only revenue
 # survives a loss-making segment, so the distinction is carried in one table
@@ -716,7 +717,7 @@ def run_sotp(
     net_ev = subtotal + discount
     if rate > 0:
         notes.append(
-            f"A {rate:.1%} conglomerate discount takes off {-discount:,.0f}mm. The "
+            f"{with_article(f'{rate:.1%}', start=True)} conglomerate discount takes off {-discount:,.0f}mm. The "
             "diversification literature supports something in the 5 to 15 percent "
             "range; against that, a discount assumed rather than observed can be "
             "tuned until the sum of the parts agrees with whatever answer was "
