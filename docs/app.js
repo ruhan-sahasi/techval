@@ -1465,8 +1465,10 @@
       select.value = String(queryIndex);
       const q = queries[queryIndex];
       const disclosed = new Set(q.disclosed);
+      // A row's parts sit in grid cells, which drop the spaces between them
+      // from the layout; the spaces stay in the text a screen reader speaks.
       const ranked = (method) => q.ranked[method].map((t, i) => h("li", { class: disclosed.has(t) ? "hit" : null },
-        h("span", { class: "rank" }, String(i + 1)), h("span", { class: "tk" }, t), h("span", { class: "nm" }, name(t)),
+        h("span", { class: "rank" }, String(i + 1)), " ", h("span", { class: "tk" }, t), " ", h("span", { class: "nm" }, name(t)), " ",
         tick(disclosed.has(t), "named in the proxy")));
       const foundByModel = new Set(q.ranked.encoder);
       const hits = (m) => q.ranked[m].filter((t) => disclosed.has(t)).length;
@@ -1486,8 +1488,8 @@
             h("h4", null, "Named in the proxy"),
             h("p", { class: "score" }, q.disclosed.length + " peers" + (outside ? ", " + outside + " outside the universe" : "")),
             h("ul", null, q.disclosed.map((t) => h("li", { class: foundByModel.has(t) ? "hit" : null },
-              h("span", { class: "tk" }, t),
-              E.names[t] ? h("span", { class: "nm" }, name(t)) : h("span", { class: "nm out" }, "outside the universe"),
+              h("span", { class: "tk" }, t), " ",
+              E.names[t] ? h("span", { class: "nm" }, name(t)) : h("span", { class: "nm out" }, "outside the universe"), " ",
               tick(foundByModel.has(t), "found by the model"))))),
           h("div", { class: "list" },
             h("h4", null, "The model’s top 10"),
