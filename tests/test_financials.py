@@ -1211,3 +1211,16 @@ def test_the_warnings_on_crowdstrikes_page_read_as_sentences():
         "counts and per-share figures from earlier filings have been restated "
         "into current units before any period was aggregated.",
     ]
+
+
+def test_a_note_on_stale_tags_nests_no_parentheses():
+    """Verizon's finance lease line read "only stale tags found
+    (FinanceLeaseLiabilityNoncurrent (newest 2025-12-31);
+    CapitalLeaseObligationsNoncurrent (newest 2018-12-31)); read as zero",
+    a list in brackets of entries in brackets, closed by "))"."""
+    vz = build_financials("VZ", facts=load_facts("VZ"))
+    assert vz.provenance["finance lease liability, non-current"].note == (
+        "only stale tags found: FinanceLeaseLiabilityNoncurrent (last dated "
+        "2025-12-31), CapitalLeaseObligationsNoncurrent (last dated 2018-12-31); "
+        "read as zero"
+    )

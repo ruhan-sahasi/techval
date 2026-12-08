@@ -881,7 +881,7 @@ class CompanyFacts:
                 continue
             newest = facts[-1]
             if (as_of - newest.end).days > tolerance_days:
-                stale.append(f"{tag} (newest {newest.end})")
+                stale.append(f"{tag} (last dated {newest.end})")
                 continue
             prov = Provenance(
                 concept=concept,
@@ -914,7 +914,7 @@ class CompanyFacts:
         if default_when_absent is not None:
             note = "no tag reports this; read as zero"
             if stale:
-                note = f"only stale tags found ({'; '.join(stale)}); read as zero"
+                note = f"only stale tags found: {', '.join(stale)}; read as zero"
             return default_when_absent, Provenance(
                 concept=concept,
                 tag=None,

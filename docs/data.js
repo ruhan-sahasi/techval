@@ -1117,7 +1117,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ShortTermInvestments (newest 2025-01-31)); read as zero",
+      "note": "only stale tags found: ShortTermInvestments (last dated 2025-01-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -2315,7 +2315,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ConvertibleNotesPayableCurrent (newest 2025-12-31)); read as zero",
+      "note": "only stale tags found: ConvertibleNotesPayableCurrent (last dated 2025-12-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -3007,7 +3007,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (FinanceLeaseLiabilityNoncurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: FinanceLeaseLiabilityNoncurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3016,7 +3016,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (FinanceLeaseLiabilityCurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: FinanceLeaseLiabilityCurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3034,7 +3034,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (OperatingLeaseLiabilityNoncurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: OperatingLeaseLiabilityNoncurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3043,7 +3043,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (OperatingLeaseLiabilityCurrent (newest 2025-09-27)); read as zero",
+      "note": "only stale tags found: OperatingLeaseLiabilityCurrent (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -4279,7 +4279,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ConvertibleDebtNoncurrent (newest 2025-01-31)); read as zero",
+      "note": "only stale tags found: ConvertibleDebtNoncurrent (last dated 2025-01-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -5361,7 +5361,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (LongTermDebt (newest 2025-04-30)); read as zero",
+      "note": "only stale tags found: LongTermDebt (last dated 2025-04-30); read as zero",
       "period": null,
       "tag": null
      },
@@ -5379,7 +5379,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (LongTermDebt (newest 2025-04-30)); read as zero",
+      "note": "only stale tags found: LongTermDebt (last dated 2025-04-30); read as zero",
       "period": null,
       "tag": null
      },
@@ -5442,7 +5442,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "only stale tags found (ConvertibleNotesPayableCurrent (newest 2025-07-31)); read as zero",
+      "note": "only stale tags found: ConvertibleNotesPayableCurrent (last dated 2025-07-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -20102,7 +20102,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "3bba79ed2256d6a2",
+  "engine": "922c1169f8dc1cc7",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
