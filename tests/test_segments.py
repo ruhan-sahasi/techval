@@ -663,6 +663,61 @@ def test_a_segment_with_an_operating_result_and_no_revenue_is_flagged(assumption
     assert any("outside the revenue reconciliation" in n for n in ventures.notes)
 
 
+class WithCompanyFacts(HandWritten):
+    """Hand-written instance facts, and a hand-written company-facts total beside them."""
+
+    def __init__(self, facts):
+        super().__init__(facts)
+
+    def company_facts(self, ticker):
+        total = {REVENUE: [("2025-01-01", "2025-12-31", 1000e6)]}
+        return CompanyFacts(facts_payload(total), ticker)
+
+
+TWO = {SEGMENT_AXIS: "x:TwoMember"}
+
+# One filing per flag the segment report can raise, keyed by words the flag says.
+FLAGGED = {
+    "is tagged twice": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 600.0, ONE), fact(REVENUE, 620.0, ONE),
+        fact(REVENUE, 400.0, TWO),
+    ]),
+    "operating result and no revenue": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 1000.0, ONE),
+        fact("OperatingIncomeLoss", 40.0, {SEGMENT_AXIS: "x:VenturesMember"}),
+    ]),
+    "tags no annual revenue at all": lambda: WithCompanyFacts([
+        fact("Assets", 500.0, instant=date(2025, 12, 31)),
+    ]),
+    "tags no undimensioned revenue": lambda: WithCompanyFacts([
+        fact(REVENUE, 600.0, ONE), fact(REVENUE, 400.0, TWO),
+    ]),
+    "does not reconcile": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 400.0, ONE), fact(REVENUE, 400.0, TWO),
+    ]),
+    "matches none of the reconciling items": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 600.0, ONE), fact(REVENUE, 390.0, TWO),
+        fact(REVENUE, -5.0, {SEGMENT_AXIS: "x:IntersegmentEliminationMember"}),
+    ]),
+    "leaves 400 against consolidated revenue": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 1000.0, ONE),
+        fact(REVENUE, 600.0, {GEOGRAPHY_AXIS: "country:USMember"}),
+    ]),
+}
+
+
+@pytest.mark.parametrize("said", list(FLAGGED))
+def test_each_flag_is_a_sentence(assumptions, said):
+    """The sum-of-the-parts command prints these under Flags, among notes that
+    are all sentences. Three began in lower case ("segment revenue of 800 does
+    not reconcile") and five stopped without a full stop."""
+    report = build_segments("TEST", FLAGGED[said](), assumptions)
+    flags = [f for f in report.flags if said in f]
+    assert flags, report.flags
+    for f in flags:
+        assert (f[0].isupper() or f[0].isdigit()) and f.endswith("."), f
+
+
 def test_a_filing_with_no_annual_revenue_raises_rather_than_guessing(assumptions):
     """Nothing to reconcile against and nothing to reconcile. The error names the
     tags that were tried and the filing that was read, so the gap can be audited
