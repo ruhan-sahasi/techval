@@ -1364,6 +1364,23 @@ def test_a_clause_that_opens_a_sentence_is_set_off(hand_case):
     ):
         assert clause in said, clause
 
+
+def test_a_modifier_of_several_words_is_hyphenated(hand_case):
+    """"The trailing twelve month diluted weighted average" and "a change of
+    control clause" each put one modifier before a noun. The rest of the engine
+    writes "trailing-twelve-month", and the merger now does too."""
+    _, a, acq, tgt = hand_case
+    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
+    a.merger.refinance_target_debt = True
+    r = _rerun(acq, tgt, a)
+    said = " ".join([*r.notes, *r.checks])
+    for phrase in (
+        "Target shares are the trailing-twelve-month diluted weighted average.",
+        "after change-of-control vesting of options",
+        "Where a change-of-control clause forces the repayment,",
+    ):
+        assert phrase in said, phrase
+
     # Priced on their own strikes, or carried as debt by choice, nothing is said.
     a.merger.acquirer_conversion_price = 90.0
     a.merger.target_conversion_price = 40.0

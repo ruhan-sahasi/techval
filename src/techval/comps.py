@@ -335,7 +335,7 @@ def prior_year_end(as_of: date, facts: CompanyFacts) -> date:
 def _revenue_growth(
     fin: Financials, facts: CompanyFacts, flags: list[str]
 ) -> float | None:
-    """Year-over-year growth of trailing twelve month revenue.
+    """Year-over-year growth of trailing-twelve-month revenue.
 
     The prior window ends on ``prior_year_end`` and goes to the same tiler, so
     the comparison is twelve reported months against twelve reported months.

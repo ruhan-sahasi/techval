@@ -9,7 +9,7 @@ the window after it, and the cuts march forward through the sample.
 plausible one.** Where a label is not known until some time after the date it
 is filed under, the label of an observation dated t is not known until t plus
 that horizon. Train on an observation dated one month before the test window
-opens and a twelve month label window overlaps the test window by eleven
+opens and a twelve-month label window overlaps the test window by eleven
 months, so the model is shown most of the answer before it is asked the
 question. The fit looks excellent and the failure is silent. Every fold here
 therefore takes an embargo in days and drops from training everything dated
