@@ -475,13 +475,19 @@ def _label(member: str) -> str:
     """A member name a banker would recognise, out of an XBRL member id."""
     name = member.split(":")[-1]
     for suffix in ("Member", "Segment"):
-        while name.endswith(suffix) and len(name) > len(suffix):
+        # "NonSegment" is a word of its own: stripped, CorporateNonSegment
+        # was left as "Corporate Non".
+        while (
+            name.endswith(suffix)
+            and len(name) > len(suffix)
+            and not name.endswith("NonSegment")
+        ):
             name = name[: -len(suffix)]
     spaced = "".join(
         f" {ch}" if i and ch.isupper() and not name[i - 1].isupper() else ch
         for i, ch in enumerate(name)
     )
-    return spaced.strip() or member
+    return spaced.strip().replace("Non Segment", "Non-Segment") or member
 
 
 # --------------------------------------------------------------------------- #

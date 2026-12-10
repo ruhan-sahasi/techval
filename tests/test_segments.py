@@ -435,6 +435,23 @@ def test_a_business_named_corporate_is_a_segment_not_a_reconciling_item(assumpti
     assert any("the Corporate And Other the filer tags" in n for n in report.notes)
 
 
+def test_the_standard_non_segment_member_keeps_its_name(assumptions):
+    """Stripping a trailing "Segment" off us-gaap:CorporateNonSegmentMember
+    left "Corporate Non", so the notes said "Corporate Non is a reconciling
+    item". It is a reconciling row, never a business, so no plan is keyed on it.
+    """
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1010.0, ONE),
+        fact(REVENUE, -10.0, {SEGMENT_AXIS: "us-gaap:CorporateNonSegmentMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert any(
+        n.startswith("Corporate Non-Segment is a reconciling item") for n in report.notes
+    ), report.notes
+
+
 @pytest.mark.parametrize(
     "member",
     [
