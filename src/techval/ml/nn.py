@@ -1004,30 +1004,30 @@ def train(
         for param, snapshot in zip(params, best_params):
             param[...] = snapshot
         notes.append(
-            f"validation loss was lowest at epoch {best_epoch + 1} "
-            f"({best_score:.6g}); those parameters were restored, not the last "
-            "epoch's"
+            f"Validation loss was lowest at epoch {best_epoch + 1} "
+            f"({best_score:.6g}). Those parameters were restored, not the last "
+            "epoch's."
         )
 
     if holdout is None:
         best_epoch = int(np.argmin(train_loss)) if train_loss else 0
         notes.append(
-            "no validation batches were supplied, so nothing was held out, no "
+            "No validation batches were supplied, so nothing was held out, no "
             "early stopping was possible and the final epoch's parameters were "
             "kept. The epoch marked below is the lowest TRAINING loss, which is "
-            "not evidence about anything out of sample"
+            "not evidence about anything out of sample."
         )
     elif stopped_early:
         notes.append(
-            f"stopped early after {len(train_loss)} of {epochs} epochs: "
+            f"The run stopped early after {len(train_loss)} of {epochs} epochs: "
             f"{patience} consecutive epochs passed without improving the "
-            "validation loss"
+            "validation loss."
         )
     else:
         notes.append(
-            f"ran the full budget of {epochs} epochs without triggering a "
-            f"patience of {patience}, so the fit may not have converged and a "
-            "longer budget is worth trying before the architecture is blamed"
+            f"The run used its full budget of {epochs} epochs without triggering "
+            f"a patience of {patience}, so the fit may not have converged and a "
+            "longer budget is worth trying before the architecture is blamed."
         )
 
     return TrainHistory(
