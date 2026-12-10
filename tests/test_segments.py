@@ -407,6 +407,59 @@ def test_a_residual_matching_nothing_disclosed_is_flagged(assumptions):
     assert any("matches none of the reconciling items" in f for f in report.flags)
 
 
+def test_a_business_named_corporate_is_a_segment_not_a_reconciling_item(assumptions):
+    """Corpay reports Corporate Payments beside Vehicle Payments, and JPMorgan's
+    largest business is the Corporate & Investment Bank. A substring match on
+    "corporate" held both out of the table as reconciling items, and a residual
+    equal to the business it dropped was then said to be explained to the
+    dollar. Corporate names a reconciling row only when every other word in the
+    member does too.
+    """
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 500.0, {SEGMENT_AXIS: "cpay:VehiclePaymentsMember"}),
+        fact(REVENUE, 300.0, {SEGMENT_AXIS: "cpay:CorporatePaymentsMember"}),
+        fact(REVENUE, 210.0, {SEGMENT_AXIS: "jpm:CorporateAndInvestmentBankMember"}),
+        fact(REVENUE, -10.0, {SEGMENT_AXIS: "x:CorporateAndOtherMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == [
+        "Vehicle Payments",
+        "Corporate Payments",
+        "Corporate And Investment Bank",
+    ]
+    assert report.unallocated == pytest.approx(-10.0)
+    assert report.flags == []
+    assert any(n.startswith("Corporate And Other is a reconciling item") for n in report.notes)
+    assert any("the Corporate And Other the filer tags" in n for n in report.notes)
+
+
+@pytest.mark.parametrize(
+    "member",
+    [
+        "x:CorporateMember",
+        "x:CorporateAndOtherMember",
+        "x:AllOtherAndCorporateMember",
+        "x:OtherCorporateActivitiesMember",
+        "x:CorporateExpensesMember",
+        "us-gaap:CorporateNonSegmentMember",
+        "us-gaap:CorporateReconcilingItemsAndEliminationsMember",
+    ],
+)
+def test_a_corporate_bucket_is_still_a_reconciling_item(assumptions, member):
+    """The names filers give the overhead row stay out of the table."""
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1010.0, ONE),
+        fact(REVENUE, -10.0, {SEGMENT_AXIS: member}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == ["One"]
+    assert any("is a reconciling item" in n for n in report.notes)
+
+
 def test_eliminations_explain_the_residual_under_either_sign_convention(assumptions):
     """Disney tags intersegment revenue as a negative adjustment. Other filers
     tag the same thing positive and tell the reader to deduct it. The control is

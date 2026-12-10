@@ -62,6 +62,7 @@ a Herfindahl of 1.0 and a note saying so.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -110,10 +111,22 @@ _AGGREGATE_MEMBERS = (
 _RECONCILING_MEMBERS = (
     "elimination",
     "intersegment",
-    "corporate",
     "unallocated",
     "reconcilingitem",
     "nonsegment",
+)
+
+# "Corporate" is matched by word, not as a substring. Corpay's
+# CorporatePaymentsMember and JPMorgan's CorporateAndInvestmentBankMember are
+# businesses; CorporateAndOtherMember and OtherCorporateActivitiesMember are the
+# overhead row. Corporate names a reconciling item only when every other word in
+# the member is one of these.
+_CORPORATE_COMPANIONS = frozenset(
+    {
+        "and", "other", "all", "non", "segment", "segments", "activity",
+        "activities", "expense", "expenses", "cost", "costs", "overhead",
+        "function", "functions", "adjustment", "adjustments", "item", "items",
+    }
 )
 
 # An annual period, in days. A 52/53-week retailer's year runs 364 or 371 days
@@ -447,6 +460,17 @@ def _is(member: str, needles: tuple[str, ...]) -> bool:
     return any(n in low for n in needles)
 
 
+def _reconciling(member: str) -> bool:
+    """A reconciling item rather than a business (see _CORPORATE_COMPANIONS)."""
+    if _is(member, _RECONCILING_MEMBERS):
+        return True
+    name = member.split(":")[-1].removesuffix("Member")
+    words = [w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+", name)]
+    return "corporate" in words and all(
+        w == "corporate" or w in _CORPORATE_COMPANIONS for w in words
+    )
+
+
 def _label(member: str) -> str:
     """A member name a banker would recognise, out of an XBRL member id."""
     name = member.split(":")[-1]
@@ -598,7 +622,7 @@ def _rows(
                 "excluded; reading it would count everything under it twice."
             )
             continue
-        if _is(member, _RECONCILING_MEMBERS):
+        if _reconciling(member):
             reconcilers.append((_label(member), value))
             amount = f"{value:,.0f}" if value is not None else "no revenue"
             notes.append(
