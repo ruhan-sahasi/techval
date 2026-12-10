@@ -646,6 +646,34 @@ def test_without_a_holdout_nothing_is_restored_and_the_history_admits_it(rng):
     assert any("nothing was held out" in note for note in history.notes)
 
 
+def test_each_training_note_is_a_sentence(rng):
+    """``techval peers`` prints these among notes that are sentences. They were
+    fragments, "stopped early after 6 of 20 epochs: 3 consecutive epochs passed
+    without improving the validation loss", with no capital and no full stop."""
+    stopping = build_model(11)
+    budget = build_model(12)
+    batches = make_batches(rng)
+    runs = [
+        nn.train(
+            stopping, batches,
+            ScriptedValidation(stopping, [1.0, 0.5, 0.2, 0.9, 0.8, 0.7, 0.6]),
+            nn.Adam(lr=0.02), val_batches=batches[:1], epochs=20, patience=3, seed=1,
+        ),
+        nn.train(
+            budget, batches, ScriptedValidation(budget, [1.0 / (k + 1) for k in range(6)]),
+            nn.Adam(lr=0.01), val_batches=batches[:1], epochs=5, patience=3, seed=1,
+        ),
+        nn.train(
+            build_model(13), batches, nn.mse_loss, nn.Adam(lr=0.01), epochs=4,
+            patience=2, seed=1,
+        ),
+    ]
+    notes = [n for history in runs for n in history.notes]
+    assert len(notes) == 5, notes
+    for n in notes:
+        assert n[0].isupper() and n.endswith("."), n
+
+
 def test_training_actually_reduces_the_loss(rng):
     """Sanity: the primitives compose into something that fits."""
     model = build_model(14, dropout=0.0)

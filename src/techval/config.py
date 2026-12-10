@@ -501,7 +501,7 @@ class MergerAssumptions(_Base):
         False,
         description=(
             "Off, the target's borrowings are assumed at close on unchanged terms. On, "
-            "a change of control clause is taken to force their repayment: the "
+            "a change-of-control clause is taken to force their repayment: the "
             "borrowings the EV bridge counts as debt, leases aside, are repaid at "
             "close and funded like the cash consideration, and the target's interest "
             "on them stops."

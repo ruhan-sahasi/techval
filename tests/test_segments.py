@@ -407,6 +407,76 @@ def test_a_residual_matching_nothing_disclosed_is_flagged(assumptions):
     assert any("matches none of the reconciling items" in f for f in report.flags)
 
 
+def test_a_business_named_corporate_is_a_segment_not_a_reconciling_item(assumptions):
+    """Corpay reports Corporate Payments beside Vehicle Payments, and JPMorgan's
+    largest business is the Corporate & Investment Bank. A substring match on
+    "corporate" held both out of the table as reconciling items, and a residual
+    equal to the business it dropped was then said to be explained to the
+    dollar. Corporate names a reconciling row only when every other word in the
+    member does too.
+    """
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 500.0, {SEGMENT_AXIS: "cpay:VehiclePaymentsMember"}),
+        fact(REVENUE, 300.0, {SEGMENT_AXIS: "cpay:CorporatePaymentsMember"}),
+        fact(REVENUE, 210.0, {SEGMENT_AXIS: "jpm:CorporateAndInvestmentBankMember"}),
+        fact(REVENUE, -10.0, {SEGMENT_AXIS: "x:CorporateAndOtherMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == [
+        "Vehicle Payments",
+        "Corporate Payments",
+        "Corporate And Investment Bank",
+    ]
+    assert report.unallocated == pytest.approx(-10.0)
+    assert report.flags == []
+    assert any(n.startswith("Corporate And Other is a reconciling item") for n in report.notes)
+    assert any("the Corporate And Other the filer tags" in n for n in report.notes)
+
+
+def test_the_standard_non_segment_member_keeps_its_name(assumptions):
+    """Stripping a trailing "Segment" off us-gaap:CorporateNonSegmentMember
+    left "Corporate Non", so the notes said "Corporate Non is a reconciling
+    item". It is a reconciling row, never a business, so no plan is keyed on it.
+    """
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1010.0, ONE),
+        fact(REVENUE, -10.0, {SEGMENT_AXIS: "us-gaap:CorporateNonSegmentMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert any(
+        n.startswith("Corporate Non-Segment is a reconciling item") for n in report.notes
+    ), report.notes
+
+
+@pytest.mark.parametrize(
+    "member",
+    [
+        "x:CorporateMember",
+        "x:CorporateAndOtherMember",
+        "x:AllOtherAndCorporateMember",
+        "x:OtherCorporateActivitiesMember",
+        "x:CorporateExpensesMember",
+        "us-gaap:CorporateNonSegmentMember",
+        "us-gaap:CorporateReconcilingItemsAndEliminationsMember",
+    ],
+)
+def test_a_corporate_bucket_is_still_a_reconciling_item(assumptions, member):
+    """The names filers give the overhead row stay out of the table."""
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1010.0, ONE),
+        fact(REVENUE, -10.0, {SEGMENT_AXIS: member}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == ["One"]
+    assert any("is a reconciling item" in n for n in report.notes)
+
+
 def test_eliminations_explain_the_residual_under_either_sign_convention(assumptions):
     """Disney tags intersegment revenue as a negative adjustment. Other filers
     tag the same thing positive and tell the reader to deduct it. The control is
@@ -608,6 +678,61 @@ def test_a_segment_with_an_operating_result_and_no_revenue_is_flagged(assumption
     assert ventures.operating_income == 40.0
     assert any("no revenue" in f and "Ventures" in f for f in report.flags)
     assert any("outside the revenue reconciliation" in n for n in ventures.notes)
+
+
+class WithCompanyFacts(HandWritten):
+    """Hand-written instance facts, and a hand-written company-facts total beside them."""
+
+    def __init__(self, facts):
+        super().__init__(facts)
+
+    def company_facts(self, ticker):
+        total = {REVENUE: [("2025-01-01", "2025-12-31", 1000e6)]}
+        return CompanyFacts(facts_payload(total), ticker)
+
+
+TWO = {SEGMENT_AXIS: "x:TwoMember"}
+
+# One filing per flag the segment report can raise, keyed by words the flag says.
+FLAGGED = {
+    "is tagged twice": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 600.0, ONE), fact(REVENUE, 620.0, ONE),
+        fact(REVENUE, 400.0, TWO),
+    ]),
+    "operating result and no revenue": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 1000.0, ONE),
+        fact("OperatingIncomeLoss", 40.0, {SEGMENT_AXIS: "x:VenturesMember"}),
+    ]),
+    "tags no annual revenue at all": lambda: WithCompanyFacts([
+        fact("Assets", 500.0, instant=date(2025, 12, 31)),
+    ]),
+    "tags no undimensioned revenue": lambda: WithCompanyFacts([
+        fact(REVENUE, 600.0, ONE), fact(REVENUE, 400.0, TWO),
+    ]),
+    "does not reconcile": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 400.0, ONE), fact(REVENUE, 400.0, TWO),
+    ]),
+    "matches none of the reconciling items": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 600.0, ONE), fact(REVENUE, 390.0, TWO),
+        fact(REVENUE, -5.0, {SEGMENT_AXIS: "x:IntersegmentEliminationMember"}),
+    ]),
+    "leaves 400 against consolidated revenue": lambda: HandWritten([
+        fact(REVENUE, 1000.0), fact(REVENUE, 1000.0, ONE),
+        fact(REVENUE, 600.0, {GEOGRAPHY_AXIS: "country:USMember"}),
+    ]),
+}
+
+
+@pytest.mark.parametrize("said", list(FLAGGED))
+def test_each_flag_is_a_sentence(assumptions, said):
+    """The sum-of-the-parts command prints these under Flags, among notes that
+    are all sentences. Three began in lower case ("segment revenue of 800 does
+    not reconcile") and five stopped without a full stop."""
+    report = build_segments("TEST", FLAGGED[said](), assumptions)
+    flags = [f for f in report.flags if said in f]
+    assert flags, report.flags
+    for f in flags:
+        assert (f[0].isupper() or f[0].isdigit()) and f.endswith("."), f
 
 
 def test_a_filing_with_no_annual_revenue_raises_rather_than_guessing(assumptions):

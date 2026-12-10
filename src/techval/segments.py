@@ -62,6 +62,7 @@ a Herfindahl of 1.0 and a note saying so.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, field
 from datetime import date
 
@@ -110,10 +111,22 @@ _AGGREGATE_MEMBERS = (
 _RECONCILING_MEMBERS = (
     "elimination",
     "intersegment",
-    "corporate",
     "unallocated",
     "reconcilingitem",
     "nonsegment",
+)
+
+# "Corporate" is matched by word, not as a substring. Corpay's
+# CorporatePaymentsMember and JPMorgan's CorporateAndInvestmentBankMember are
+# businesses; CorporateAndOtherMember and OtherCorporateActivitiesMember are the
+# overhead row. Corporate names a reconciling item only when every other word in
+# the member is one of these.
+_CORPORATE_COMPANIONS = frozenset(
+    {
+        "and", "other", "all", "non", "segment", "segments", "activity",
+        "activities", "expense", "expenses", "cost", "costs", "overhead",
+        "function", "functions", "adjustment", "adjustments", "item", "items",
+    }
 )
 
 # An annual period, in days. A 52/53-week retailer's year runs 364 or 371 days
@@ -359,7 +372,7 @@ def _index(
             flags.append(
                 f"{fact.tag} is tagged twice for {kind[1] or 'the consolidated total'} "
                 f"over the period ending {fact.end} with different values "
-                f"({prior:,.0f} and {value:,.0f}); the first is used"
+                f"({prior:,.0f} and {value:,.0f}). The first is used."
             )
     return out, crossed, flags
 
@@ -447,17 +460,34 @@ def _is(member: str, needles: tuple[str, ...]) -> bool:
     return any(n in low for n in needles)
 
 
+def _reconciling(member: str) -> bool:
+    """A reconciling item rather than a business (see _CORPORATE_COMPANIONS)."""
+    if _is(member, _RECONCILING_MEMBERS):
+        return True
+    name = member.split(":")[-1].removesuffix("Member")
+    words = [w.lower() for w in re.findall(r"[A-Z]+(?![a-z])|[A-Z]?[a-z]+|\d+", name)]
+    return "corporate" in words and all(
+        w == "corporate" or w in _CORPORATE_COMPANIONS for w in words
+    )
+
+
 def _label(member: str) -> str:
     """A member name a banker would recognise, out of an XBRL member id."""
     name = member.split(":")[-1]
     for suffix in ("Member", "Segment"):
-        while name.endswith(suffix) and len(name) > len(suffix):
+        # "NonSegment" is a word of its own: stripped, CorporateNonSegment
+        # was left as "Corporate Non".
+        while (
+            name.endswith(suffix)
+            and len(name) > len(suffix)
+            and not name.endswith("NonSegment")
+        ):
             name = name[: -len(suffix)]
     spaced = "".join(
         f" {ch}" if i and ch.isupper() and not name[i - 1].isupper() else ch
         for i, ch in enumerate(name)
     )
-    return spaced.strip() or member
+    return spaced.strip().replace("Non Segment", "Non-Segment") or member
 
 
 # --------------------------------------------------------------------------- #
@@ -598,7 +628,7 @@ def _rows(
                 "excluded; reading it would count everything under it twice."
             )
             continue
-        if _is(member, _RECONCILING_MEMBERS):
+        if _reconciling(member):
             reconcilers.append((_label(member), value))
             amount = f"{value:,.0f}" if value is not None else "no revenue"
             notes.append(
@@ -612,7 +642,7 @@ def _rows(
             flags.append(
                 f"{row.name} is reported with an operating result and no revenue "
                 f"under {revenue_tag}, so it carries a margin that cannot be struck "
-                "and it is missing from the revenue reconciliation"
+                "and it is missing from the revenue reconciliation."
             )
         rows.append(row)
     rows.sort(key=lambda s: (s.revenue is None, -(s.revenue or 0.0)))
@@ -668,7 +698,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
         revenue_tag, period, consolidated = _annual_from_facts(facts, as_of, ticker)
         flags.append(
             f"{accession} tags no annual revenue at all, so consolidated revenue "
-            f"for the year ended {period[1]} is taken from company facts instead"
+            f"for the year ended {period[1]} is taken from company facts instead."
         )
     else:
         consolidated = index.get((revenue_tag, period[0], period[1], "c", ""))
@@ -690,8 +720,8 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
                 )
             flags.append(
                 f"{accession} tags no undimensioned revenue for the year ended "
-                f"{period[1]}; the total is from company facts and the segments are "
-                "from the filing, so the reconciliation crosses two sources"
+                f"{period[1]}. The total is from company facts and the segments are "
+                "from the filing, so the reconciliation crosses two sources."
             )
 
     segments, segment_notes, segment_flags, reconcilers = _rows(
@@ -742,7 +772,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
     )
     if not reconciles:
         flags.append(
-            f"segment revenue of {allocated:,.0f} does not reconcile to consolidated "
+            f"Segment revenue of {allocated:,.0f} does not reconcile to consolidated "
             f"revenue of {consolidated:,.0f}: the residual of {unallocated:,.0f} is "
             f"{abs(unallocated) / consolidated:.2%} of the company, past the "
             f"{RECONCILIATION_TOLERANCE:.0%} tolerance. Treat every share and margin "
@@ -777,9 +807,9 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
         )
     elif unallocated and reconcilers:
         flags.append(
-            f"the residual of {unallocated:,.0f} matches none of the reconciling "
+            f"The residual of {unallocated:,.0f} matches none of the reconciling "
             f"items the filer tags ({', '.join(name for name, _ in reconcilers)}), "
-            "so something in the segment note has not been read"
+            "so something in the segment note has not been read."
         )
 
     if geographies:
@@ -787,10 +817,10 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
         gap = consolidated - geo_total
         if abs(gap) > RECONCILIATION_TOLERANCE * consolidated:
             flags.append(
-                f"geography revenue of {geo_total:,.0f} leaves {gap:,.0f} against "
+                f"Geography revenue of {geo_total:,.0f} leaves {gap:,.0f} against "
                 "consolidated revenue. The geography table is a different cut of the "
-                "same revenue, so it should foot to the same total; treat it as a "
-                "partial split"
+                "same revenue, so it should foot to the same total. Treat it as a "
+                "partial split."
             )
         notes.append(
             "The geography rows are a second cut of the same revenue, not an "

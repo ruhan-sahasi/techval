@@ -64,7 +64,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -100,7 +100,7 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -1300,7 +1300,7 @@ window.TECHVAL = {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
     "enterprise_value": 78659.4,
     "notes": [
-     "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+     "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
      "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
@@ -1390,7 +1390,7 @@ window.TECHVAL = {
       "ticker": "MDB"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -3335,7 +3335,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -3371,7 +3371,7 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
+      "flag": "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Value ZS as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "ZS"
      },
      {
@@ -4594,7 +4594,7 @@ window.TECHVAL = {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
     "enterprise_value": 24834.6,
     "notes": [
-     "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
+     "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
      "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
@@ -4652,7 +4652,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money their shares are already inside diluted WASO and enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
+      "flag": "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Value DDOG as the target, with the conversion price from its notes footnote, to resolve this.",
       "ticker": "DDOG"
      },
      {
@@ -19830,7 +19830,7 @@ window.TECHVAL = {
    "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",
    "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
    "Exchange ratio: an offer of 215.93 against CRWD at 207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
-   "Target shares are the trailing twelve month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change of control vesting of options and restricted stock and after any convertible settles. For a company still issuing equity every quarter the average understates that count, so the equity purchase price here is a floor, not a bid.",
+   "Target shares are the trailing-twelve-month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change-of-control vesting of options and restricted stock and after any convertible settles. For a company still issuing equity every quarter, the average understates that count, so the equity purchase price here is a floor, not a bid.",
    "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, the deferred revenue haircut, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
   ],
   "ownership": {
@@ -20102,7 +20102,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "9c360f5a00e909ee",
+  "engine": "8dba02790bff57a0",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

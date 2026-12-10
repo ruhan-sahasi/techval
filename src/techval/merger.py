@@ -5,7 +5,7 @@ purchase costs after tax, over the acquirer's share count plus whatever new
 shares were printed to pay for it. Everything else in this module is bookkeeping
 around that one sentence.
 
-**Convention.** Year one, both sides on trailing twelve month figures, at the
+**Convention.** Year one, both sides on trailing-twelve-month figures, at the
 acquirer's marginal tax rate throughout. The acquirer's rate is the right one:
 the incremental dollar of synergy and the incremental dollar of interest are
 earned and deducted inside the acquirer's tax posture, not the target's.
@@ -76,7 +76,7 @@ printing a negative earnings yield and pretending it means something.
 opening balance sheet, no goodwill, no deferred tax liability on the step-up, no
 deferred revenue haircut, no debt paydown or share buyback over time, and no
 purchase-accounting step-up amortisation unless the config asks for it. Year-one
-EPS built on two sets of trailing twelve month figures is a screening tool that
+EPS built on two sets of trailing-twelve-month figures is a screening tool that
 tells you the shape of a deal and roughly what it costs. It is not a merger
 model, and no one should take a bid to a board on it.
 
@@ -553,8 +553,8 @@ def _strike_notes(
         notes.append(
             f"{acq_fin.ticker}'s {acq_fin.convertible_debt:,.0f}mm of convertible "
             "notes are carried as debt, because merger.acquirer_conversion_price is "
-            "not set. If they are in the money their shares are already in diluted "
-            "WASO, and pro forma net debt is overstated by up to that amount. Set it "
+            "not set. If they are in the money, their shares are already in diluted "
+            "WASO, so pro forma net debt is overstated by up to that amount. Set it "
             f"from {acq_fin.ticker}'s notes footnote to resolve this."
         )
     if conv.treatment == "auto" and tgt_unpriced:
@@ -635,7 +635,7 @@ def build_consideration(
     ``tgt_price`` is the unaffected price, the reference the premium is quoted
     against. The target is bridged at the offer price rather than the unaffected
     price, because a convertible that is out of the money today is usually in
-    the money at a control premium, and the change of control provision settles
+    the money at a control premium, and the change-of-control provision settles
     it either way.
     """
     m = assumptions.merger
@@ -691,7 +691,7 @@ def build_consideration(
     exchange_ratio = offer_price / acq_price
     new_shares_issued = stock_consideration / acq_price
 
-    # Borrowings a change of control clause forces out are repaid at close: the
+    # Borrowings a change-of-control clause forces out are repaid at close: the
     # ones the bridge counts as debt. Leases stay, and a convertible the bridge
     # has turned into shares is already in the price.
     repaid = (
@@ -1329,7 +1329,7 @@ def _rule_of_thumb_checks(
                 else f"{-spread:,.0f}mm a year less before tax"
             )
             + premium
-            + ". Where a change of control clause forces the repayment that is a "
+            + ". Where a change-of-control clause forces the repayment, that is a "
             "cost of the deal; where the debt could have stayed, it is a choice."
         )
 
@@ -2261,7 +2261,7 @@ def run_merger(
             + ("more" if ownership["target"] > ni_row.target_pct else "less")
             + " of the combined company than the earnings they bring. On an "
             "all-stock deal that is the same statement as the EPS effect above, "
-            "read off the share register. Where cash funds part of the price the "
+            "read off the share register. Where cash funds part of the price, the "
             "two diverge, because cash buys earnings without issuing the shares "
             "that would show up in ownership."
         )
@@ -2275,10 +2275,10 @@ def run_merger(
         f"{cons.new_shares_issued:,.1f}mm."
     )
     notes.append(
-        "Target shares are the trailing twelve month diluted weighted average. What "
-        "an acquirer actually buys is the fully diluted count at close, after change "
-        "of control vesting of options and restricted stock and after any "
-        "convertible settles. For a company still issuing equity every quarter the "
+        "Target shares are the trailing-twelve-month diluted weighted average. What "
+        "an acquirer actually buys is the fully diluted count at close, after "
+        "change-of-control vesting of options and restricted stock and after any "
+        "convertible settles. For a company still issuing equity every quarter, the "
         "average understates that count, so the equity purchase price here is a "
         "floor, not a bid."
     )

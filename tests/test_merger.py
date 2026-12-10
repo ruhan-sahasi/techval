@@ -1344,6 +1344,43 @@ def test_notes_carried_as_debt_for_want_of_a_strike_name_the_setting_for_it(hand
         "merger.acquirer_conversion_price or merger.target_conversion_price."
     ) in _rerun(acq, tgt, a).notes
 
+
+def test_a_clause_that_opens_a_sentence_is_set_off(hand_case):
+    """Without the comma, three of these misread on the way through: "forces
+    the repayment that is a cost of the deal", "part of the price the two
+    diverge" and "every quarter the average understates"."""
+    _, a, acq, tgt = hand_case
+    acq = replace(acq, convertible_debt=300.0)
+    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
+    a.merger.refinance_target_debt = True
+    r = _rerun(acq, tgt, a)
+    said = " ".join([*r.notes, *r.checks])
+    for clause in (
+        "If they are in the money, their shares are already in diluted WASO, so pro "
+        "forma net debt is overstated by up to that amount.",
+        "forces the repayment, that is a cost of the deal;",
+        "Where cash funds part of the price, the two diverge,",
+        "For a company still issuing equity every quarter, the average understates",
+    ):
+        assert clause in said, clause
+
+
+def test_a_modifier_of_several_words_is_hyphenated(hand_case):
+    """"The trailing twelve month diluted weighted average" and "a change of
+    control clause" each put one modifier before a noun. The rest of the engine
+    writes "trailing-twelve-month", and the merger now does too."""
+    _, a, acq, tgt = hand_case
+    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
+    a.merger.refinance_target_debt = True
+    r = _rerun(acq, tgt, a)
+    said = " ".join([*r.notes, *r.checks])
+    for phrase in (
+        "Target shares are the trailing-twelve-month diluted weighted average.",
+        "after change-of-control vesting of options",
+        "Where a change-of-control clause forces the repayment,",
+    ):
+        assert phrase in said, phrase
+
     # Priced on their own strikes, or carried as debt by choice, nothing is said.
     a.merger.acquirer_conversion_price = 90.0
     a.merger.target_conversion_price = 40.0

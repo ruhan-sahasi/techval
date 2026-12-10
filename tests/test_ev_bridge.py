@@ -171,6 +171,21 @@ def test_missing_conversion_price_warns_loudly(ddog, assumptions, market):
     assert any("overstated" in n for n in b.notes)
 
 
+def test_the_missing_strike_note_sets_off_its_condition(ddog, assumptions, market):
+    """It read "If they are in the money their shares are already inside
+    diluted WASO and enterprise value is overstated", running the condition
+    into what follows from it."""
+    assumptions.convertibles.treatment = "auto"
+    assumptions.convertibles.conversion_price = None
+    b = build_ev_bridge(ddog, market.spot("DDOG"), assumptions)
+
+    assert any(
+        "If they are in the money, their shares are already inside diluted WASO, so "
+        "enterprise value is overstated by up to that amount." in n
+        for n in b.notes
+    )
+
+
 def test_company_without_convertibles_is_left_alone(mdb, assumptions, market):
     assert mdb.convertible_debt == 0.0
     b = build_ev_bridge(mdb, market.spot("MDB"), assumptions)
