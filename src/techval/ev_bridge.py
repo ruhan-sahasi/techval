@@ -223,7 +223,7 @@ def build_ev_bridge(
             notes.append(
                 f"Convertible notes of {fin.convertible_debt:,.0f}mm are carried as "
                 "debt because no conversion price was supplied. If they are in the "
-                "money their shares are already inside diluted WASO and enterprise "
+                "money, their shares are already inside diluted WASO, so enterprise "
                 "value is overstated by up to that amount. " + SET_THE_STRIKE
             )
 

@@ -553,8 +553,8 @@ def _strike_notes(
         notes.append(
             f"{acq_fin.ticker}'s {acq_fin.convertible_debt:,.0f}mm of convertible "
             "notes are carried as debt, because merger.acquirer_conversion_price is "
-            "not set. If they are in the money their shares are already in diluted "
-            "WASO, and pro forma net debt is overstated by up to that amount. Set it "
+            "not set. If they are in the money, their shares are already in diluted "
+            "WASO, so pro forma net debt is overstated by up to that amount. Set it "
             f"from {acq_fin.ticker}'s notes footnote to resolve this."
         )
     if conv.treatment == "auto" and tgt_unpriced:
@@ -1329,7 +1329,7 @@ def _rule_of_thumb_checks(
                 else f"{-spread:,.0f}mm a year less before tax"
             )
             + premium
-            + ". Where a change of control clause forces the repayment that is a "
+            + ". Where a change of control clause forces the repayment, that is a "
             "cost of the deal; where the debt could have stayed, it is a choice."
         )
 
@@ -2261,7 +2261,7 @@ def run_merger(
             + ("more" if ownership["target"] > ni_row.target_pct else "less")
             + " of the combined company than the earnings they bring. On an "
             "all-stock deal that is the same statement as the EPS effect above, "
-            "read off the share register. Where cash funds part of the price the "
+            "read off the share register. Where cash funds part of the price, the "
             "two diverge, because cash buys earnings without issuing the shares "
             "that would show up in ownership."
         )
@@ -2278,7 +2278,7 @@ def run_merger(
         "Target shares are the trailing twelve month diluted weighted average. What "
         "an acquirer actually buys is the fully diluted count at close, after change "
         "of control vesting of options and restricted stock and after any "
-        "convertible settles. For a company still issuing equity every quarter the "
+        "convertible settles. For a company still issuing equity every quarter, the "
         "average understates that count, so the equity purchase price here is a "
         "floor, not a bid."
     )
