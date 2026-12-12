@@ -31,8 +31,8 @@ def with_article(figure: str, *, start: bool = False) -> str:
 def counted(n: int, noun: str, plural: str | None = None) -> str:
     """A count with its noun in the number the count takes.
 
-    "1 document", "2 documents", "0 segments": never "document(s)", which leaves
-    the reader to pick the number and the verb after it. The plural is the noun
+    "1 document", "2 documents", "0 segments": never the bracketed plural, which
+    leaves the reader to pick the number and the verb after it. The plural is the noun
     plus "s" unless one is given, as "companies" is for "company". The count is
     written with thousands separators, like every other figure in the text.
     """

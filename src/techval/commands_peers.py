@@ -112,6 +112,7 @@ from .ml.features import FeaturePanel, FeatureRow
 from .ml.peer_labels import PeerGroup
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
+from .prose import counted
 from .terminal import (
     make_console,
     print_notes,
@@ -605,7 +606,8 @@ def _render_start_banner(
     if warm:
         console.print(
             Text(
-                f"WARM START. {ticker} disclosed {len(groups)} peer group(s) inside the "
+                f"WARM START. {ticker} disclosed {counted(len(groups), 'peer group')} "
+                "inside the "
                 f"training window, the most recent filed {filed}, so the model was "
                 "fitted toward this company's own answer. Where the ranking agrees "
                 "with that group it is partly recall rather than judgment." + scores,
@@ -625,8 +627,8 @@ def _render_start_banner(
     n = len(sources)
     console.print(
         Text(
-            f"{n} distinct filer(s) named {ticker} in a usable disclosed group "
-            "inside the training window, counting its own. That is how much the "
+            f"{counted(n, 'distinct filer')} named {ticker} in a usable disclosed "
+            "group inside the training window, counting its own. That is how much the "
             "labels constrain where this company sits, and it is a different "
             "question from warm or cold: only the filer of a group was ever a "
             "query, while anybody can name anybody.",

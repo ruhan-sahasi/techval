@@ -90,6 +90,7 @@ from ..errors import ConfigError, MissingDataError, TechvalError
 from ..ev_bridge import build_ev_bridge
 from ..financials import Financials, LookaheadError, assert_no_lookahead, build_financials
 from ..market import MarketData, PriceSeries
+from ..prose import counted
 from ..wacc import estimate_beta
 
 # Money arrives from XBRL in units and leaves this module in USD millions, the
@@ -605,8 +606,9 @@ class FeaturePanel:
 
         if degenerate:
             note = (
-                f"{len(degenerate)} column(s) had no usable variation across the "
-                f"{int(mask.sum())} fit rows and were centred but not scaled: "
+                f"{counted(len(degenerate), 'column')} had no usable variation across "
+                f"the {int(mask.sum())} fit rows and "
+                f"{'was' if len(degenerate) == 1 else 'were'} centred but not scaled: "
                 + ", ".join(degenerate)
             )
             if note not in self.notes:
@@ -690,7 +692,7 @@ def assert_point_in_time(
     if late:
         raise LookaheadError(
             f"{row.ticker} features dated {row.as_of} were built from "
-            f"{len(late)} figure(s) not on file until later:\n  "
+            f"{counted(len(late), 'figure')} not on file until later:\n  "
             + "\n  ".join(sorted(late))
             + "\n  Build the client with knowledge_date set to the row date."
         )
@@ -1392,7 +1394,8 @@ def winsorize(
                         n_observed=int(observed.size),
                         applied=False,
                         note=(
-                            f"{observed.size} observation(s) in the cross-section, "
+                            f"{counted(int(observed.size), 'observation')} in the "
+                            "cross-section, "
                             f"below the {min_observations} at which a 1st and 99th "
                             "percentile describe the data rather than the sample size"
                         ),

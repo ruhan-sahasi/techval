@@ -88,6 +88,7 @@ from .config import Assumptions
 from .edgar import DimensionedFact
 from .errors import MissingDataError, NotMeaningfulError, TechvalError
 from .financials import Financials
+from .prose import counted
 
 _MM = 1e6
 
@@ -555,7 +556,8 @@ def treasury_stock_shares(
         gross = sum(a.count for a in in_money)
         notes.append(
             f"Treasury stock method at {price:,.2f}: {gross:,.2f}mm options in the "
-            f"money across {len(in_money)} block(s) are exercised and the proceeds "
+            f"money across {counted(len(in_money), 'block')} are exercised and the "
+            "proceeds "
             f"buy back {gross - net_new:,.2f}mm shares, leaving {net_new:,.2f}mm net "
             "new shares."
         )
@@ -563,7 +565,8 @@ def treasury_stock_shares(
         gross = sum(a.count for a in out_money)
         strikes = ", ".join(f"{a.strike:,.2f}" for a in out_money)
         notes.append(
-            f"{gross:,.2f}mm options across {len(out_money)} block(s) are out of the "
+            f"{gross:,.2f}mm options across {counted(len(out_money), 'block')} are out "
+            "of the "
             f"money at {price:,.2f} (strikes: {strikes}) and add nothing. They are "
             "dropped rather than netted: an antidilutive option cannot reduce the "
             "share count."

@@ -315,7 +315,7 @@ def test_warm_is_decided_by_the_filing_cut_and_not_by_the_embedding_date(synthet
     assert result.exit_code == 0, result.output
     text = flat(result.output)
     assert "embedded at 2024-01-01 on proxies filed through 2024-" in text
-    assert "WARM START. S5C3 disclosed 1 peer group(s)" in text
+    assert "WARM START. S5C3 disclosed 1 peer group inside" in text
 
 
 def test_a_capped_training_window_moves_a_company_from_warm_to_cold(synthetic):
@@ -576,9 +576,9 @@ def test_disney_is_warm_so_the_cold_start_flag_is_not_the_one_that_catches_this(
     window and is WARM. The target is inside the distribution and the CANDIDATE
     is not, which is why the diagnostic had to be per-candidate.
     """
-    assert "WARM START. DIS disclosed 2 peer group(s)" in disney_run
+    assert "WARM START. DIS disclosed 2 peer groups inside" in disney_run
     assert "COLD START" not in disney_run
-    assert "6 distinct filer(s) named DIS" in disney_run
+    assert "6 distinct filers named DIS" in disney_run
 
 
 def test_the_target_gets_its_own_source_count_beside_warm_or_cold(cold_run):
@@ -588,7 +588,11 @@ def test_the_target_gets_its_own_source_count_beside_warm_or_cold(cold_run):
     is cold. It is still named as a peer by four filers in its own sector, so the
     labels do constrain where it sits, which the cold banner alone does not say.
     """
-    assert re.search(r"\d+ distinct filer\(s\) named S5C4 in a usable disclosed group", cold_run)
+    assert re.search(
+        r"(1 distinct filer|\d+ distinct filers) named S5C4 "
+        r"in a usable disclosed group",
+        cold_run,
+    )
     assert "only the filer of a group was ever a query, while anybody can name anybody" in cold_run
 
 

@@ -77,7 +77,7 @@ import pandas as pd
 
 from ..config import Assumptions, ml_cache_root
 from ..errors import ConfigError, MissingDataError
-from ..prose import with_article
+from ..prose import counted, with_article
 
 # Bumped whenever a change here would make a cached matrix mean something
 # different from a freshly fitted one. It is part of the cache key, so an old
@@ -808,7 +808,8 @@ def fit_text_features(
         # min_df of 2 on two documents keeps only the terms they already share.
         # There is no projection to fit; the caller wants more documents.
         raise ConfigError(
-            f"latent semantic analysis over {len(corpus.tickers)} document(s) has "
+            f"latent semantic analysis over {counted(len(corpus.tickers), 'document')} "
+            "has "
             "nothing to project onto: with fewer than three documents every "
             "surviving term is one both filings already share. Widen the corpus."
         )
@@ -829,7 +830,8 @@ def fit_text_features(
     if late:
         offenders = ", ".join(f"{t} filed {d}" for t, d in sorted(late.items()))
         raise ConfigError(
-            f"vocabulary leakage: {len(late)} document(s) in this corpus postdate "
+            f"vocabulary leakage: {counted(len(late), 'document')} in this corpus "
+            f"{'postdates' if len(late) == 1 else 'postdate'} "
             f"the fit date of {fitted_through} ({offenders}). Fitting the "
             "vectorizer on documents that did not exist at the fit date gives "
             "every earlier fold idf weights computed with hindsight, which lifts "
@@ -957,10 +959,12 @@ def _l2_normalise(reduced: np.ndarray, labels: Sequence[str]) -> np.ndarray:
             "text feature vector",
             ticker=dead[0],
             hint=(
-                f"{len(dead)} document(s) ({', '.join(map(str, dead))}) share no "
-                "vocabulary with the rest of the corpus after pruning, so they "
-                "project onto the origin. A zero vector is not a similarity of "
-                "zero, it is an absence of measurement, so it is not returned."
+                f"{counted(len(dead), 'document')} ({', '.join(map(str, dead))}) "
+                f"{'shares' if len(dead) == 1 else 'share'} no vocabulary with the "
+                "rest of the corpus after pruning, so "
+                f"{'it projects' if len(dead) == 1 else 'they project'} onto the "
+                "origin. A zero vector is not a similarity of zero, it is an absence "
+                "of measurement, so it is not returned."
             ),
         )
     return reduced / norms[:, None]

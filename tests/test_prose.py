@@ -3,7 +3,13 @@ by how the figure is read aloud, and the number a counted noun takes."""
 
 from __future__ import annotations
 
+import ast
+import re
+from pathlib import Path
+
 import pytest
+
+import techval
 
 from techval.prose import counted, with_article
 
@@ -58,3 +64,20 @@ def test_a_figure_that_opens_a_sentence_capitalises_its_article():
 def test_a_count_takes_the_number_of_its_noun(n, noun, plural, expected):
     """"1 document(s) were excluded" left the reader to pick the number."""
     assert counted(n, noun, plural) == expected
+
+
+def test_no_sentence_leaves_its_plural_in_brackets():
+    """Every count the engine writes takes the number of its noun through
+    counted(): "2 peer groups", never "2 peer group(s)". Docstrings included,
+    since a reader meets those too."""
+    root = Path(techval.__file__).parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and re.search(r"[a-z]\(s\)", node.value)
+            ):
+                found.append(f"{path.relative_to(root)}:{node.lineno}")
+    assert not found, found

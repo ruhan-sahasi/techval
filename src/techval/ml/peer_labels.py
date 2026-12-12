@@ -91,6 +91,7 @@ import pandas as pd
 
 from techval.config import Assumptions, ml_cache_root
 from techval.errors import ConfigError, DataSourceError, MissingDataError
+from techval.prose import counted
 
 # Bumped when the parser changes in a way that would alter a cached result, so a
 # stale cache from an older parser is re-read rather than trusted.
@@ -1666,7 +1667,9 @@ def _candidate_from_anchor(
 
     n_dupes = len(tickers) - len(set(tickers))
     if n_dupes:
-        notes.append(f"{n_dupes} duplicate name(s) in the table, de-duplicated")
+        notes.append(
+            f"{counted(n_dupes, 'duplicate name')} in the table, de-duplicated"
+        )
 
     if not peers:
         return None
@@ -1689,7 +1692,7 @@ def _candidate_from_anchor(
         )
     if leftovers:
         notes.append(
-            f"{len(leftovers)} span(s) did not resolve to a ticker: "
+            f"{counted(len(leftovers), 'span')} did not resolve to a ticker: "
             + "; ".join(leftovers[:8])
         )
 

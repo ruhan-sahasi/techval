@@ -331,7 +331,8 @@ def build_dataset(
     missing_corpus = [d for d in panel_dates if d not in corpora]
     if missing_corpus:
         raise ConfigError(
-            f"{len(missing_corpus)} panel date(s) have no corpus: "
+            f"{counted(len(missing_corpus), 'panel date')} "
+            f"{'has' if len(missing_corpus) == 1 else 'have'} no corpus: "
             f"{', '.join(str(d) for d in missing_corpus)}. A date the text tower "
             "cannot see is a date at which half the model does not exist"
         )
