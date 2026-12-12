@@ -751,6 +751,37 @@ def test_a_skipped_fold_says_why_and_counts_from_one(thinly_evaluated):
     ]
 
 
+def test_a_gate_that_leaves_nothing_to_score_says_so(evaluated):
+    """Every synthetic company is under the default 1,000mm floor, so the gate
+    empties every candidate list, and the note printed "NDCG@5 is nan against
+    0.9765 ungated"."""
+    gate = next(n for n in evaluated.notes if "size gate" in n)
+    assert "nan" not in gate
+    assert "no query kept a disclosed peer inside the gate" in gate
+
+
+def test_a_gated_score_says_how_many_queries_it_is_taken_over(synthetic):
+    """NDCG is defined only where a ranked candidate is relevant, so the gated
+    mean skips every query the gate left without a disclosed peer, while the
+    ungated score beside it is taken over all of them. A 1.5x band leaves 96 of
+    the 114; a 1,000x band leaves them all, and then there is nothing to say."""
+
+    def gate_note(ratio):
+        a = Assumptions()
+        a.ml.peers.min_market_cap = 0.0
+        a.ml.peers.max_size_ratio = ratio
+        result = evaluate_peer_encoder(
+            synthetic, a, k=5, n_folds=3, embargo_days=0, dim=8, hidden=(8,),
+            text_dim=8, epochs=1, patience=1,
+        )
+        return next(n for n in result.notes if "size gate" in n)
+
+    banded = gate_note(1.5)
+    said = ", over the 96 of 114 queries that kept a disclosed peer inside the gate."
+    assert said in banded, banded
+    assert ", over the" not in gate_note(1000.0)
+
+
 def test_the_collapse_diagnostic_is_reported_beside_the_score(evaluated):
     """Beating popularity by imitating it has to be visible, not merely suspected."""
     assert -1.0 <= evaluated.collapse <= 1.0

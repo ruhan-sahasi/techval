@@ -2022,13 +2022,36 @@ def evaluate_peer_encoder(
         "shortfall is a property of the universe rather than of any ranker."
     )
     if gated:
-        gated_ndcg = _mean_ndcg(relevance, gated, k)
-        notes.append(
-            f"With the size gate from assumptions.ml.peers applied to the encoder's "
-            f"candidate list, NDCG@{k} is {gated_ndcg:.4f} against "
-            f"{headline.score:.4f} ungated. The gate is in the product and not in "
-            "the measurement, and this is the size of the difference."
+        # NDCG is defined only where a ranked candidate is relevant, so the gated
+        # mean is taken over the queries the gate left a disclosed peer to rank,
+        # and the note says how many those are when it is not all of them.
+        kept = sum(
+            1
+            for key, ranking in gated.items()
+            if any(relevance.get(key, {}).get(t, 0.0) > 0 for t in ranking)
         )
+        if kept:
+            gated_ndcg = _mean_ndcg(relevance, gated, k)
+            notes.append(
+                "With the size gate from assumptions.ml.peers applied to the encoder's "
+                f"candidate list, NDCG@{k} is {gated_ndcg:.4f} against "
+                f"{headline.score:.4f} ungated"
+                + (
+                    ""
+                    if kept >= headline.n_observations
+                    else f", over the {kept:,} of {headline.n_observations:,} queries "
+                    "that kept a disclosed peer inside the gate"
+                )
+                + ". The gate is in the product and not in the measurement, and this "
+                "is the size of the difference."
+            )
+        else:
+            notes.append(
+                "With the size gate from assumptions.ml.peers applied to the encoder's "
+                "candidate list, no query kept a disclosed peer inside the gate, so "
+                f"there is no gated NDCG@{k} to set against the {headline.score:.4f} "
+                "ungated. The gate is in the product and not in the measurement."
+            )
     notes.append(
         "The correlation between the encoder's orderings and the popularity order "
         f"is {collapse:.3f}. At 1.0 the model returns the same list for every query "
