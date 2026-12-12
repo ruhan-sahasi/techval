@@ -1357,6 +1357,139 @@ def test_notes_a_take_under_leaves_unconverted_stay_in_pro_forma_net_debt(pa_cas
     assert (in_at_market, owed) == leverage(30.0)
 
 
+def _notes_twins(tgt, interest: float):
+    """The target owing 500mm of notes that charge ``interest`` a year, and the
+    same target the day after they converted at 30.00: 16.67mm more shares, and
+    earnings that no longer pay the interest, after tax at 24%."""
+    outstanding = replace(
+        tgt,
+        convertible_debt=500.0,
+        basic_shares=100.0,
+        diluted_shares=100.0,
+        interest_expense=interest,
+    )
+    shares = 100.0 + 500.0 / 30.0
+    converted = replace(
+        tgt,
+        convertible_debt=0.0,
+        basic_shares=shares,
+        diluted_shares=shares,
+        net_income=tgt.net_income + interest * 0.76,
+        pretax_income=tgt.pretax_income + interest,
+        tax_expense=tgt.tax_expense + interest * 0.24,
+    )
+    return outstanding, converted
+
+
+def test_notes_the_offer_converts_stop_charging_interest_at_close(pa_case):
+    """The notes are the target's only borrowings and charge it 10mm a year.
+
+    They convert at the 32.50 offer, so the combined company never pays that
+    interest again. The walk started from the target's filed net income, which
+    had paid it, and kept it: 7.6mm a year after tax, charged on notes that no
+    longer exist. Bought the day after they converted, the same company earns
+    the 7.6mm in its own net income, and the deal reads the same in the walk and
+    in every year of the pro forma.
+    """
+    _, a, acq, tgt = pa_case
+    a.merger.target_conversion_price = 30.0
+    outstanding, converted = _notes_twins(tgt, 10.0)
+
+    before = _rerun(acq, converted, a)
+    after = _rerun(acq, outstanding, a)
+    assert after.consideration.convertible_converted == pytest.approx(500.0)
+    assert after.accretion.pro_forma_net_income == pytest.approx(
+        before.accretion.pro_forma_net_income
+    )
+    assert after.accretion.pro_forma_eps == pytest.approx(
+        before.accretion.pro_forma_eps
+    )
+    assert [y.eps for y in after.purchase_accounting.years] == pytest.approx(
+        [y.eps for y in before.purchase_accounting.years]
+    )
+
+
+def test_converted_notes_take_their_part_of_the_filed_interest_pro_rata(hand_case):
+    """Beside 500mm of straight debt the notes are half the target's borrowings,
+    so they are taken to have charged half of the 55mm of interest it filed, as
+    a repayment of half its borrowings would stop half of it."""
+    _, a, acq, tgt = hand_case
+    a.merger.target_conversion_price = 30.0
+    tgt = replace(
+        tgt,
+        straight_debt=500.0,
+        convertible_debt=500.0,
+        basic_shares=100.0,
+        diluted_shares=100.0,
+        interest_expense=55.0,
+    )
+    result = _rerun(acq, tgt, a)
+    components = dict(result.accretion.components)
+    assert components["+ After-tax TGT interest on converted notes"] == pytest.approx(
+        27.5 * (1 - a.tax.marginal_tax_rate)
+    )
+    assert (
+        "TGT's 500mm of convertible notes convert at the 32.50 offer and stop charging "
+        "interest. They are 50% of its borrowings, so they are taken to have charged "
+        "27.5mm of the 55.0mm of interest expense it filed, pro rata"
+    ) in " ".join(result.accretion.notes)
+
+
+@pytest.mark.parametrize(
+    ("interest", "tag", "said"),
+    [
+        (None, None, "TGT files no interest expense to take the notes' part of"),
+        (-30.0, "InterestIncomeExpenseNet", "TGT files only net interest"),
+    ],
+)
+def test_converted_notes_with_no_interest_to_read_say_none_comes_back(
+    hand_case, interest, tag, said
+):
+    """A missing or net figure gives no part to take, and the walk says so."""
+    _, a, acq, tgt = hand_case
+    a.merger.target_conversion_price = 30.0
+    provenance = (
+        {"interest expense": Provenance("interest expense", tag, "ttm")} if tag else {}
+    )
+    tgt = replace(
+        tgt,
+        convertible_debt=500.0,
+        basic_shares=100.0,
+        diluted_shares=100.0,
+        interest_expense=interest,
+        provenance=provenance,
+    )
+    result = _rerun(acq, tgt, a)
+    assert dict(result.accretion.components)[
+        "+ After-tax TGT interest on converted notes"
+    ] == 0.0
+    note = next(n for n in result.accretion.notes if "convertible notes convert" in n)
+    assert said in note and note.endswith("none is added back.")
+
+
+def test_the_rule_of_thumb_names_the_converted_notes_interest_it_leaves_out(hand_case):
+    """At an 80% premium the yield bought is below the blended cost of the
+    consideration, so the rule predicts dilution, and the synergies make the
+    deal accretive. The interest the converted notes stop charging is in the
+    full calculation too, and the rule never sees it."""
+    _, a, acq, tgt = hand_case
+    a.merger.offer_premium = 0.80
+    a.merger.target_conversion_price = 30.0
+    tgt = replace(
+        tgt,
+        convertible_debt=500.0,
+        basic_shares=100.0,
+        diluted_shares=100.0,
+        interest_expense=10.0,
+    )
+    line = next(c for c in _rerun(acq, tgt, a).checks if c.startswith("At 50% cash"))
+    assert "rule predicts dilution" in line and "disagrees" in line
+    assert line.endswith(
+        "the yield given up on cash spent, and the interest the target's converted "
+        "notes stop charging."
+    )
+
+
 def test_the_offer_converts_the_targets_notes_only_on_the_targets_own_strike(hand_case):
     """A strike comes from one company's notes footnote, and a merger prices two.
 

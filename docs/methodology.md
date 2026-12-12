@@ -1341,6 +1341,7 @@ pro forma NI = acquirer NI
              - after-tax financing fee amortisation
              - after-tax intangible amortisation   (off by default)
              + after-tax target interest no longer paid   (when refinanced)
+             + after-tax target interest on converted notes   (when converted)
 
 pro forma shares = acquirer diluted shares + shares issued as consideration
 ```
@@ -1381,6 +1382,16 @@ and where diluted WASO left their shares out as antidilutive, the price buys
 them. A side with no strike of its own is left to the treatment, which under
 `auto` carries its notes as debt, and a note names the setting that would price
 them.
+
+**Notes the offer converts stop charging interest at close.** The target's
+filed net income paid their interest, and the combined company never pays it
+again, so the walk adds it back after tax and the pro forma takes it out of the
+non-operating line. It is the notes' part of the target's filed interest
+expense, pro rata to its borrowings, as for borrowings repaid at close: all of
+it where the notes are the only borrowings, as Zscaler's are. A target that
+files no interest expense, or only net interest, has no part to take, and a
+note says none comes back. Without it the walk charged the combined company
+for the interest on notes that no longer exist.
 
 **Percentage accretion is withheld when the base will not support it.** The
 convention is to quote accretion as a percentage of standalone EPS, and that
