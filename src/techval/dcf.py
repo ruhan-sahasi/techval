@@ -1582,7 +1582,7 @@ def _dilution_check(
     opening = shares - issued
     out = [
         f"Stock compensation issues {issued:,.1f}mm shares over the "
-        f"{len(projections)} explicit years at {price:,.2f}, taking the count from "
+        f"{len(projections):,} explicit years at {price:,.2f}, taking the count from "
         f"{opening:,.1f}mm to {shares:,.1f}mm: cumulative dilution of "
         f"{issued / opening:.1%}, which the per-share figures divide by."
     ]

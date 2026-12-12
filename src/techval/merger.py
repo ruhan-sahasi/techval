@@ -160,6 +160,11 @@ class Consideration:
     cash_used: float
     pct_cash: float
     pct_stock: float
+    # The target's debt at the offer price, the offer bridge's total debt: what
+    # the combined company owes on the target's account at close, before any of
+    # it is repaid. Notes the offer converts are not in it, and notes it leaves
+    # out of the money are, whatever the market price made of either.
+    target_total_debt: float
     # Repaid at close under merger.refinance_target_debt, and funded with the cash,
     # with any prepayment premium paid on them.
     target_debt_repaid: float = 0.0
@@ -595,9 +600,7 @@ def _net_debt(bridge: EVBridge) -> float:
     )
 
 
-def _pro_forma_net_debt(
-    acq_bridge: EVBridge, tgt_bridge: EVBridge, cons: Consideration
-) -> float:
+def _pro_forma_net_debt(acq_bridge: EVBridge, cons: Consideration) -> float:
     """Net debt of the combined company at close.
 
     Post-deal debt is D_acq + D_tgt + new debt; post-deal cash is C_acq + C_tgt
@@ -605,10 +608,14 @@ def _pro_forma_net_debt(
     same side as new borrowing, not against it. Borrowings repaid at close are in
     the target's net debt and, through the facility that repaid them, in the new
     debt too, so they are counted once.
+
+    The target's side is the net debt the offer assumes, struck at the offer
+    price, not at the market. Notes the offer converts are bought through their
+    shares in the price, so none of their principal survives the close.
     """
     return (
         _net_debt(acq_bridge)
-        + _net_debt(tgt_bridge)
+        + cons.target_net_debt
         + cons.new_debt
         + cons.cash_used
         - cons.target_debt_repaid
@@ -742,6 +749,7 @@ def build_consideration(
         cash_used=cash_used,
         pct_cash=pct_cash,
         pct_stock=pct_stock,
+        target_total_debt=tgt_bridge.total_debt,
         target_debt_repaid=repaid,
         refinancing_premium_paid=premium_paid,
         convertible_converted=converted,
@@ -1429,7 +1437,6 @@ def _target_book_equity(
 
 def _opening_balance_sheet(
     tgt_fin: Financials,
-    tgt_bridge: EVBridge,
     cons: Consideration,
     assumptions: Assumptions,
     tax_rate: float,
@@ -1485,7 +1492,7 @@ def _opening_balance_sheet(
         goodwill = excess - intangibles + dtl - dta
 
     haircut = pa.deferred_revenue_haircut * tgt_fin.deferred_revenue
-    refinanced = tgt_bridge.total_debt
+    refinanced = cons.target_total_debt
 
     opening = OpeningBalanceSheet(
         equity_purchase_price=price,
@@ -1692,9 +1699,7 @@ def build_purchase_accounting(
     checks: list[str] = []
     after_tax = 1.0 - tax_rate
 
-    opening = _opening_balance_sheet(
-        tgt_fin, tgt_bridge, cons, assumptions, tax_rate, notes
-    )
+    opening = _opening_balance_sheet(tgt_fin, cons, assumptions, tax_rate, notes)
     basis = _pro_forma_basis(acq_fin, tgt_fin)
     base_revenue, ebitda_margin, ebit_margin, capex_pct, nonoperating = basis
     # The target's interest on borrowings repaid at close is inside the combined
@@ -1994,6 +1999,7 @@ def _purchase_accounting_checks(
             credited += run_rate * (syn.phase_in_year_one if y.year == 1 else 1.0)
             if paid_back is None and run_rate and credited >= syn.cost_to_achieve:
                 paid_back = y.year
+        still_ahead = syn.cost_to_achieve - credited
         line = f"The {syn.cost_to_achieve:,.0f}mm cost to achieve "
         if not run_rate:
             line += "is spent with no synergies configured to pay it back."
@@ -2006,8 +2012,8 @@ def _purchase_accounting_checks(
                     f"The synergies credited have paid it back by year {paid_back}."
                     if paid_back is not None
                     else f"The synergies credited have not paid it back inside the "
-                    f"{len(years)} year horizon: {syn.cost_to_achieve - credited:,.0f}mm "
-                    "of it is still ahead of them."
+                    f"{len(years):,} year horizon: {still_ahead:,.0f}mm of it is still "
+                    "ahead of them."
                 )
             )
         checks.append(line)
@@ -2089,7 +2095,7 @@ def _purchase_accounting_checks(
         else:
             rent = acq_fin.operating_lease_cost + tgt_fin.operating_lease_cost
 
-    net_debt_close = _pro_forma_net_debt(acq_bridge, tgt_bridge, cons)
+    net_debt_close = _pro_forma_net_debt(acq_bridge, cons)
     # Every dollar of free cash flow reduces net debt, whether it repays the
     # facility or sits in the bank. The sweep decides how much interest is saved,
     # not how levered the company is.
@@ -2236,7 +2242,7 @@ def run_merger(
         )
         # Cash spent on the deal leaves the balance sheet, so it RAISES net
         # debt; the purchase-accounting leverage check reads the same figure.
-        pf_net_debt = _pro_forma_net_debt(acq_bridge, tgt_bridge, cons)
+        pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
         if pf_earnings > 0:
             line = (
                 f"Pro forma {_net_position(pf_net_debt)} is {pf_net_debt / pf_earnings:,.1f}x pro forma "

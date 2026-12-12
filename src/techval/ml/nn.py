@@ -751,7 +751,7 @@ class Adam:
         """One update, applied in place to every parameter array."""
         if len(params) != len(grads):
             raise ConfigError(
-                f"{len(params)} parameter arrays against {len(grads)} gradient "
+                f"{len(params):,} parameter arrays against {len(grads):,} gradient "
                 "arrays: the model's params() and grads() have to line up"
             )
         self.t += 1
@@ -1019,7 +1019,7 @@ def train(
         )
     elif stopped_early:
         notes.append(
-            f"The run stopped early after {len(train_loss)} of {epochs} epochs: "
+            f"The run stopped early after {len(train_loss):,} of {epochs} epochs: "
             f"{patience} consecutive epochs passed without improving the "
             "validation loss."
         )
@@ -1181,7 +1181,7 @@ def gradient_check(
 
     if len(analytic) > len(arrays):
         raise ConfigError(
-            f"{len(analytic)} gradients were returned for {len(arrays)} inputs"
+            f"{len(analytic):,} gradients were returned for {len(arrays):,} inputs"
         )
 
     worst = 0.0

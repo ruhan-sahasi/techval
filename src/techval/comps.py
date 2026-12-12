@@ -836,16 +836,16 @@ def fit_warranted_multiple(
     k = len(drivers)
     if n < cfg.min_observations:
         refuse(
-            f"{n} of {len(peers)} peers carry {label} and every driver, against "
+            f"{n:,} of {len(peers):,} peers carry {label} and every driver, against "
             f"the {cfg.min_observations} that comps.regression.min_observations "
-            f"requires. Fitting {k + 1} parameters to {n} points memorises the peer "
+            f"requires. Fitting {k + 1} parameters to {n:,} points memorises the peer "
             "set instead of measuring the cross-section. Widen comps.peers, or lower "
             "that minimum and read what comes back as description, not as evidence."
         )
         return None
     if n < 3 * k:
         refuse(
-            f"{n} observations against {k} regressors is under three points per "
+            f"{n:,} observations against {k} regressors is under three points per "
             "regressor, which is not a cross-section. Widen comps.peers or drop a "
             "driver."
         )
@@ -913,7 +913,7 @@ def fit_warranted_multiple(
             )
     if n < 10:
         detail.append(
-            f"With {n} observations the t-statistics are indicative, not "
+            f"With {n:,} observations the t-statistics are indicative, not "
             "inferential. They are shown so an unsupported coefficient is visible, "
             "not so a confidence level can be quoted."
         )
@@ -1102,13 +1102,13 @@ def run_comps(
         n = int(stats.loc["n", label])
         if 0 < n < 3:
             notes.append(
-                f"{label}: {n} of {len(built)} peers contributed a value. A "
+                f"{label}: {n:,} of {len(built):,} peers contributed a value. A "
                 "percentile over that many names is a quotation, not a distribution."
             )
     if exclusions:
         notes.append(
-            f"{len(exclusions)} of {len(wanted)} requested peers could not be built "
-            "and are listed separately. The statistics above are over the rest."
+            f"{len(exclusions):,} of {len(wanted):,} requested peers could not be "
+            "built and are listed separately. The statistics above are over the rest."
         )
 
     implied = _implied_frame(target, target_bridge, built, assumptions, notes)

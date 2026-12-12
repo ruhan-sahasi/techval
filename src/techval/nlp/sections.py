@@ -460,7 +460,7 @@ def split_items(text: str, form: str = "10-K") -> FilingSections:
     flags: list[str] = []
     found = _candidates(text)
     notes.append(
-        f"{len(found)} Item headers named anywhere in {len(text):,} characters"
+        f"{len(found):,} Item headers named anywhere in {len(text):,} characters"
     )
 
     toc = _toc_spans(text, found)

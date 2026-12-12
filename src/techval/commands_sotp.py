@@ -38,6 +38,7 @@ from .financials import build_financials
 from .inputs import read_yaml
 from .market import MarketData, make_price_source
 from .options import CONFIG, NO_CACHE, iso_date, one_of
+from .prose import counted
 from .segments import RECONCILIATION_TOLERANCE, build_segments
 from .sotp import run_sotp
 from .terminal import (
@@ -584,7 +585,7 @@ def sotp(
                     f"{emit_plan} could not be written: {reason}."
                 ) from exc
             console.print(
-                f"Wrote a skeleton for {len(report.segments)} segment(s) to "
+                f"Wrote a skeleton for {counted(len(report.segments), 'segment')} to "
                 f"[bold]{escape(str(emit_plan))}[/bold]. Fill in every multiple and every "
                 "source, then rerun with --plan."
             )
@@ -598,7 +599,8 @@ def sotp(
                 "shared with a software DCF."
             )
             console.print(
-                f"\n{ticker.upper()} reports {len(report.segments)} segment(s): "
+                f"\n{ticker.upper()} reports "
+                f"{counted(len(report.segments), 'segment')}: "
                 + ", ".join(s.name for s in report.segments)
             )
             console.print(

@@ -139,6 +139,7 @@ import pandas as pd
 
 from ..config import Assumptions, ml_cache_root
 from ..errors import ConfigError, MissingDataError, NotMeaningfulError
+from ..prose import counted
 from .evaluation import (
     Fold,
     ablation,
@@ -330,7 +331,8 @@ def build_dataset(
     missing_corpus = [d for d in panel_dates if d not in corpora]
     if missing_corpus:
         raise ConfigError(
-            f"{len(missing_corpus)} panel date(s) have no corpus: "
+            f"{counted(len(missing_corpus), 'panel date')} "
+            f"{'has' if len(missing_corpus) == 1 else 'have'} no corpus: "
             f"{', '.join(str(d) for d in missing_corpus)}. A date the text tower "
             "cannot see is a date at which half the model does not exist"
         )
@@ -400,12 +402,12 @@ def build_dataset(
             kept_groups.append(g)
 
     notes = [
-        f"{len(examples)} directed training pairs from {len(kept_groups)} disclosed "
-        f"groups over {len(panel_dates)} panel dates."
+        f"{len(examples):,} directed training pairs from {len(kept_groups):,} "
+        f"disclosed groups over {len(panel_dates):,} panel dates."
     ]
     if dropped["peer not in the candidate universe"]:
         notes.append(
-            f"{dropped['peer not in the candidate universe']} named peers never "
+            f"{dropped['peer not in the candidate universe']:,} named peers never "
             "entered the candidate universe. They stay in the relevance set, so "
             "the loss lands in recall where it belongs. The itemised census is "
             "peer_survivorship.csv, written beside the artifacts by "
@@ -517,7 +519,7 @@ class TwoTowerEncoder(Layer):
         if arr.shape[1] != expected:
             raise ConfigError(
                 f"TwoTowerEncoder was given {arr.shape[1]} columns where "
-                f"{self.n_fundamental} fundamental plus {self.n_text} text "
+                f"{self.n_fundamental:,} fundamental plus {self.n_text:,} text "
                 f"columns were expected"
             )
         parts: list[np.ndarray] = []
@@ -735,16 +737,18 @@ def _fit_space(
         dataset.corpora[fit_date], assumptions, fit_date, text_dim, min_df, max_df
     )
     notes = [
-        f"text vocabulary fitted on the {len(fit_corpus.tickers)} documents on file "
-        f"at {fit_date}: {text_features.vocabulary_size:,} terms reduced to "
-        f"{text_features.dim} dimensions holding "
-        f"{text_features.explained_variance:.1%} of the variance"
+        f"The text vocabulary was fitted on the {len(fit_corpus.tickers):,} documents "
+        f"on file at {fit_date}: {text_features.vocabulary_size:,} terms reduced to "
+        f"{text_features.dim} dimensions, which hold "
+        f"{text_features.explained_variance:.1%} of the variance."
     ]
     if excluded:
+        one = len(excluded) == 1
         notes.append(
-            f"{len(excluded)} document(s) were excluded from the fit because they "
-            f"share no surviving vocabulary with the rest of the corpus: "
-            f"{', '.join(excluded)}"
+            f"{counted(len(excluded), 'document')} {'was' if one else 'were'} "
+            f"excluded from the fit because {'it shares' if one else 'they share'} "
+            f"no surviving vocabulary with the rest of the corpus: "
+            f"{', '.join(excluded)}."
         )
 
     lsa_by_key: dict[tuple[str, date], np.ndarray] = {}
@@ -782,11 +786,14 @@ def _fit_space(
             tfidf_by_key[(ticker, as_of)] = term_vector
 
     if unprojectable:
+        one = len(unprojectable) == 1
         notes.append(
-            f"{len(unprojectable)} company-date(s) share no vocabulary with the "
-            f"training corpus and were dropped from this fold rather than given a "
-            f"zero vector: {', '.join(sorted(unprojectable)[:6])}"
+            f"{counted(len(unprojectable), 'company-date')} "
+            f"{'shares' if one else 'share'} no vocabulary with the training corpus "
+            f"and {'was' if one else 'were'} dropped from this fold rather than given "
+            f"a zero vector: {', '.join(sorted(unprojectable)[:6])}"
             + (" and others" if len(unprojectable) > 6 else "")
+            + "."
         )
 
     keys = sorted(k for k in fundamental_by_key if k in lsa_by_key)
@@ -960,7 +967,7 @@ def _batches(
     if not batches:
         raise NotMeaningfulError(
             f"no batch of at least {MIN_BATCH} pairs could be packed from "
-            f"{len(examples)} examples without putting two pairs of one disclosed "
+            f"{len(examples):,} examples without putting two pairs of one disclosed "
             "group, or two copies of one positive company, side by side. The "
             "sample is too narrow for in-batch negatives"
         )
@@ -1063,8 +1070,8 @@ class PeerEncoder:
         if self.warm is not None and self.cold is not None:
             scores = (
                 f" On this fit the encoder scores {self.cold.score:.4f} on the "
-                f"{self.cold.n_observations} cold queries against "
-                f"{self.warm.score:.4f} on the {self.warm.n_observations} warm ones."
+                f"{self.cold.n_observations:,} cold queries against "
+                f"{self.warm.score:.4f} on the {self.warm.n_observations:,} warm ones."
             )
         if state is None:
             return (
@@ -1178,8 +1185,8 @@ class PeerEncoder:
             out.append(
                 (
                     "Warm against cold NDCG",
-                    f"{self.warm.score:.4f} on {self.warm.n_observations} against "
-                    f"{self.cold.score:.4f} on {self.cold.n_observations}",
+                    f"{self.warm.score:.4f} on {self.warm.n_observations:,} against "
+                    f"{self.cold.score:.4f} on {self.cold.n_observations:,}",
                 )
             )
         return out
@@ -1367,7 +1374,7 @@ def fit_peer_encoder(
     usable = [e for e in dataset.examples if e.filed <= cut]
     if len(usable) < MIN_TRAIN_PAIRS:
         raise NotMeaningfulError(
-            f"{len(usable)} training pairs on or before {cut} is below the floor of "
+            f"{len(usable):,} training pairs on or before {cut} is below the floor of "
             f"{MIN_TRAIN_PAIRS}. A contrastive fit on fewer than that is memorising "
             "a few hundred disclosed relationships, not learning a space"
         )
@@ -1444,8 +1451,8 @@ def fit_peer_encoder(
             "committee picks partly for competition for executive talent, so the "
             "label skews toward the filer's own labour market and toward companies "
             "of similar size, and the model inherits both skews.",
-            f"{len(dataset.groups)} disclosed groups over "
-            f"{len(dataset.panel_dates)} dates is a small sample by any standard. "
+            f"{len(dataset.groups):,} disclosed groups over "
+            f"{len(dataset.panel_dates):,} dates is a small sample by any standard. "
             "Read every score beside the across-query dispersion.",
             f"{space.n_imputed:,} standardised feature cells were imputed to the "
             "training-window mean of zero. The missing-share indicators travel "
@@ -1454,7 +1461,7 @@ def fit_peer_encoder(
             "mid-sample is absent from it. peer_survivorship.csv, written by "
             "`python -m techval.ml.peer_labels` beside the artifacts this was "
             "fitted on, is the size of that hole; it lands entirely in recall.",
-            f"{len(trained_filers)} of the {len(present_tickers)} companies in "
+            f"{len(trained_filers):,} of the {len(present_tickers):,} companies in "
             f"the fitted universe were a query in the training window, which "
             f"closed {cut}. The rest are cold starts, and the model is "
             "materially weaker on them: PeerEncoder.cold_start_note names which "
@@ -1860,17 +1867,24 @@ def evaluate_peer_encoder(
             if fold.test_start <= items[0].filed <= fold.test_end
         ]
         if not test_keys or len(train_examples) < MIN_TRAIN_PAIRS:
+            # Numbered from one, as a person counts them.
+            why = (
+                "no disclosed group was filed inside its test window"
+                if not test_keys
+                else f"its {len(train_examples):,} training pairs are fewer than the "
+                f"{MIN_TRAIN_PAIRS:,} a fit needs, so its {len(test_keys):,} test "
+                "queries were not scored"
+            )
             notes.append(
-                f"fold {fold.index} ({fold.test_start} to {fold.test_end}) was "
-                f"skipped: {len(train_examples)} training pairs and "
-                f"{len(test_keys)} test queries"
+                f"Fold {fold.index + 1} of {len(folds):,} ({fold.test_start} to "
+                f"{fold.test_end}) was skipped: {why}."
             )
             continue
 
         say(
-            f"fold {fold.index}: train through {fold.train_end}, test "
-            f"{fold.test_start} to {fold.test_end}, {len(train_examples)} pairs, "
-            f"{len(test_keys)} queries"
+            f"Fold {fold.index + 1} of {len(folds):,}: train through {fold.train_end}, "
+            f"test {fold.test_start} to {fold.test_end}, {len(train_examples):,} "
+            f"pairs, {len(test_keys):,} queries"
         )
         space = _fit_space(
             dataset,
@@ -2015,16 +2029,39 @@ def evaluate_peer_encoder(
         "shortfall is a property of the universe rather than of any ranker."
     )
     if gated:
-        gated_ndcg = _mean_ndcg(relevance, gated, k)
-        notes.append(
-            f"with the size gate from assumptions.ml.peers applied to the encoder's "
-            f"candidate list, NDCG@{k} is {gated_ndcg:.4f} against "
-            f"{headline.score:.4f} ungated. The gate is in the product and not in "
-            "the measurement, and this is the size of the difference."
+        # NDCG is defined only where a ranked candidate is relevant, so the gated
+        # mean is taken over the queries the gate left a disclosed peer to rank,
+        # and the note says how many those are when it is not all of them.
+        kept = sum(
+            1
+            for key, ranking in gated.items()
+            if any(relevance.get(key, {}).get(t, 0.0) > 0 for t in ranking)
         )
+        if kept:
+            gated_ndcg = _mean_ndcg(relevance, gated, k)
+            notes.append(
+                "With the size gate from assumptions.ml.peers applied to the encoder's "
+                f"candidate list, NDCG@{k} is {gated_ndcg:.4f} against "
+                f"{headline.score:.4f} ungated"
+                + (
+                    ""
+                    if kept >= headline.n_observations
+                    else f", over the {kept:,} of {headline.n_observations:,} queries "
+                    "that kept a disclosed peer inside the gate"
+                )
+                + ". The gate is in the product and not in the measurement, and this "
+                "is the size of the difference."
+            )
+        else:
+            notes.append(
+                "With the size gate from assumptions.ml.peers applied to the encoder's "
+                "candidate list, no query kept a disclosed peer inside the gate, so "
+                f"there is no gated NDCG@{k} to set against the {headline.score:.4f} "
+                "ungated. The gate is in the product and not in the measurement."
+            )
     notes.append(
-        f"correlation between the encoder's orderings and the popularity order is "
-        f"{collapse:.3f}. At 1.0 the model returns the same list for every query "
+        "The correlation between the encoder's orderings and the popularity order "
+        f"is {collapse:.3f}. At 1.0 the model returns the same list for every query "
         "and has learned popularity rather than comparability."
     )
 

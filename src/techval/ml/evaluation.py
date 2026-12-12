@@ -147,14 +147,14 @@ def walk_forward_folds(
     d = _as_dates(dates)
     if n_folds < 2:
         raise ConfigError(
-            f"walk-forward evaluation needs at least 2 folds, got {n_folds}: a single "
-            "fold is one arbitrary split with no dispersion to report"
+            f"walk-forward evaluation needs at least 2 folds, got {n_folds:,}: a "
+            "single fold is one arbitrary split with no dispersion to report"
         )
     if embargo_days < 0:
         raise ConfigError(f"embargo_days must be zero or positive, got {embargo_days}")
     if d.size < MIN_OBSERVATIONS:
         raise NotMeaningfulError(
-            f"{d.size} observations is below the floor of {MIN_OBSERVATIONS} for a "
+            f"{d.size:,} observations is below the floor of {MIN_OBSERVATIONS} for a "
             "walk-forward evaluation: the fold scores would move more with one "
             "company than with the model"
         )
@@ -167,9 +167,9 @@ def walk_forward_folds(
     n_dates = len(timeline)
     if n_dates < n_folds + 1:
         raise ConfigError(
-            f"{n_folds} walk-forward folds need at least {n_folds + 1} distinct "
+            f"{n_folds:,} walk-forward folds need at least {n_folds + 1:,} distinct "
             f"observation dates, one for training and one per test block, but the "
-            f"sample has {n_dates} ({timeline[0]} to {timeline[-1]})"
+            f"sample has {n_dates:,} ({timeline[0]} to {timeline[-1]})"
         )
 
     first_test = None
@@ -181,9 +181,9 @@ def walk_forward_folds(
     if first_test is None:
         raise ConfigError(
             f"no walk-forward split leaves {floor} training observations before the "
-            f"first of {n_folds} test blocks under "
+            f"first of {n_folds:,} test blocks under "
             f"{with_article(f'{embargo_days}-day')} embargo: "
-            f"{d.size} observations across {n_dates} dates from {timeline[0]} to "
+            f"{d.size:,} observations across {n_dates:,} dates from {timeline[0]} to "
             f"{timeline[-1]}. Shorten the embargo, lower min_train, or accept that "
             "the sample does not support this evaluation"
         )
@@ -262,8 +262,8 @@ def evaluate_ranking(
     notes: list[str] = []
     if missing:
         notes.append(
-            f"{len(missing)} of {len(relevance_by_query)} queries have a relevant set "
-            f"but no ranking and were not scored: {_sample_names(missing)}."
+            f"{len(missing):,} of {len(relevance_by_query):,} queries have a relevant "
+            f"set but no ranking and were not scored: {_sample_names(missing)}."
         )
 
     scores: list[float] = []
@@ -317,17 +317,17 @@ def evaluate_ranking(
 
     if undefined:
         notes.append(
-            f"{len(undefined)} queries had no relevant candidate in the ranked list, "
+            f"{len(undefined):,} queries had no relevant candidate in the ranked list, "
             f"where NDCG is undefined, and were excluded: {_sample_names(undefined)}."
         )
     if len(scores) < MIN_QUERIES:
         raise NotMeaningfulError(
-            f"{len(scores)} scorable queries is below the floor of {MIN_QUERIES}: a mean "
-            "NDCG over a handful of targets is an anecdote"
+            f"{len(scores):,} scorable queries is below the floor of {MIN_QUERIES}: a "
+            "mean NDCG over a handful of targets is an anecdote"
         )
     if len(scores) < THIN_QUERIES:
         notes.append(
-            f"{len(scores)} queries is thin. Read the mean beside the across-query "
+            f"{len(scores):,} queries is thin. Read the mean beside the across-query "
             "standard deviation, which is what fold_sd reports here."
         )
 
@@ -339,11 +339,11 @@ def evaluate_ranking(
     universe = float(np.mean([len(ranked_by_query[q]) for q in scored_queries]))
     notes.append(
         f"Per-query values in folds are NDCG by target, not by period: dispersion is "
-        f"across {len(scores)} targets."
+        f"across {len(scores):,} targets."
     )
     notes.append(
-        f"precision@{k} {float(np.mean(precisions)):.3f} against a random expectation of "
-        f"{float(np.mean(random_precisions)):.3f}, recall@{k} "
+        f"Precision@{k} is {float(np.mean(precisions)):.3f} against a random "
+        f"expectation of {float(np.mean(random_precisions)):.3f}, and recall@{k} is "
         f"{float(np.mean(recalls)):.3f}, over a mean candidate universe of "
         f"{universe:.0f} names."
     )
@@ -433,8 +433,8 @@ def ndcg_at_k(relevance: Mapping[Any, float], ranking: Sequence[Any], k: int) ->
     idcg = sum(g / np.log2(i + 2.0) for i, g in enumerate(ideal))
     if idcg <= 0:
         raise NotMeaningfulError(
-            f"no relevant candidate appears in a ranking of {len(items)} names, so the "
-            "ideal gain is zero and NDCG is undefined"
+            f"no relevant candidate appears in a ranking of {len(items):,} names, so "
+            "the ideal gain is zero and NDCG is undefined"
         )
     return float(dcg / idcg)
 
@@ -516,14 +516,16 @@ def ablation(
         raise ConfigError("X must be a pandas DataFrame whose columns are the features")
     target = _as_floats(y, "y")
     if len(X) != target.size:
-        raise ConfigError(f"X has {len(X)} rows against {target.size} outcomes")
+        raise ConfigError(f"X has {len(X):,} rows against {target.size:,} outcomes")
     if metric not in _REGRESSION_METRICS:
         raise ConfigError(
             f"unknown regression metric {metric!r}: one of {sorted(_REGRESSION_METRICS)}"
         )
     d = _as_dates(dates)
     if d.size != target.size:
-        raise ConfigError(f"dates has {d.size} entries against {target.size} outcomes")
+        raise ConfigError(
+            f"dates has {d.size:,} entries against {target.size:,} outcomes"
+        )
 
     groups = _feature_groups(features)
     known = set(X.columns)
@@ -565,8 +567,8 @@ def ablation(
             )
             if out.size != test.size:
                 raise ConfigError(
-                    f"fit_predict returned {out.size} predictions for {test.size} test "
-                    f"rows in fold {fold.index}"
+                    f"fit_predict returned {out.size:,} predictions for {test.size:,} "
+                    f"test rows in fold {fold.index}"
                 )
             preds[test] = out
             fold_scores.append(_regression_score(metric, target[test], out))
@@ -622,8 +624,8 @@ def _regression_score(metric: str, y: np.ndarray, p: np.ndarray) -> float:
     ok = np.isfinite(y) & np.isfinite(p)
     if not ok.all():
         raise ConfigError(
-            f"{int((~ok).sum())} of {y.size} rows carry a missing or infinite value. "
-            "Drop them with a stated reason rather than scoring around them"
+            f"{int((~ok).sum()):,} of {y.size:,} rows carry a missing or infinite "
+            "value. Drop them with a stated reason rather than scoring around them"
         )
     if metric == "mae":
         return float(np.mean(np.abs(y - p)))
@@ -632,7 +634,7 @@ def _regression_score(metric: str, y: np.ndarray, p: np.ndarray) -> float:
     value = spearman(y, p)
     if value is None:
         raise NotMeaningfulError(
-            f"a rank correlation is undefined on {y.size} rows where one side has no "
+            f"a rank correlation is undefined on {y.size:,} rows where one side has no "
             "variation: a constant prediction cannot be rank correlated with anything"
         )
     return value
@@ -721,5 +723,5 @@ def _as_floats(values: Sequence[Any], name: str) -> np.ndarray:
 def _sample_names(items: Sequence[Any], limit: int = 5) -> str:
     shown = [str(item) for item in items[:limit]]
     if len(items) > limit:
-        shown.append(f"and {len(items) - limit} more")
+        shown.append(f"and {len(items) - limit:,} more")
     return ", ".join(shown)

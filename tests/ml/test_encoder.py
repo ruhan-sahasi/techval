@@ -21,6 +21,7 @@ Nothing here touches the network.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import joblib
@@ -48,6 +49,7 @@ from techval.ml.encoder import (
     popularity_ranking,
     survivorship_report,
 )
+from techval.ml.evaluation import walk_forward_folds
 from techval.ml.features import FEATURE_NAMES, MATRIX_COLUMNS, FeaturePanel, FeatureRow
 from techval.ml.nn import gradient_check
 from techval.ml.peer_labels import PeerGroup
@@ -482,6 +484,73 @@ def fitted(synthetic) -> PeerEncoder:
     )
 
 
+@pytest.fixture(scope="module")
+def fitted_around_a_blank_filer(synthetic) -> tuple[PeerEncoder, str, int]:
+    """One filer's Item 1 replaced, at every date, by words no other filing uses.
+
+    That is the Alphabet case, a 10-K that answers Item 1 by cross reference:
+    nothing in it survives into the vocabulary, so the fit excludes the document
+    and every date's space drops the company rather than give it a zero vector.
+    """
+    blank = synthetic.corpora[synthetic.panel_dates[-1]].tickers[0]
+    corpora = {
+        d: replace(
+            c,
+            documents=[
+                "zqxv wkpj" if t == blank else doc
+                for t, doc in zip(c.tickers, c.documents)
+            ],
+        )
+        for d, c in synthetic.corpora.items()
+    }
+    dates = sum(1 for c in corpora.values() if blank in c.tickers)
+    encoder = fit_peer_encoder(
+        replace(synthetic, corpora=corpora),
+        Assumptions(),
+        dim=8,
+        hidden=(8,),
+        text_dim=8,
+        epochs=1,
+        patience=1,
+    )
+    return encoder, blank, dates
+
+
+def test_the_dataset_counts_its_pairs_with_thousands_separated(synthetic):
+    """`techval peers` printed "2517 directed training pairs" beside "5,455
+    terms" and "30,119 standardised feature cells"."""
+    assert synthetic.notes[0].startswith(
+        "1,392 directed training pairs from "
+    ), synthetic.notes[0]
+
+
+def test_each_encoder_note_is_a_sentence(fitted, fitted_around_a_blank_filer):
+    """`techval peers` prints these beside the training notes, which are
+    sentences. These were not: "text vocabulary fitted on the 95 documents on
+    file at 2024-01-01: ...", with no capital and no full stop."""
+    encoder, _, _ = fitted_around_a_blank_filer
+    for notes in (fitted.notes, encoder.notes):
+        bad = [
+            n for n in notes
+            if not ((n[0].isupper() or n[0].isdigit()) and n.endswith("."))
+        ]
+        assert not bad, notes
+
+
+def test_the_dropped_documents_are_counted_in_words_that_agree(
+    fitted_around_a_blank_filer,
+):
+    """"1 document(s) were excluded ... because they share": a count of one
+    took the plural verb."""
+    encoder, blank, dates = fitted_around_a_blank_filer
+    assert (
+        "1 document was excluded from the fit because it shares no surviving "
+        f"vocabulary with the rest of the corpus: {blank}."
+    ) in encoder.notes
+    dropped = next(n for n in encoder.notes if "the training corpus" in n)
+    assert dropped.startswith(f"{dates} company-dates share no vocabulary"), dropped
+
+
 def test_the_same_seed_produces_bitwise_identical_embeddings(synthetic):
     """Asserted rather than hoped for: a model beside a valuation is reproducible."""
     a = Assumptions()
@@ -699,6 +768,102 @@ def test_the_verdict_reads_as_a_sentence_either_way(evaluated):
     text = evaluated.verdict()
     assert "ndcg@5" in text
     assert ("does NOT beat the baseline" in text) or ("a lift of" in text)
+
+
+@pytest.fixture(scope="module")
+def thin_run(synthetic):
+    """The first fold left with too few pairs to fit, so the walk forward skips it.
+
+    Every group filed before the first test window keeps only its first pair.
+    The fold cutter, which counts groups, still finds its training window; the
+    fit, which counts pairs, refuses it. Returns the evaluation and the progress
+    lines it reported.
+    """
+    by_key: dict = {}
+    for e in synthetic.examples:
+        by_key.setdefault(e.group_key, []).append(e)
+    cut = walk_forward_folds([v[0].filed for v in by_key.values()], 3)[0].test_start
+    kept = [e for v in by_key.values() for e in (v[:1] if v[0].filed < cut else v)]
+    said: list[str] = []
+    evaluation = evaluate_peer_encoder(
+        replace(synthetic, examples=kept),
+        Assumptions(),
+        k=5,
+        n_folds=3,
+        embargo_days=0,
+        dim=8,
+        hidden=(8,),
+        text_dim=8,
+        epochs=1,
+        patience=1,
+        progress=said.append,
+    )
+    return evaluation, said
+
+
+@pytest.fixture(scope="module")
+def thinly_evaluated(thin_run):
+    return thin_run[0]
+
+
+@pytest.mark.parametrize("run", ["evaluated", "thinly_evaluated"])
+def test_each_evaluation_note_is_a_sentence(run, request):
+    """`techval peers` prints these under "What the evaluation found", and some
+    opened in lower case: "correlation between the encoder's orderings and the
+    popularity order is 0.412."."""
+    notes = request.getfixturevalue(run).notes
+    bad = [n for n in notes if not ((n[0].isupper() or n[0].isdigit()) and n.endswith("."))]
+    assert not bad, notes
+
+
+def test_a_skipped_fold_says_why_and_counts_from_one(thinly_evaluated):
+    """It said "fold 0 (...) was skipped: 30 training pairs and 38 test
+    queries", which left the reader to know the floor was 200 pairs and that
+    the 38 queries went unscored."""
+    skipped = [n for n in thinly_evaluated.notes if "was skipped" in n]
+    assert skipped == [
+        "Fold 1 of 3 (2021-08-01 to 2022-08-02) was skipped: its 30 training pairs "
+        "are fewer than the 200 a fit needs, so its 38 test queries were not scored."
+    ]
+
+
+def test_the_progress_lines_count_folds_as_the_notes_do(thin_run):
+    """The notes call the skipped first fold "Fold 1 of 3", and the progress
+    line for the second read "fold 1: train through ...": one number, two
+    folds."""
+    _, said = thin_run
+    assert [line.split(":")[0] for line in said] == ["Fold 2 of 3", "Fold 3 of 3"]
+
+
+def test_a_gate_that_leaves_nothing_to_score_says_so(evaluated):
+    """Every synthetic company is under the default 1,000mm floor, so the gate
+    empties every candidate list, and the note printed "NDCG@5 is nan against
+    0.9765 ungated"."""
+    gate = next(n for n in evaluated.notes if "size gate" in n)
+    assert "nan" not in gate
+    assert "no query kept a disclosed peer inside the gate" in gate
+
+
+def test_a_gated_score_says_how_many_queries_it_is_taken_over(synthetic):
+    """NDCG is defined only where a ranked candidate is relevant, so the gated
+    mean skips every query the gate left without a disclosed peer, while the
+    ungated score beside it is taken over all of them. A 1.5x band leaves 96 of
+    the 114; a 1,000x band leaves them all, and then there is nothing to say."""
+
+    def gate_note(ratio):
+        a = Assumptions()
+        a.ml.peers.min_market_cap = 0.0
+        a.ml.peers.max_size_ratio = ratio
+        result = evaluate_peer_encoder(
+            synthetic, a, k=5, n_folds=3, embargo_days=0, dim=8, hidden=(8,),
+            text_dim=8, epochs=1, patience=1,
+        )
+        return next(n for n in result.notes if "size gate" in n)
+
+    banded = gate_note(1.5)
+    said = ", over the 96 of 114 queries that kept a disclosed peer inside the gate."
+    assert said in banded, banded
+    assert ", over the" not in gate_note(1000.0)
 
 
 def test_the_collapse_diagnostic_is_reported_beside_the_score(evaluated):

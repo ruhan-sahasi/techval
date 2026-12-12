@@ -240,7 +240,7 @@ class ModelCard:
     def summary(self) -> str:
         head = (
             f"{self.name}: {self.task}, fitted on {self.n_train:,} observations "
-            f"through {self.trained_through} across {len(self.features)} features."
+            f"through {self.trained_through} across {len(self.features):,} features."
         )
         if self.evaluation is None:
             return head + " Not evaluated."

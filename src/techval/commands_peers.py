@@ -112,6 +112,7 @@ from .ml.features import FeaturePanel, FeatureRow
 from .ml.peer_labels import PeerGroup
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
+from .prose import counted
 from .terminal import (
     make_console,
     print_notes,
@@ -598,14 +599,15 @@ def _render_start_banner(
     if evaluation is not None and evaluation.warm is not None and evaluation.cold is not None:
         scores = (
             f" On this fit the encoder scores NDCG@{evaluation.k} of "
-            f"{evaluation.cold.score:.4f} on the {evaluation.cold.n_observations} cold "
-            f"queries against {evaluation.warm.score:.4f} on the "
-            f"{evaluation.warm.n_observations} warm ones."
+            f"{evaluation.cold.score:.4f} on the {evaluation.cold.n_observations:,} "
+            f"cold queries against {evaluation.warm.score:.4f} on the "
+            f"{evaluation.warm.n_observations:,} warm ones."
         )
     if warm:
         console.print(
             Text(
-                f"WARM START. {ticker} disclosed {len(groups)} peer group(s) inside the "
+                f"WARM START. {ticker} disclosed {counted(len(groups), 'peer group')} "
+                "inside the "
                 f"training window, the most recent filed {filed}, so the model was "
                 "fitted toward this company's own answer. Where the ranking agrees "
                 "with that group it is partly recall rather than judgment." + scores,
@@ -625,8 +627,8 @@ def _render_start_banner(
     n = len(sources)
     console.print(
         Text(
-            f"{n} distinct filer(s) named {ticker} in a usable disclosed group "
-            "inside the training window, counting its own. That is how much the "
+            f"{counted(n, 'distinct filer')} named {ticker} in a usable disclosed "
+            "group inside the training window, counting its own. That is how much the "
             "labels constrain where this company sits, and it is a different "
             "question from warm or cold: only the filer of a group was ever a "
             "query, while anybody can name anybody.",
@@ -707,8 +709,8 @@ def _render_thin_evidence(
         console.print(
             Text(
                 f"OUT OF ITS DEPTH. {peer} ({names.get(peer, 'name unknown')}) is "
-                f"ranked {rank} of {len(ranked)} for {ticker} at {similarity:.4f}, and "
-                f"{origin}. The contrastive loss pulled on this name from one "
+                f"ranked {rank} of {len(ranked):,} for {ticker} at {similarity:.4f}, "
+                f"and {origin}. The contrastive loss pulled on this name from one "
                 "direction, so its position here is driven by its features and its "
                 "prose rather than by anything a committee asserted about it. The "
                 "row is printed at its rank rather than dropped, because a ranking "
@@ -718,7 +720,7 @@ def _render_thin_evidence(
             )
         )
     console.print(
-        f"\n[dim]{total_thin} of the {len(universe)} companies in the candidate "
+        f"\n[dim]{total_thin:,} of the {len(universe):,} companies in the candidate "
         f"universe are named by fewer than {MIN_LABEL_SOURCES} distinct filers. A "
         "candidate enters the universe by being named once, so the universe is "
         "wider than the supervision behind it, and the cross-sector names a "
@@ -781,7 +783,11 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
     t.add_column("", justify="right")
     t.add_column("", justify="right", style="dim")
     rows: list[tuple[str, str, str]] = [
-        ("Queries scored", f"{evaluation.n_queries:,}", f"{len(evaluation.folds)} folds"),
+        (
+            "Queries scored",
+            f"{evaluation.n_queries:,}",
+            f"{len(evaluation.folds):,} folds",
+        ),
         (
             "Encoder",
             f"{evaluation.headline.score:.4f}",
@@ -1017,7 +1023,7 @@ def peers(
         trained_through = _training_cut(bundle.dataset, cut)
         print_rule(console, f"Learned comp set: {target}")
         console.print(
-            f"[dim]{names.get(target, '')}   {len(encoder.tickers)} companies in the "
+            f"[dim]{names.get(target, '')}   {len(encoder.tickers):,} companies in the "
             f"fitted universe, embedded at {encoder.fit_date} on proxies filed through "
             f"{trained_through}, text weight {encoder.text_weight:.2f}.[/dim]"
         )
@@ -1089,10 +1095,10 @@ def peers(
         if disclosed:
             found = [p for p in model_top if p in disclosed]
             console.print(
-                f"\n[dim]{target}'s own most recent proxy named {len(disclosed)} peers; "
-                f"{len(found)} of them are in the model's top {shown}. That is a "
-                "training label for this company, so treat the overlap as recall "
-                "rather than as evidence.[/dim]"
+                f"\n[dim]{target}'s own most recent proxy named "
+                f"{len(disclosed):,} peers; {len(found):,} of them are in the model's "
+                f"top {shown}. That is a training label for this company, so treat the "
+                "overlap as recall rather than as evidence.[/dim]"
             )
 
         if bundle.evaluation is not None:

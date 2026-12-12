@@ -90,6 +90,7 @@ from ..errors import ConfigError, MissingDataError, TechvalError
 from ..ev_bridge import build_ev_bridge
 from ..financials import Financials, LookaheadError, assert_no_lookahead, build_financials
 from ..market import MarketData, PriceSeries
+from ..prose import counted
 from ..wacc import estimate_beta
 
 # Money arrives from XBRL in units and leaves this module in USD millions, the
@@ -391,7 +392,7 @@ class FeatureRow:
             ("As of", str(self.as_of)),
             ("Knowledge date", str(self.knowledge_date or "-")),
             ("Statement date", str(self.statement_date or "-")),
-            ("Features observed", f"{self.n_observed} of {len(FEATURE_NAMES)}"),
+            ("Features observed", f"{self.n_observed:,} of {len(FEATURE_NAMES):,}"),
             ("Error", self.error or ""),
         ]
 
@@ -605,8 +606,9 @@ class FeaturePanel:
 
         if degenerate:
             note = (
-                f"{len(degenerate)} column(s) had no usable variation across the "
-                f"{int(mask.sum())} fit rows and were centred but not scaled: "
+                f"{counted(len(degenerate), 'column')} had no usable variation across "
+                f"the {int(mask.sum()):,} fit rows and "
+                f"{'was' if len(degenerate) == 1 else 'were'} centred but not scaled: "
                 + ", ".join(degenerate)
             )
             if note not in self.notes:
@@ -630,8 +632,8 @@ class FeaturePanel:
         if all(isinstance(x, (bool, np.bool_)) for x in items):
             if len(items) != len(self.rows):
                 raise ConfigError(
-                    f"fit_rows given as a boolean mask of length {len(items)} for a "
-                    f"panel of {len(self.rows)} rows"
+                    f"fit_rows given as a boolean mask of length {len(items):,} for a "
+                    f"panel of {len(self.rows):,} rows"
                 )
             return np.asarray(items, dtype=bool)
 
@@ -690,7 +692,7 @@ def assert_point_in_time(
     if late:
         raise LookaheadError(
             f"{row.ticker} features dated {row.as_of} were built from "
-            f"{len(late)} figure(s) not on file until later:\n  "
+            f"{counted(len(late), 'figure')} not on file until later:\n  "
             + "\n  ".join(sorted(late))
             + "\n  Build the client with knowledge_date set to the row date."
         )
@@ -1392,9 +1394,10 @@ def winsorize(
                         n_observed=int(observed.size),
                         applied=False,
                         note=(
-                            f"{observed.size} observation(s) in the cross-section, "
-                            f"below the {min_observations} at which a 1st and 99th "
-                            "percentile describe the data rather than the sample size"
+                            f"{counted(int(observed.size), 'observation')} in the "
+                            f"cross-section, below the {min_observations} at which a "
+                            "1st and 99th percentile describe the data rather than the "
+                            "sample size"
                         ),
                     )
                 )
@@ -1503,7 +1506,7 @@ def build_panel(
     failed = panel.failures()
     if failed:
         panel.notes.append(
-            f"{len(failed)} of {len(rows)} observations could not be built and are "
+            f"{len(failed):,} of {len(rows):,} observations could not be built and are "
             "carried as failures with the reason attached, not dropped"
         )
     return panel

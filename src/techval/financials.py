@@ -26,6 +26,7 @@ from datetime import date, timedelta
 from . import tags
 from .edgar import CompanyFacts, EdgarClient, Provenance
 from .errors import MissingDataError, StaleDataError
+from .prose import counted
 
 
 @dataclass
@@ -344,7 +345,8 @@ def assert_no_lookahead(fin: Financials, as_of: date) -> None:
     if late:
         raise LookaheadError(
             f"{fin.ticker} valued as of {as_of} used "
-            f"{len(late)} figure(s) that were not on file until later:\n  "
+            f"{counted(len(late), 'figure')} that "
+            f"{'was' if len(late) == 1 else 'were'} not on file until later:\n  "
             + "\n  ".join(sorted(late))
             + "\n  Build the client with knowledge_date set to the valuation date."
         )

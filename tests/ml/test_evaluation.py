@@ -401,8 +401,20 @@ def test_ranking_beats_the_random_baseline_and_says_where_the_bar_is():
     assert len(result.folds) == 8
     assert result.fold_sd is not None
     assert any("across 8 targets" in note for note in result.notes)
-    assert any("precision@10" in note for note in result.notes)
+    assert any(note.startswith("Precision@10 is ") for note in result.notes)
     assert any("sits near 0.20" in note for note in result.notes)
+
+
+def test_each_ranking_note_is_a_sentence():
+    """The precision line had no verb: "precision@10 0.412 against a random
+    expectation of 0.200, recall@10 0.310, over a mean candidate universe of
+    100 names."."""
+    relevance, ranked, _ = peer_task()
+    result = evaluate_ranking(relevance, ranked, k=10)
+    for note in result.notes:
+        assert (note[0].isupper() or note[0].isdigit()) and note.endswith("."), note
+    line = next(n for n in result.notes if "random expectation" in n)
+    assert ", and recall@10 is " in line, line
 
 
 def test_a_shuffled_ranking_lands_on_its_random_expectation():

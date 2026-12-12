@@ -1296,6 +1296,67 @@ def test_notes_the_offer_converts_are_not_deducted_from_book_equity(pa_case):
     assert after.goodwill_created == pytest.approx(before.goodwill_created)
 
 
+def test_notes_the_offer_converts_leave_pro_forma_net_debt(pa_case):
+    """Out of the money at the 25.00 market price and in at the 32.50 offer.
+
+    The price buys the notes' 16.67mm conversion shares, so no liability
+    survives the close. Both leverage checks and the opening balance sheet's
+    debt memo read the bridge at the market price instead, which still carried
+    the 500mm as debt: the combined company paid for the notes twice, once in
+    the price and once in its net debt. Bought the day after the notes
+    converted, the same company closes on the same net debt.
+    """
+    _, a, acq, tgt = pa_case
+    a.merger.target_conversion_price = 30.0
+    outstanding = replace(
+        tgt, convertible_debt=500.0, basic_shares=100.0, diluted_shares=100.0
+    )
+    shares = 100.0 + 500.0 / 30.0
+    converted = replace(
+        tgt, convertible_debt=0.0, basic_shares=shares, diluted_shares=shares
+    )
+
+    def leverage(result):
+        said = [*result.checks, *result.purchase_accounting.checks]
+        return [c for c in said if c.startswith("Pro forma net")]
+
+    before = _rerun(acq, converted, a)
+    after = _rerun(acq, outstanding, a)
+    assert after.consideration.convertible_converted == pytest.approx(500.0)
+    assert len(leverage(before)) == 2, leverage(before)
+    assert leverage(after) == leverage(before)
+    opening = after.purchase_accounting.opening
+    assert opening.target_debt_refinanced == pytest.approx(
+        before.purchase_accounting.opening.target_debt_refinanced
+    )
+
+
+def test_notes_a_take_under_leaves_unconverted_stay_in_pro_forma_net_debt(pa_case):
+    """An offer of 20.00, below the 25.00 market price and both strikes.
+
+    With a 22.00 strike the notes are in the money at the market, so the
+    market-priced bridge had already taken them out of net debt. At the offer
+    they do not convert, and the combined company still owes the 500mm: the
+    same deal with a 30.00 strike, out of the money at both prices, owes it too.
+    """
+    _, a, acq, tgt = pa_case
+    tgt = replace(tgt, convertible_debt=500.0)
+    a.merger.offer_premium = None
+    a.merger.offer_price_per_share = 20.0
+
+    def leverage(strike):
+        a.merger.target_conversion_price = strike
+        result = _rerun(acq, tgt, a)
+        said = [*result.checks, *result.purchase_accounting.checks]
+        debt = result.purchase_accounting.opening.target_debt_refinanced
+        return [c for c in said if c.startswith("Pro forma net")], debt
+
+    in_at_market, owed = leverage(22.0)
+    assert owed == pytest.approx(500.0)
+    assert len(in_at_market) == 2, in_at_market
+    assert (in_at_market, owed) == leverage(30.0)
+
+
 def test_the_offer_converts_the_targets_notes_only_on_the_targets_own_strike(hand_case):
     """A strike comes from one company's notes footnote, and a merger prices two.
 

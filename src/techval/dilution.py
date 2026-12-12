@@ -88,6 +88,7 @@ from .config import Assumptions
 from .edgar import DimensionedFact
 from .errors import MissingDataError, NotMeaningfulError, TechvalError
 from .financials import Financials
+from .prose import counted
 
 _MM = 1e6
 
@@ -288,8 +289,8 @@ def _basic_outstanding(
             total = sum(by_class.values())
             notes.append(
                 f"Shares outstanding of {total / _MM:,.2f}mm at {when} are the sum of "
-                f"{len(by_class)} share classes ({', '.join(sorted(by_class))}) tagged "
-                f"{tag}. A dual-class issuer reports each class separately and "
+                f"{len(by_class):,} share classes ({', '.join(sorted(by_class))}) "
+                f"tagged {tag}. A dual-class issuer reports each class separately and "
                 "companyfacts drops both, so the instance document is the only place "
                 "the full count appears."
             )
@@ -379,11 +380,11 @@ def _option_blocks(
         return (
             blocks,
             [
-                f"Options at {when} are taken by exercise-price band, {len(blocks)} of "
-                "them, each tested against the price on its own. Collapsing them into "
-                "one weighted-average strike would credit the company with exercise "
-                "proceeds from the bands nobody would exercise, buying back shares "
-                "that would never be bought, and so understate dilution."
+                f"Options at {when} are taken by exercise-price band, {len(blocks):,} "
+                "of them, each tested against the price on its own. Collapsing them "
+                "into one weighted-average strike would credit the company with "
+                "exercise proceeds from the bands nobody would exercise, buying back "
+                "shares that would never be bought, and so understate dilution."
             ],
             [],
         )
@@ -391,7 +392,7 @@ def _option_blocks(
     band_note = []
     if banded:
         band_note.append(
-            f"{len(banded)} exercise-price bands are tagged at {when} but not all of "
+            f"{len(banded):,} exercise-price bands are tagged at {when} but not all of "
             "them carry a strike, so the single weighted-average strike is used "
             "instead. Any band that is out of the money is then hidden inside the "
             "average, contributing phantom exercise proceeds, and dilution here is "
@@ -405,7 +406,7 @@ def _option_blocks(
             band_note,
             [
                 f"options outstanding at {when} are tagged only by dimension "
-                f"({len(at_date)} contexts, none undimensioned), and dimensioned "
+                f"({len(at_date):,} contexts, none undimensioned), and dimensioned "
                 "option rows cannot be told apart from an antidilutive-securities "
                 "table that reuses the same tag"
             ],
@@ -481,8 +482,8 @@ def _rsu_blocks(
         ]
     members = ", ".join(m for k in sorted(at_date) for _, m in k)
     return blocks, [
-        f"Unvested units at {when}: {total:,.2f}mm, summed across {len(blocks)} award "
-        f"types ({members}) because the filer tags no combined total. Check the "
+        f"Unvested units at {when}: {total:,.2f}mm, summed across {len(blocks):,} "
+        f"award types ({members}) because the filer tags no combined total. Check the "
         "footnote before relying on this: a member whose label spans two award types "
         "alongside a member for one of them would be counted twice."
     ]
@@ -555,17 +556,17 @@ def treasury_stock_shares(
         gross = sum(a.count for a in in_money)
         notes.append(
             f"Treasury stock method at {price:,.2f}: {gross:,.2f}mm options in the "
-            f"money across {len(in_money)} block(s) are exercised and the proceeds "
-            f"buy back {gross - net_new:,.2f}mm shares, leaving {net_new:,.2f}mm net "
-            "new shares."
+            f"money across {counted(len(in_money), 'block')} are exercised and the "
+            f"proceeds buy back {gross - net_new:,.2f}mm shares, leaving "
+            f"{net_new:,.2f}mm net new shares."
         )
     if out_money:
         gross = sum(a.count for a in out_money)
         strikes = ", ".join(f"{a.strike:,.2f}" for a in out_money)
         notes.append(
-            f"{gross:,.2f}mm options across {len(out_money)} block(s) are out of the "
-            f"money at {price:,.2f} (strikes: {strikes}) and add nothing. They are "
-            "dropped rather than netted: an antidilutive option cannot reduce the "
+            f"{gross:,.2f}mm options across {counted(len(out_money), 'block')} are out "
+            f"of the money at {price:,.2f} (strikes: {strikes}) and add nothing. They "
+            "are dropped rather than netted: an antidilutive option cannot reduce the "
             "share count."
         )
     if rsu_shares:

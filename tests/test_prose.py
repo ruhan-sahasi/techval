@@ -1,10 +1,16 @@
-"""The article a figure takes, chosen by how the figure is read aloud."""
+"""Small rules for the engine's sentences: the article a figure takes, chosen
+by how the figure is read aloud, and the number a counted noun takes."""
 
 from __future__ import annotations
 
+import ast
+import re
+from pathlib import Path
+
 import pytest
 
-from techval.prose import with_article
+import techval
+from techval.prose import counted, with_article
 
 
 @pytest.mark.parametrize(
@@ -39,3 +45,87 @@ def test_a_figure_takes_the_article_it_is_read_with(figure, expected):
 def test_a_figure_that_opens_a_sentence_capitalises_its_article():
     assert with_article("8.0%", start=True) == "An 8.0%"
     assert with_article("24.0%", start=True) == "A 24.0%"
+
+
+@pytest.mark.parametrize(
+    ("n", "noun", "plural", "expected"),
+    [
+        (1, "document", None, "1 document"),
+        (2, "document", None, "2 documents"),
+        (0, "segment", None, "0 segments"),
+        (1, "company-date", None, "1 company-date"),
+        (4, "company-date", None, "4 company-dates"),
+        (1, "company", "companies", "1 company"),
+        (3, "company", "companies", "3 companies"),
+        (1250, "observation", None, "1,250 observations"),
+    ],
+)
+def test_a_count_takes_the_number_of_its_noun(n, noun, plural, expected):
+    """"1 document(s) were excluded" left the reader to pick the number."""
+    assert counted(n, noun, plural) == expected
+
+
+def test_no_sentence_leaves_its_plural_in_brackets():
+    """Every count the engine writes takes the number of its noun through
+    counted(): "2 peer groups", never "2 peer group(s)". Docstrings included,
+    since a reader meets those too."""
+    root = Path(techval.__file__).parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (
+                isinstance(node, ast.Constant)
+                and isinstance(node.value, str)
+                and re.search(r"[a-z]\(s\)", node.value)
+            ):
+                found.append(f"{path.relative_to(root)}:{node.lineno}")
+    assert not found, found
+
+
+def _is_count(node: ast.expr) -> bool:
+    """A length, a size, an ``n_`` count, a summed mask, or sums on them.
+
+    A bare ``n`` is left out: it is a count in comps and the year index of a
+    discount exponent in dcf, and a note string in a loop elsewhere."""
+    if isinstance(node, ast.BinOp):
+        return _is_count(node.left) or _is_count(node.right)
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):
+        if node.func.id == "len":
+            return True
+        if node.func.id == "int":
+            return any(
+                isinstance(a, ast.Call)
+                and isinstance(a.func, ast.Attribute)
+                and a.func.attr == "sum"
+                for a in node.args
+            )
+    if isinstance(node, ast.Attribute):
+        return node.attr == "size" or node.attr.startswith("n_")
+    if isinstance(node, ast.Name):
+        return node.id.startswith("n_")
+    return False
+
+
+def _separated(node: ast.FormattedValue) -> bool:
+    spec = node.format_spec
+    return spec is not None and any(
+        isinstance(part, ast.Constant) and "," in part.value for part in spec.values
+    )
+
+
+def test_every_count_in_the_text_separates_its_thousands():
+    """`techval peers` printed "2517 directed training pairs" a line below
+    "5,455 terms". A count set into a sentence takes ``:,`` as every figure
+    does, so text that reads well on a small panel still reads well once a
+    count passes a thousand."""
+    root = Path(techval.__file__).parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if (
+                isinstance(node, ast.FormattedValue)
+                and _is_count(node.value)
+                and not _separated(node)
+            ):
+                found.append(f"{path.relative_to(root)}:{node.lineno}")
+    assert not found, found
