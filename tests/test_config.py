@@ -155,6 +155,21 @@ def test_each_side_of_a_merger_takes_a_strike_only_as_a_price(tmp_path, key):
     assert "greater than 0" in str(exc.value)
 
 
+def test_the_targets_notes_rate_is_a_rate(tmp_path):
+    """Zero takes the notes for zero-coupon; 1.25, a percentage typed as one, is
+    refused by name rather than taken back as 125% of the notes a year."""
+    key = "merger.target_convertible_interest_rate"
+    loaded = Assumptions.load(
+        _write(tmp_path, "merger:\n  target_convertible_interest_rate: 0.0125\n")
+    )
+    assert loaded.merger.target_convertible_interest_rate == pytest.approx(0.0125)
+    for value in ("-0.01", "1.25"):
+        body = f"merger:\n  target_convertible_interest_rate: {value}\n"
+        with pytest.raises(ConfigError) as exc:
+            Assumptions.load(_write(tmp_path, body))
+        assert key in str(exc.value)
+
+
 def test_a_hand_written_consistency_check_is_not_swallowed(tmp_path):
     """``DCFAssumptions`` raises ConfigError from inside a validator already.
 

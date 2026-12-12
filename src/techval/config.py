@@ -538,6 +538,20 @@ class MergerAssumptions(_Base):
             "leaves them to the treatment alone, which under auto is debt."
         ),
     )
+    target_convertible_interest_rate: float | None = Field(
+        None,
+        ge=0.0,
+        le=0.25,
+        description=(
+            "The effective interest rate on the target's convertible notes, from its "
+            "notes footnote: the coupon plus the issuance costs amortised through "
+            "interest expense. Read only when the offer converts the notes, whose "
+            "interest stops at close. Null takes their part of the target's filed "
+            "interest expense pro rata to its borrowings, which overstates it where "
+            "the notes sit beside borrowings at a higher rate, as low-coupon notes "
+            "usually do."
+        ),
+    )
     deal_fees: float = Field(0.0, description="Advisory and other one-time fees, USD mm.")
     financing_fees: float = 0.0
     financing_fee_amort_years: int = 7

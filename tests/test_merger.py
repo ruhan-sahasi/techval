@@ -1445,7 +1445,8 @@ def test_converted_notes_take_their_part_of_the_filed_interest_pro_rata(hand_cas
 def test_converted_notes_with_no_interest_to_read_say_none_comes_back(
     hand_case, interest, tag, said
 ):
-    """A missing or net figure gives no part to take, and the walk says so."""
+    """A missing or net figure gives no part to take. The walk says so and names
+    the setting that would supply the notes' own rate."""
     _, a, acq, tgt = hand_case
     a.merger.target_conversion_price = 30.0
     provenance = (
@@ -1464,7 +1465,107 @@ def test_converted_notes_with_no_interest_to_read_say_none_comes_back(
         "+ After-tax TGT interest on converted notes"
     ] == 0.0
     note = next(n for n in result.accretion.notes if "convertible notes convert" in n)
-    assert said in note and note.endswith("none is added back.")
+    assert said in note and "so none is added back." in note
+    assert "merger.target_convertible_interest_rate" in note
+
+
+def _notes_beside_debt(tgt, interest: float | None = 55.0):
+    """500mm of notes beside 500mm of straight debt. At 55mm of filed interest
+    the debt charges 10% and the notes 1%, as low-coupon notes usually do."""
+    return replace(
+        tgt,
+        straight_debt=500.0,
+        convertible_debt=500.0,
+        basic_shares=100.0,
+        diluted_shares=100.0,
+        interest_expense=interest,
+    )
+
+
+_CONVERTED = "+ After-tax TGT interest on converted notes"
+
+
+def test_the_notes_own_rate_replaces_their_pro_rata_part(hand_case):
+    """Pro rata to borrowings the notes are taken to have charged 27.5mm of the
+    55mm, five times their own. The effective rate from their footnote puts it
+    at 5mm, and the pro rata note names the setting that would."""
+    _, a, acq, tgt = hand_case
+    a.merger.target_conversion_price = 30.0
+    tgt = _notes_beside_debt(tgt)
+    after_tax = 1 - a.tax.marginal_tax_rate
+
+    pro_rata = _rerun(acq, tgt, a).accretion
+    assert dict(pro_rata.components)[_CONVERTED] == pytest.approx(27.5 * after_tax)
+    assert "merger.target_convertible_interest_rate" in " ".join(pro_rata.notes)
+
+    a.merger.target_convertible_interest_rate = 0.01
+    own = _rerun(acq, tgt, a).accretion
+    assert dict(own.components)[_CONVERTED] == pytest.approx(5.0 * after_tax)
+    assert (
+        "TGT's 500mm of convertible notes convert at the 32.50 offer, so the 5.0mm a "
+        "year of interest they charged, 1.00% of them in "
+        "merger.target_convertible_interest_rate, stops with them."
+    ) in " ".join(own.notes)
+
+
+@pytest.mark.parametrize(("rate", "own"), [(None, "5.50%"), (0.01, "10.00%")])
+def test_repaid_borrowings_and_converted_notes_stop_what_was_filed_once(
+    hand_case, rate, own
+):
+    """Refinanced, the 500mm of straight debt is repaid and the notes convert, so
+    the 55mm the target filed stops, no more and no less. Pro rata each is taken
+    to cost 5.50%. Given the notes' own 1%, the debt carries the other 50mm, and
+    the refinancing check prices the move from the 10% it really cost."""
+    _, a, acq, tgt = hand_case
+    a.merger.target_conversion_price = 30.0
+    a.merger.refinance_target_debt = True
+    a.merger.target_convertible_interest_rate = rate
+    result = _rerun(acq, _notes_beside_debt(tgt), a)
+    components = dict(result.accretion.components)
+    repaid = components["+ After-tax TGT interest no longer paid"]
+    stopped = repaid + components[_CONVERTED]
+    assert stopped == pytest.approx(55.0 * (1 - a.tax.marginal_tax_rate))
+    line = next(c for c in result.checks if c.startswith("Refinancing 500mm"))
+    assert f"from the {own} they cost the target" in line
+
+
+def test_a_rate_takes_back_no_more_interest_than_the_target_filed(hand_case):
+    """At 5% the notes would charge 25mm a year, but the target filed 10mm, as it
+    would for notes issued late in the year. The walk starts from its filed
+    earnings, which never paid the other 15mm, so 10mm comes back."""
+    _, a, acq, tgt = hand_case
+    a.merger.target_conversion_price = 30.0
+    a.merger.target_convertible_interest_rate = 0.05
+    tgt = replace(
+        tgt,
+        convertible_debt=500.0,
+        basic_shares=100.0,
+        diluted_shares=100.0,
+        interest_expense=10.0,
+    )
+    result = _rerun(acq, tgt, a).accretion
+    assert dict(result.components)[_CONVERTED] == pytest.approx(
+        10.0 * (1 - a.tax.marginal_tax_rate)
+    )
+    assert "puts their interest at 25.0mm a year" in " ".join(result.notes)
+    assert "TGT filed only 10.0mm of interest expense" in " ".join(result.notes)
+
+
+@pytest.mark.parametrize(("rate", "back"), [(0.02, 10.0), (0.0, 0.0)])
+def test_a_rate_stands_where_the_target_files_no_interest(hand_case, rate, back):
+    """With no interest expense filed there is no part to take, and the rate
+    supplies the interest. A rate of zero takes the notes for charging none."""
+    _, a, acq, tgt = hand_case
+    a.merger.target_conversion_price = 30.0
+    a.merger.target_convertible_interest_rate = rate
+    result = _rerun(acq, _notes_beside_debt(tgt, interest=None), a).accretion
+    assert dict(result.components)[_CONVERTED] == pytest.approx(
+        back * (1 - a.tax.marginal_tax_rate)
+    )
+    if not rate:
+        assert "sets their interest at zero, so nothing is added back" in " ".join(
+            result.notes
+        )
 
 
 def test_the_rule_of_thumb_names_the_converted_notes_interest_it_leaves_out(hand_case):
