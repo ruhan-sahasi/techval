@@ -1417,7 +1417,7 @@ def trailing_twelve_months(
         return None
     derived = any(t.derived_from for t in tiles)
     method = (
-        f"{len(tiles)} periods tiled to twelve months"
+        f"{len(tiles):,} periods tiled to twelve months"
         + (", some recovered by subtraction" if derived else "")
     )
     return _finish(tiles, method)
@@ -1708,7 +1708,7 @@ class EdgarClient:
             hint=(
                 "absent from the SEC's current ticker file, which lists only "
                 "registrants that still trade, and from the former-ticker index "
-                f"this package carries ({len(former_tickers.FORMER_TICKERS)} "
+                f"this package carries ({len(former_tickers.FORMER_TICKERS):,} "
                 "symbols, the TMT registrants that left between 2019 and 2026). "
                 "Every completed acquisition target is absent from the first by "
                 "construction, so a delisting is the likelier cause than a "

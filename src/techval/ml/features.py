@@ -392,7 +392,7 @@ class FeatureRow:
             ("As of", str(self.as_of)),
             ("Knowledge date", str(self.knowledge_date or "-")),
             ("Statement date", str(self.statement_date or "-")),
-            ("Features observed", f"{self.n_observed} of {len(FEATURE_NAMES)}"),
+            ("Features observed", f"{self.n_observed:,} of {len(FEATURE_NAMES):,}"),
             ("Error", self.error or ""),
         ]
 
@@ -607,7 +607,7 @@ class FeaturePanel:
         if degenerate:
             note = (
                 f"{counted(len(degenerate), 'column')} had no usable variation across "
-                f"the {int(mask.sum())} fit rows and "
+                f"the {int(mask.sum()):,} fit rows and "
                 f"{'was' if len(degenerate) == 1 else 'were'} centred but not scaled: "
                 + ", ".join(degenerate)
             )
@@ -632,8 +632,8 @@ class FeaturePanel:
         if all(isinstance(x, (bool, np.bool_)) for x in items):
             if len(items) != len(self.rows):
                 raise ConfigError(
-                    f"fit_rows given as a boolean mask of length {len(items)} for a "
-                    f"panel of {len(self.rows)} rows"
+                    f"fit_rows given as a boolean mask of length {len(items):,} for a "
+                    f"panel of {len(self.rows):,} rows"
                 )
             return np.asarray(items, dtype=bool)
 
@@ -1395,9 +1395,9 @@ def winsorize(
                         applied=False,
                         note=(
                             f"{counted(int(observed.size), 'observation')} in the "
-                            "cross-section, "
-                            f"below the {min_observations} at which a 1st and 99th "
-                            "percentile describe the data rather than the sample size"
+                            f"cross-section, below the {min_observations} at which a "
+                            "1st and 99th percentile describe the data rather than the "
+                            "sample size"
                         ),
                     )
                 )
@@ -1506,7 +1506,7 @@ def build_panel(
     failed = panel.failures()
     if failed:
         panel.notes.append(
-            f"{len(failed)} of {len(rows)} observations could not be built and are "
+            f"{len(failed):,} of {len(rows):,} observations could not be built and are "
             "carried as failures with the reason attached, not dropped"
         )
     return panel

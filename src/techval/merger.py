@@ -1999,6 +1999,7 @@ def _purchase_accounting_checks(
             credited += run_rate * (syn.phase_in_year_one if y.year == 1 else 1.0)
             if paid_back is None and run_rate and credited >= syn.cost_to_achieve:
                 paid_back = y.year
+        still_ahead = syn.cost_to_achieve - credited
         line = f"The {syn.cost_to_achieve:,.0f}mm cost to achieve "
         if not run_rate:
             line += "is spent with no synergies configured to pay it back."
@@ -2011,8 +2012,8 @@ def _purchase_accounting_checks(
                     f"The synergies credited have paid it back by year {paid_back}."
                     if paid_back is not None
                     else f"The synergies credited have not paid it back inside the "
-                    f"{len(years)} year horizon: {syn.cost_to_achieve - credited:,.0f}mm "
-                    "of it is still ahead of them."
+                    f"{len(years):,} year horizon: {still_ahead:,.0f}mm of it is still "
+                    "ahead of them."
                 )
             )
         checks.append(line)

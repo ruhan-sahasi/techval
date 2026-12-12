@@ -519,7 +519,7 @@ class TwoTowerEncoder(Layer):
         if arr.shape[1] != expected:
             raise ConfigError(
                 f"TwoTowerEncoder was given {arr.shape[1]} columns where "
-                f"{self.n_fundamental} fundamental plus {self.n_text} text "
+                f"{self.n_fundamental:,} fundamental plus {self.n_text:,} text "
                 f"columns were expected"
             )
         parts: list[np.ndarray] = []
@@ -1070,8 +1070,8 @@ class PeerEncoder:
         if self.warm is not None and self.cold is not None:
             scores = (
                 f" On this fit the encoder scores {self.cold.score:.4f} on the "
-                f"{self.cold.n_observations} cold queries against "
-                f"{self.warm.score:.4f} on the {self.warm.n_observations} warm ones."
+                f"{self.cold.n_observations:,} cold queries against "
+                f"{self.warm.score:.4f} on the {self.warm.n_observations:,} warm ones."
             )
         if state is None:
             return (
@@ -1185,8 +1185,8 @@ class PeerEncoder:
             out.append(
                 (
                     "Warm against cold NDCG",
-                    f"{self.warm.score:.4f} on {self.warm.n_observations} against "
-                    f"{self.cold.score:.4f} on {self.cold.n_observations}",
+                    f"{self.warm.score:.4f} on {self.warm.n_observations:,} against "
+                    f"{self.cold.score:.4f} on {self.cold.n_observations:,}",
                 )
             )
         return out
@@ -1876,13 +1876,13 @@ def evaluate_peer_encoder(
                 "queries were not scored"
             )
             notes.append(
-                f"Fold {fold.index + 1} of {len(folds)} ({fold.test_start} to "
+                f"Fold {fold.index + 1} of {len(folds):,} ({fold.test_start} to "
                 f"{fold.test_end}) was skipped: {why}."
             )
             continue
 
         say(
-            f"Fold {fold.index + 1} of {len(folds)}: train through {fold.train_end}, "
+            f"Fold {fold.index + 1} of {len(folds):,}: train through {fold.train_end}, "
             f"test {fold.test_start} to {fold.test_end}, {len(train_examples):,} "
             f"pairs, {len(test_keys):,} queries"
         )

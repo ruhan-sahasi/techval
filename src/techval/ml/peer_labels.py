@@ -1685,7 +1685,7 @@ def _candidate_from_anchor(
     else:
         confidence = 0.0
         notes.append(
-            f"{len(peers)} peers is outside the plausible {MIN_PLAUSIBLE_PEERS} to "
+            f"{len(peers):,} peers is outside the plausible {MIN_PLAUSIBLE_PEERS} to "
             f"{MAX_PLAUSIBLE_PEERS} band for a disclosed compensation peer group, "
             "so this is treated as a failed parse rather than a peer group; the "
             f"share of spans that did resolve was {resolved_share:.2f}"
@@ -2141,7 +2141,7 @@ def build_peer_artifacts(
         raise ConfigError("a peer panel needs at least one date to be built at")
     reader = live_client if live_client is not None else client_factory(panel_dates[-1])
 
-    say(f"reading proxies for {len(universe)} filers")
+    say(f"reading proxies for {len(universe):,} filers")
     groups = collect_peer_groups(
         universe,
         reader,
@@ -2155,10 +2155,13 @@ def build_peer_artifacts(
     candidates = list(universe)
     if also_named_at_least is not None:
         extra = most_named_peers(usable, exclude=universe, minimum=also_named_at_least)
-        say(f"{len(extra)} named peers outside the seed reach the universe")
+        say(f"{len(extra):,} named peers outside the seed reach the universe")
         candidates = sorted(set(candidates) | set(extra))
 
-    say(f"building the panel: {len(candidates)} companies over {len(panel_dates)} dates")
+    say(
+        f"building the panel: {len(candidates):,} companies over "
+        f"{len(panel_dates):,} dates"
+    )
     panel = _features.build_panel(
         candidates, panel_dates, client_factory, None, assumptions
     )
@@ -2195,8 +2198,8 @@ def build_peer_artifacts(
                 f"techval.ml.peer_labels.collect_peer_groups with "
                 f"proxies_per_ticker={proxies_per_ticker}.",
                 "_retrieved": stamp,
-                "_contents": f"{len(usable)} groups that passed the plausibility "
-                f"band and resolved a fiscal year, of {len(groups)} read.",
+                "_contents": f"{len(usable):,} groups that passed the plausibility "
+                f"band and resolved a fiscal year, of {len(groups):,} read.",
                 "groups": [_group_record(g) for g in usable],
             },
             indent=1,

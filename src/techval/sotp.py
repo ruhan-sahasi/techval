@@ -365,7 +365,7 @@ def _multiple_for(
     if len(entry) != 3:
         raise ConfigError(
             f"the multiple for segment {name!r} must be (metric, multiple, source); "
-            f"got {len(entry)} items."
+            f"got {len(entry):,} items."
         )
     metric, multiple, source = entry
     if metric not in _METRICS:
@@ -606,7 +606,7 @@ def _coverage(
             "segment revenue reconciling to consolidated revenue",
             ticker=fin.ticker,
             hint=(
-                f"the {len(names)} segments supplied add to {total:,.0f}mm against "
+                f"the {len(names):,} segments supplied add to {total:,.0f}mm against "
                 f"consolidated revenue of {fin.revenue:,.0f}mm, which is "
                 f"{coverage:.1%} of the company. A sum of the parts over segments "
                 "that do not cover the company values the missing part at zero. "

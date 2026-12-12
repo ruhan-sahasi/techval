@@ -437,8 +437,8 @@ class TextCorpus:
     def __post_init__(self) -> None:
         if len(self.tickers) != len(self.documents):
             raise ConfigError(
-                f"corpus has {len(self.tickers)} tickers and "
-                f"{len(self.documents)} documents; they are parallel lists"
+                f"corpus has {len(self.tickers):,} tickers and "
+                f"{len(self.documents):,} documents; they are parallel lists"
             )
         undated = [t for t in self.tickers if t not in self.as_of_by_ticker]
         if undated:
@@ -801,7 +801,7 @@ def fit_text_features(
     if not corpus.tickers:
         raise ConfigError(
             "cannot fit text features on an empty corpus; "
-            f"{len(corpus.notes)} filers were skipped, see corpus.notes"
+            f"{len(corpus.notes):,} filers were skipped, see corpus.notes"
         )
     if len(corpus.tickers) < 3:
         # Two documents span one direction after the mean is accounted for, and
@@ -809,8 +809,7 @@ def fit_text_features(
         # There is no projection to fit; the caller wants more documents.
         raise ConfigError(
             f"latent semantic analysis over {counted(len(corpus.tickers), 'document')} "
-            "has "
-            "nothing to project onto: with fewer than three documents every "
+            "has nothing to project onto: with fewer than three documents every "
             "surviving term is one both filings already share. Widen the corpus."
         )
     if min_df < 2:
@@ -889,7 +888,7 @@ def fit_text_features(
     except ValueError as exc:
         raise ConfigError(
             f"no vocabulary survived min_df={min_df} and max_df={max_df} across "
-            f"{len(prepared)} documents ({exc}). With a corpus this small every "
+            f"{len(prepared):,} documents ({exc}). With a corpus this small every "
             "term is either in one document or in nearly all of them; widen the "
             "corpus rather than the thresholds."
         ) from exc
@@ -901,14 +900,14 @@ def fit_text_features(
     k = min(dim, n_terms - 1, n_docs - 1)
     if k < 2:
         raise ConfigError(
-            f"cannot reduce {with_article(str(n_docs))} by {n_terms} term-document "
+            f"cannot reduce {with_article(f"{n_docs:,}")} by {n_terms:,} term-document "
             "matrix to two "
             "or more dimensions. After pruning, this corpus has too few surviving "
             "terms to project onto anything; widen the corpus."
         )
     if k < dim:
         notes.append(
-            f"requested {dim} dimensions, fitted {k}: a corpus of {n_docs} "
+            f"requested {dim} dimensions, fitted {k}: a corpus of {n_docs:,} "
             f"documents over {n_terms:,} terms has no more directions than that "
             "to project onto."
         )
@@ -1004,8 +1003,8 @@ def transform(
     ticker_list = list(tickers) if tickers is not None else [None] * n
     if len(name_list) != n or len(ticker_list) != n:
         raise ConfigError(
-            f"names and tickers must be parallel to documents; got {n} documents, "
-            f"{len(name_list)} names and {len(ticker_list)} tickers"
+            f"names and tickers must be parallel to documents; got {n:,} documents, "
+            f"{len(name_list):,} names and {len(ticker_list):,} tickers"
         )
     prepared = [
         scrub(doc, name=nm, ticker=tk) if features.strip_names else deglue(doc)

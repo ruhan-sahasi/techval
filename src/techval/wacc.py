@@ -387,7 +387,7 @@ def estimate_beta(
             "beta regression",
             ticker=stock.symbol,
             hint=(
-                f"only {n} weekly returns are common to {stock.symbol} and "
+                f"only {n:,} weekly returns are common to {stock.symbol} and "
                 f"{market.symbol}; {min_observations} is the minimum this engine "
                 "will regress on. A recent listing or a long trading halt is the "
                 "usual cause. Use a peer beta instead."
@@ -425,7 +425,7 @@ def estimate_beta(
 
     unlevered = unlever(adjusted, debt_to_equity, tax_rate)
     note += (
-        f"; {n} weekly returns vs {market.symbol}, R2 {r_squared:,.2f}, "
+        f"; {n:,} weekly returns vs {market.symbol}, R2 {r_squared:,.2f}, "
         f"s.e. {stderr:,.2f}; unlevered at {debt_to_equity:,.2f}x D/E and a "
         f"{tax_rate:.1%} tax rate"
     )
@@ -495,13 +495,13 @@ def vasicek_adjust(
     s = np.asarray(list(stderrs), dtype=float)
     if b.size != s.size:
         raise ConfigError(
-            f"vasicek_adjust got {b.size} betas and {s.size} standard errors; each "
+            f"vasicek_adjust got {b.size:,} betas and {s.size:,} standard errors; each "
             "beta must carry the standard error of its own regression"
         )
     if b.size < MIN_PEERS_FOR_SHRINKAGE:
         raise NotMeaningfulError(
             f"Vasicek shrinkage needs at least {MIN_PEERS_FOR_SHRINKAGE} peers to "
-            f"measure a cross-sectional variance and {b.size} were supplied"
+            f"measure a cross-sectional variance and {b.size:,} were supplied"
         )
     if not np.all(np.isfinite(s)) or np.any(s <= 0.0):
         raise NotMeaningfulError(
@@ -615,7 +615,7 @@ def pool_unlevered_betas(
     mean = float(np.mean(betas))
     sd = float(np.std(betas, ddof=1))
     notes = [
-        f"Vasicek shrinkage pooled {len(estimates)} peer asset betas toward a "
+        f"Vasicek shrinkage pooled {len(estimates):,} peer asset betas toward a "
         f"cross-sectional mean of {mean:,.3f} with a standard deviation of "
         f"{sd:,.3f}. The weight each peer kept on its own regression runs "
         f"{min(weights):.2f} to {max(weights):.2f}, the remainder going to that "
@@ -788,7 +788,7 @@ def compute_wacc(
             else "median"
         )
         beta_source = (
-            f"{pool_label} of {len(peer_betas)} peer unlevered betas ({tickers}), "
+            f"{pool_label} of {len(peer_betas):,} peer unlevered betas ({tickers}), "
             f"relevered at {debt_to_equity:,.2f}x D/E and "
             f"{with_article(f'{tax_rate:.1%}')} tax rate"
         )
@@ -808,7 +808,7 @@ def compute_wacc(
         notes.append(
             f"Peer regressions: R-squared runs {r2s[0]:.2f} to {r2s[-1]:.2f} and "
             f"the slope standard error {ses[0]:.2f} to {ses[-1]:.2f} across "
-            f"{len(peer_betas)} names, each on at least "
+            f"{len(peer_betas):,} names, each on at least "
             f"{min(e.n_observations for e in peer_betas)} weekly observations. "
             + pooling_sentence
         )
@@ -849,7 +849,7 @@ def compute_wacc(
         short = span is not None and span < asked - _LOOKBACK_SLACK_YEARS
         window = f"{span:.1f}y of the {asked:g}y asked" if short else f"{asked:g}y"
         beta_source = (
-            f"OLS of {regression.n_observations} weekly returns on "
+            f"OLS of {regression.n_observations:,} weekly returns on "
             f"{mkt_cfg.market_index} over {window}, "
             f"s.e. {regression.stderr:,.2f}, "
             + ("Blume-adjusted" if mkt_cfg.beta_adjustment == "blume" else "unadjusted")

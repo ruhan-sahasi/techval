@@ -924,7 +924,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     print(f"wrote {args.out} ({len(text) / 1024:,.0f} KB)")
     archive = engine_archive(files)
     args.engine.write_bytes(archive)
-    print(f"wrote {args.engine} ({len(archive) / 1024:,.0f} KB, {len(files)} files)")
+    print(f"wrote {args.engine} ({len(archive) / 1024:,.0f} KB, {len(files):,} files)")
     return 0
 
 

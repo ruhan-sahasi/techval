@@ -599,9 +599,9 @@ def _render_start_banner(
     if evaluation is not None and evaluation.warm is not None and evaluation.cold is not None:
         scores = (
             f" On this fit the encoder scores NDCG@{evaluation.k} of "
-            f"{evaluation.cold.score:.4f} on the {evaluation.cold.n_observations} cold "
-            f"queries against {evaluation.warm.score:.4f} on the "
-            f"{evaluation.warm.n_observations} warm ones."
+            f"{evaluation.cold.score:.4f} on the {evaluation.cold.n_observations:,} "
+            f"cold queries against {evaluation.warm.score:.4f} on the "
+            f"{evaluation.warm.n_observations:,} warm ones."
         )
     if warm:
         console.print(
@@ -783,7 +783,11 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
     t.add_column("", justify="right")
     t.add_column("", justify="right", style="dim")
     rows: list[tuple[str, str, str]] = [
-        ("Queries scored", f"{evaluation.n_queries:,}", f"{len(evaluation.folds)} folds"),
+        (
+            "Queries scored",
+            f"{evaluation.n_queries:,}",
+            f"{len(evaluation.folds):,} folds",
+        ),
         (
             "Encoder",
             f"{evaluation.headline.score:.4f}",
