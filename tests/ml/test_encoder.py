@@ -484,6 +484,65 @@ def fitted(synthetic) -> PeerEncoder:
     )
 
 
+@pytest.fixture(scope="module")
+def fitted_around_a_blank_filer(synthetic) -> tuple[PeerEncoder, str, int]:
+    """One filer's Item 1 replaced, at every date, by words no other filing uses.
+
+    That is the Alphabet case, a 10-K that answers Item 1 by cross reference:
+    nothing in it survives into the vocabulary, so the fit excludes the document
+    and every date's space drops the company rather than give it a zero vector.
+    """
+    blank = synthetic.corpora[synthetic.panel_dates[-1]].tickers[0]
+    corpora = {
+        d: replace(
+            c,
+            documents=[
+                "zqxv wkpj" if t == blank else doc
+                for t, doc in zip(c.tickers, c.documents)
+            ],
+        )
+        for d, c in synthetic.corpora.items()
+    }
+    dates = sum(1 for c in corpora.values() if blank in c.tickers)
+    encoder = fit_peer_encoder(
+        replace(synthetic, corpora=corpora),
+        Assumptions(),
+        dim=8,
+        hidden=(8,),
+        text_dim=8,
+        epochs=1,
+        patience=1,
+    )
+    return encoder, blank, dates
+
+
+def test_each_encoder_note_is_a_sentence(fitted, fitted_around_a_blank_filer):
+    """`techval peers` prints these beside the training notes, which are
+    sentences. These were not: "text vocabulary fitted on the 95 documents on
+    file at 2024-01-01: ...", with no capital and no full stop."""
+    encoder, _, _ = fitted_around_a_blank_filer
+    for notes in (fitted.notes, encoder.notes):
+        bad = [
+            n for n in notes
+            if not ((n[0].isupper() or n[0].isdigit()) and n.endswith("."))
+        ]
+        assert not bad, notes
+
+
+def test_the_dropped_documents_are_counted_in_words_that_agree(
+    fitted_around_a_blank_filer,
+):
+    """"1 document(s) were excluded ... because they share": a count of one
+    took the plural verb."""
+    encoder, blank, dates = fitted_around_a_blank_filer
+    assert (
+        "1 document was excluded from the fit because it shares no surviving "
+        f"vocabulary with the rest of the corpus: {blank}."
+    ) in encoder.notes
+    dropped = next(n for n in encoder.notes if "the training corpus" in n)
+    assert dropped.startswith(f"{dates} company-dates share no vocabulary"), dropped
+
+
 def test_the_same_seed_produces_bitwise_identical_embeddings(synthetic):
     """Asserted rather than hoped for: a model beside a valuation is reproducible."""
     a = Assumptions()

@@ -26,3 +26,14 @@ def with_article(figure: str, *, start: bool = False) -> str:
         vowel = group in (8, 11, 18) or 80 <= group <= 89 or 800 <= group <= 899
     article = "an" if vowel else "a"
     return f"{article.capitalize() if start else article} {figure}"
+
+
+def counted(n: int, noun: str, plural: str | None = None) -> str:
+    """A count with its noun in the number the count takes.
+
+    "1 document", "2 documents", "0 segments": never "document(s)", which leaves
+    the reader to pick the number and the verb after it. The plural is the noun
+    plus "s" unless one is given, as "companies" is for "company". The count is
+    written with thousands separators, like every other figure in the text.
+    """
+    return f"{n:,} {noun if n == 1 else plural or noun + 's'}"

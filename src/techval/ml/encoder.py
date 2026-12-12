@@ -139,6 +139,7 @@ import pandas as pd
 
 from ..config import Assumptions, ml_cache_root
 from ..errors import ConfigError, MissingDataError, NotMeaningfulError
+from ..prose import counted
 from .evaluation import (
     Fold,
     ablation,
@@ -735,16 +736,18 @@ def _fit_space(
         dataset.corpora[fit_date], assumptions, fit_date, text_dim, min_df, max_df
     )
     notes = [
-        f"text vocabulary fitted on the {len(fit_corpus.tickers)} documents on file "
-        f"at {fit_date}: {text_features.vocabulary_size:,} terms reduced to "
-        f"{text_features.dim} dimensions holding "
-        f"{text_features.explained_variance:.1%} of the variance"
+        f"The text vocabulary was fitted on the {len(fit_corpus.tickers)} documents "
+        f"on file at {fit_date}: {text_features.vocabulary_size:,} terms reduced to "
+        f"{text_features.dim} dimensions, which hold "
+        f"{text_features.explained_variance:.1%} of the variance."
     ]
     if excluded:
+        one = len(excluded) == 1
         notes.append(
-            f"{len(excluded)} document(s) were excluded from the fit because they "
-            f"share no surviving vocabulary with the rest of the corpus: "
-            f"{', '.join(excluded)}"
+            f"{counted(len(excluded), 'document')} {'was' if one else 'were'} "
+            f"excluded from the fit because {'it shares' if one else 'they share'} "
+            f"no surviving vocabulary with the rest of the corpus: "
+            f"{', '.join(excluded)}."
         )
 
     lsa_by_key: dict[tuple[str, date], np.ndarray] = {}
@@ -782,11 +785,14 @@ def _fit_space(
             tfidf_by_key[(ticker, as_of)] = term_vector
 
     if unprojectable:
+        one = len(unprojectable) == 1
         notes.append(
-            f"{len(unprojectable)} company-date(s) share no vocabulary with the "
-            f"training corpus and were dropped from this fold rather than given a "
-            f"zero vector: {', '.join(sorted(unprojectable)[:6])}"
+            f"{counted(len(unprojectable), 'company-date')} "
+            f"{'shares' if one else 'share'} no vocabulary with the training corpus "
+            f"and {'was' if one else 'were'} dropped from this fold rather than given "
+            f"a zero vector: {', '.join(sorted(unprojectable)[:6])}"
             + (" and others" if len(unprojectable) > 6 else "")
+            + "."
         )
 
     keys = sorted(k for k in fundamental_by_key if k in lsa_by_key)
