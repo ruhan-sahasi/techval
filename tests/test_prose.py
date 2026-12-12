@@ -10,7 +10,6 @@ from pathlib import Path
 import pytest
 
 import techval
-
 from techval.prose import counted, with_article
 
 
