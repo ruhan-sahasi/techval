@@ -900,7 +900,7 @@ def fit_text_features(
     k = min(dim, n_terms - 1, n_docs - 1)
     if k < 2:
         raise ConfigError(
-            f"cannot reduce {with_article(f"{n_docs:,}")} by {n_terms:,} term-document "
+            f"cannot reduce {with_article(f'{n_docs:,}')} by {n_terms:,} term-document "
             "matrix to two "
             "or more dimensions. After pruning, this corpus has too few surviving "
             "terms to project onto anything; widen the corpus."
