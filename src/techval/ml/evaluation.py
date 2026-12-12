@@ -183,7 +183,7 @@ def walk_forward_folds(
             f"no walk-forward split leaves {floor} training observations before the "
             f"first of {n_folds} test blocks under "
             f"{with_article(f'{embargo_days}-day')} embargo: "
-            f"{d.size} observations across {n_dates} dates from {timeline[0]} to "
+            f"{d.size:,} observations across {n_dates} dates from {timeline[0]} to "
             f"{timeline[-1]}. Shorten the embargo, lower min_train, or accept that "
             "the sample does not support this evaluation"
         )
@@ -262,8 +262,8 @@ def evaluate_ranking(
     notes: list[str] = []
     if missing:
         notes.append(
-            f"{len(missing)} of {len(relevance_by_query)} queries have a relevant set "
-            f"but no ranking and were not scored: {_sample_names(missing)}."
+            f"{len(missing):,} of {len(relevance_by_query):,} queries have a relevant "
+            f"set but no ranking and were not scored: {_sample_names(missing)}."
         )
 
     scores: list[float] = []
@@ -317,17 +317,17 @@ def evaluate_ranking(
 
     if undefined:
         notes.append(
-            f"{len(undefined)} queries had no relevant candidate in the ranked list, "
+            f"{len(undefined):,} queries had no relevant candidate in the ranked list, "
             f"where NDCG is undefined, and were excluded: {_sample_names(undefined)}."
         )
     if len(scores) < MIN_QUERIES:
         raise NotMeaningfulError(
-            f"{len(scores)} scorable queries is below the floor of {MIN_QUERIES}: a mean "
-            "NDCG over a handful of targets is an anecdote"
+            f"{len(scores):,} scorable queries is below the floor of {MIN_QUERIES}: a "
+            "mean NDCG over a handful of targets is an anecdote"
         )
     if len(scores) < THIN_QUERIES:
         notes.append(
-            f"{len(scores)} queries is thin. Read the mean beside the across-query "
+            f"{len(scores):,} queries is thin. Read the mean beside the across-query "
             "standard deviation, which is what fold_sd reports here."
         )
 
@@ -339,7 +339,7 @@ def evaluate_ranking(
     universe = float(np.mean([len(ranked_by_query[q]) for q in scored_queries]))
     notes.append(
         f"Per-query values in folds are NDCG by target, not by period: dispersion is "
-        f"across {len(scores)} targets."
+        f"across {len(scores):,} targets."
     )
     notes.append(
         f"Precision@{k} is {float(np.mean(precisions)):.3f} against a random "

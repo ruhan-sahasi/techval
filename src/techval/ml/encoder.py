@@ -402,12 +402,12 @@ def build_dataset(
             kept_groups.append(g)
 
     notes = [
-        f"{len(examples)} directed training pairs from {len(kept_groups)} disclosed "
-        f"groups over {len(panel_dates)} panel dates."
+        f"{len(examples):,} directed training pairs from {len(kept_groups):,} "
+        f"disclosed groups over {len(panel_dates):,} panel dates."
     ]
     if dropped["peer not in the candidate universe"]:
         notes.append(
-            f"{dropped['peer not in the candidate universe']} named peers never "
+            f"{dropped['peer not in the candidate universe']:,} named peers never "
             "entered the candidate universe. They stay in the relevance set, so "
             "the loss lands in recall where it belongs. The itemised census is "
             "peer_survivorship.csv, written beside the artifacts by "
@@ -737,7 +737,7 @@ def _fit_space(
         dataset.corpora[fit_date], assumptions, fit_date, text_dim, min_df, max_df
     )
     notes = [
-        f"The text vocabulary was fitted on the {len(fit_corpus.tickers)} documents "
+        f"The text vocabulary was fitted on the {len(fit_corpus.tickers):,} documents "
         f"on file at {fit_date}: {text_features.vocabulary_size:,} terms reduced to "
         f"{text_features.dim} dimensions, which hold "
         f"{text_features.explained_variance:.1%} of the variance."
@@ -967,7 +967,7 @@ def _batches(
     if not batches:
         raise NotMeaningfulError(
             f"no batch of at least {MIN_BATCH} pairs could be packed from "
-            f"{len(examples)} examples without putting two pairs of one disclosed "
+            f"{len(examples):,} examples without putting two pairs of one disclosed "
             "group, or two copies of one positive company, side by side. The "
             "sample is too narrow for in-batch negatives"
         )
@@ -1374,7 +1374,7 @@ def fit_peer_encoder(
     usable = [e for e in dataset.examples if e.filed <= cut]
     if len(usable) < MIN_TRAIN_PAIRS:
         raise NotMeaningfulError(
-            f"{len(usable)} training pairs on or before {cut} is below the floor of "
+            f"{len(usable):,} training pairs on or before {cut} is below the floor of "
             f"{MIN_TRAIN_PAIRS}. A contrastive fit on fewer than that is memorising "
             "a few hundred disclosed relationships, not learning a space"
         )
@@ -1451,8 +1451,8 @@ def fit_peer_encoder(
             "committee picks partly for competition for executive talent, so the "
             "label skews toward the filer's own labour market and toward companies "
             "of similar size, and the model inherits both skews.",
-            f"{len(dataset.groups)} disclosed groups over "
-            f"{len(dataset.panel_dates)} dates is a small sample by any standard. "
+            f"{len(dataset.groups):,} disclosed groups over "
+            f"{len(dataset.panel_dates):,} dates is a small sample by any standard. "
             "Read every score beside the across-query dispersion.",
             f"{space.n_imputed:,} standardised feature cells were imputed to the "
             "training-window mean of zero. The missing-share indicators travel "
@@ -1461,7 +1461,7 @@ def fit_peer_encoder(
             "mid-sample is absent from it. peer_survivorship.csv, written by "
             "`python -m techval.ml.peer_labels` beside the artifacts this was "
             "fitted on, is the size of that hole; it lands entirely in recall.",
-            f"{len(trained_filers)} of the {len(present_tickers)} companies in "
+            f"{len(trained_filers):,} of the {len(present_tickers):,} companies in "
             f"the fitted universe were a query in the training window, which "
             f"closed {cut}. The rest are cold starts, and the model is "
             "materially weaker on them: PeerEncoder.cold_start_note names which "
@@ -1883,8 +1883,8 @@ def evaluate_peer_encoder(
 
         say(
             f"fold {fold.index}: train through {fold.train_end}, test "
-            f"{fold.test_start} to {fold.test_end}, {len(train_examples)} pairs, "
-            f"{len(test_keys)} queries"
+            f"{fold.test_start} to {fold.test_end}, {len(train_examples):,} pairs, "
+            f"{len(test_keys):,} queries"
         )
         space = _fit_space(
             dataset,

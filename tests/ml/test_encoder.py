@@ -516,6 +516,14 @@ def fitted_around_a_blank_filer(synthetic) -> tuple[PeerEncoder, str, int]:
     return encoder, blank, dates
 
 
+def test_the_dataset_counts_its_pairs_with_thousands_separated(synthetic):
+    """`techval peers` printed "2517 directed training pairs" beside "5,455
+    terms" and "30,119 standardised feature cells"."""
+    assert synthetic.notes[0].startswith(
+        "1,392 directed training pairs from "
+    ), synthetic.notes[0]
+
+
 def test_each_encoder_note_is_a_sentence(fitted, fitted_around_a_blank_filer):
     """`techval peers` prints these beside the training notes, which are
     sentences. These were not: "text vocabulary fitted on the 95 documents on

@@ -709,8 +709,8 @@ def _render_thin_evidence(
         console.print(
             Text(
                 f"OUT OF ITS DEPTH. {peer} ({names.get(peer, 'name unknown')}) is "
-                f"ranked {rank} of {len(ranked)} for {ticker} at {similarity:.4f}, and "
-                f"{origin}. The contrastive loss pulled on this name from one "
+                f"ranked {rank} of {len(ranked):,} for {ticker} at {similarity:.4f}, "
+                f"and {origin}. The contrastive loss pulled on this name from one "
                 "direction, so its position here is driven by its features and its "
                 "prose rather than by anything a committee asserted about it. The "
                 "row is printed at its rank rather than dropped, because a ranking "
@@ -720,7 +720,7 @@ def _render_thin_evidence(
             )
         )
     console.print(
-        f"\n[dim]{total_thin} of the {len(universe)} companies in the candidate "
+        f"\n[dim]{total_thin:,} of the {len(universe):,} companies in the candidate "
         f"universe are named by fewer than {MIN_LABEL_SOURCES} distinct filers. A "
         "candidate enters the universe by being named once, so the universe is "
         "wider than the supervision behind it, and the cross-sector names a "
@@ -1019,7 +1019,7 @@ def peers(
         trained_through = _training_cut(bundle.dataset, cut)
         print_rule(console, f"Learned comp set: {target}")
         console.print(
-            f"[dim]{names.get(target, '')}   {len(encoder.tickers)} companies in the "
+            f"[dim]{names.get(target, '')}   {len(encoder.tickers):,} companies in the "
             f"fitted universe, embedded at {encoder.fit_date} on proxies filed through "
             f"{trained_through}, text weight {encoder.text_weight:.2f}.[/dim]"
         )
@@ -1091,10 +1091,10 @@ def peers(
         if disclosed:
             found = [p for p in model_top if p in disclosed]
             console.print(
-                f"\n[dim]{target}'s own most recent proxy named {len(disclosed)} peers; "
-                f"{len(found)} of them are in the model's top {shown}. That is a "
-                "training label for this company, so treat the overlap as recall "
-                "rather than as evidence.[/dim]"
+                f"\n[dim]{target}'s own most recent proxy named "
+                f"{len(disclosed):,} peers; {len(found):,} of them are in the model's "
+                f"top {shown}. That is a training label for this company, so treat the "
+                "overlap as recall rather than as evidence.[/dim]"
             )
 
         if bundle.evaluation is not None:

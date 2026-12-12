@@ -579,6 +579,8 @@ def test_disney_is_warm_so_the_cold_start_flag_is_not_the_one_that_catches_this(
     assert "WARM START. DIS disclosed 2 peer groups inside" in disney_run
     assert "COLD START" not in disney_run
     assert "6 distinct filers named DIS" in disney_run
+    # Every count is written with its thousands separated, as the figures are.
+    assert "2,517 directed training pairs from 218 disclosed groups" in disney_run
 
 
 def test_the_target_gets_its_own_source_count_beside_warm_or_cold(cold_run):
