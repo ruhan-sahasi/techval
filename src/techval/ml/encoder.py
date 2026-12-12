@@ -1882,9 +1882,9 @@ def evaluate_peer_encoder(
             continue
 
         say(
-            f"fold {fold.index}: train through {fold.train_end}, test "
-            f"{fold.test_start} to {fold.test_end}, {len(train_examples):,} pairs, "
-            f"{len(test_keys):,} queries"
+            f"Fold {fold.index + 1} of {len(folds)}: train through {fold.train_end}, "
+            f"test {fold.test_start} to {fold.test_end}, {len(train_examples):,} "
+            f"pairs, {len(test_keys):,} queries"
         )
         space = _fit_space(
             dataset,

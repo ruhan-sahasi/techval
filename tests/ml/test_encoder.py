@@ -771,19 +771,21 @@ def test_the_verdict_reads_as_a_sentence_either_way(evaluated):
 
 
 @pytest.fixture(scope="module")
-def thinly_evaluated(synthetic):
+def thin_run(synthetic):
     """The first fold left with too few pairs to fit, so the walk forward skips it.
 
     Every group filed before the first test window keeps only its first pair.
     The fold cutter, which counts groups, still finds its training window; the
-    fit, which counts pairs, refuses it.
+    fit, which counts pairs, refuses it. Returns the evaluation and the progress
+    lines it reported.
     """
     by_key: dict = {}
     for e in synthetic.examples:
         by_key.setdefault(e.group_key, []).append(e)
     cut = walk_forward_folds([v[0].filed for v in by_key.values()], 3)[0].test_start
     kept = [e for v in by_key.values() for e in (v[:1] if v[0].filed < cut else v)]
-    return evaluate_peer_encoder(
+    said: list[str] = []
+    evaluation = evaluate_peer_encoder(
         replace(synthetic, examples=kept),
         Assumptions(),
         k=5,
@@ -794,7 +796,14 @@ def thinly_evaluated(synthetic):
         text_dim=8,
         epochs=1,
         patience=1,
+        progress=said.append,
     )
+    return evaluation, said
+
+
+@pytest.fixture(scope="module")
+def thinly_evaluated(thin_run):
+    return thin_run[0]
 
 
 @pytest.mark.parametrize("run", ["evaluated", "thinly_evaluated"])
@@ -816,6 +825,14 @@ def test_a_skipped_fold_says_why_and_counts_from_one(thinly_evaluated):
         "Fold 1 of 3 (2021-08-01 to 2022-08-02) was skipped: its 30 training pairs "
         "are fewer than the 200 a fit needs, so its 38 test queries were not scored."
     ]
+
+
+def test_the_progress_lines_count_folds_as_the_notes_do(thin_run):
+    """The notes call the skipped first fold "Fold 1 of 3", and the progress
+    line for the second read "fold 1: train through ...": one number, two
+    folds."""
+    _, said = thin_run
+    assert [line.split(":")[0] for line in said] == ["Fold 2 of 3", "Fold 3 of 3"]
 
 
 def test_a_gate_that_leaves_nothing_to_score_says_so(evaluated):
