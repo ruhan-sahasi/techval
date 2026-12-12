@@ -21,6 +21,7 @@ Nothing here touches the network.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date
 
 import joblib
@@ -48,6 +49,7 @@ from techval.ml.encoder import (
     popularity_ranking,
     survivorship_report,
 )
+from techval.ml.evaluation import walk_forward_folds
 from techval.ml.features import FEATURE_NAMES, MATRIX_COLUMNS, FeaturePanel, FeatureRow
 from techval.ml.nn import gradient_check
 from techval.ml.peer_labels import PeerGroup
@@ -699,6 +701,54 @@ def test_the_verdict_reads_as_a_sentence_either_way(evaluated):
     text = evaluated.verdict()
     assert "ndcg@5" in text
     assert ("does NOT beat the baseline" in text) or ("a lift of" in text)
+
+
+@pytest.fixture(scope="module")
+def thinly_evaluated(synthetic):
+    """The first fold left with too few pairs to fit, so the walk forward skips it.
+
+    Every group filed before the first test window keeps only its first pair.
+    The fold cutter, which counts groups, still finds its training window; the
+    fit, which counts pairs, refuses it.
+    """
+    by_key: dict = {}
+    for e in synthetic.examples:
+        by_key.setdefault(e.group_key, []).append(e)
+    cut = walk_forward_folds([v[0].filed for v in by_key.values()], 3)[0].test_start
+    kept = [e for v in by_key.values() for e in (v[:1] if v[0].filed < cut else v)]
+    return evaluate_peer_encoder(
+        replace(synthetic, examples=kept),
+        Assumptions(),
+        k=5,
+        n_folds=3,
+        embargo_days=0,
+        dim=8,
+        hidden=(8,),
+        text_dim=8,
+        epochs=1,
+        patience=1,
+    )
+
+
+@pytest.mark.parametrize("run", ["evaluated", "thinly_evaluated"])
+def test_each_evaluation_note_is_a_sentence(run, request):
+    """`techval peers` prints these under "What the evaluation found", and some
+    opened in lower case: "correlation between the encoder's orderings and the
+    popularity order is 0.412."."""
+    notes = request.getfixturevalue(run).notes
+    bad = [n for n in notes if not ((n[0].isupper() or n[0].isdigit()) and n.endswith("."))]
+    assert not bad, notes
+
+
+def test_a_skipped_fold_says_why_and_counts_from_one(thinly_evaluated):
+    """It said "fold 0 (...) was skipped: 30 training pairs and 38 test
+    queries", which left the reader to know the floor was 200 pairs and that
+    the 38 queries went unscored."""
+    skipped = [n for n in thinly_evaluated.notes if "was skipped" in n]
+    assert skipped == [
+        "Fold 1 of 3 (2021-08-01 to 2022-08-02) was skipped: its 30 training pairs "
+        "are fewer than the 200 a fit needs, so its 38 test queries were not scored."
+    ]
 
 
 def test_the_collapse_diagnostic_is_reported_beside_the_score(evaluated):

@@ -342,8 +342,8 @@ def evaluate_ranking(
         f"across {len(scores)} targets."
     )
     notes.append(
-        f"precision@{k} {float(np.mean(precisions)):.3f} against a random expectation of "
-        f"{float(np.mean(random_precisions)):.3f}, recall@{k} "
+        f"Precision@{k} is {float(np.mean(precisions)):.3f} against a random "
+        f"expectation of {float(np.mean(random_precisions)):.3f}, and recall@{k} is "
         f"{float(np.mean(recalls)):.3f}, over a mean candidate universe of "
         f"{universe:.0f} names."
     )

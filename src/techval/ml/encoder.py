@@ -1860,10 +1860,17 @@ def evaluate_peer_encoder(
             if fold.test_start <= items[0].filed <= fold.test_end
         ]
         if not test_keys or len(train_examples) < MIN_TRAIN_PAIRS:
+            # Numbered from one, as a person counts them.
+            why = (
+                "no disclosed group was filed inside its test window"
+                if not test_keys
+                else f"its {len(train_examples):,} training pairs are fewer than the "
+                f"{MIN_TRAIN_PAIRS:,} a fit needs, so its {len(test_keys):,} test "
+                "queries were not scored"
+            )
             notes.append(
-                f"fold {fold.index} ({fold.test_start} to {fold.test_end}) was "
-                f"skipped: {len(train_examples)} training pairs and "
-                f"{len(test_keys)} test queries"
+                f"Fold {fold.index + 1} of {len(folds)} ({fold.test_start} to "
+                f"{fold.test_end}) was skipped: {why}."
             )
             continue
 
@@ -2017,14 +2024,14 @@ def evaluate_peer_encoder(
     if gated:
         gated_ndcg = _mean_ndcg(relevance, gated, k)
         notes.append(
-            f"with the size gate from assumptions.ml.peers applied to the encoder's "
+            f"With the size gate from assumptions.ml.peers applied to the encoder's "
             f"candidate list, NDCG@{k} is {gated_ndcg:.4f} against "
             f"{headline.score:.4f} ungated. The gate is in the product and not in "
             "the measurement, and this is the size of the difference."
         )
     notes.append(
-        f"correlation between the encoder's orderings and the popularity order is "
-        f"{collapse:.3f}. At 1.0 the model returns the same list for every query "
+        "The correlation between the encoder's orderings and the popularity order "
+        f"is {collapse:.3f}. At 1.0 the model returns the same list for every query "
         "and has learned popularity rather than comparability."
     )
 
