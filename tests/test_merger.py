@@ -827,6 +827,26 @@ def test_purchase_accounting_off_changes_nothing(hand_case):
     assert on.notes[-1].startswith("Purchase accounting is on")
 
 
+@pytest.mark.parametrize(("net_income", "unit"), [(1000.0, "percent"), (20.0, "cents")])
+def test_the_grids_middle_cell_prints_the_headline(hand_case, net_income, unit):
+    """The cell at the deal's own premium and mix is the headline deal.
+
+    At 2.00 of standalone EPS the grid is labelled in percent, and its middle
+    cell must read +17.6, as the headline's +17.6% does, not the 0.176 behind
+    it. At 0.04 the base is too small to divide by, and the grid is in cents
+    per share, as the headline's dollars are.
+    """
+    _, a, acq, tgt = hand_case
+    result = _rerun(replace(acq, net_income=net_income), tgt, a)
+    grid = result.sensitivity
+    assert grid.attrs["unit"] == unit
+    accretion = result.accretion
+    headline = (
+        accretion.accretion_pct if unit == "percent" else accretion.accretion_dollars
+    )
+    assert grid.loc["30.0%", "50% stock"] == pytest.approx(headline * 100.0)
+
+
 def test_book_equity_deducts_a_borrowing_once_and_a_lease_not_at_all():
     """Disney's current debt and current leases sit inside its current liabilities.
 

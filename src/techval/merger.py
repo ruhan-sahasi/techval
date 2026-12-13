@@ -1266,8 +1266,10 @@ def accretion_sensitivity(
             # treated accordingly in that cell.
             cons = build_consideration(acq_fin, tgt_fin, acq_price, tgt_price, cell)
             res = _run_accretion(acq_fin, tgt_fin, cons, cell, tax_rate)
+            # Percent or cents, either way a number times a hundred: the label
+            # says "%", so 0.176 of standalone EPS prints as 17.6.
             row.append(
-                res.accretion_dollars / standalone_eps
+                res.accretion_dollars / standalone_eps * 100.0
                 if in_percent
                 else res.accretion_dollars * 100.0
             )
