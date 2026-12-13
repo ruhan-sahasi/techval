@@ -199,6 +199,11 @@ merger:
   # treatment alone, which under auto carries them as debt and says so.
   acquirer_conversion_price: null
   target_conversion_price: null
+  # Notes the offer converts stop charging interest at close, and the walk adds
+  # it back. Their effective rate from the footnote, coupon plus amortised
+  # issuance costs, fixes it; null takes their part of the filed interest
+  # expense pro rata to the target's borrowings, too much beside dearer debt.
+  target_convertible_interest_rate: null
 
   deal_fees: 250.0          # one-time, excluded from run-rate EPS
   financing_fees: 90.0

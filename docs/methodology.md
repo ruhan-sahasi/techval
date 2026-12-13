@@ -1341,6 +1341,7 @@ pro forma NI = acquirer NI
              - after-tax financing fee amortisation
              - after-tax intangible amortisation   (off by default)
              + after-tax target interest no longer paid   (when refinanced)
+             + after-tax target interest on converted notes   (when converted)
 
 pro forma shares = acquirer diluted shares + shares issued as consideration
 ```
@@ -1381,6 +1382,26 @@ and where diluted WASO left their shares out as antidilutive, the price buys
 them. A side with no strike of its own is left to the treatment, which under
 `auto` carries its notes as debt, and a note names the setting that would price
 them.
+
+**Notes the offer converts stop charging interest at close.** The target's
+filed net income paid their interest, and the combined company never pays it
+again, so the walk adds it back after tax and the pro forma takes it out of the
+non-operating line. Leaving it in would charge the combined company for
+interest on notes that no longer exist.
+
+`merger.target_convertible_interest_rate` sets the amount: the notes' effective
+rate from their footnote, the coupon plus the issuance costs amortised through
+interest expense. It is capped at the interest expense the target filed, since
+the walk starts from filed earnings that never paid more. Unset, the amount is
+the notes' part of the filed interest expense, pro rata to the target's
+borrowings, as for borrowings repaid at close. That is all of it where the
+notes are the only borrowings, as Zscaler's are, and too much where they sit
+beside dearer debt, because a convertible's coupon is usually the lowest rate
+its issuer pays. With the rate set and borrowings repaid as well, the repaid
+borrowings carry their pro rata share of what the notes leave, so the two
+add-backs never pass what the target filed. A target that files no interest
+expense, or only net interest, has no part to take, and without the rate a note
+says none comes back.
 
 **Percentage accretion is withheld when the base will not support it.** The
 convention is to quote accretion as a percentage of standalone EPS, and that

@@ -877,14 +877,19 @@ def _accretion_percent(accretion_dollars: float, standalone_eps: float) -> float
     return accretion_dollars / standalone_eps
 
 
-def _interest_stopped(tgt_fin: Financials, cons: Consideration) -> float:
+def _interest_stopped(
+    tgt_fin: Financials, cons: Consideration, rate: float | None
+) -> float:
     """Pre-tax interest the target no longer pays on the borrowings repaid at close.
 
     Its filed interest expense, pro rata to the share of its borrowings repaid, so
-    the coupon on anything left outstanding stays where it was. An expense concept
-    is read by its size, since Disney, for one, files InterestExpense with a minus
-    sign. A net interest figure is refused: it is the coupon less what the cash
-    earns, and its sign does not say which way it ran.
+    the coupon on anything left outstanding stays where it was. Where the offer
+    converts the notes and ``rate``, their own, is given, their interest comes out
+    of the filed figure first, and the repaid borrowings carry their share of the
+    rest among the borrowings that are not notes. An expense concept is read by
+    its size, since Disney, for one, files InterestExpense with a minus sign. A
+    net interest figure is refused: it is the coupon less what the cash earns,
+    and its sign does not say which way it ran.
     """
     if not cons.target_debt_repaid:
         return 0.0
@@ -909,9 +914,92 @@ def _interest_stopped(tgt_fin: Financials, cons: Consideration) -> float:
                 "Charging the new debt without it would count the borrowing twice"
             ),
         )
+    filed = abs(tgt_fin.interest_expense)
     borrowings = tgt_fin.total_debt_ex_leases
+    if cons.convertible_converted and rate is not None:
+        filed -= min(cons.convertible_converted * rate, filed)
+        borrowings -= cons.convertible_converted
     share = min(cons.target_debt_repaid / borrowings, 1.0) if borrowings > 0 else 0.0
-    return abs(tgt_fin.interest_expense) * share
+    return filed * share
+
+
+def _converted_interest(
+    tgt_fin: Financials, cons: Consideration, rate: float | None
+) -> tuple[float, str]:
+    """Pre-tax interest the notes the offer converts stop charging, and a note on it.
+
+    The notes leave at close as shares the price has bought, and the interest
+    they charged leaves with them, but the target's filed net income paid it.
+    ``rate``, their effective rate from the notes footnote, fixes it, up to the
+    interest expense the target filed: the walk starts from filed earnings, which
+    never paid more. Without it their part of the filed interest expense is taken
+    pro rata to the borrowings, as the part repaid borrowings carried is. A target
+    that files no interest expense, or only net interest, which is its coupon
+    less what its cash earns, leaves no part to take, and the note says nothing
+    comes back.
+    """
+    converted = cons.convertible_converted
+    if not converted:
+        return 0.0, ""
+    head = (
+        f"{tgt_fin.ticker}'s {converted:,.0f}mm of convertible notes convert at the "
+        f"{cons.offer_price:,.2f} offer"
+    )
+    setting = "merger.target_convertible_interest_rate"
+    source = tgt_fin.provenance.get("interest expense")
+    net_only = source is not None and source.tag == "InterestIncomeExpenseNet"
+    filed = (
+        None
+        if net_only or tgt_fin.interest_expense is None
+        else abs(tgt_fin.interest_expense)
+    )
+    if rate is not None:
+        own = converted * rate
+        if not own:
+            return 0.0, (
+                f"{head}, and {setting} sets their interest at zero, so nothing is "
+                "added back."
+            )
+        if filed is not None and own > filed:
+            return filed, (
+                f"{head}, and {setting} puts their interest at {own:,.1f}mm a year, "
+                f"{rate:.2%} of them, but {tgt_fin.ticker} filed only {filed:,.1f}mm "
+                "of interest expense. The walk starts from its filed earnings, which "
+                f"never paid the rest, so the {filed:,.1f}mm is added back after tax."
+            )
+        return own, (
+            f"{head}, so the {own:,.1f}mm a year of interest they charged, "
+            f"{rate:.2%} of them in {setting}, stops with them. The walk adds it back "
+            "after tax."
+        )
+    if filed is None:
+        why = (
+            "files only net interest, its coupon less what its cash earns, so the "
+            "notes' part of it cannot be read"
+            if net_only
+            else "files no interest expense to take the notes' part of"
+        )
+        return 0.0, (
+            f"{head} and stop charging interest, but {tgt_fin.ticker} {why}, so none "
+            f"is added back. {setting} takes their effective rate from the notes "
+            "footnote and adds it."
+        )
+    share = min(converted / tgt_fin.total_debt_ex_leases, 1.0)
+    if share >= 1.0:
+        return filed, (
+            f"{head}, and they are all of its borrowings, so the {filed:,.1f}mm of "
+            "interest expense it filed stops with them. The walk adds it back after "
+            "tax."
+        )
+    return filed * share, (
+        f"{head} and stop charging interest. They are {share:.0%} of its borrowings, "
+        f"so they are taken to have charged {filed * share:,.1f}mm of the "
+        f"{filed:,.1f}mm of interest expense it filed, pro rata, as borrowings "
+        "repaid at close are, and the walk adds that back after tax. That overstates "
+        "it where the notes carry a lower rate than the rest, as convertible notes "
+        f"usually do: {setting} takes their effective rate from the notes footnote "
+        "instead."
+    )
 
 
 def _run_accretion(
@@ -958,7 +1046,9 @@ def _run_accretion(
         if m.include_intangible_amortization
         else 0.0
     )
-    interest_stopped = _interest_stopped(tgt_fin, cons) * after_tax
+    rate = m.target_convertible_interest_rate
+    interest_stopped = _interest_stopped(tgt_fin, cons, rate) * after_tax
+    converted_interest, converted_note = _converted_interest(tgt_fin, cons, rate)
 
     components: list[tuple[str, float]] = [
         (f"{acq_fin.ticker} net income (standalone)", acq_fin.net_income),
@@ -975,6 +1065,15 @@ def _run_accretion(
         components.append(
             (f"+ After-tax {tgt_fin.ticker} interest no longer paid", interest_stopped)
         )
+    if cons.convertible_converted:
+        # The price bought the notes' shares; the interest they charged the
+        # target's net income goes with them.
+        components.append(
+            (
+                f"+ After-tax {tgt_fin.ticker} interest on converted notes",
+                converted_interest * after_tax,
+            )
+        )
     pro_forma_net_income = sum(v for _, v in components)
     pro_forma_shares = acq_fin.diluted_shares + cons.new_shares_issued
 
@@ -989,6 +1088,8 @@ def _run_accretion(
         accretion_pct = None
         notes.append(str(exc))
 
+    if converted_note:
+        notes.append(converted_note)
     if cons.refinancing_premium_paid:
         notes.append(
             f"The {cons.refinancing_premium_paid:,.0f}mm prepayment premium on the "
@@ -1293,6 +1394,24 @@ def _rule_of_thumb_checks(
     if acq_yield is not None and tgt_yield is not None:
         blended = cons.pct_stock * acq_yield + cons.pct_cash * cash_cost
         predicted = tgt_yield > blended
+        # The full calculation's terms the yields never see, past the three every
+        # deal has.
+        unseen = [
+            words
+            for words, present in (
+                (
+                    "the rate on the target's refinanced borrowings",
+                    cons.target_debt_repaid,
+                ),
+                (
+                    "the interest the target's converted notes stop charging",
+                    _converted_interest(
+                        tgt_fin, cons, m.target_convertible_interest_rate
+                    )[0],
+                ),
+            )
+            if present
+        ]
         checks.append(
             f"At {cons.pct_cash:.0%} cash and {cons.pct_stock:.0%} stock the blended "
             f"cost of the consideration is {blended:.2%} against {tgt_yield:.2%} "
@@ -1306,16 +1425,13 @@ def _rule_of_thumb_checks(
                 else "disagrees. The difference is what the rule of thumb leaves "
                 "out: after-tax synergies, financing fee amortisation and the yield "
                 "given up on cash spent"
-                + (
-                    ", and the rate on the target's refinanced borrowings."
-                    if cons.target_debt_repaid
-                    else "."
-                )
+                + (f", and {_listed(unseen)}." if unseen else ".")
             )
         )
 
     if cons.target_debt_repaid:
-        own = _interest_stopped(tgt_fin, cons) / cons.target_debt_repaid
+        rate = m.target_convertible_interest_rate
+        own = _interest_stopped(tgt_fin, cons, rate) / cons.target_debt_repaid
         spread = (m.cost_of_new_debt - own) * cons.target_debt_repaid
         paid = cons.refinancing_premium_paid
         premium = ""
@@ -1702,9 +1818,12 @@ def build_purchase_accounting(
     opening = _opening_balance_sheet(tgt_fin, cons, assumptions, tax_rate, notes)
     basis = _pro_forma_basis(acq_fin, tgt_fin)
     base_revenue, ebitda_margin, ebit_margin, capex_pct, nonoperating = basis
-    # The target's interest on borrowings repaid at close is inside the combined
-    # non-operating line; the facility below charges for them instead.
-    nonoperating += _interest_stopped(tgt_fin, cons)
+    # The target's interest on borrowings repaid at close, and on notes the offer
+    # converts, is inside the combined non-operating line. The facility below
+    # charges for the borrowings instead, and the notes are gone.
+    rate = m.target_convertible_interest_rate
+    nonoperating += _interest_stopped(tgt_fin, cons, rate)
+    nonoperating += _converted_interest(tgt_fin, cons, rate)[0]
     da_pct = ebitda_margin - ebit_margin
 
     growth = assumptions.dcf.revenue_growth_start
