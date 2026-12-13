@@ -149,15 +149,23 @@ def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Tabl
 
 
 def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Table:
+    """A frame as a table, figures to one decimal place.
+
+    A row or column labelled ``n`` is a count, the peers behind each statistic,
+    and prints as a whole number: a frame of floats would give it a decimal
+    place it never had.
+    """
     t = Table(title=title, title_justify="left", box=None, pad_edge=False)
     t.add_column(index_label, no_wrap=True)
     for c in df.columns:
         t.add_column(str(c), justify="right")
     for idx, row in df.iterrows():
         cells = []
-        for v in row:
+        for column, v in row.items():
             if v is None or (isinstance(v, float) and pd.isna(v)):
                 cells.append("NM")
+            elif isinstance(v, float) and "n" in (idx, column):
+                cells.append(f"{v:,.0f}")
             elif isinstance(v, float):
                 cells.append(f"{v:,.1f}" if abs(v) < 1000 else f"{v:,.0f}")
             else:

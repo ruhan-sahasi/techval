@@ -392,6 +392,15 @@ def test_every_baseline_is_printed_on_the_same_queries(warm_run):
     assert "Correlation with the popularity order" in warm_run
 
 
+def test_the_method_table_counts_its_queries_in_whole_numbers(warm_run):
+    """Every row is scored on the queries the headline counts, and says how
+    many as a count: 24, not 24.0000 printed to the scores' four places."""
+    scored = re.search(r"Queries scored (\d[\d,]*) ", warm_run)
+    row = re.search(r" encoder (?:\d\.\d{4} ){4}(\S+) ", warm_run)
+    assert scored and row, warm_run
+    assert row.group(1) == scored.group(1)
+
+
 # --------------------------------------------------------------------------- #
 # Label sources: how far outside its training distribution a ranked name sits
 # --------------------------------------------------------------------------- #

@@ -855,8 +855,16 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
         t.add_column(str(column), justify="left" if column == "method" else "right")
     for _i, row in frame.iterrows():
         style = "bold" if row["method"] == "encoder" else ""
+        # Scores to four places; the query count is a count.
         cells = [
-            Text(str(v) if isinstance(v, str) else _num(float(v), 4), style=style)
+            Text(
+                str(v)
+                if isinstance(v, str)
+                else f"{v:,}"
+                if isinstance(v, (int, np.integer))
+                else _num(float(v), 4),
+                style=style,
+            )
             for v in row
         ]
         t.add_row(*cells)
