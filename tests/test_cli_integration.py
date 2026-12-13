@@ -279,6 +279,19 @@ def test_the_comps_tables_print_their_peer_counts_as_whole_numbers(tmp_path):
     assert " EV/Gross Profit 3 3,154 11.5 32.3 " in text
 
 
+def test_no_comps_header_is_cut_short(tmp_path):
+    """Thirteen columns overflow the console, and rich narrowed the widest
+    together: a header with a space wrapped, but EV/Revenue and EV/EBITDA,
+    which cannot, printed as "EV/Reve…" and "EV/EBIT…", the second a different
+    multiple's name. A one-word header keeps its width now and the others wrap.
+    """
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    assert "…" not in result.output
+    assert " EV/Revenue EV/Gross Profit EV/EBITDA EV/EBIT P/E " in flat(result.output)
+
+
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
     """Its bridge section prints them, so the comps further down do not."""
     config = _config(tmp_path)

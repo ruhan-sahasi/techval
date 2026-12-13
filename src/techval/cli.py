@@ -154,11 +154,16 @@ def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Tabl
     A row or column labelled ``n`` is a count, the peers behind each statistic,
     and prints as a whole number: a frame of floats would give it a decimal
     place it never had.
+
+    A one-word header keeps its width. When a table overflows the console, rich
+    narrows its widest columns together, and a header with no space to wrap at
+    was cut short instead: EV/EBITDA printed as "EV/EBIT…", another multiple's
+    name. The headers with spaces wrap and take the squeeze.
     """
     t = Table(title=title, title_justify="left", box=None, pad_edge=False)
     t.add_column(index_label, no_wrap=True)
     for c in df.columns:
-        t.add_column(str(c), justify="right")
+        t.add_column(str(c), justify="right", no_wrap=" " not in str(c))
     for idx, row in df.iterrows():
         cells = []
         for column, v in row.items():
