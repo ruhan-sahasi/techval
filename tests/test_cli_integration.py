@@ -21,7 +21,7 @@ from typer.testing import CliRunner
 from techval import cli as C
 from techval import commands_peers, commands_sotp
 from techval.dcf import run_dcf
-from techval.edgar import CompanyFacts
+from techval.edgar import CompanyFacts, Provenance
 from techval.ev_bridge import build_ev_bridge
 from techval.errors import MissingDataError
 from techval.financials import build_financials
@@ -302,6 +302,40 @@ def test_a_statement_header_names_the_company_as_a_reader_writes_it(tmp_path):
     assert result.exit_code == 0, result.output
     assert " Walt Disney Co (DIS) normalized TTM, USD millions " in flat(result.output)
     assert "WALT DISNEY" not in result.output
+
+
+def test_a_provenance_note_sits_in_its_own_row():
+    """Listed apart under "Provenance notes", sorted and deduplicated, a note
+    such as "day-weighted average, not a sum" no longer said which figure it
+    was about. The page sets each note in its row's method cell, and so does
+    the command line now."""
+    absent = Provenance(
+        "long-term debt", None, "absent, defaulted",
+        note="no tag reports this; read as zero",
+    )
+    assert C._provenance_cells(absent.as_row()) == [
+        "long-term debt", "-", "absent, defaulted. No tag reports this; read as zero",
+        "-", "-", "-",
+    ]
+    tiled = Provenance(
+        "revenue", "Revenues", "2 periods tiled to twelve months",
+        periods=["2025-07-01..2025-12-31", "2026-01-01..2026-06-30"],
+    )
+    # Each period is as wide as the column, so the comma joining two wrapped
+    # onto a line of its own. They stand one to a line.
+    assert C._provenance_cells(tiled.as_row())[2:4] == [
+        "2 periods tiled to twelve months",
+        "2025-07-01..2025-12-31\n2026-01-01..2026-06-30",
+    ]
+
+
+def test_the_provenance_table_leaves_no_comma_alone_and_no_note_apart(tmp_path):
+    result = runner.invoke(
+        C.app, ["fetch", "DDOG", "--as-of", AS_OF, "-c", str(_config(tmp_path))]
+    )
+    assert result.exit_code == 0, result.output
+    assert "Provenance notes" not in result.output
+    assert not re.search(r"\s,\s", result.output)
 
 
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
