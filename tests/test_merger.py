@@ -906,6 +906,22 @@ def test_book_equity_deducts_a_borrowing_once_and_a_lease_not_at_all():
     assert "deducted a second time" in notes[-1]
 
 
+def test_the_loss_years_are_listed_as_a_sentence_lists_them(hand_case):
+    """With no synergies a loss-making acquirer loses money in every year of
+    the horizon, and the check booked the benefit "in years 1, 2, 3"."""
+    _, a, _, tgt = hand_case
+    acq = _company(
+        "ACQ", revenue=8000, ebit=-600, da=200, net_income=-500, shares=500, cash=3000
+    )
+    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    a.merger.purchase_accounting.enabled = True
+    a.merger.synergies.pretax_cost_synergies = 0.0
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    assert all(y.taxes < 0 for y in pa.years)
+    line = next(c for c in pa.checks if c.startswith("Pro forma EPS books"))
+    assert "tax benefit on pre-tax losses in years 1, 2 and 3, as GAAP does" in line
+
+
 def test_the_sweep_runs_on_the_tax_actually_paid_and_carries_a_loss_forward(hand_case):
     """A pro forma loss books a tax benefit for EPS, and none of it is cash.
 

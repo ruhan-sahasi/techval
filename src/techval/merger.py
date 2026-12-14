@@ -2192,7 +2192,7 @@ def _purchase_accounting_checks(
     losing = [y for y in years if y.taxes < 0]
     if losing:
         booked = -sum(y.taxes for y in losing)
-        which = ", ".join(str(y.year) for y in losing)
+        which = _listed([str(y.year) for y in losing])
         checks.append(
             f"Pro forma EPS books {booked:,.0f}mm of tax benefit on pre-tax losses "
             f"in year{'s' if len(losing) > 1 else ''} {which}, as GAAP does where "
