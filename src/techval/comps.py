@@ -80,6 +80,7 @@ from .errors import ConfigError, DataSourceError, MissingDataError, NotMeaningfu
 from .ev_bridge import SET_THE_STRIKE, EVBridge, build_ev_bridge, equity_value_from_ev
 from .financials import Financials, build_financials
 from .market import MarketData
+from .prose import listed
 
 _MM = 1e6
 
@@ -648,6 +649,8 @@ def _implied_frame(
     """
     low_q, high_q = assumptions.comps.apply_percentiles
     rows: list[dict[str, object]] = []
+    unpriced: list[str] = []
+    unpriced_at = 0
 
     for attr, label, metric_attr, metric_text in MULTIPLES:
         metric = getattr(target, metric_attr)
@@ -672,10 +675,9 @@ def _implied_frame(
             notes.append(f"{label} is not applied: {why}{either}")
             continue
         if vals.size == 0:
-            notes.append(
-                f"{label} is not applied: no peer in the set produced a meaningful "
-                f"{label}, so there is no percentile to apply."
-            )
+            if not unpriced:
+                unpriced_at = len(notes)
+            unpriced.append(label)
             continue
 
         low_m = _percentile(vals, low_q)
@@ -707,6 +709,23 @@ def _implied_frame(
                 "Implied price low": equity_low / bridge.diluted_shares,
                 "Implied price high": equity_high / bridge.diluted_shares,
             }
+        )
+
+    # Multiples no peer priced share one reason, so one sentence gives it, in
+    # the place the first of them takes in the table: Datadog's read three
+    # times over with only the name changed.
+    if len(unpriced) == 1:
+        notes.insert(
+            unpriced_at,
+            f"{unpriced[0]} is not applied: no peer in the set produced a meaningful "
+            f"{unpriced[0]}, so there is no percentile to apply.",
+        )
+    elif unpriced:
+        notes.insert(
+            unpriced_at,
+            f"{listed(unpriced)} are not applied: no peer in the set produced a "
+            f"meaningful figure for {'either' if len(unpriced) == 2 else 'any'} of "
+            "them, so there is no percentile to apply.",
         )
 
     frame = pd.DataFrame(rows, columns=_IMPLIED_COLUMNS)
