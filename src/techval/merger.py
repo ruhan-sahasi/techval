@@ -1560,6 +1560,16 @@ def _target_book_equity(
     return book
 
 
+# How a bargain purchase is carried, wherever the negative goodwill comes from:
+# a price at or below book, or a carryforward worth more than the premium.
+_BARGAIN_GAIN = (
+    "is a bargain purchase gain taken to earnings at close once fair values have "
+    "been reassessed. It is shown here as negative goodwill and is deliberately "
+    "kept out of the pro forma income statement, because a one-time gain is not "
+    "run-rate earnings."
+)
+
+
 def _opening_balance_sheet(
     tgt_fin: Financials,
     cons: Consideration,
@@ -1606,10 +1616,8 @@ def _opening_balance_sheet(
             "equity acquired, so there is nothing to write up. Under ASC 805 the "
             f"difference of {-goodwill:,.0f}mm"
             + (", the deferred tax asset on the target's carryforward included," if dta else "")
-            + " is a bargain purchase gain taken to "
-            "earnings at close once fair values have been reassessed. It is shown "
-            "here as negative goodwill and is deliberately kept out of the pro forma "
-            "income statement, because a one-time gain is not run-rate earnings."
+            + " "
+            + _BARGAIN_GAIN
         )
     else:
         intangibles = pa.intangible_pct_of_excess * excess
@@ -1640,22 +1648,42 @@ def _opening_balance_sheet(
         f"{reconciled:,.6f}mm against consideration of {price:,.6f}mm"
     )
 
-    notes.append(
-        f"Intangibles of {intangibles:,.0f}mm are written up against a deferred tax "
-        f"liability of {dtl:,.0f}mm at {tax_rate:.0%}, because a stock deal carries "
-        f"over the seller's tax basis. Goodwill of {goodwill:,.0f}mm is the residual "
-        "and includes that liability. Goodwill is not amortised under ASC 350, so it "
-        "never touches EPS until an impairment takes it all at once; the intangibles "
-        f"are amortised over {pa.intangible_life_years} years and touch EPS every "
-        "quarter."
-    )
-    if dta:
+    # Below book nothing is written up, and the note above says so. Negative
+    # goodwill is a gain the notes give as one, not a residual waiting on an
+    # impairment test.
+    if excess > 0:
         notes.append(
+            f"Intangibles of {intangibles:,.0f}mm are written up against a deferred "
+            f"tax liability of {dtl:,.0f}mm at {tax_rate:.0%}, because a stock deal "
+            "carries over the seller's tax basis. "
+            + (
+                f"Goodwill of {goodwill:,.0f}mm is the residual and includes that "
+                "liability. Goodwill is not amortised under ASC 350, so it never "
+                "touches EPS until an impairment takes it all at once; the intangibles "
+                f"are amortised over {pa.intangible_life_years} years and touch EPS "
+                "every quarter."
+                if goodwill > 0
+                else f"They are amortised over {pa.intangible_life_years} years and "
+                "touch EPS every quarter."
+            )
+        )
+    if dta:
+        line = (
             f"The target's {pa.target_carryforward:,.0f}mm carryforward is booked as a "
             f"deferred tax asset of {dta:,.0f}mm at {tax_rate:.0%}, which takes goodwill "
             "down by as much. Section 382 slows its use but does not shrink it: "
             "post-2017 losses do not expire, and deferred tax is not discounted."
         )
+        # Above book, an asset worth more than the premium left after the
+        # intangibles is a bargain purchase as surely as a price below book.
+        if excess > 0 and goodwill < 0:
+            line += (
+                f" The asset is {-goodwill:,.0f}mm more than the "
+                f"{goodwill + dta:,.0f}mm of the price left after book equity and the "
+                "intangibles net of their deferred tax. Under ASC 805 the "
+                f"{-goodwill:,.0f}mm " + _BARGAIN_GAIN
+            )
+        notes.append(line)
     notes.append(
         f"Deferred revenue of {tgt_fin.deferred_revenue:,.0f}mm is written down by "
         f"{pa.deferred_revenue_haircut:.0%} to {haircut:,.0f}mm of fair value "
