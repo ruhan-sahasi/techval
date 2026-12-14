@@ -2407,8 +2407,13 @@ def run_merger(
                 f"Pro forma {_net_position(pf_net_debt)} is {pf_net_debt / pf_earnings:,.1f}x pro forma "
                 f"{den_label}"
             )
-            if acq_den > 0:
-                line += f", against {_net_debt(acq_bridge) / acq_den:,.1f}x standalone"
+            # A multiple of net cash grows as earnings shrink and measures no
+            # leverage: DDOG read "-51.1x standalone". It is said in words.
+            standalone = _net_debt(acq_bridge)
+            if standalone < 0:
+                line += f", against {_net_position(standalone)} standalone"
+            elif acq_den > 0:
+                line += f", against {standalone / acq_den:,.1f}x standalone"
             checks.append(line + ".")
         else:
             checks.append(

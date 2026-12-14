@@ -1279,6 +1279,28 @@ def test_a_facility_nothing_reaches_is_said_to_stay(pa_case, case, said):
     assert line.endswith(said)
 
 
+@pytest.mark.parametrize(
+    ("cash", "debt", "ending"),
+    [
+        (3000.0, 0.0, ", against net cash of 3,000mm standalone."),
+        (0.0, 2400.0, ", against 1.5x standalone."),
+    ],
+)
+def test_an_acquirer_with_net_cash_is_not_quoted_a_negative_multiple(
+    hand_case, cash, debt, ending
+):
+    """DDOG holds net cash, and its leverage read "against -51.1x standalone":
+    a multiple of cash, which grows as earnings shrink and measures nothing.
+    Net cash is said in words, as the pro forma side of the line says it."""
+    _, a, _, tgt = hand_case
+    acq = _company(
+        "ACQ", revenue=8000, ebit=1400, da=200, net_income=1000, shares=500,
+        cash=cash, debt=debt,
+    )
+    line = next(c for c in _rerun(acq, tgt, a).checks if c.startswith("Pro forma net"))
+    assert line.endswith(ending)
+
+
 def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
     """A year depressed by a one-time charge is not what the debt is serviced from."""
     r, a, acq, tgt = pa_case
