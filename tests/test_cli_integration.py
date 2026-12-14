@@ -366,6 +366,24 @@ def test_percentages_past_a_thousand_carry_a_separator(tmp_path):
     assert not re.search(r"\d{4}\.\d%", text)
 
 
+def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
+    """DDOG buying DIS is accretive with no synergies at all, and the line
+    printed "Pre-tax synergies to break even: (4,241)mm": a negative amount
+    of synergies, left for the reader to turn into room for dis-synergies."""
+    config = str(_config(tmp_path, MERGER_BODY))
+    result = runner.invoke(
+        C.app, ["merger", "DDOG", "DIS", "--as-of", AS_OF, "-c", config]
+    )
+    assert result.exit_code == 0, result.output
+    assert (
+        " Pre-tax synergies to break even: none. The deal is accretive before "
+        "synergies and stays so through 4,241mm a year of pre-tax dis-synergies at "
+        "run rate. "
+    ) in flat(result.output)
+    needed = flat(run_merger_command("-c", config).output)
+    assert " Pre-tax synergies to break even: 1,021mm " in needed
+
+
 def test_the_merger_command_prints_the_targets_capped_carryforward(tmp_path):
     body = MERGER_BODY + (
         "    acquirer_carryforward: 1000\n"
