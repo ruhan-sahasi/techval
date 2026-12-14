@@ -2252,13 +2252,39 @@ def _purchase_accounting_checks(
         # says "falling" on the way to a worse number is worse than no check. A
         # negative balance is quoted as net cash, on the headline check's wording.
         direction = "falling" if net_debt_horizon < net_debt_close else "rising"
+        cash = (
+            "cash retained on the balance sheet"
+            if direction == "falling"
+            else "cash drawn down from the balance sheet"
+        )
+        # A facility nothing reached "ran from" one figure to the same one, and
+        # one never drawn ran from 0mm to 0mm. Either way the whole move is cash.
+        if round(cons.new_debt) == 0:
+            facility = f"No acquisition debt is raised, so the whole move is {cash}."
+        elif not any(y.debt_repaid > 0 for y in years):
+            # The sweep repays out of positive free cash flow only, so with it on
+            # and nothing repaid, every year's free cash flow was negative.
+            why = (
+                "the sweep sends it none of the free cash flow, so"
+                if pa.debt_repayment_pct_of_fcf == 0
+                else "free cash flow is negative in every year, so the sweep has "
+                "none to send it, and"
+            )
+            facility = (
+                f"The acquisition facility stays at {cons.new_debt:,.0f}mm: {why} the "
+                f"whole move is {cash}."
+            )
+        else:
+            facility = (
+                f"The acquisition facility itself runs from {cons.new_debt:,.0f}mm to "
+                f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained "
+                "on the balance sheet, or drawn down to fund losses."
+            )
         checks.append(
-            f"Pro forma {_net_position(net_debt_close)} at close is {net_debt_close / open_den:,.1f}x "
-            f"{label}, {direction} to {_net_position(net_debt_horizon)} and "
-            f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. The "
-            f"acquisition facility itself runs from {cons.new_debt:,.0f}mm to "
-            f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained on "
-            "the balance sheet, or drawn down to fund losses."
+            f"Pro forma {_net_position(net_debt_close)} at close is "
+            f"{net_debt_close / open_den:,.1f}x {label}, {direction} to "
+            f"{_net_position(net_debt_horizon)} and "
+            f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. {facility}"
         )
     else:
         checks.append(

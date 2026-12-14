@@ -1224,6 +1224,45 @@ def test_a_crossover_after_the_cost_to_achieve_names_it(pa_case):
     assert "and by the cost to achieve them running off, not by the amortisation" in line
 
 
+@pytest.mark.parametrize(
+    ("case", "said"),
+    [
+        (
+            "sweep off",
+            "The acquisition facility stays at 1,625mm: the sweep sends it none of "
+            "the free cash flow, so the whole move is cash retained on the balance "
+            "sheet.",
+        ),
+        (
+            "all stock",
+            "No acquisition debt is raised, so the whole move is cash retained on "
+            "the balance sheet.",
+        ),
+        (
+            "capex",
+            "The acquisition facility stays at 1,625mm: free cash flow is negative "
+            "in every year, so the sweep has none to send it, and the whole move is "
+            "cash drawn down from the balance sheet.",
+        ),
+    ],
+)
+def test_a_facility_nothing_reaches_is_said_to_stay(pa_case, case, said):
+    """A facility nothing reached read "runs from 1,625mm to 1,625mm", and one
+    never drawn "runs from 0mm to 0mm". Each now says why it did not move, and
+    that the whole move in net debt is then cash, one way or the other."""
+    _, a, acq, tgt = pa_case
+    if case == "sweep off":
+        a.merger.purchase_accounting.debt_repayment_pct_of_fcf = 0.0
+    elif case == "all stock":
+        a.merger.pct_cash = 0.0
+    else:
+        acq = replace(acq, capex=3000.0)
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    line = next(c for c in pa.checks if "Pro forma net" in c)
+    assert "runs from" not in line
+    assert line.endswith(said)
+
+
 def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
     """A year depressed by a one-time charge is not what the debt is serviced from."""
     r, a, acq, tgt = pa_case
