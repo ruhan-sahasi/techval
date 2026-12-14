@@ -2095,15 +2095,16 @@ def _purchase_accounting_checks(
     turns = next((y for y, dollars, _ in accretion_by_year if dollars > 0), None)
     if turns == 1:
         checks.append(
-            f"Accretive from year one, at {accretion_by_year[0][1]:+,.3f} per share "
+            f"Accretive from year one, at {accretion_by_year[0][1]:,.3f} per share "
             "after the intangible amortisation and the deferred revenue haircut."
         )
     elif turns is not None:
         checks.append(
-            f"Dilutive in year one at {accretion_by_year[0][1]:+,.3f} per share and "
+            f"Dilutive in year one at {-accretion_by_year[0][1]:,.3f} per share and "
             f"crossing into accretion in year {turns} at "
-            f"{accretion_by_year[turns - 1][1]:+,.3f}. The crossover is driven by the "
-            "debt sweep taking interest down and by synergies reaching their run rate"
+            f"{accretion_by_year[turns - 1][1]:,.3f} per share. The crossover is "
+            "driven by the debt sweep taking interest down and by synergies reaching "
+            "their run rate"
             + (
                 ", and by the cost to achieve them running off,"
                 if any(y.cost_to_achieve for y in years[: turns - 1])
@@ -2115,7 +2116,7 @@ def _purchase_accounting_checks(
         checks.append(
             f"The deal does not turn accretive inside the {pa.projection_years} year "
             f"horizon: year {horizon.year} is still "
-            f"{accretion_by_year[-1][1]:+,.3f} per share dilutive. Extending the "
+            f"{-accretion_by_year[-1][1]:,.3f} per share dilutive. Extending the "
             "horizon only helps once the amortisation runs off in year "
             f"{pa.intangible_life_years + 1}, and a crossover that far out is a "
             "synergy assumption, not a result."
@@ -2304,16 +2305,16 @@ def _purchase_accounting_checks(
                 "The whole of the year-one dilution is the intangible amortisation. "
                 f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
                 f"{per_share_charge:,.3f} per share after tax, the deal is "
-                f"{cash_accretion:+,.3f} accretive. That is the case for quoting cash "
-                "EPS: the charge is non-cash, it has no tax deduction behind it in a "
-                "stock deal, and it runs off on a schedule set at close rather than by "
-                "how the business performs."
+                f"{cash_accretion:,.3f} per share accretive. That is the case for "
+                "quoting cash EPS: the charge is non-cash, it has no tax deduction "
+                "behind it in a stock deal, and it runs off on a schedule set at close "
+                "rather than by how the business performs."
             )
         else:
             checks.append(
-                f"Year-one dilution of {accretion_by_year[0][1]:+,.3f} per share is "
+                f"Year-one dilution of {-accretion_by_year[0][1]:,.3f} per share is "
                 "not explained by the intangible amortisation. Excluding that charge "
-                f"the deal is still {cash_accretion:+,.3f} per share dilutive, so cash "
+                f"the deal is still {-cash_accretion:,.3f} per share dilutive, so cash "
                 "EPS does not rescue it and the price, the funding mix or the "
                 "synergies have to move."
             )

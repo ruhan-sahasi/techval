@@ -1301,6 +1301,64 @@ def test_an_acquirer_with_net_cash_is_not_quoted_a_negative_multiple(
     assert line.endswith(ending)
 
 
+def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
+    """"Year-one dilution of -5.124 per share" and "still -1.709 per share
+    dilutive" (DDOG for MDB) each put a minus sign on an amount the words
+    already call dilution."""
+    _, a, acq, tgt = pa_case
+    a.merger.offer_premium = 2.0
+    a.merger.synergies.pretax_cost_synergies = 0.0
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    assert all(dollars < 0 for _, dollars, _ in pa.accretion_by_year)
+    horizon = next(c for c in pa.checks if c.startswith("The deal does not turn"))
+    year_one = next(c for c in pa.checks if c.startswith("Year-one dilution"))
+    assert (
+        f"year 3 is still {-pa.accretion_by_year[-1][1]:,.3f} per share dilutive."
+        in horizon
+    )
+    assert year_one.startswith(
+        f"Year-one dilution of {-pa.accretion_by_year[0][1]:,.3f} per share is not "
+        "explained by the intangible amortisation."
+    )
+    assert re.search(r"the deal is still \d[\d,]*\.\d{3} per share dilutive,", year_one)
+    assert not re.search(r"-\d", horizon + year_one)
+
+
+def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
+    """The path read "Dilutive in year one at -1.308 per share and crossing
+    into accretion in year 2 at +0.225", each figure signed the way its own
+    word already said, and the second without its unit."""
+    r, a, acq, tgt = pa_case
+    first = r.purchase_accounting.accretion_by_year[0][1]
+    line = next(
+        c for c in r.purchase_accounting.checks if c.startswith("Accretive from year")
+    )
+    assert line.startswith(
+        f"Accretive from year one, at {first:,.3f} per share after the intangible "
+        "amortisation"
+    )
+    a.merger.synergies.cost_to_achieve = 1_000.0
+    a.merger.synergies.cost_to_achieve_years = 1
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    path = pa.accretion_by_year
+    line = next(c for c in pa.checks if c.startswith("Dilutive in year one"))
+    assert line.startswith(
+        f"Dilutive in year one at {-path[0][1]:,.3f} per share and crossing into "
+        f"accretion in year 2 at {path[1][1]:,.3f} per share."
+    )
+
+
+def test_cash_accretion_is_quoted_per_share(pa_case):
+    """The case for cash EPS ended "the deal is +0.005 accretive", with a sign
+    the word already carries and no unit."""
+    _, a, acq, tgt = pa_case
+    a.merger.offer_premium = 1.0
+    a.merger.synergies.pretax_cost_synergies = 0.0
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    line = next(c for c in pa.checks if c.startswith("The whole of the"))
+    assert re.search(r"the deal is \d[\d,]*\.\d{3} per share accretive\. That", line)
+
+
 def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
     """A year depressed by a one-time charge is not what the debt is serviced from."""
     r, a, acq, tgt = pa_case
