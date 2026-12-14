@@ -42,6 +42,7 @@ from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
 from .merger import run_merger, side_assumptions
 from .options import CONFIG, NO_CACHE, iso_date
+from .prose import readable_name
 from .terminal import (
     format_money,
     format_multiple,
@@ -211,7 +212,8 @@ def _load(ticker: str, client, market, assumptions):
 
 
 def _render_financials(fin) -> None:
-    print_rule(console, f"{fin.entity_name} ({fin.ticker})  normalized TTM, USD millions")
+    name = readable_name(fin.entity_name, fin.ticker)
+    print_rule(console, f"{name} ({fin.ticker})  normalized TTM, USD millions")
     console.print(
         f"[dim]CIK {fin.cik}   twelve months ended {fin.as_of}[/dim]\n"
     )

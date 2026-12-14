@@ -38,7 +38,7 @@ from .financials import build_financials
 from .inputs import read_yaml
 from .market import MarketData, make_price_source
 from .options import CONFIG, NO_CACHE, iso_date, one_of
-from .prose import counted
+from .prose import counted, readable_name
 from .segments import RECONCILIATION_TOLERANCE, build_segments
 from .sotp import run_sotp
 from .terminal import (
@@ -624,7 +624,8 @@ def sotp(
                 ),
             )
 
-        print_rule(console, f"{fin.entity_name} ({fin.ticker})  sum of the parts, USD millions")
+        name = readable_name(fin.entity_name, fin.ticker)
+        print_rule(console, f"{name} ({fin.ticker})  sum of the parts, USD millions")
         console.print(
             f"[dim]Segments from {report.accession or 'the filing'}, year ended "
             f"{report.as_of}. Consolidated figures are the trailing twelve months "

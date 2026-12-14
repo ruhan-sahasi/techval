@@ -112,7 +112,7 @@ from .ml.features import FeaturePanel, FeatureRow
 from .ml.peer_labels import PeerGroup
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
-from .prose import counted
+from .prose import counted, readable_name
 from .terminal import (
     make_console,
     print_notes,
@@ -1026,7 +1026,9 @@ def peers(
 
         names: dict[str, str] = {}
         for corpus in bundle.dataset.corpora.values():
-            names.update(corpus.entity_names)
+            names.update(
+                {t: readable_name(n, t) for t, n in corpus.entity_names.items() if n}
+            )
 
         trained_through = _training_cut(bundle.dataset, cut)
         print_rule(console, f"Learned comp set: {target}")

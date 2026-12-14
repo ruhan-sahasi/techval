@@ -292,6 +292,17 @@ def test_no_comps_header_is_cut_short(tmp_path):
     assert " EV/Revenue EV/Gross Profit EV/EBITDA EV/EBIT P/E " in flat(result.output)
 
 
+def test_a_statement_header_names_the_company_as_a_reader_writes_it(tmp_path):
+    """EDGAR registers Disney as "WALT DISNEY CO/", in capitals and with the
+    slash its state of incorporation hangs from. The page already says Walt
+    Disney Co; the command line said what EDGAR said."""
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["fetch", "DIS", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    assert " Walt Disney Co (DIS) normalized TTM, USD millions " in flat(result.output)
+    assert "WALT DISNEY" not in result.output
+
+
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
     """Its bridge section prints them, so the comps further down do not."""
     config = _config(tmp_path)

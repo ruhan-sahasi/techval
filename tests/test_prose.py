@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import techval
-from techval.prose import counted, with_article
+from techval.prose import counted, readable_name, with_article
 
 
 @pytest.mark.parametrize(
@@ -129,3 +129,23 @@ def test_every_count_in_the_text_separates_its_thousands():
             ):
                 found.append(f"{path.relative_to(root)}:{node.lineno}")
     assert not found, found
+
+
+@pytest.mark.parametrize(
+    ("registered", "ticker", "readable"),
+    [
+        ("WALT DISNEY CO/", "DIS", "Walt Disney Co"),
+        ("QUALCOMM INC/DE", "QCOM", "Qualcomm Inc"),
+        ("AMERICAN TOWER CORP /MA/", "AMT", "American Tower Corp"),
+        ("PTC INC.", "PTC", "PTC Inc."),
+        ("SBA COMMUNICATIONS CORP", "SBAC", "SBA Communications Corp"),
+        ("ETSY INC", "ETSY", "Etsy Inc"),
+        ("L3HARRIS TECHNOLOGIES, INC. /DE/", "LHX", "L3Harris Technologies, Inc."),
+        ("AT&T INC.", "T", "AT&T Inc."),
+        ("EBAY INC", "EBAY", "eBay Inc"),
+        ("DIEBOLD NIXDORF, Inc", "DBD", "Diebold Nixdorf, Inc"),
+        ("TE Connectivity plc", "TEL", "TE Connectivity plc"),
+    ],
+)
+def test_a_registered_name_is_set_as_a_reader_writes_it(registered, ticker, readable):
+    assert readable_name(registered, ticker) == readable
