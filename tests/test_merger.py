@@ -427,6 +427,42 @@ def test_zero_cost_cash_does_not_crash_the_run(hand_case):
     assert any("cost nothing" in c for c in r.checks)
 
 
+@pytest.mark.parametrize(
+    ("net_income", "stock", "cash"),
+    [
+        (
+            150.0,
+            "meet at an offer of 45.00 per share, an 80.0% premium to the unaffected "
+            "price.",
+            "The crossover offer is 32.89 per share, a 31.6% premium to the "
+            "unaffected price.",
+        ),
+        (
+            50.0,
+            "meet at an offer of 15.00 per share, a 40.0% discount to the unaffected "
+            "price.",
+            "The crossover offer is 10.96 per share, a 56.1% discount to the "
+            "unaffected price.",
+        ),
+    ],
+)
+def test_a_crossover_below_the_unaffected_price_is_a_discount(
+    hand_case, net_income, stock, cash
+):
+    """The acquirer's paper yields 3.33% and the cash costs 4.56% after tax.
+
+    A target earning 50mm clears those yields at 15.00 and 10.96, both below
+    its 25.00 price: discounts, which the check printed as "a -40.0% premium".
+    At 150mm the stock crossover sits 80% over, read with "an".
+    """
+    _, a, acq, tgt = hand_case
+    checks = _rerun(acq, replace(tgt, net_income=net_income), a).checks
+    rules = [c for c in checks if "unaffected price" in c]
+    assert len(rules) == 2
+    assert stock in rules[0] and cash in rules[1]
+    assert not any(re.search(r"-\d", rule) for rule in rules)
+
+
 # --------------------------------------------------------------------------- #
 # purchase accounting and the multi-year pro forma
 # --------------------------------------------------------------------------- #

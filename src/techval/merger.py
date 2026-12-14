@@ -1291,6 +1291,21 @@ def accretion_sensitivity(
     return frame
 
 
+def _against_unaffected(price: float, cons: Consideration) -> str:
+    """Where a price per share sits against the target's unaffected price.
+
+    Above it is a premium and below it a discount, each with the article its
+    figure is read with: "an 80.0% premium", "a 40.0% discount". A crossover
+    below the unaffected price printed as "a -40.0% premium".
+    """
+    unaffected = cons.offer_price / (1.0 + cons.premium)
+    change = price / unaffected - 1.0
+    if round(change, 3) == 0:
+        return "the unaffected price itself"
+    kind = "premium" if change > 0 else "discount"
+    return f"{with_article(f'{abs(change):,.1%}')} {kind} to the unaffected price"
+
+
 def _rule_of_thumb_checks(
     acq_fin: Financials,
     tgt_fin: Financials,
@@ -1360,9 +1375,8 @@ def _rule_of_thumb_checks(
             f"({acq_equity / acq_ni:,.1f}x). A pure stock deal is "
             + ("accretive" if tgt_yield > acq_yield else "dilutive")
             + " before synergies. The two multiples meet at an offer of "
-            f"{crossover_price:,.2f} per share, a "
-            f"{crossover_price / cons.offer_price * (1.0 + cons.premium) - 1.0:.1%} "
-            "premium to the unaffected price."
+            f"{crossover_price:,.2f} per share, "
+            f"{_against_unaffected(crossover_price, cons)}."
         )
 
     if tgt_yield is None:
@@ -1388,9 +1402,7 @@ def _rule_of_thumb_checks(
             "deal is "
             + ("accretive" if tgt_yield > cash_cost else "dilutive")
             + f" before synergies. The crossover offer is {crossover_price:,.2f} per "
-            f"share, a "
-            f"{crossover_price / cons.offer_price * (1.0 + cons.premium) - 1.0:.1%} "
-            "premium to the unaffected price."
+            f"share, {_against_unaffected(crossover_price, cons)}."
         )
 
     if acq_yield is not None and tgt_yield is not None:
