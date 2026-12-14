@@ -2082,14 +2082,37 @@ def _purchase_accounting_checks(
     horizon = years[-1]
 
     price = opening.equity_purchase_price
+    # Every term of the opening identity is named, so the shares account for
+    # the whole price: without the deferred tax liability, which goodwill nets,
+    # DDOG buying MDB summed to 109%. A term that takes value away is listed
+    # after "less", as Disney's negative book equity is, not as "-22% in".
+    book = opening.target_book_equity
+    held = [
+        f"{opening.intangibles_created:,.0f}mm "
+        f"({opening.intangibles_created / price:.0%}) in identifiable intangibles"
+    ]
+    less = []
+    if book >= 0:
+        held.append(f"{book / price:.0%} in book equity acquired")
+    else:
+        less.append(f"{-book / price:.0%} for the negative book equity acquired")
+    if opening.deferred_tax_asset:
+        held.append(
+            f"{opening.deferred_tax_asset / price:.0%} in a deferred tax asset on the "
+            "target's carryforward"
+        )
+    if opening.deferred_tax_liability:
+        less.append(
+            f"{opening.deferred_tax_liability / price:.0%} for the deferred tax "
+            "liability on the intangibles"
+        )
     checks.append(
         f"Goodwill of {opening.goodwill_created:,.0f}mm is "
         f"{opening.goodwill_created / price:.0%} of the equity purchase price, with "
-        f"{opening.intangibles_created:,.0f}mm "
-        f"({opening.intangibles_created / price:.0%}) in identifiable intangibles and "
-        f"{opening.target_book_equity / price:.0%} in book equity acquired. Goodwill "
-        "that large is the whole of the deal thesis sitting on one line, tested for "
-        "impairment once a year and written off in a single quarter when it fails."
+        f"{_listed(held)}" + (f", less {_listed(less)}" if less else "") + ". "
+        "Goodwill that large is the whole of the deal thesis sitting on one line, "
+        "tested for impairment once a year and written off in a single quarter "
+        "when it fails."
     )
 
     turns = next((y for y, dollars, _ in accretion_by_year if dollars > 0), None)
