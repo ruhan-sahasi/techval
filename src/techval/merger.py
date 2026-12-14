@@ -2058,29 +2058,21 @@ def build_purchase_accounting(
     )
 
 
-def _purchase_accounting_checks(
-    acq_fin: Financials,
-    tgt_fin: Financials,
-    acq_bridge: EVBridge,
-    tgt_bridge: EVBridge,
-    cons: Consideration,
-    opening: OpeningBalanceSheet,
-    years: list[ProFormaYear],
-    accretion_by_year: list[tuple[int, float, float | None]],
-    standalone_eps_path: list[float],
-    assumptions: Assumptions,
-    tax_rate: float,
-) -> list[str]:
-    """The questions a reader asks of an opening balance sheet."""
-    checks: list[str] = []
-    pa = assumptions.merger.purchase_accounting
-    horizon = years[-1]
+def _goodwill_check(opening: OpeningBalanceSheet) -> str | None:
+    """Goodwill's share of the price, beside what the rest of the price bought.
 
+    Every term of the opening identity is named, so the shares account for the
+    whole price: without the deferred tax liability, which goodwill nets, DDOG
+    buying MDB summed to 109%. A term that takes value away is listed after
+    "less", as Disney's negative book equity is, not as "-22% in".
+
+    The sentence after it holds at any size: it said "Goodwill that large" of 7%
+    as of 85%. A price at or below book leaves no goodwill to test. The opening
+    notes give that as a bargain purchase gain, so there is no check at all.
+    """
     price = opening.equity_purchase_price
-    # Every term of the opening identity is named, so the shares account for
-    # the whole price: without the deferred tax liability, which goodwill nets,
-    # DDOG buying MDB summed to 109%. A term that takes value away is listed
-    # after "less", as Disney's negative book equity is, not as "-22% in".
+    if opening.goodwill_created <= 0:
+        return None
     book = opening.target_book_equity
     held = [
         f"{opening.intangibles_created:,.0f}mm "
@@ -2101,14 +2093,38 @@ def _purchase_accounting_checks(
             f"{opening.deferred_tax_liability / price:.0%} for the deferred tax "
             "liability on the intangibles"
         )
-    checks.append(
+    return (
         f"Goodwill of {opening.goodwill_created:,.0f}mm is "
         f"{opening.goodwill_created / price:.0%} of the equity purchase price, with "
         f"{listed(held)}" + (f", less {listed(less)}" if less else "") + ". "
-        "Goodwill that large is the whole of the deal thesis sitting on one line, "
-        "tested for impairment once a year and written off in a single quarter "
-        "when it fails."
+        "Goodwill is the part of the price no identifiable asset supports, the deal "
+        "thesis sitting on one line. It is tested for impairment once a year and "
+        "written off in a single quarter when the thesis fails."
     )
+
+
+def _purchase_accounting_checks(
+    acq_fin: Financials,
+    tgt_fin: Financials,
+    acq_bridge: EVBridge,
+    tgt_bridge: EVBridge,
+    cons: Consideration,
+    opening: OpeningBalanceSheet,
+    years: list[ProFormaYear],
+    accretion_by_year: list[tuple[int, float, float | None]],
+    standalone_eps_path: list[float],
+    assumptions: Assumptions,
+    tax_rate: float,
+) -> list[str]:
+    """The questions a reader asks of an opening balance sheet."""
+    checks: list[str] = []
+    pa = assumptions.merger.purchase_accounting
+    horizon = years[-1]
+
+    price = opening.equity_purchase_price
+    goodwill = _goodwill_check(opening)
+    if goodwill:
+        checks.append(goodwill)
 
     turns = next((y for y, dollars, _ in accretion_by_year if dollars > 0), None)
     if turns == 1:

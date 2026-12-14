@@ -332,7 +332,7 @@ def evaluate_ranking(
         )
 
     name = (
-        "random order (expected value under a uniform permutation)"
+        "a random order (expected value under a uniform permutation)"
         if baseline is None
         else baseline_name
     )

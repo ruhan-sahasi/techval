@@ -409,6 +409,17 @@ def test_the_verdict_opens_its_paragraph_as_a_sentence(warm_run):
     assert not re.search(r"ndcg@\d+ of", warm_run)
 
 
+def test_the_verdict_names_the_popularity_prior_with_its_article(warm_run):
+    """It read "against 0.2214 for popularity prior (named-by-anybody count, query
+    ignored)". A baseline's name carries its article, as the protocol's own
+    examples do: the sector median, the base rate."""
+    assert re.search(
+        r" against \d\.\d{4} for the popularity prior \(named-by-anybody count, "
+        r"query ignored\), ",
+        warm_run,
+    ), warm_run
+
+
 def test_the_echo_says_where_the_evaluation_came_from(warm_run):
     """The assumptions echo said the evaluation was "run on this run". Which
     of the two this run is depends on whether an earlier test filled the

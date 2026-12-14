@@ -417,6 +417,16 @@ def test_each_ranking_note_is_a_sentence():
     assert ", and recall@10 is " in line, line
 
 
+def test_the_random_baseline_is_named_with_its_article():
+    """The verdict compares against a baseline by name, and it read "for random
+    order (expected value under a uniform permutation)"."""
+    relevance, ranked, _ = peer_task()
+    verdict = evaluate_ranking(relevance, ranked, k=10).verdict()
+    assert " for a random order (expected value under a uniform permutation), " in (
+        verdict
+    ), verdict
+
+
 def test_a_shuffled_ranking_lands_on_its_random_expectation():
     """The closed form baseline is the number a coin toss actually earns."""
     relevance, _, shuffled = peer_task()

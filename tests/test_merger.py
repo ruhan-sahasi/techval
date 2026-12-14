@@ -848,6 +848,43 @@ def test_book_equity_that_cannot_be_formed_is_refused(pa_case):
     assert "book equity" in str(exc.value)
 
 
+_GOODWILL_RISK = (
+    "Goodwill is the part of the price no identifiable asset supports, the deal "
+    "thesis sitting on one line. It is tested for impairment once a year and "
+    "written off in a single quarter when the thesis fails."
+)
+
+
+def test_the_goodwill_check_holds_at_any_size(pa_case):
+    """It went on "Goodwill that large is the whole of the deal thesis", and it
+    said so of goodwill at any share of the price. Bought near book, at 2,900mm
+    of book equity against 3,250mm, goodwill is 7% of the price."""
+    r, a, acq, tgt = pa_case
+    near_book = replace(tgt, current_assets=3_300.0)
+    pa = _rerun(acq, near_book, a).purchase_accounting
+    line = next(c for c in pa.checks if c.startswith("Goodwill of"))
+    assert line == (
+        "Goodwill of 244mm is 7% of the equity purchase price, with 140mm (4%) in "
+        "identifiable intangibles and 89% in book equity acquired, less 1% for the "
+        "deferred tax liability on the intangibles. " + _GOODWILL_RISK
+    )
+    line = next(c for c in r.purchase_accounting.checks if c.startswith("Goodwill of"))
+    assert line.endswith(" " + _GOODWILL_RISK)
+
+
+def test_a_bargain_purchase_gets_no_goodwill_check(pa_case):
+    """A price below book leaves negative goodwill, which the opening notes
+    already explain as a gain under ASC 805. The check read "Goodwill of
+    -6,350mm is -195% of the equity purchase price" and went on to its
+    impairment testing."""
+    _, a, acq, tgt = pa_case
+    rich = replace(tgt, current_assets=10_000.0, current_liabilities=400.0)
+    pa = _rerun(acq, rich, a).purchase_accounting
+    assert pa.opening.goodwill_created < 0
+    assert not [c for c in pa.checks if "oodwill" in c], pa.checks
+    assert any("bargain purchase gain" in n for n in pa.notes)
+
+
 def test_a_price_below_book_is_a_bargain_purchase_not_negative_amortisation(pa_case):
     """Nothing is written up when there is no excess, and ASC 805 is named."""
     _, a, acq, tgt = pa_case
