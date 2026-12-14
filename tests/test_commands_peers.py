@@ -409,6 +409,14 @@ def test_the_verdict_opens_its_paragraph_as_a_sentence(warm_run):
     assert not re.search(r"ndcg@\d+ of", warm_run)
 
 
+def test_the_echo_says_where_the_evaluation_came_from(warm_run):
+    """The assumptions echo said the evaluation was "run on this run". Which
+    of the two this run is depends on whether an earlier test filled the
+    cache, so either is accepted; the ablation test pins the first."""
+    assert re.search(r" evaluation (computed on this run|read from cache) ", warm_run)
+    assert "run on this run" not in warm_run
+
+
 # --------------------------------------------------------------------------- #
 # Label sources: how far outside its training distribution a ranked name sits
 # --------------------------------------------------------------------------- #
@@ -743,6 +751,7 @@ def test_the_ablation_refits_without_each_tower_and_reports_all_three(synthetic)
     assert result.exit_code == 0, result.output
     text = flat(result.output)
     assert "What each tower is worth, refitted without it" in text
+    assert " tower ablation computed on this run" in text
     for row in ("all features", "without text", "without fundamentals"):
         assert row in text
     assert "Fold sd" in text

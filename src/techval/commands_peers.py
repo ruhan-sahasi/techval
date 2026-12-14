@@ -1158,13 +1158,21 @@ def peers(
                     "evaluation",
                     "read from cache"
                     if bundle.cached_evaluation
-                    else ("run on this run" if bundle.evaluation is not None else "not run"),
+                    else (
+                        "computed on this run"
+                        if bundle.evaluation is not None
+                        else "not run"
+                    ),
                 ),
                 (
                     "tower ablation",
                     "read from cache"
                     if bundle.cached_ablation
-                    else ("run on this run" if bundle.ablation is not None else "not run"),
+                    else (
+                        "computed on this run"
+                        if bundle.ablation is not None
+                        else "not run"
+                    ),
                 ),
             ]
         )
