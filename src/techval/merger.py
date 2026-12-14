@@ -1291,6 +1291,21 @@ def accretion_sensitivity(
     return frame
 
 
+def _against_unaffected(price: float, cons: Consideration) -> str:
+    """Where a price per share sits against the target's unaffected price.
+
+    Above it is a premium and below it a discount, each with the article its
+    figure is read with: "an 80.0% premium", "a 40.0% discount". A crossover
+    below the unaffected price printed as "a -40.0% premium".
+    """
+    unaffected = cons.offer_price / (1.0 + cons.premium)
+    change = price / unaffected - 1.0
+    if round(change, 3) == 0:
+        return "the unaffected price itself"
+    kind = "premium" if change > 0 else "discount"
+    return f"{with_article(f'{abs(change):,.1%}')} {kind} to the unaffected price"
+
+
 def _rule_of_thumb_checks(
     acq_fin: Financials,
     tgt_fin: Financials,
@@ -1360,9 +1375,8 @@ def _rule_of_thumb_checks(
             f"({acq_equity / acq_ni:,.1f}x). A pure stock deal is "
             + ("accretive" if tgt_yield > acq_yield else "dilutive")
             + " before synergies. The two multiples meet at an offer of "
-            f"{crossover_price:,.2f} per share, a "
-            f"{crossover_price / cons.offer_price * (1.0 + cons.premium) - 1.0:.1%} "
-            "premium to the unaffected price."
+            f"{crossover_price:,.2f} per share, "
+            f"{_against_unaffected(crossover_price, cons)}."
         )
 
     if tgt_yield is None:
@@ -1388,9 +1402,7 @@ def _rule_of_thumb_checks(
             "deal is "
             + ("accretive" if tgt_yield > cash_cost else "dilutive")
             + f" before synergies. The crossover offer is {crossover_price:,.2f} per "
-            f"share, a "
-            f"{crossover_price / cons.offer_price * (1.0 + cons.premium) - 1.0:.1%} "
-            "premium to the unaffected price."
+            f"share, {_against_unaffected(crossover_price, cons)}."
         )
 
     if acq_yield is not None and tgt_yield is not None:
@@ -2083,15 +2095,16 @@ def _purchase_accounting_checks(
     turns = next((y for y, dollars, _ in accretion_by_year if dollars > 0), None)
     if turns == 1:
         checks.append(
-            f"Accretive from year one, at {accretion_by_year[0][1]:+,.3f} per share "
+            f"Accretive from year one, at {accretion_by_year[0][1]:,.3f} per share "
             "after the intangible amortisation and the deferred revenue haircut."
         )
     elif turns is not None:
         checks.append(
-            f"Dilutive in year one at {accretion_by_year[0][1]:+,.3f} per share and "
+            f"Dilutive in year one at {-accretion_by_year[0][1]:,.3f} per share and "
             f"crossing into accretion in year {turns} at "
-            f"{accretion_by_year[turns - 1][1]:+,.3f}. The crossover is driven by the "
-            "debt sweep taking interest down and by synergies reaching their run rate"
+            f"{accretion_by_year[turns - 1][1]:,.3f} per share. The crossover is "
+            "driven by the debt sweep taking interest down and by synergies reaching "
+            "their run rate"
             + (
                 ", and by the cost to achieve them running off,"
                 if any(y.cost_to_achieve for y in years[: turns - 1])
@@ -2103,7 +2116,7 @@ def _purchase_accounting_checks(
         checks.append(
             f"The deal does not turn accretive inside the {pa.projection_years} year "
             f"horizon: year {horizon.year} is still "
-            f"{accretion_by_year[-1][1]:+,.3f} per share dilutive. Extending the "
+            f"{-accretion_by_year[-1][1]:,.3f} per share dilutive. Extending the "
             "horizon only helps once the amortisation runs off in year "
             f"{pa.intangible_life_years + 1}, and a crossover that far out is a "
             "synergy assumption, not a result."
@@ -2180,7 +2193,7 @@ def _purchase_accounting_checks(
     losing = [y for y in years if y.taxes < 0]
     if losing:
         booked = -sum(y.taxes for y in losing)
-        which = ", ".join(str(y.year) for y in losing)
+        which = _listed([str(y.year) for y in losing])
         checks.append(
             f"Pro forma EPS books {booked:,.0f}mm of tax benefit on pre-tax losses "
             f"in year{'s' if len(losing) > 1 else ''} {which}, as GAAP does where "
@@ -2240,13 +2253,39 @@ def _purchase_accounting_checks(
         # says "falling" on the way to a worse number is worse than no check. A
         # negative balance is quoted as net cash, on the headline check's wording.
         direction = "falling" if net_debt_horizon < net_debt_close else "rising"
+        cash = (
+            "cash retained on the balance sheet"
+            if direction == "falling"
+            else "cash drawn down from the balance sheet"
+        )
+        # A facility nothing reached "ran from" one figure to the same one, and
+        # one never drawn ran from 0mm to 0mm. Either way the whole move is cash.
+        if round(cons.new_debt) == 0:
+            facility = f"No acquisition debt is raised, so the whole move is {cash}."
+        elif not any(y.debt_repaid > 0 for y in years):
+            # The sweep repays out of positive free cash flow only, so with it on
+            # and nothing repaid, every year's free cash flow was negative.
+            why = (
+                "the sweep sends it none of the free cash flow, so"
+                if pa.debt_repayment_pct_of_fcf == 0
+                else "free cash flow is negative in every year, so the sweep has "
+                "none to send it, and"
+            )
+            facility = (
+                f"The acquisition facility stays at {cons.new_debt:,.0f}mm: {why} the "
+                f"whole move is {cash}."
+            )
+        else:
+            facility = (
+                f"The acquisition facility itself runs from {cons.new_debt:,.0f}mm to "
+                f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained "
+                "on the balance sheet, or drawn down to fund losses."
+            )
         checks.append(
-            f"Pro forma {_net_position(net_debt_close)} at close is {net_debt_close / open_den:,.1f}x "
-            f"{label}, {direction} to {_net_position(net_debt_horizon)} and "
-            f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. The "
-            f"acquisition facility itself runs from {cons.new_debt:,.0f}mm to "
-            f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained on "
-            "the balance sheet, or drawn down to fund losses."
+            f"Pro forma {_net_position(net_debt_close)} at close is "
+            f"{net_debt_close / open_den:,.1f}x {label}, {direction} to "
+            f"{_net_position(net_debt_horizon)} and "
+            f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. {facility}"
         )
     else:
         checks.append(
@@ -2266,16 +2305,16 @@ def _purchase_accounting_checks(
                 "The whole of the year-one dilution is the intangible amortisation. "
                 f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
                 f"{per_share_charge:,.3f} per share after tax, the deal is "
-                f"{cash_accretion:+,.3f} accretive. That is the case for quoting cash "
-                "EPS: the charge is non-cash, it has no tax deduction behind it in a "
-                "stock deal, and it runs off on a schedule set at close rather than by "
-                "how the business performs."
+                f"{cash_accretion:,.3f} per share accretive. That is the case for "
+                "quoting cash EPS: the charge is non-cash, it has no tax deduction "
+                "behind it in a stock deal, and it runs off on a schedule set at close "
+                "rather than by how the business performs."
             )
         else:
             checks.append(
-                f"Year-one dilution of {accretion_by_year[0][1]:+,.3f} per share is "
+                f"Year-one dilution of {-accretion_by_year[0][1]:,.3f} per share is "
                 "not explained by the intangible amortisation. Excluding that charge "
-                f"the deal is still {cash_accretion:+,.3f} per share dilutive, so cash "
+                f"the deal is still {-cash_accretion:,.3f} per share dilutive, so cash "
                 "EPS does not rescue it and the price, the funding mix or the "
                 "synergies have to move."
             )
@@ -2369,8 +2408,13 @@ def run_merger(
                 f"Pro forma {_net_position(pf_net_debt)} is {pf_net_debt / pf_earnings:,.1f}x pro forma "
                 f"{den_label}"
             )
-            if acq_den > 0:
-                line += f", against {_net_debt(acq_bridge) / acq_den:,.1f}x standalone"
+            # A multiple of net cash grows as earnings shrink and measures no
+            # leverage: DDOG read "-51.1x standalone". It is said in words.
+            standalone = _net_debt(acq_bridge)
+            if standalone < 0:
+                line += f", against {_net_position(standalone)} standalone"
+            elif acq_den > 0:
+                line += f", against {standalone / acq_den:,.1f}x standalone"
             checks.append(line + ".")
         else:
             checks.append(

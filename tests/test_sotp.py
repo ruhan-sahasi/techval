@@ -13,6 +13,7 @@ walk from enterprise value to equity is the engine's own and not a private one.
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass, replace
 from datetime import date
 
@@ -480,7 +481,17 @@ def test_the_wedge_between_two_shares_is_given_in_points(assumptions):
     +13.7%", a proportion of something, where it is a difference of shares."""
     r = _run(assumptions, **CORP)
     line = next(c for c in r.checks if "Largest segment" in c)
-    assert "of revenue, a wedge of +13.7 points." in line
+    assert "of segment revenue, a wedge of +13.7 points." in line
+
+
+def test_the_mix_check_names_the_revenue_it_takes_a_share_of(assumptions):
+    """The value shares are of the parts, so the revenue share is of the
+    segments' revenue too, which is not the share of consolidated revenue the
+    segment table prints beside it. Disney's Experiences read 37.5% here and
+    38.3% there, with nothing to say why."""
+    r = _run(assumptions, **CORP)
+    line = next(c for c in r.checks if "Largest segment" in c)
+    assert "and 60.0% of segment revenue," in line
 
 
 def test_multiples_spanning_an_implausible_range_are_flagged(assumptions):
@@ -497,6 +508,22 @@ def test_a_plausible_range_is_stated_without_a_flag(assumptions):
     r = _run(assumptions, **CORP)
     line = next(c for c in r.checks if "EV/EBITDA multiples supplied" in c)
     assert not line.startswith("FLAG:")
+    assert line.endswith("span 7.0x to 12.0x, the highest 1.7 times the lowest.")
+
+
+@pytest.mark.parametrize(("scale", "side"), [(1.0, "above"), (0.5, "below")])
+def test_the_gap_to_the_market_is_said_in_words(assumptions, scale, side):
+    """Disney's parts read "-3.9% against the market enterprise value,
+    -9,013mm": two signs for one fact. The gap is a size and a side."""
+    multiples = {k: (basis, m * scale, src) for k, (basis, m, src) in MULTIPLES.items()}
+    r = _run(assumptions, multiples=multiples, **CORP)
+    gap = r.implied_vs_consolidated
+    line = next(c for c in r.checks if "against the market" in c or "market enterprise" in c)
+    assert (
+        f"Sum of the parts is {abs(gap.gap):,.0f}mm ({abs(gap.gap_pct):.1%}) {side} "
+        "the market enterprise value."
+    ) in line
+    assert not re.search(r"-\d", line)
 
 
 def test_a_wide_gap_is_flagged_as_an_error_before_it_is_a_mispricing(assumptions):
