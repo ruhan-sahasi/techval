@@ -778,6 +778,47 @@ def test_accretion_by_year_carries_the_headline_unit_test(pa_case):
     assert all(isinstance(dollars, float) for _, dollars, _ in pa.accretion_by_year)
 
 
+def test_the_goodwill_check_accounts_for_the_whole_price(pa_case):
+    """The check gave goodwill, intangibles and book equity as shares of the
+    price, and they summed past 100% (109% for DDOG buying MDB), because the
+    deferred tax liability on the step-up was netted without being named.
+    Here: 57% + 33% + 18% - 8% = 100%, on the figures in the fixture."""
+    r, a, acq, tgt = pa_case
+    line = next(c for c in r.purchase_accounting.checks if c.startswith("Goodwill of"))
+    assert line.startswith(
+        "Goodwill of 1,844mm is 57% of the equity purchase price, with 1,060mm "
+        "(33%) in identifiable intangibles and 18% in book equity acquired, less "
+        "8% for the deferred tax liability on the intangibles."
+    )
+
+    # A carryforward the target brings is an asset acquired, so it takes its
+    # share out of goodwill: 500mm at 24% is 120mm, 4% of the price.
+    a.merger.purchase_accounting.target_carryforward = 500.0
+    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    assert pa.opening.deferred_tax_asset == pytest.approx(120.0)
+    line = next(c for c in pa.checks if c.startswith("Goodwill of"))
+    assert line.startswith(
+        "Goodwill of 1,724mm is 53% of the equity purchase price, with 1,060mm "
+        "(33%) in identifiable intangibles, 18% in book equity acquired and 4% in a "
+        "deferred tax asset on the target's carryforward, less 8% for the deferred "
+        "tax liability on the intangibles."
+    )
+
+    # Book equity here nets the target's debt, and Disney's came out at -22% of
+    # the price, printed as "-22% in book equity acquired". A negative balance
+    # is one of the deductions. 2,000mm of debt takes the 600mm to -1,400mm.
+    a.merger.purchase_accounting.target_carryforward = None
+    pa = _rerun(acq, replace(tgt, straight_debt=2000.0), a).purchase_accounting
+    assert pa.opening.target_book_equity == pytest.approx(-1400.0)
+    line = next(c for c in pa.checks if c.startswith("Goodwill of"))
+    assert line.startswith(
+        "Goodwill of 3,236mm is 100% of the equity purchase price, with 1,860mm "
+        "(57%) in identifiable intangibles, less 43% for the negative book equity "
+        "acquired and 14% for the deferred tax liability on the intangibles."
+    )
+
+
 def test_net_leverage_is_reported_at_close_and_at_the_horizon(pa_case):
     """Cash spent and cash generated both land in net debt.
 

@@ -137,7 +137,7 @@ from .dcf import _shelter
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, build_ev_bridge
 from .financials import Financials
-from .prose import with_article
+from .prose import listed, with_article
 
 # Sources and uses is an identity, not an estimate. Anything above rounding noise
 # on figures of this size is a construction error.
@@ -1163,11 +1163,6 @@ def _run_accretion(
 # --------------------------------------------------------------------------- #
 
 
-def _listed(words: list[str]) -> str:
-    """Words as a sentence lists them: 'EBIT', 'EBIT and net income', 'a, b and c'."""
-    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
-
-
 def _contribution(
     acq_fin: Financials, tgt_fin: Financials, notes: list[str]
 ) -> list[ContributionRow]:
@@ -1203,7 +1198,7 @@ def _contribution(
     if negative:
         notes.append(
             "Contribution shares for "
-            + _listed([m if m.isupper() else m.lower() for m in negative])
+            + listed([m if m.isupper() else m.lower() for m in negative])
             + " are withheld because one side is negative. Dividing by a combined "
             "figure that a loss has pulled toward zero produces shares above 100% on "
             "one side and below zero on the other, and ranks the larger loss as the "
@@ -1439,7 +1434,7 @@ def _rule_of_thumb_checks(
                 else "disagrees. The difference is what the rule of thumb leaves "
                 "out: after-tax synergies, financing fee amortisation and the yield "
                 "given up on cash spent"
-                + (f", and {_listed(unseen)}." if unseen else ".")
+                + (f", and {listed(unseen)}." if unseen else ".")
             )
         )
 
@@ -2082,14 +2077,37 @@ def _purchase_accounting_checks(
     horizon = years[-1]
 
     price = opening.equity_purchase_price
+    # Every term of the opening identity is named, so the shares account for
+    # the whole price: without the deferred tax liability, which goodwill nets,
+    # DDOG buying MDB summed to 109%. A term that takes value away is listed
+    # after "less", as Disney's negative book equity is, not as "-22% in".
+    book = opening.target_book_equity
+    held = [
+        f"{opening.intangibles_created:,.0f}mm "
+        f"({opening.intangibles_created / price:.0%}) in identifiable intangibles"
+    ]
+    less = []
+    if book >= 0:
+        held.append(f"{book / price:.0%} in book equity acquired")
+    else:
+        less.append(f"{-book / price:.0%} for the negative book equity acquired")
+    if opening.deferred_tax_asset:
+        held.append(
+            f"{opening.deferred_tax_asset / price:.0%} in a deferred tax asset on the "
+            "target's carryforward"
+        )
+    if opening.deferred_tax_liability:
+        less.append(
+            f"{opening.deferred_tax_liability / price:.0%} for the deferred tax "
+            "liability on the intangibles"
+        )
     checks.append(
         f"Goodwill of {opening.goodwill_created:,.0f}mm is "
         f"{opening.goodwill_created / price:.0%} of the equity purchase price, with "
-        f"{opening.intangibles_created:,.0f}mm "
-        f"({opening.intangibles_created / price:.0%}) in identifiable intangibles and "
-        f"{opening.target_book_equity / price:.0%} in book equity acquired. Goodwill "
-        "that large is the whole of the deal thesis sitting on one line, tested for "
-        "impairment once a year and written off in a single quarter when it fails."
+        f"{listed(held)}" + (f", less {listed(less)}" if less else "") + ". "
+        "Goodwill that large is the whole of the deal thesis sitting on one line, "
+        "tested for impairment once a year and written off in a single quarter "
+        "when it fails."
     )
 
     turns = next((y for y, dollars, _ in accretion_by_year if dollars > 0), None)
@@ -2193,7 +2211,7 @@ def _purchase_accounting_checks(
     losing = [y for y in years if y.taxes < 0]
     if losing:
         booked = -sum(y.taxes for y in losing)
-        which = _listed([str(y.year) for y in losing])
+        which = listed([str(y.year) for y in losing])
         checks.append(
             f"Pro forma EPS books {booked:,.0f}mm of tax benefit on pre-tax losses "
             f"in year{'s' if len(losing) > 1 else ''} {which}, as GAAP does where "

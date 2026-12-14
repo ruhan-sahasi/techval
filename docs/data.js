@@ -1453,9 +1453,7 @@ window.TECHVAL = {
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
-     "EV/EBIT is not applied: no peer in the set produced a meaningful EV/EBIT, so there is no percentile to apply.",
-     "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
+     "EV/EBITDA, EV/EBIT and P/E are not applied: no peer in the set produced a meaningful figure for any of them, so there is no percentile to apply."
     ],
     "peers": [
      "CRWD",
@@ -3434,9 +3432,8 @@ window.TECHVAL = {
      "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
-     "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
-     "EV/EBIT is not applied: MDB's own EBIT of -15mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either.",
-     "P/E is not applied: no peer in the set produced a meaningful P/E, so there is no percentile to apply."
+     "EV/EBITDA and P/E are not applied: no peer in the set produced a meaningful figure for either of them, so there is no percentile to apply.",
+     "EV/EBIT is not applied: MDB's own EBIT of -15mm is not positive. A positive multiple on a negative denominator returns a negative value, which is not a valuation. No peer produced a meaningful EV/EBIT either."
     ],
     "peers": [
      "DDOG",
@@ -20102,7 +20099,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "04d71912193d06ba",
+  "engine": "7760eb5cdb91c296",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

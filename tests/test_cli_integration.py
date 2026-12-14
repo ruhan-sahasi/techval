@@ -11,6 +11,7 @@ touches the network: the CLI's own constructors are pointed at the fixtures.
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -20,7 +21,7 @@ from typer.testing import CliRunner
 from techval import cli as C
 from techval import commands_peers, commands_sotp
 from techval.dcf import run_dcf
-from techval.edgar import CompanyFacts
+from techval.edgar import CompanyFacts, Provenance
 from techval.ev_bridge import build_ev_bridge
 from techval.errors import MissingDataError
 from techval.financials import build_financials
@@ -303,6 +304,40 @@ def test_a_statement_header_names_the_company_as_a_reader_writes_it(tmp_path):
     assert "WALT DISNEY" not in result.output
 
 
+def test_a_provenance_note_sits_in_its_own_row():
+    """Listed apart under "Provenance notes", sorted and deduplicated, a note
+    such as "day-weighted average, not a sum" no longer said which figure it
+    was about. The page sets each note in its row's method cell, and so does
+    the command line now."""
+    absent = Provenance(
+        "long-term debt", None, "absent, defaulted",
+        note="no tag reports this; read as zero",
+    )
+    assert C._provenance_cells(absent.as_row()) == [
+        "long-term debt", "-", "absent, defaulted. No tag reports this; read as zero",
+        "-", "-", "-",
+    ]
+    tiled = Provenance(
+        "revenue", "Revenues", "2 periods tiled to twelve months",
+        periods=["2025-07-01..2025-12-31", "2026-01-01..2026-06-30"],
+    )
+    # Each period is as wide as the column, so the comma joining two wrapped
+    # onto a line of its own. They stand one to a line.
+    assert C._provenance_cells(tiled.as_row())[2:4] == [
+        "2 periods tiled to twelve months",
+        "2025-07-01..2025-12-31\n2026-01-01..2026-06-30",
+    ]
+
+
+def test_the_provenance_table_leaves_no_comma_alone_and_no_note_apart(tmp_path):
+    result = runner.invoke(
+        C.app, ["fetch", "DDOG", "--as-of", AS_OF, "-c", str(_config(tmp_path))]
+    )
+    assert result.exit_code == 0, result.output
+    assert "Provenance notes" not in result.output
+    assert not re.search(r"\s,\s", result.output)
+
+
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
     """Its bridge section prints them, so the comps further down do not."""
     config = _config(tmp_path)
@@ -353,6 +388,34 @@ def test_merger_with_purchase_accounting_renders_to_the_last_row(tmp_path):
     assert "Change in working capital" in result.output
     assert "under its cap" not in result.output
     assert "Cost to achieve" not in result.output
+
+
+def test_percentages_past_a_thousand_carry_a_separator(tmp_path):
+    """DDOG's dilution of MDB runs past 1,000% of its thin standalone EPS, and
+    the pro forma row printed "-1238.2%" under "(5.124)" and "2,027"."""
+    result = run_merger_command("-c", str(_config(tmp_path, MERGER_BODY)))
+    assert result.exit_code == 0
+    text = flat(result.output)
+    assert " Accretion / (dilution), % -1,238.2% -1,219.7% -1,198.3% " in text
+    assert not re.search(r"\d{4}\.\d%", text)
+
+
+def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
+    """DDOG buying DIS is accretive with no synergies at all, and the line
+    printed "Pre-tax synergies to break even: (4,241)mm": a negative amount
+    of synergies, left for the reader to turn into room for dis-synergies."""
+    config = str(_config(tmp_path, MERGER_BODY))
+    result = runner.invoke(
+        C.app, ["merger", "DDOG", "DIS", "--as-of", AS_OF, "-c", config]
+    )
+    assert result.exit_code == 0, result.output
+    assert (
+        " Pre-tax synergies to break even: none. The deal is accretive before "
+        "synergies and stays so through 4,241mm a year of pre-tax dis-synergies at "
+        "run rate. "
+    ) in flat(result.output)
+    needed = flat(run_merger_command("-c", config).output)
+    assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
 def test_the_merger_command_prints_the_targets_capped_carryforward(tmp_path):
@@ -409,7 +472,8 @@ def test_the_accretion_row_prints_the_dollars_the_model_computed(tmp_path):
         assert shown in joined, f"{shown} is missing from the accretion row"
     for _, _, pct in pa.accretion_by_year:
         if pct is not None:
-            assert f"{pct:.1%}" in joined, f"{pct:.1%} is missing from the percent row"
+            shown = f"{pct:,.1%}"
+            assert shown in joined, f"{shown} is missing from the percent row"
 
 
 # --------------------------------------------------------------------------- #

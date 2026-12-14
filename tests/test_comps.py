@@ -227,17 +227,37 @@ def _about(notes: list[str], label: str) -> list[str]:
     return [n for n in notes if n.startswith((label + ":", label + " "))]
 
 
-def test_a_multiple_no_peer_prices_is_noted_once(result):
+def test_multiples_no_peer_prices_are_noted_once_together(result, assumptions, market):
     """Datadog's three peers price no EV/EBITDA, EV/EBIT or P/E between them.
 
-    The notes said so twice for each: "EV/EBITDA: no peer produced a meaningful
-    value." and then "EV/EBITDA is not applied: no peer in the set produced a
-    meaningful EV/EBITDA, so there is no percentile to apply."
+    The notes once said so twice for each: "EV/EBITDA: no peer produced a
+    meaningful value." and then "EV/EBITDA is not applied: no peer in the set
+    produced a meaningful EV/EBITDA, so there is no percentile to apply." Then
+    once for each, three sentences that differed only in the name. The three
+    share one reason, and one sentence gives it.
     """
     for label in ("EV/EBITDA", "EV/EBIT", "P/E"):
         assert result.stats.loc["n", label] == 0
-        said = [n for n in _about(result.notes, label) if "no peer" in n.lower()]
-        assert len(said) == 1, said
+    said = [n for n in result.notes if "no peer" in n.lower()]
+    assert said == [
+        "EV/EBITDA, EV/EBIT and P/E are not applied: no peer in the set produced a "
+        "meaningful figure for any of them, so there is no percentile to apply."
+    ]
+
+    # Two share "either"; alone, a multiple keeps its own sentence, as
+    # CrowdStrike's P/E does.
+    assumptions.comps.peers = ["CRWD", "DDOG", "ZS"]
+    r = run_comps("MDB", assumptions, FixtureClient(), market)
+    assert [n for n in r.notes if " are not applied: " in n] == [
+        "EV/EBITDA and P/E are not applied: no peer in the set produced a "
+        "meaningful figure for either of them, so there is no percentile to apply."
+    ]
+    assumptions.comps.peers = ["DDOG", "MDB", "ZS"]
+    r = run_comps("CRWD", assumptions, FixtureClient(), market)
+    assert _about(r.notes, "P/E") == [
+        "P/E is not applied: no peer in the set produced a meaningful P/E, so "
+        "there is no percentile to apply."
+    ]
 
 
 def test_a_target_without_the_metric_still_hears_that_no_peer_priced_it(

@@ -71,7 +71,9 @@ def format_money(v: float | None, dp: int = 0) -> str:
 
 
 def format_pct(v: float | None, dp: int = 1) -> str:
-    return "n/a" if _missing(v) else f"{v:.{dp}%}"
+    """A share or a rate, separated in thousands as the money beside it is: a
+    dilution past 1,000% of a thin EPS printed "-1238.2%" under "2,027"."""
+    return "n/a" if _missing(v) else f"{v:,.{dp}%}"
 
 
 def format_multiple(v: float | None) -> str:

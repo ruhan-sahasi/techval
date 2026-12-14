@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import techval
-from techval.prose import counted, readable_name, with_article
+from techval.prose import counted, listed, readable_name, with_article
 
 
 @pytest.mark.parametrize(
@@ -149,3 +149,16 @@ def test_every_count_in_the_text_separates_its_thousands():
 )
 def test_a_registered_name_is_set_as_a_reader_writes_it(registered, ticker, readable):
     assert readable_name(registered, ticker) == readable
+
+
+@pytest.mark.parametrize(
+    ("words", "said"),
+    [
+        (["EBIT"], "EBIT"),
+        (["EBIT", "net income"], "EBIT and net income"),
+        (["EV/EBITDA", "EV/EBIT", "P/E"], "EV/EBITDA, EV/EBIT and P/E"),
+    ],
+)
+def test_a_list_reads_as_a_sentence_lists_it(words, said):
+    """Moved from the merger's checks so comps can list multiples the same way."""
+    assert listed(words) == said

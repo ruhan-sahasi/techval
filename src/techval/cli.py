@@ -350,6 +350,27 @@ def _render_purchase_accounting(pa) -> None:
     print_notes(console, list(pa.notes))
 
 
+_PROVENANCE_COLUMNS = ("concept", "tag", "method", "period", "form", "filed")
+
+
+def _provenance_cells(row: dict[str, str]) -> list[str]:
+    """One concept's provenance as the fetch table prints it.
+
+    A note goes in its own row's method cell, as the page sets it. Listed apart
+    under "Provenance notes", sorted and deduplicated, "day-weighted average,
+    not a sum" no longer said which figure it was about. Periods stand one to
+    a line: each is as wide as the column, so the comma joining two wrapped
+    onto a line of its own.
+    """
+    note = row["note"]
+    cells = {
+        **row,
+        "method": row["method"] + (f". {note[:1].upper()}{note[1:]}" if note else ""),
+        "period": row["period"].replace(", ", "\n"),
+    }
+    return [cells[c] for c in _PROVENANCE_COLUMNS]
+
+
 def _render_bridge(bridge, fin) -> None:
     print_rule(console, "Enterprise value bridge")
     console.print(_kv_table(bridge.rows(), title="", dp=1))
@@ -765,10 +786,19 @@ def merger(
 
         print_rule(console, "Accretion / (dilution), year one on TTM figures")
         console.print(_kv_table(r.accretion.rows(), title="", dp=3))
-        if r.accretion.breakeven_synergies is not None:
+        breakeven = r.accretion.breakeven_synergies
+        if breakeven is not None and round(breakeven) < 0:
+            # Negative synergies to break even is room for dis-synergies, which
+            # "(4,241)mm" left the reader to work out.
+            console.print(
+                "\n  Pre-tax synergies to break even: [bold]none[/bold]. The deal is "
+                "accretive before synergies and stays so through "
+                f"{-breakeven:,.0f}mm a year of pre-tax dis-synergies at run rate."
+            )
+        elif breakeven is not None:
             console.print(
                 f"\n  Pre-tax synergies to break even: "
-                f"[bold]{format_money(r.accretion.breakeven_synergies)}mm[/bold]"
+                f"[bold]{format_money(breakeven)}mm[/bold]"
             )
 
         print_rule(console, "Contribution versus ownership")
@@ -835,14 +865,11 @@ def fetch(
 
         print_rule(console, "Provenance")
         t = Table(box=None, pad_edge=False)
-        for col in ("concept", "tag", "method", "period", "form", "filed"):
+        for col in _PROVENANCE_COLUMNS:
             t.add_column(col, overflow="fold")
         for row in fin.provenance_rows():
-            t.add_row(*(row[c] for c in ("concept", "tag", "method", "period", "form", "filed")))
+            t.add_row(*_provenance_cells(row))
         console.print(t)
-
-        notes = [r["note"] for r in fin.provenance_rows() if r["note"]]
-        print_notes(console, sorted(set(notes)), heading="Provenance notes")
         console.print(
             f"\n[dim]Price {market.spot(ticker):,.2f} from "
             f"{market.prices(ticker).source}, close of "

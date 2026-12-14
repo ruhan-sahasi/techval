@@ -39,6 +39,11 @@ def counted(n: int, noun: str, plural: str | None = None) -> str:
     return f"{n:,} {noun if n == 1 else plural or noun + 's'}"
 
 
+def listed(words: list[str]) -> str:
+    """Words as a sentence lists them: "EBIT", "EBIT and net income", "a, b and c"."""
+    return words[0] if len(words) == 1 else ", ".join(words[:-1]) + " and " + words[-1]
+
+
 # Words a registered name keeps in capitals when it is set in ordinary case:
 # share-class and legal-form abbreviations, and acronyms.
 _KEEP_UPPER = {
