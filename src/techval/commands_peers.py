@@ -110,6 +110,7 @@ from .ml.encoder import (
 from .ml.evaluation import walk_forward_folds
 from .ml.features import FeaturePanel, FeatureRow
 from .ml.peer_labels import PeerGroup
+from .ml.protocol import sentence_case
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
 from .prose import counted, readable_name
@@ -838,7 +839,9 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
             note,
         )
     console.print(t)
-    console.print(f"\n[dim]{evaluation.headline.verdict()}[/dim]")
+    # The verdict opens on the metric in lower case for callers that set it
+    # inside a sentence. Here it opens a paragraph of its own.
+    console.print(f"\n[dim]{sentence_case(evaluation.headline.verdict())}[/dim]")
 
     print_rule(console, "Every ranking method on the same queries")
     console.print(

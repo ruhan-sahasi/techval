@@ -401,6 +401,14 @@ def test_the_method_table_counts_its_queries_in_whole_numbers(warm_run):
     assert row.group(1) == scored.group(1)
 
 
+def test_the_verdict_opens_its_paragraph_as_a_sentence(warm_run):
+    """The verdict under the headline table is a paragraph of sentences, and it
+    opened "ndcg@10 of 0.5245 against ...", under a table that writes the same
+    metric as NDCG@10."""
+    assert re.search(r" NDCG@\d+ of \d\.\d{4} against ", warm_run), warm_run
+    assert not re.search(r"ndcg@\d+ of", warm_run)
+
+
 # --------------------------------------------------------------------------- #
 # Label sources: how far outside its training distribution a ranked name sits
 # --------------------------------------------------------------------------- #
