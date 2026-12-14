@@ -11,6 +11,7 @@ touches the network: the CLI's own constructors are pointed at the fixtures.
 from __future__ import annotations
 
 import json
+import re
 from datetime import date
 from pathlib import Path
 
@@ -355,6 +356,16 @@ def test_merger_with_purchase_accounting_renders_to_the_last_row(tmp_path):
     assert "Cost to achieve" not in result.output
 
 
+def test_percentages_past_a_thousand_carry_a_separator(tmp_path):
+    """DDOG's dilution of MDB runs past 1,000% of its thin standalone EPS, and
+    the pro forma row printed "-1238.2%" under "(5.124)" and "2,027"."""
+    result = run_merger_command("-c", str(_config(tmp_path, MERGER_BODY)))
+    assert result.exit_code == 0
+    text = flat(result.output)
+    assert " Accretion / (dilution), % -1,238.2% -1,219.7% -1,198.3% " in text
+    assert not re.search(r"\d{4}\.\d%", text)
+
+
 def test_the_merger_command_prints_the_targets_capped_carryforward(tmp_path):
     body = MERGER_BODY + (
         "    acquirer_carryforward: 1000\n"
@@ -409,7 +420,8 @@ def test_the_accretion_row_prints_the_dollars_the_model_computed(tmp_path):
         assert shown in joined, f"{shown} is missing from the accretion row"
     for _, _, pct in pa.accretion_by_year:
         if pct is not None:
-            assert f"{pct:.1%}" in joined, f"{pct:.1%} is missing from the percent row"
+            shown = f"{pct:,.1%}"
+            assert shown in joined, f"{shown} is missing from the percent row"
 
 
 # --------------------------------------------------------------------------- #
