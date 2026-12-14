@@ -263,6 +263,46 @@ def test_the_peers_flags_are_headed_as_flags(tmp_path):
     assert " Flags - CRWD: Enterprise value sits " in text
 
 
+def test_the_comps_tables_print_their_peer_counts_as_whole_numbers(tmp_path):
+    """Three peers are 3, not 3.0, in the statistics and the implied values.
+
+    Each table is a frame of floats, so the count sat among the multiples with
+    a decimal place it never had. A multiple keeps its decimal, so only the
+    count row and column change.
+    """
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert " n 3 3 0 0 0 Min 7.4 9.6 NM NM NM " in text
+    assert " EV/Revenue 3 3,967 8.5 24.1 " in text
+    assert " EV/Gross Profit 3 3,154 11.5 32.3 " in text
+
+
+def test_no_comps_header_is_cut_short(tmp_path):
+    """Thirteen columns overflow the console, and rich narrowed the widest
+    together: a header with a space wrapped, but EV/Revenue and EV/EBITDA,
+    which cannot, printed as "EV/Reve…" and "EV/EBIT…", the second a different
+    multiple's name. A one-word header keeps its width now and the others wrap.
+    """
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    assert "…" not in result.output
+    assert " EV/Revenue EV/Gross Profit EV/EBITDA EV/EBIT P/E " in flat(result.output)
+
+
+def test_a_statement_header_names_the_company_as_a_reader_writes_it(tmp_path):
+    """EDGAR registers Disney as "WALT DISNEY CO/", in capitals and with the
+    slash its state of incorporation hangs from. The page already says Walt
+    Disney Co; the command line said what EDGAR said."""
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["fetch", "DIS", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    assert " Walt Disney Co (DIS) normalized TTM, USD millions " in flat(result.output)
+    assert "WALT DISNEY" not in result.output
+
+
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
     """Its bridge section prints them, so the comps further down do not."""
     config = _config(tmp_path)

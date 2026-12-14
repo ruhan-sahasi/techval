@@ -42,6 +42,7 @@ from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
 from .merger import run_merger, side_assumptions
 from .options import CONFIG, NO_CACHE, iso_date
+from .prose import readable_name
 from .terminal import (
     format_money,
     format_multiple,
@@ -149,15 +150,28 @@ def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Tabl
 
 
 def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Table:
+    """A frame as a table, figures to one decimal place.
+
+    A row or column labelled ``n`` is a count, the peers behind each statistic,
+    and prints as a whole number: a frame of floats would give it a decimal
+    place it never had.
+
+    A one-word header keeps its width. When a table overflows the console, rich
+    narrows its widest columns together, and a header with no space to wrap at
+    was cut short instead: EV/EBITDA printed as "EV/EBIT…", another multiple's
+    name. The headers with spaces wrap and take the squeeze.
+    """
     t = Table(title=title, title_justify="left", box=None, pad_edge=False)
     t.add_column(index_label, no_wrap=True)
     for c in df.columns:
-        t.add_column(str(c), justify="right")
+        t.add_column(str(c), justify="right", no_wrap=" " not in str(c))
     for idx, row in df.iterrows():
         cells = []
-        for v in row:
+        for column, v in row.items():
             if v is None or (isinstance(v, float) and pd.isna(v)):
                 cells.append("NM")
+            elif isinstance(v, float) and "n" in (idx, column):
+                cells.append(f"{v:,.0f}")
             elif isinstance(v, float):
                 cells.append(f"{v:,.1f}" if abs(v) < 1000 else f"{v:,.0f}")
             else:
@@ -198,7 +212,8 @@ def _load(ticker: str, client, market, assumptions):
 
 
 def _render_financials(fin) -> None:
-    print_rule(console, f"{fin.entity_name} ({fin.ticker})  normalized TTM, USD millions")
+    name = readable_name(fin.entity_name, fin.ticker)
+    print_rule(console, f"{name} ({fin.ticker})  normalized TTM, USD millions")
     console.print(
         f"[dim]CIK {fin.cik}   twelve months ended {fin.as_of}[/dim]\n"
     )

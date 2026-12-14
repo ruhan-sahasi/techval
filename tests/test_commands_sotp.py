@@ -162,6 +162,13 @@ def sotp(tmp_path: Path, plan: str = PLAN, *args: str, as_of: str = ANNUAL):
     return result
 
 
+def test_the_sum_of_the_parts_names_the_company_as_a_reader_writes_it(tmp_path):
+    result = sotp(tmp_path)
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert " Walt Disney Co (DIS) sum of the parts, USD millions " in text
+
+
 def test_sotp_refuses_without_a_plan_and_names_the_segments_to_price():
     result = run("sotp", "DIS")
     assert result.exit_code == 1

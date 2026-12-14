@@ -392,6 +392,15 @@ def test_every_baseline_is_printed_on_the_same_queries(warm_run):
     assert "Correlation with the popularity order" in warm_run
 
 
+def test_the_method_table_counts_its_queries_in_whole_numbers(warm_run):
+    """Every row is scored on the queries the headline counts, and says how
+    many as a count: 24, not 24.0000 printed to the scores' four places."""
+    scored = re.search(r"Queries scored (\d[\d,]*) ", warm_run)
+    row = re.search(r" encoder (?:\d\.\d{4} ){4}(\S+) ", warm_run)
+    assert scored and row, warm_run
+    assert row.group(1) == scored.group(1)
+
+
 # --------------------------------------------------------------------------- #
 # Label sources: how far outside its training distribution a ranked name sits
 # --------------------------------------------------------------------------- #
@@ -561,9 +570,12 @@ def test_procter_and_gamble_in_disneys_comp_set_is_flagged(disney_run):
     corrected twice on 2026-11-28, and each refit moved the row (fifth, then
     eighth, now ninth) while the flag read the same.
     """
-    assert "PROCTER & GAMBLE Co 0.8764 1" in disney_run
-    assert "NETFLIX INC 0.8978 13" in disney_run
-    assert "OUT OF ITS DEPTH. PG (PROCTER & GAMBLE Co) is ranked 9 of 10 for DIS" in disney_run
+    assert "Procter & Gamble Co 0.8764 1" in disney_run
+    assert "Netflix Inc 0.8978 13" in disney_run
+    assert (
+        "OUT OF ITS DEPTH. PG (Procter & Gamble Co) is ranked 9 of 10 for DIS"
+        in disney_run
+    )
     assert "comes from one filer's proxy (MSFT)" in disney_run
     assert "33 of the 171 companies in the candidate universe" in disney_run
 
