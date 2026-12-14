@@ -1716,8 +1716,9 @@ METHOD_NAMES: tuple[str, ...] = (
 )
 
 # What the headline score and every sub-group score call the popularity prior
-# when they put the encoder against it.
-_POPULARITY_BASELINE = "popularity prior (named-by-anybody count, query ignored)"
+# when they put the encoder against it. The name carries its article, as the
+# protocol's examples do, because the verdict sets it after "for".
+_POPULARITY_BASELINE = "the popularity prior (named-by-anybody count, query ignored)"
 
 # Size and growth, and nothing else. Two size columns because market
 # capitalisation is unavailable wherever the panel was built without prices, and
