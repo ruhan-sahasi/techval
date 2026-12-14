@@ -842,7 +842,8 @@ def _checks(
     line = (
         f"Largest segment {largest.name!r} is {largest.share_of_total:.1%} of the "
         f"value of the parts at {largest.multiple:,.1f}x {largest.multiple_label} "
-        f"and {revenue_share:.1%} of revenue, a wedge of {wedge * 100:+.1f} points."
+        f"and {revenue_share:.1%} of segment revenue, a wedge of {wedge * 100:+.1f} "
+        "points."
     )
     if abs(wedge) > _CONCENTRATION_FLAG:
         line = "FLAG: " + line + (
@@ -881,8 +882,8 @@ def _checks(
         low, high = min(band), max(band)
         spread = high / low
         line = (
-            f"{basis} multiples supplied span {low:,.1f}x to {high:,.1f}x, "
-            f"{spread:,.1f} times."
+            f"{basis} multiples supplied span {low:,.1f}x to {high:,.1f}x, the "
+            f"highest {spread:,.1f} times the lowest."
         )
         if spread > _MULTIPLE_SPREAD_FLAG:
             line = "FLAG: " + line + (
@@ -915,16 +916,21 @@ def _checks(
             "them, as the DCF is, rather than charging the rent twice."
         )
 
+    # A gap is a size and a side: "-3.9% against the market, -9,013mm" put
+    # two signs on one fact.
+    side = "above" if gap > 0 else "below"
     if gap_pct is None:
         out.append(
             f"Sum of the parts is {net_ev:,.0f}mm against a market enterprise value "
-            f"of {net_ev - gap:,.0f}mm, a gap of {gap:+,.0f}mm."
+            f"of {net_ev - gap:,.0f}mm, {abs(gap):,.0f}mm {side} it."
         )
     else:
         line = (
-            f"Sum of the parts is {gap_pct:+.1%} against the market enterprise "
-            f"value, {gap:+,.0f}mm."
+            f"Sum of the parts is {abs(gap):,.0f}mm ({abs(gap_pct):.1%}) {side} the "
+            "market enterprise value."
         )
+        if round(gap) == 0:
+            line = "Sum of the parts matches the market enterprise value."
         if abs(gap_pct) > _GAP_FLAG:
             line = "FLAG: " + line + (
                 " A gap that size is the break-up argument if the multiples are "

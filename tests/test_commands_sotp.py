@@ -348,11 +348,12 @@ def test_the_bridge_walks_from_the_parts_to_a_price_per_share(tmp_path):
 
 
 def test_the_conglomerate_question_is_reported_honestly(tmp_path):
-    result = sotp(tmp_path)
-    out = result.stdout
+    """Two studies by two pairs of authors, set apart as two: "Lang and Stulz
+    and Berger and Ofek" read as one list of four names."""
+    out = flat(sotp(tmp_path).stdout)
     assert "not automatically an opportunity" in out
     assert "break-up case rather than the status quo" in out
-    assert "Lang and Stulz" in out
+    assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
 
 
 def test_a_discount_can_be_applied_and_is_argued_with_when_it_is(tmp_path):
@@ -424,8 +425,6 @@ def test_the_pin_the_flag_names_is_the_one_that_completes(tmp_path):
 
 def test_the_cross_checks_name_the_wedge_between_revenue_and_value(tmp_path):
     """The mix is the valuation, and the check states it in one line."""
-    result = sotp(tmp_path)
-    assert "Largest segment 'Experiences'" in result.stdout
-    assert "the consolidated multiple this company trades on is the wrong multiple" in (
-        result.stdout
-    )
+    text = flat(sotp(tmp_path).stdout)
+    assert "Largest segment 'Experiences'" in text
+    assert "the consolidated multiple this company trades on is the wrong multiple" in text
