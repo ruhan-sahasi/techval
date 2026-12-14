@@ -625,3 +625,8 @@ def test_a_net_cash_filer_reports_the_gap_without_a_percentage(assumptions):
     assert r.implied_vs_consolidated.gap == pytest.approx(20_400.0 + 3_000.0)
     assert any("not positive" in n for n in r.implied_vs_consolidated.notes)
     assert "Gap, % of market EV" not in dict(r.rows())
+    line = next(c for c in r.checks if c.startswith("Sum of the parts is"))
+    assert line == (
+        "Sum of the parts is 20,400mm against a market enterprise value of "
+        "-3,000mm, 23,400mm above it."
+    )
