@@ -132,6 +132,14 @@ app = typer.Typer(
 # three characters a column.
 console = make_console(120)
 
+# The method table is the evaluation's own frame, whose names are for code: it
+# was headed "method ndcg@10 ndcg_sd precision@10 recall@10 n_queries" over
+# "text lsa cosine". The two columns with no reader's name get one here, LSA is
+# set as the initialism it is, and every other name opens as a sentence does,
+# which writes the metric NDCG@10, as the verdict under the headline does.
+_METHOD_COLUMN_HEADS = {"ndcg_sd": "SD across queries", "n_queries": "Queries"}
+_METHOD_LABELS = {"text lsa cosine": "Text LSA cosine"}
+
 # The number format is particular to these pages. The section rule, the notes
 # and the multiple format come from techval.terminal: cli.py mounts this module,
 # so importing them from cli.py would close a cycle.
@@ -855,13 +863,16 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
     frame = evaluation.scores
     t = Table(box=None, pad_edge=False)
     for column in frame.columns:
-        t.add_column(str(column), justify="left" if column == "method" else "right")
+        t.add_column(
+            _METHOD_COLUMN_HEADS.get(column) or sentence_case(str(column)),
+            justify="left" if column == "method" else "right",
+        )
     for _i, row in frame.iterrows():
         style = "bold" if row["method"] == "encoder" else ""
         # Scores to four places; the query count is a count.
         cells = [
             Text(
-                str(v)
+                _METHOD_LABELS.get(v) or sentence_case(v)
                 if isinstance(v, str)
                 else f"{v:,}"
                 if isinstance(v, (int, np.integer))
