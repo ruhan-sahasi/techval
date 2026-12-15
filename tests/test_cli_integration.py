@@ -432,6 +432,25 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_every_sensitivity_cell_keeps_its_decimal(tmp_path):
+    """Buying Disney moves DDOG's EPS by more than 1,000% at some mixes, and the
+    grid dropped the decimal above 1,000: "-916.9" stood over "-1,138", and
+    "865.4" beside "1,085". Every cell is one kind of figure, so every cell takes
+    one decimal place, as the page's grid does."""
+    config = str(_config(tmp_path, MERGER_BODY))
+    result = runner.invoke(
+        C.app, ["merger", "DDOG", "DIS", "--as-of", AS_OF, "-c", config]
+    )
+    assert result.exit_code == 0, result.output
+    grid = flat(result.output).split(" 100% stock ")[1].split(" Cross-checks")[0]
+    tokens = grid.split()
+    assert len(tokens) == 30, grid
+    for i in range(0, 30, 6):
+        premium, cells = tokens[i], tokens[i + 1 : i + 6]
+        assert re.fullmatch(r"\d+\.\d%", premium), grid
+        assert all(re.fullmatch(r"-?[\d,]+\.\d", c) for c in cells), cells
+
+
 def test_the_merger_command_prints_the_targets_capped_carryforward(tmp_path):
     body = MERGER_BODY + (
         "    acquirer_carryforward: 1000\n"

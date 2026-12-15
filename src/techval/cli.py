@@ -152,6 +152,11 @@ def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Tabl
 def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Table:
     """A frame as a table, figures to one decimal place.
 
+    Every figure, whatever its size. The decimal used to go at 1,000, and in a
+    grid of one kind of figure that set "-916.9" over "-1,138". A table that
+    mixes kinds, money beside prices beside multiples, formats its columns by
+    kind before it comes here, as the comps tables do.
+
     A row or column labelled ``n`` is a count, the peers behind each statistic,
     and prints as a whole number: a frame of floats would give it a decimal
     place it never had.
@@ -173,7 +178,7 @@ def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Tabl
             elif isinstance(v, float) and "n" in (idx, column):
                 cells.append(f"{v:,.0f}")
             elif isinstance(v, float):
-                cells.append(f"{v:,.1f}" if abs(v) < 1000 else f"{v:,.0f}")
+                cells.append(f"{v:,.1f}")
             else:
                 cells.append(str(v))
         t.add_row(str(idx), *cells)
