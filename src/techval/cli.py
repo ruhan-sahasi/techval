@@ -134,7 +134,30 @@ _PERCENT_ROWS = (
 )
 
 
+def _row_places(label: str, dp: int) -> int:
+    """The places a row of a two-column table is quoted to, by what it holds.
+
+    One precision a table gave the merger's consideration millions to the cent,
+    "Equity purchase price 37,978.44", and its accretion net income to three
+    places, "177.584", because the EPS under it took three. A price goes to the
+    cent, EPS and the accretion in dollars to three places, as the pro forma
+    table and the page set them, a share count in millions to one, and the
+    exchange ratio keeps two. Every other row is millions at ``dp``.
+    """
+    low = label.lower()
+    if low == "share price" or low.endswith("price per share"):
+        return 2
+    if low.endswith(" eps") or low.startswith("accretion / (dilution), $"):
+        return 3
+    if low.endswith("(mm)"):
+        return 1
+    if low.startswith("exchange ratio"):
+        return 2
+    return dp
+
+
 def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Table:
+    """Labelled figures, the millions among them to ``dp`` places."""
     t = Table(title=title, title_justify="left", box=None, pad_edge=False)
     t.add_column("", style="", no_wrap=True)
     t.add_column("", justify="right")
@@ -143,7 +166,7 @@ def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Tabl
         shown = (
             format_pct(value)
             if label.lower() in _PERCENT_ROWS
-            else format_money(value, dp)
+            else format_money(value, _row_places(label, dp))
         )
         t.add_row(Text(label, style=style), Text(shown, style=style))
     return t
@@ -802,7 +825,7 @@ def merger(
         )
 
         print_rule(console, f"{acq_fin.ticker} acquires {tgt_fin.ticker}")
-        console.print(_kv_table(r.consideration.rows(), title="Consideration", dp=2))
+        console.print(_kv_table(r.consideration.rows(), title="Consideration", dp=0))
 
         print_rule(console, "Sources and uses")
         t = Table(box=None, pad_edge=False)
@@ -816,7 +839,7 @@ def merger(
         console.print(t)
 
         print_rule(console, "Accretion / (dilution), year one on TTM figures")
-        console.print(_kv_table(r.accretion.rows(), title="", dp=3))
+        console.print(_kv_table(r.accretion.rows(), title="", dp=1))
         breakeven = r.accretion.breakeven_synergies
         if breakeven is not None and round(breakeven) < 0:
             # Negative synergies to break even is room for dis-synergies, which
