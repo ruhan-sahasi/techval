@@ -347,12 +347,36 @@ def test_the_bridge_walks_from_the_parts_to_a_price_per_share(tmp_path):
         assert line in out
 
 
+# Experiences at 14x rather than 13x lifts the parts about 2,900mm above the
+# market, where the plan as written leaves them 9,013mm below it.
+ABOVE = PLAN.replace("multiple: 13.0", "multiple: 14.0")
+
+
 def test_the_conglomerate_question_is_reported_honestly(tmp_path):
     """Two studies by two pairs of authors, set apart as two: "Lang and Stulz
     and Berger and Ofek" read as one list of four names."""
-    out = flat(sotp(tmp_path).stdout)
+    out = flat(sotp(tmp_path, ABOVE).stdout)
+    assert " above what the market pays for the whole. That gap is the break-up " in out
     assert "not automatically an opportunity" in out
     assert "break-up case rather than the status quo" in out
+    assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
+
+
+def test_parts_below_the_market_make_no_break_up_argument(tmp_path):
+    """Disney's parts come out 9,013mm below the market, and the paragraph went
+    on to call that gap the break-up argument and to warn that "the excess is
+    not automatically an opportunity", a reading of parts above the market.
+    Below it, the errors to look for point the other way as well."""
+    out = flat(sotp(tmp_path).stdout)
+    assert (
+        " The parts come out 9,013mm below what the market pays for the whole, so "
+        "on these multiples there is no break-up argument. The gap is still the "
+        "first place to look for an error, and below the market it points to a "
+        "multiple set too low, a business or holding no segment carries, or a "
+        "corporate cost overstated, long before it is a premium the market pays "
+        "for the combination. "
+    ) in out
+    assert "not automatically an opportunity" not in out
     assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
 
 
