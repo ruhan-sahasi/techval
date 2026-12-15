@@ -387,6 +387,65 @@ def _period_gap_flag(client, ticker: str, report, fin) -> str:
     )
 
 
+def _windows(report, fin) -> str:
+    """Whether the parts and the whole were measured over one window.
+
+    The line gave both dates and then "Where those two periods differ, the
+    parts and the whole are measured over different windows", which left the
+    reader to compare 2025-09-27 with 2025-09-27. When they do differ, the
+    flag before the results has said why and how to close them.
+    """
+    if report.as_of == fin.as_of:
+        return (
+            "The segments and the consolidated figures both cover the twelve "
+            f"months to {fin.as_of}, so the parts and the whole are measured over "
+            "one window."
+        )
+    return (
+        f"The segments cover the year ended {report.as_of} and the consolidated "
+        f"figures the twelve months to {fin.as_of}, so the parts and the whole are "
+        "measured over different windows, as the flag above says."
+    )
+
+
+def _gap_reading(gap: float) -> str:
+    """What the gap between the parts and the market says, read by its side.
+
+    Above the market the gap is the break-up argument, and the errors that
+    inflate parts are a multiple set too high or a corporate line left out.
+    Below it there is no break-up argument, and the errors point the other
+    way. The paragraph read every gap as the first kind, and called Disney's
+    parts, 9,013mm below the market, the break-up argument.
+    """
+    if round(gap) == 0:
+        return (
+            "The parts come out at what the market pays for the whole: the "
+            "multiples agree with the market, which does not make either of them "
+            "right."
+        )
+    if gap < 0:
+        return (
+            f"The parts come out {format_money(-gap)}mm below what the market pays "
+            "for the whole, so on these multiples there is no break-up argument. "
+            "The gap is still the first place to look for an error, and below the "
+            "market it points to a multiple set too low, a business or holding no "
+            "segment carries, or a corporate cost overstated, long before it is a "
+            "premium the market pays for the combination."
+        )
+    return (
+        f"The parts come out {format_money(gap)}mm above what the market pays for "
+        "the whole. That gap is the break-up argument and it is also the first "
+        "place to look for an error: a wide gap is usually a wrong multiple or a "
+        "missing corporate line long before it is a mispricing. The sum of the "
+        "parts routinely exceeds market value across the whole conglomerate "
+        "literature, and the excess is not automatically an opportunity: the "
+        "segments are valued as if each would trade at its own peers' multiple "
+        "standing alone, which is the break-up case rather than the status quo, "
+        "and a break-up has tax leakage, stranded corporate cost and execution "
+        "risk that none of these multiples carry."
+    )
+
+
 def _render_sotp(result, fin, report) -> None:
     print_rule(console, "The parts")
     t = Table(box=None, pad_edge=False)
@@ -489,20 +548,7 @@ def _render_sotp(result, fin, report) -> None:
                   Text(shown, style="bold" if bold else ""))
     console.print(t)
 
-    gap = result.implied_vs_consolidated
-    direction = "above" if gap.gap > 0 else "below"
-    console.print(
-        f"\n[dim]The parts come out {format_money(abs(gap.gap))}mm {direction} what the "
-        "market pays for the whole. That gap is the break-up argument and it is "
-        "also the first place to look for an error: a wide gap is usually a wrong "
-        "multiple or a missing corporate line long before it is a mispricing. The "
-        "sum of the parts routinely exceeds market value across the whole "
-        "conglomerate literature, and the excess is not automatically an "
-        "opportunity: the segments are valued as if each would trade at its own "
-        "peers' multiple standing alone, which is the break-up case rather than "
-        "the status quo, and a break-up has tax leakage, stranded corporate cost "
-        "and execution risk that none of these multiples carry.[/dim]"
-    )
+    console.print(f"\n[dim]{_gap_reading(result.implied_vs_consolidated.gap)}[/dim]")
     if result.conglomerate_discount_rate == 0.0:
         console.print(
             "[dim]No conglomerate discount was applied. Lang and Stulz, and Berger "
@@ -513,12 +559,7 @@ def _render_sotp(result, fin, report) -> None:
             "deliberately.[/dim]"
         )
 
-    console.print(
-        f"\n[dim]Segments read from {report.accession or 'the filing'} for the year "
-        f"ended {report.as_of}; the bridge to equity uses the trailing twelve "
-        f"months to {fin.as_of}. Where those two periods differ, the parts and the "
-        "whole are measured over different windows.[/dim]"
-    )
+    console.print(f"\n[dim]{_windows(report, fin)}[/dim]")
     print_notes(console, result.checks, heading="Cross-checks")
     # The segment reader's flags first: a figure tagged twice, or a residual no
     # reconciling item explains, is a doubt about the inputs every part rests on,

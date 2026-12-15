@@ -347,12 +347,36 @@ def test_the_bridge_walks_from_the_parts_to_a_price_per_share(tmp_path):
         assert line in out
 
 
+# Experiences at 14x rather than 13x lifts the parts about 2,900mm above the
+# market, where the plan as written leaves them 9,013mm below it.
+ABOVE = PLAN.replace("multiple: 13.0", "multiple: 14.0")
+
+
 def test_the_conglomerate_question_is_reported_honestly(tmp_path):
     """Two studies by two pairs of authors, set apart as two: "Lang and Stulz
     and Berger and Ofek" read as one list of four names."""
-    out = flat(sotp(tmp_path).stdout)
+    out = flat(sotp(tmp_path, ABOVE).stdout)
+    assert " above what the market pays for the whole. That gap is the break-up " in out
     assert "not automatically an opportunity" in out
     assert "break-up case rather than the status quo" in out
+    assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
+
+
+def test_parts_below_the_market_make_no_break_up_argument(tmp_path):
+    """Disney's parts come out 9,013mm below the market, and the paragraph went
+    on to call that gap the break-up argument and to warn that "the excess is
+    not automatically an opportunity", a reading of parts above the market.
+    Below it, the errors to look for point the other way as well."""
+    out = flat(sotp(tmp_path).stdout)
+    assert (
+        " The parts come out 9,013mm below what the market pays for the whole, so "
+        "on these multiples there is no break-up argument. The gap is still the "
+        "first place to look for an error, and below the market it points to a "
+        "multiple set too low, a business or holding no segment carries, or a "
+        "corporate cost overstated, long before it is a premium the market pays "
+        "for the combination. "
+    ) in out
+    assert "not automatically an opportunity" not in out
     assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
 
 
@@ -375,6 +399,31 @@ def test_a_zero_discount_prints_as_zero_rather_than_as_minus_zero(tmp_path):
         line for line in result.stdout.splitlines() if "Conglomerate discount" in line
     )
     assert row.split()[-1] == "0"
+
+
+def test_the_closing_line_says_whether_the_parts_and_the_whole_share_a_window(
+    tmp_path,
+):
+    """It gave two dates and then "Where those two periods differ, the parts and
+    the whole are measured over different windows", which left the reader to
+    compare 2025-09-27 with 2025-09-27."""
+    out = flat(sotp(tmp_path).stdout)
+    assert (
+        " The segments and the consolidated figures both cover the twelve months to "
+        "2025-09-27, so the parts and the whole are measured over one window. "
+    ) in out
+    assert "Where those two periods differ" not in out
+
+    # A run a quarter on, which the flag before the results has already named.
+    class Dated:
+        def __init__(self, day: date):
+            self.as_of = day
+
+    assert C._windows(Dated(date(2025, 9, 27)), Dated(date(2025, 12, 27))) == (
+        "The segments cover the year ended 2025-09-27 and the consolidated figures "
+        "the twelve months to 2025-12-27, so the parts and the whole are measured "
+        "over different windows, as the flag above says."
+    )
 
 
 def test_the_period_mismatch_is_named_before_the_coverage_check_refuses(tmp_path):
@@ -426,5 +475,8 @@ def test_the_pin_the_flag_names_is_the_one_that_completes(tmp_path):
 def test_the_cross_checks_name_the_wedge_between_revenue_and_value(tmp_path):
     """The mix is the valuation, and the check states it in one line."""
     text = flat(sotp(tmp_path).stdout)
-    assert "Largest segment 'Experiences'" in text
+    assert (
+        " FLAG: The largest segment is Experiences: 70.4% of the value of the parts "
+        "at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. "
+    ) in text
     assert "the consolidated multiple this company trades on is the wrong multiple" in text

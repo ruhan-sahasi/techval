@@ -839,11 +839,14 @@ def _checks(
     largest = max(valuations, key=lambda v: v.enterprise_value)
     revenue_share = revenue_by_name[largest.name] / segment_revenue
     wedge = largest.share_of_total - revenue_share
+    # The name is set as prose sets it, closed by a colon, which a comma could
+    # not do for "Parks, Experiences and Products". Through repr it took a
+    # programmer's quotes: "Largest segment 'Experiences'".
     line = (
-        f"Largest segment {largest.name!r} is {largest.share_of_total:.1%} of the "
-        f"value of the parts at {largest.multiple:,.1f}x {largest.multiple_label} "
-        f"and {revenue_share:.1%} of segment revenue, a wedge of {wedge * 100:+.1f} "
-        "points."
+        f"The largest segment is {largest.name}: {largest.share_of_total:.1%} of "
+        f"the value of the parts at {largest.multiple:,.1f}x "
+        f"{largest.multiple_label} and {revenue_share:.1%} of segment revenue, a "
+        f"wedge of {wedge * 100:+.1f} points."
     )
     if abs(wedge) > _CONCENTRATION_FLAG:
         line = "FLAG: " + line + (

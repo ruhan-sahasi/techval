@@ -19954,7 +19954,7 @@ window.TECHVAL = {
   "as_of": "2025-11-14",
   "checks": [
    "Segments add to 96,294mm of revenue against consolidated 94,425mm, 102.0% of the company.",
-   "FLAG: Largest segment 'Experiences' is 70.4% of the value of the parts at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
+   "FLAG: The largest segment is Experiences: 70.4% of the value of the parts at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
    "EV/EBITDA multiples supplied span 7.0x to 13.0x, the highest 1.9 times the lowest.",
    "Capitalised corporate cost is 12,808mm, 5.4% of the gross value of the parts.",
    "Sum of the parts is 9,013mm (3.9%) below the market enterprise value."
