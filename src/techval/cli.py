@@ -350,6 +350,23 @@ def _render_purchase_accounting(pa) -> None:
     print_notes(console, list(pa.notes))
 
 
+def _implied_cells(implied: pd.DataFrame) -> pd.DataFrame:
+    """The implied values with each kind of figure printed as its kind.
+
+    Millions are whole and prices go to the cent, as the page and the DCF quote
+    them. One rule by size printed Disney's implied range as "447.0" beside
+    "1,314". The peer multiples keep their decimal, and the count its whole
+    number, in the table itself.
+    """
+    out = implied.copy()
+    for c in out.columns:
+        if c.startswith("Implied price"):
+            out[c] = out[c].map(lambda v: f"{v:,.2f}" if pd.notna(v) else "NM")
+        elif c in ("Target metric", "Implied EV low", "Implied EV high"):
+            out[c] = out[c].map(lambda v: format_money(v) if pd.notna(v) else "NM")
+    return out
+
+
 _PROVENANCE_COLUMNS = ("concept", "tag", "method", "period", "form", "filed")
 
 
@@ -517,9 +534,14 @@ def _render_comps(result, *, bridge_shown: bool = False) -> None:
     for c in ("EV/Revenue", "EV/Gross Profit", "EV/EBITDA", "EV/EBIT", "P/E"):
         if c in show:
             show[c] = show[c].map(lambda v: format_multiple(v) if pd.notna(v) else "NM")
-    for c in ("Price", "Rule of 40"):
-        if c in show:
-            show[c] = show[c].map(lambda v: f"{v:,.1f}" if pd.notna(v) else "NM")
+    if "Price" in show:
+        show["Price"] = show["Price"].map(
+            lambda v: f"{v:,.2f}" if pd.notna(v) else "NM"
+        )
+    if "Rule of 40" in show:
+        show["Rule of 40"] = show["Rule of 40"].map(
+            lambda v: f"{v:,.1f}" if pd.notna(v) else "NM"
+        )
     for c in ("Market cap", "EV", "Revenue"):
         if c in show:
             show[c] = show[c].map(lambda v: format_money(v) if pd.notna(v) else "NM")
@@ -529,7 +551,11 @@ def _render_comps(result, *, bridge_shown: bool = False) -> None:
     console.print(_frame_table(result.stats, title="Peer statistics", index_label=""))
     console.print()
     console.print(
-        _frame_table(result.implied, title="Implied value for the target", index_label="")
+        _frame_table(
+            _implied_cells(result.implied),
+            title="Implied value for the target",
+            index_label="",
+        )
     )
 
     if result.regression is not None:

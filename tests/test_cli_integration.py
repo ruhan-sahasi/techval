@@ -280,6 +280,20 @@ def test_the_comps_tables_print_their_peer_counts_as_whole_numbers(tmp_path):
     assert " EV/Gross Profit 3 3,154 11.5 32.3 " in text
 
 
+def test_the_implied_values_print_each_kind_of_figure_as_its_kind(tmp_path):
+    """Disney's implied price range printed as "447.0" beside "1,314": one
+    rule by size gave a figure one decimal under 1,000 and none above it.
+    Prices are quoted to the cent, as the page and the DCF quote them, and
+    millions are whole whatever their size."""
+    config = _config(tmp_path)
+    result = runner.invoke(C.app, ["comps", "DIS", "--as-of", AS_OF, "-c", str(config)])
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert " EV/Revenue 3 98,861 8.5 24.1 842,739 2,384,715 446.98 1,313.87 " in text
+    # The peers' own prices are quoted the same way.
+    assert " CRWD 207.80 212,535 " in text
+
+
 def test_no_comps_header_is_cut_short(tmp_path):
     """Thirteen columns overflow the console, and rich narrowed the widest
     together: a header with a space wrapped, but EV/Revenue and EV/EBITDA,
