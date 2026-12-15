@@ -470,7 +470,7 @@ def test_the_whole_company_row_of_a_single_segment_filer_is_refused(assumptions)
 def test_the_mix_check_compares_share_of_value_against_share_of_revenue(assumptions):
     """Cable is 73.7% of the value of the parts on 60% of the revenue."""
     r = _run(assumptions, **CORP)
-    line = next(c for c in r.checks if "Largest segment" in c)
+    line = next(c for c in r.checks if "The largest segment is" in c)
     assert "73.7%" in line
     assert "60.0%" in line
     assert line.startswith("FLAG:")
@@ -480,7 +480,7 @@ def test_the_wedge_between_two_shares_is_given_in_points(assumptions):
     """The gap between 73.7% of value and 60.0% of revenue read "a wedge of
     +13.7%", a proportion of something, where it is a difference of shares."""
     r = _run(assumptions, **CORP)
-    line = next(c for c in r.checks if "Largest segment" in c)
+    line = next(c for c in r.checks if "The largest segment is" in c)
     assert "of segment revenue, a wedge of +13.7 points." in line
 
 
@@ -490,8 +490,21 @@ def test_the_mix_check_names_the_revenue_it_takes_a_share_of(assumptions):
     segment table prints beside it. Disney's Experiences read 37.5% here and
     38.3% there, with nothing to say why."""
     r = _run(assumptions, **CORP)
-    line = next(c for c in r.checks if "Largest segment" in c)
+    line = next(c for c in r.checks if "The largest segment is" in c)
     assert "and 60.0% of segment revenue," in line
+
+
+def test_the_mix_check_names_the_segment_as_prose_does(assumptions):
+    """The name went in through repr: Disney's read "Largest segment
+    'Experiences'", in a programmer's quotes, and a name with an apostrophe in
+    it would have taken double ones. A colon closes the name, which a comma
+    could not for one such as "Parks, Experiences and Products"."""
+    r = _run(assumptions, **CORP)
+    line = next(c for c in r.checks if "The largest segment is" in c)
+    assert line.startswith(
+        "FLAG: The largest segment is Cable: 73.7% of the value of the parts at "
+    )
+    assert "'" not in line and '"' not in line
 
 
 def test_multiples_spanning_an_implausible_range_are_flagged(assumptions):

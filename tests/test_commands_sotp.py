@@ -475,5 +475,8 @@ def test_the_pin_the_flag_names_is_the_one_that_completes(tmp_path):
 def test_the_cross_checks_name_the_wedge_between_revenue_and_value(tmp_path):
     """The mix is the valuation, and the check states it in one line."""
     text = flat(sotp(tmp_path).stdout)
-    assert "Largest segment 'Experiences'" in text
+    assert (
+        " FLAG: The largest segment is Experiences: 70.4% of the value of the parts "
+        "at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. "
+    ) in text
     assert "the consolidated multiple this company trades on is the wrong multiple" in text
