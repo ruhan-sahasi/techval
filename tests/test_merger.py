@@ -910,6 +910,51 @@ def test_a_price_below_book_is_a_bargain_purchase_not_negative_amortisation(pa_c
     assert any(f"difference of {gain:,.0f}mm, the deferred tax asset" in n for n in with_dta.notes)
 
 
+def test_negative_goodwill_is_never_called_a_residual_awaiting_impairment(pa_case):
+    """The note on the intangibles ran unconditionally. Below book it read
+    "Intangibles of 0mm are written up against a deferred tax liability of 0mm
+    ... Goodwill of -6,350mm is the residual and includes that liability",
+    beside the note saying nothing is written up."""
+    _, a, acq, tgt = pa_case
+    rich = replace(tgt, current_assets=10_000.0, current_liabilities=400.0)
+    pa = _rerun(acq, rich, a).purchase_accounting
+    assert pa.opening.goodwill_created < 0
+    assert not [n for n in pa.notes if "Intangibles of" in n or "impairment" in n]
+
+
+def test_a_carryforward_worth_more_than_the_premium_is_a_bargain_too(pa_case):
+    """Above book, the target's carryforward can still take goodwill below zero.
+
+    A 10,000mm carryforward at 24% books a 2,400mm deferred tax asset, more
+    than the 1,844mm of the price left after book equity and the intangibles
+    net of their deferred tax. Goodwill came out at -556mm with no word of a
+    bargain purchase, and the intangibles note called it a residual awaiting
+    impairment.
+    """
+    _, a, acq, tgt = pa_case
+    a.merger.purchase_accounting.target_carryforward = 10_000.0
+    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    assert pa.opening.goodwill_created == pytest.approx(1844.4 - 2400.0)
+    assert (
+        "The target's 10,000mm carryforward is booked as a deferred tax asset of "
+        "2,400mm at 24%, which takes goodwill down by as much. Section 382 slows its "
+        "use but does not shrink it: post-2017 losses do not expire, and deferred "
+        "tax is not discounted. The asset is 556mm more than the 1,844mm of the "
+        "price left after book equity and the intangibles net of their deferred "
+        "tax. Under ASC 805 the 556mm is a bargain purchase gain taken to earnings "
+        "at close once fair values have been reassessed. It is shown here as "
+        "negative goodwill and is deliberately kept out of the pro forma income "
+        "statement, because a one-time gain is not run-rate earnings."
+    ) in pa.notes
+    assert (
+        "Intangibles of 1,060mm are written up against a deferred tax liability of "
+        "254mm at 24%, because a stock deal carries over the seller's tax basis. "
+        "They are amortised over 7 years and touch EPS every quarter."
+    ) in pa.notes
+    assert not [n for n in pa.notes + pa.checks if "impairment" in n]
+
+
 def test_purchase_accounting_off_changes_nothing(hand_case):
     """The switch adds a result. It must not restate one.
 
