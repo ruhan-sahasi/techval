@@ -432,6 +432,22 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_the_projection_sets_its_millions_to_one_precision(tmp_path):
+    """Sized cell by cell, Datadog's taxes read "4.7 70.5 152 245 341", and the
+    working capital change "-39.7 -38.7 -34.6 -27.2 -16.9", with a minus where
+    the statement and the bridge above it bracket a negative. The page sets the
+    money rows to one precision, whole millions once any of them reaches a
+    thousand, so each year's figures line up down its column."""
+    text = flat(run_value("-c", str(_config(tmp_path))).output)
+    rows = (("Taxes", "NOPAT"), ("Change in NWC", "SBC"), ("FCFF", "Discount"))
+    for label, after in rows:
+        row = re.search(rf" {label}((?: \S+){{5}}) {after} ", text)
+        assert row, (label, text)
+        cells = row.group(1).split()
+        assert all(re.fullmatch(r"\(?\d[\d,]*\)?", c) for c in cells), (label, cells)
+    assert re.search(r" Change in NWC \(\d", text), text
+
+
 def test_every_sensitivity_cell_keeps_its_decimal(tmp_path):
     """Buying Disney moves DDOG's EPS by more than 1,000% at some mixes, and the
     grid dropped the decimal above 1,000: "-916.9" stood over "-1,138", and

@@ -471,6 +471,19 @@ def _render_dcf(d) -> None:
     df.index = [f"Year {y}" for y in df.index]
     t = df.transpose()
 
+    # The money rows share one precision, as the page sets them, so each year's
+    # figures line up down its column: whole millions once any of them reaches
+    # a thousand. Sized cell by cell, one row read "4.7 70.5 152 245 341", and
+    # a negative took a minus sign where the tables above bracket it.
+    money = [
+        abs(v)
+        for label, row in t.iterrows()
+        if label not in pct_rows and label != "Discount factor"
+        for v in row
+        if v is not None and pd.notna(v)
+    ]
+    dp = 0 if max(money, default=0.0) >= 1000 else 1
+
     table = Table(title="Projection, USD mm", title_justify="left", box=None,
                   pad_edge=False)
     table.add_column("")
@@ -486,7 +499,7 @@ def _render_dcf(d) -> None:
             elif label == "Discount factor":
                 cells.append(f"{v:.3f}")
             else:
-                cells.append(f"{v:,.0f}" if abs(v) >= 100 else f"{v:,.1f}")
+                cells.append(format_money(v, dp))
         bold = label in ("FCFF", "PV")
         table.add_row(Text(str(label), style="bold" if bold else ""),
                       *(Text(c, style="bold" if bold else "") for c in cells))
