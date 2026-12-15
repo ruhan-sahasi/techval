@@ -387,6 +387,27 @@ def _period_gap_flag(client, ticker: str, report, fin) -> str:
     )
 
 
+def _windows(report, fin) -> str:
+    """Whether the parts and the whole were measured over one window.
+
+    The line gave both dates and then "Where those two periods differ, the
+    parts and the whole are measured over different windows", which left the
+    reader to compare 2025-09-27 with 2025-09-27. When they do differ, the
+    flag before the results has said why and how to close them.
+    """
+    if report.as_of == fin.as_of:
+        return (
+            "The segments and the consolidated figures both cover the twelve "
+            f"months to {fin.as_of}, so the parts and the whole are measured over "
+            "one window."
+        )
+    return (
+        f"The segments cover the year ended {report.as_of} and the consolidated "
+        f"figures the twelve months to {fin.as_of}, so the parts and the whole are "
+        "measured over different windows, as the flag above says."
+    )
+
+
 def _gap_reading(gap: float) -> str:
     """What the gap between the parts and the market says, read by its side.
 
@@ -538,12 +559,7 @@ def _render_sotp(result, fin, report) -> None:
             "deliberately.[/dim]"
         )
 
-    console.print(
-        f"\n[dim]Segments read from {report.accession or 'the filing'} for the year "
-        f"ended {report.as_of}; the bridge to equity uses the trailing twelve "
-        f"months to {fin.as_of}. Where those two periods differ, the parts and the "
-        "whole are measured over different windows.[/dim]"
-    )
+    console.print(f"\n[dim]{_windows(report, fin)}[/dim]")
     print_notes(console, result.checks, heading="Cross-checks")
     # The segment reader's flags first: a figure tagged twice, or a residual no
     # reconciling item explains, is a doubt about the inputs every part rests on,

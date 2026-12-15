@@ -401,6 +401,31 @@ def test_a_zero_discount_prints_as_zero_rather_than_as_minus_zero(tmp_path):
     assert row.split()[-1] == "0"
 
 
+def test_the_closing_line_says_whether_the_parts_and_the_whole_share_a_window(
+    tmp_path,
+):
+    """It gave two dates and then "Where those two periods differ, the parts and
+    the whole are measured over different windows", which left the reader to
+    compare 2025-09-27 with 2025-09-27."""
+    out = flat(sotp(tmp_path).stdout)
+    assert (
+        " The segments and the consolidated figures both cover the twelve months to "
+        "2025-09-27, so the parts and the whole are measured over one window. "
+    ) in out
+    assert "Where those two periods differ" not in out
+
+    # A run a quarter on, which the flag before the results has already named.
+    class Dated:
+        def __init__(self, day: date):
+            self.as_of = day
+
+    assert C._windows(Dated(date(2025, 9, 27)), Dated(date(2025, 12, 27))) == (
+        "The segments cover the year ended 2025-09-27 and the consolidated figures "
+        "the twelve months to 2025-12-27, so the parts and the whole are measured "
+        "over different windows, as the flag above says."
+    )
+
+
 def test_the_period_mismatch_is_named_before_the_coverage_check_refuses(tmp_path):
     """The parts are annual and the whole is trailing twelve months.
 
