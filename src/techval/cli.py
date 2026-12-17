@@ -420,6 +420,9 @@ def _stats_cells(stats: pd.DataFrame) -> pd.DataFrame:
 
 
 _PROVENANCE_COLUMNS = ("concept", "tag", "method", "period", "form", "filed")
+# The table is headed in words, as the page heads the same columns. The row's
+# own keys headed it: "concept tag method period form filed".
+_PROVENANCE_HEADS = ("Concept", "Tag", "Method", "Period", "Form", "Last filed")
 
 
 def _provenance_cells(row: dict[str, str]) -> list[str]:
@@ -956,8 +959,8 @@ def fetch(
 
         print_rule(console, "Provenance")
         t = Table(box=None, pad_edge=False)
-        for col in _PROVENANCE_COLUMNS:
-            t.add_column(col, overflow="fold")
+        for head in _PROVENANCE_HEADS:
+            t.add_column(head, overflow="fold")
         for row in fin.provenance_rows():
             t.add_row(*_provenance_cells(row))
         console.print(t)

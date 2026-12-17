@@ -367,6 +367,20 @@ def test_the_provenance_table_leaves_no_comma_alone_and_no_note_apart(tmp_path):
     assert not re.search(r"\s,\s", result.output)
 
 
+def test_the_provenance_table_is_headed_as_the_page_heads_it(tmp_path):
+    """It was headed with the row's own keys, "concept tag method period form
+    filed", where every other table is headed in words and the page heads the
+    same columns "Concept", "Tag", "Method" and "Last filed"."""
+    result = runner.invoke(
+        C.app, ["fetch", "DDOG", "--as-of", AS_OF, "-c", str(_config(tmp_path))]
+    )
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert re.search(
+        r" Provenance ─+ Concept Tag Method Period Form Last filed revenue ", text
+    ), text
+
+
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
     """Its bridge section prints them, so the comps further down do not."""
     config = _config(tmp_path)
