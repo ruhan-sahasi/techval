@@ -432,6 +432,22 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_the_projection_sets_its_millions_to_one_precision(tmp_path):
+    """Sized cell by cell, Datadog's taxes read "4.7 70.5 152 245 341", and the
+    working capital change "-39.7 -38.7 -34.6 -27.2 -16.9", with a minus where
+    the statement and the bridge above it bracket a negative. The page sets the
+    money rows to one precision, whole millions once any of them reaches a
+    thousand, so each year's figures line up down its column."""
+    text = flat(run_value("-c", str(_config(tmp_path))).output)
+    rows = (("Taxes", "NOPAT"), ("Change in NWC", "SBC"), ("FCFF", "Discount"))
+    for label, after in rows:
+        row = re.search(rf" {label}((?: \S+){{5}}) {after} ", text)
+        assert row, (label, text)
+        cells = row.group(1).split()
+        assert all(re.fullmatch(r"\(?\d[\d,]*\)?", c) for c in cells), (label, cells)
+    assert re.search(r" Change in NWC \(\d", text), text
+
+
 def test_every_sensitivity_cell_keeps_its_decimal(tmp_path):
     """Buying Disney moves DDOG's EPS by more than 1,000% at some mixes, and the
     grid dropped the decimal above 1,000: "-916.9" stood over "-1,138", and
@@ -543,21 +559,46 @@ def test_the_strike_in_the_convertibles_block_reaches_neither_side_of_a_merger(t
     unnamed = _datadog_buys_zscaler(
         tmp_path, body="convertibles:\n  conversion_price: 148.15\n"
     )
-    assert "Equity purchase price 34,596.09" in plain
+    assert "Equity purchase price 34,596 " in plain
     assert _figures(unnamed) == _figures(plain)
     assert "The 148.15 in convertibles.conversion_price is one company's strike" in unnamed
 
 
+def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
+    """One precision a table put the purchase price in millions to the cent,
+    "Equity purchase price 34,596.09", over a sources and uses table that gives
+    it as 34,596, and the net incomes to three places, "177.584", because the
+    EPS beneath them took three. The pro forma table and the page set each row
+    as its kind, and so do these: a price to the cent, EPS to three places, a
+    share count in millions to one, and the other millions whole in the
+    consideration and to one place in the accretion."""
+    text = _datadog_buys_zscaler(tmp_path)
+    assert " Offer price per share 215.93 Premium " in text
+    assert " Equity purchase price 34,596 + Target net debt assumed " in text
+    assert re.search(
+        r" Exchange ratio \(acquirer shares per target share\) \d\.\d\d "
+        r"New acquirer shares issued \(mm\) [\d,]+\.\d New debt raised [\d,]+ "
+        r"Balance sheet cash used [\d,]+ Mix: cash ",
+        text,
+    ), text
+    assert re.search(r" DDOG net income \(standalone\) [\d,]+\.\d \+ ZS net ", text)
+    assert re.search(
+        r" Pro forma diluted shares \(mm\) [\d,]+\.\d Acquirer standalone EPS "
+        r"\d\.\d{3} Pro forma EPS \(?\d\.\d{3}\)? ",
+        text,
+    ), text
+
+
 def test_each_side_of_a_merger_takes_the_strike_set_for_it(tmp_path):
     target = _datadog_buys_zscaler(tmp_path, merger="  target_conversion_price: 148.15\n")
-    assert "Equity purchase price 37,068.54" in target
+    assert "Equity purchase price 37,069 " in target
     assert "ZS's 1,696mm of convertible notes convert at the 215.93 offer" in target
 
     # Datadog's 985.5mm of notes leave its net debt, and the price does not move.
     acquirer = _datadog_buys_zscaler(
         tmp_path, merger="  acquirer_conversion_price: 148.15\n"
     )
-    assert "Equity purchase price 34,596.09" in acquirer
+    assert "Equity purchase price 34,596 " in acquirer
     assert "Pro forma net debt of 10,535mm" in acquirer
     assert "Pro forma net debt of 11,520mm" in _datadog_buys_zscaler(tmp_path)
 
@@ -650,7 +691,7 @@ def test_the_merger_command_repays_the_targets_borrowings_when_told_to(tmp_path)
         "Repayment of target borrowings",
         "DIS interest no longer paid",
         "of target borrowings are repaid at close",
-        "prepayment premium paid on them 460.41",
+        "prepayment premium paid on them 460 ",
         "Prepayment premium on them 460",
     ):
         assert text in out, text

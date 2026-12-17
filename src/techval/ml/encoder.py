@@ -405,11 +405,17 @@ def build_dataset(
         f"{len(examples):,} directed training pairs from {len(kept_groups):,} "
         f"disclosed groups over {len(panel_dates):,} panel dates."
     ]
-    if dropped["peer not in the candidate universe"]:
+    # A count of namings, not of companies: a peer three groups name is counted
+    # three times. It read "495 named peers never entered the candidate
+    # universe" beside the evaluation's "2,184 of 2,540 named peers are in" it,
+    # two such counts over different groups that read as companies and disagreed.
+    outside = dropped["peer not in the candidate universe"]
+    if outside:
         notes.append(
-            f"{dropped['peer not in the candidate universe']:,} named peers never "
-            "entered the candidate universe. They stay in the relevance set, so "
-            "the loss lands in recall where it belongs. The itemised census is "
+            f"Disclosed groups named {counted(outside, 'peer')} outside the "
+            "candidate universe, a company counted once for each group that named "
+            "it. They stay in the relevance set, so the loss lands in recall where "
+            "it belongs. The census of the companies themselves, one row each, is "
             "peer_survivorship.csv, written beside the artifacts by "
             "`python -m techval.ml.peer_labels`; which of them left through an "
             "acquisition needs deal_events over the same names, which is a live "
@@ -2024,10 +2030,14 @@ def evaluate_peer_encoder(
         "named peers": float(named),
         "in_universe": in_universe / named if named else float("nan"),
     }
+    # Namings again, as the training note counts them, and said to be.
     notes.append(
-        f"{in_universe:,} of {named:,} named peers ({in_universe / named:.1%}) are in "
-        "the candidate universe. Recall at any k is capped by that share, and the "
-        "shortfall is a property of the universe rather than of any ranker."
+        f"Of the {named:,} peers named by the "
+        f"{counted(len(relevance), 'scored query', 'scored queries')}, a company "
+        f"counted once for each query that names it, {in_universe:,} "
+        f"({in_universe / named:.1%}) are in the candidate universe. Recall at any "
+        "k is capped by that share, and the shortfall is a property of the "
+        "universe rather than of any ranker."
     )
     if gated:
         # NDCG is defined only where a ranked candidate is relevant, so the gated

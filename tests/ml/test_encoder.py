@@ -353,6 +353,25 @@ def test_a_peer_outside_the_universe_is_dropped_from_training_and_kept_in_releva
     ).peers
 
 
+def test_the_note_on_peers_outside_the_universe_counts_namings(synthetic):
+    """It read "495 named peers never entered the candidate universe" in the
+    report that also says "2,184 of 2,540 named peers (86.0%) are in the
+    candidate universe", whose shortfall is 356. Both count namings, over
+    different groups, and both read as counts of companies that disagree."""
+    rng = np.random.default_rng(23)
+    groups = _synthetic_groups()
+    groups[0].peers = sorted(set(groups[0].peers) | {"NOTINUNIVERSE"})
+    dataset = build_dataset(groups, _synthetic_panel(rng), _synthetic_corpora(rng))
+    assert dataset.dropped["peer not in the candidate universe"] == 1
+    note = next(n for n in dataset.notes if "outside the candidate universe" in n)
+    assert note.startswith(
+        "Disclosed groups named 1 peer outside the candidate universe, a company "
+        "counted once for each group that named it. They stay in the relevance "
+        "set, "
+    ), note
+    assert "The census of the companies themselves, one row each, is " in note
+
+
 def test_a_dataset_with_no_corpus_for_a_panel_date_is_refused(synthetic):
     partial = dict(synthetic.corpora)
     partial.pop(_DATES[-1])
@@ -740,6 +759,18 @@ def evaluated(synthetic):
         epochs=10,
         patience=10,
     )
+
+
+def test_the_coverage_note_says_it_counts_namings(evaluated):
+    """It read "2,184 of 2,540 named peers (86.0%) are in the candidate
+    universe": a count of namings, one for each query that names a peer, which
+    read as a count of companies beside the training note's own count."""
+    note = next(n for n in evaluated.notes if "are in the candidate universe" in n)
+    assert note.startswith("Of the "), note
+    assert (
+        f" peers named by the {evaluated.n_queries} scored queries, a company "
+        "counted once for each query that names it, "
+    ) in note
 
 
 def test_every_baseline_is_scored_on_identical_queries(evaluated):

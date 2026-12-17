@@ -383,12 +383,12 @@ def test_every_baseline_is_printed_on_the_same_queries(warm_run):
     encoder's score alone would leave that indistinguishable from comparability.
     """
     for method in (
-        "popularity prior",
-        "size and growth",
-        "fundamentals cosine",
-        "text cosine",
+        "Popularity prior",
+        "Size and growth",
+        "Fundamentals cosine",
+        "Text cosine",
     ):
-        assert method in warm_run
+        assert re.search(rf" {method} \d\.\d{{4}} ", warm_run), method
     assert "Correlation with the popularity order" in warm_run
 
 
@@ -396,9 +396,21 @@ def test_the_method_table_counts_its_queries_in_whole_numbers(warm_run):
     """Every row is scored on the queries the headline counts, and says how
     many as a count: 24, not 24.0000 printed to the scores' four places."""
     scored = re.search(r"Queries scored (\d[\d,]*) ", warm_run)
-    row = re.search(r" encoder (?:\d\.\d{4} ){4}(\S+) ", warm_run)
+    row = re.search(r" Encoder (?:\d\.\d{4} ){4}(\S+) ", warm_run)
     assert scored and row, warm_run
     assert row.group(1) == scored.group(1)
+
+
+def test_the_method_table_is_headed_in_words(warm_run):
+    """It printed the frame's own names, "method ndcg@10 ndcg_sd precision@10
+    recall@10 n_queries", over "text lsa cosine", in a report whose other
+    tables are headed in words and whose prose writes the metric NDCG@10."""
+    assert re.search(
+        r" Method NDCG@(\d+) SD across queries Precision@\1 Recall@\1 Queries ",
+        warm_run,
+    ), warm_run
+    assert "ndcg_sd" not in warm_run and "n_queries" not in warm_run
+    assert re.search(r" Text LSA cosine \d\.\d{4} ", warm_run), warm_run
 
 
 def test_the_verdict_opens_its_paragraph_as_a_sentence(warm_run):
