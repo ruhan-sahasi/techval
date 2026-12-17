@@ -447,6 +447,21 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_a_grid_narrower_than_its_title_keeps_the_title_on_one_line(tmp_path):
+    """The table's title wrapped at the table's own width, so the five-column
+    grid under it was headed "Implied price per share: WACC by" with "terminal
+    growth" on a line of its own, splitting the name of an axis. The title now
+    sits on its own line above the grid, which keeps its width."""
+    result = run_value("-c", str(_config(tmp_path)))
+    lines = [
+        re.sub(r"\x1b\[[0-9;]*m", "", line).rstrip()
+        for line in result.output.splitlines()
+    ]
+    assert "Implied price per share: WACC by terminal growth" in lines, lines
+    grid = lines.index("Implied price per share: WACC by terminal growth") + 1
+    assert re.fullmatch(r"WACC +1\.5% +2\.0% +2\.5% +3\.0% +3\.5%", lines[grid])
+
+
 def test_a_span_of_dates_in_a_note_reads_as_prose(tmp_path):
     """The engine writes a span of dates as 2024-09-29..2025-09-27, the form the
     page reads and sets as "29 Sep 2024 to 27 Sep 2025". Printed as it came,

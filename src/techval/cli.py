@@ -24,6 +24,7 @@ from pathlib import Path
 
 import pandas as pd
 import typer
+from rich.console import Group, RenderableType
 from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
@@ -172,8 +173,10 @@ def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Tabl
     return t
 
 
-def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Table:
-    """A frame as a table, figures to one decimal place.
+def _frame_table(
+    df: pd.DataFrame, *, title: str, index_label: str = ""
+) -> RenderableType:
+    """A frame as a table, figures to one decimal place, under its title.
 
     Every figure, whatever its size. The decimal used to go at 1,000, and in a
     grid of one kind of figure that set "-916.9" over "-1,138". A table that
@@ -188,8 +191,13 @@ def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Tabl
     narrows its widest columns together, and a header with no space to wrap at
     was cut short instead: EV/EBITDA printed as "EV/EBIT…", another multiple's
     name. The headers with spaces wrap and take the squeeze.
+
+    The title is a line of its own above the table. As the table's title it
+    wrapped at the table's width, and a five-column grid was headed
+    "Implied price per share: WACC by" over "terminal growth", which split the
+    name of an axis. It keeps the style a table title takes.
     """
-    t = Table(title=title, title_justify="left", box=None, pad_edge=False)
+    t = Table(box=None, pad_edge=False)
     t.add_column(index_label, no_wrap=True)
     for c in df.columns:
         t.add_column(str(c), justify="right", no_wrap=" " not in str(c))
@@ -205,7 +213,7 @@ def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Tabl
             else:
                 cells.append(str(v))
         t.add_row(str(idx), *cells)
-    return t
+    return Group(Text(title, style="table.title"), t) if title else t
 
 
 def _setup(config: Path | None, no_cache: bool, as_of: str | None = None):
