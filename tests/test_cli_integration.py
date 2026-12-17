@@ -432,6 +432,23 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_a_span_of_dates_in_a_note_reads_as_prose(tmp_path):
+    """The engine writes a span of dates as 2024-09-29..2025-09-27, the form the
+    page reads and sets as "29 Sep 2024 to 27 Sep 2025". Printed as it came,
+    Disney's lease cost note read "the figure shown covers
+    2024-09-29..2025-09-27, not the trailing twelve months"."""
+    result = runner.invoke(
+        C.app, ["value", "DIS", "--as-of", AS_OF, "-c", str(_config(tmp_path))]
+    )
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        "the figure shown covers 2024-09-29 to 2025-09-27, not the trailing twelve "
+        "months."
+    ) in text
+    assert "2024-09-29..2025-09-27" not in text
+
+
 def test_the_projection_sets_its_millions_to_one_precision(tmp_path):
     """Sized cell by cell, Datadog's taxes read "4.7 70.5 152 245 341", and the
     working capital change "-39.7 -38.7 -34.6 -27.2 -16.9", with a minus where

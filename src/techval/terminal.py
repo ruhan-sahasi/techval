@@ -11,6 +11,7 @@ commands print wider than the rest.
 from __future__ import annotations
 
 import math
+import re
 import sys
 
 from rich.console import Console
@@ -28,15 +29,26 @@ def print_rule(console: Console, title: str) -> None:
     console.rule(Text(title, style="bold"), style="dim")
 
 
+# The engine writes a span of dates as 2024-09-29..2025-09-27, the form the page
+# reads and sets as "29 Sep 2024 to 27 Sep 2025". A printed note sets it as a
+# sentence would.
+_DATE_SPAN = re.compile(r"\b(\d{4}-\d{2}-\d{2})\.\.(\d{4}-\d{2}-\d{2})\b")
+
+
 def print_notes(console: Console, items, *, heading: str = "Notes") -> None:
-    """Each item on its own line, a flag or warning in yellow; empty items are skipped."""
+    """Each item on its own line, a flag or warning in yellow; empty items are skipped.
+
+    A span of dates reads "2024-09-29 to 2025-09-27". As the engine writes it,
+    Disney's lease cost note said the figure "covers 2024-09-29..2025-09-27".
+    """
     items = [i for i in items if i]
     if not items:
         return
     console.print(f"\n[bold]{heading}[/bold]")
     for n in items:
         style = "yellow" if str(n).upper().startswith(("FLAG", "WARN")) else "dim"
-        console.print(Text(f"  - {n}", style=style))
+        line = _DATE_SPAN.sub(r"\1 to \2", str(n))
+        console.print(Text(f"  - {line}", style=style))
 
 
 def print_refusal(console: Console, exc: Exception) -> None:
