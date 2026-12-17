@@ -451,11 +451,29 @@ def _render_bridge(bridge, fin) -> None:
         f"\n[dim]Convention: {bridge.lease_convention}. "
         f"Multiples pair this EV with {label} = {format_money(den, 1)}.[/dim]"
     )
-    console.print(
-        f"[dim]EV excluding operating leases {format_money(bridge.ev_excluding_leases)}   "
-        f"including {format_money(bridge.ev_including_leases)}[/dim]"
-    )
+    console.print(f"[dim]{_lease_values(bridge, fin)}[/dim]")
     print_notes(console, bridge.notes)
+
+
+def _lease_values(bridge, fin) -> str:
+    """Enterprise value without operating leases and, where it can be formed, with.
+
+    A filer that tags its lease liability in its annual report alone has none
+    read at a quarter's balance sheet, and the figure including leases came out
+    equal to the one without: Disney's read "excluding operating leases 235,893
+    including 235,893" while it pays 773mm a year in lease cost. Where cost is
+    read and no liability is, the line says so instead.
+    """
+    ev = format_money(bridge.ev_excluding_leases)
+    excluding = f"EV excluding operating leases {ev}"
+    cost = fin.operating_lease_cost or 0.0
+    if fin.operating_lease_liability <= 0 and cost > 0:
+        return (
+            f"{excluding}. No operating lease liability is read at {fin.as_of}, "
+            f"though {format_money(cost)}mm of operating lease cost is, so there is "
+            "no figure including them."
+        )
+    return f"{excluding}   including {format_money(bridge.ev_including_leases)}"
 
 
 def _render_wacc(w) -> None:

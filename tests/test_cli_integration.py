@@ -461,6 +461,27 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_no_lease_inclusive_value_is_printed_without_a_lease_liability(tmp_path):
+    """Disney tags its operating lease liability in its annual report only, so
+    none is read at a quarter's balance sheet, and the line under the bridge
+    read "EV excluding operating leases 235,893 including 235,893": a company
+    paying 773mm a year in lease cost, priced as though it had no leases."""
+    config = str(_config(tmp_path))
+    result = runner.invoke(C.app, ["value", "DIS", "--as-of", AS_OF, "-c", config])
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        " EV excluding operating leases 235,893. No operating lease liability is "
+        "read at 2026-06-27, though 773mm of operating lease cost is, so there is "
+        "no figure including them. "
+    ) in text
+    assert "including 235,893" not in text
+
+    # A filer whose liability is read keeps both figures.
+    text = flat(run_value("-c", config).output)
+    assert " EV excluding operating leases 78,659 including 78,952 " in text
+
+
 def test_a_grid_narrower_than_its_title_keeps_the_title_on_one_line(tmp_path):
     """The table's title wrapped at the table's own width, so the five-column
     grid under it was headed "Implied price per share: WACC by" with "terminal
