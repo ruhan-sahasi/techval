@@ -275,9 +275,24 @@ def test_the_comps_tables_print_their_peer_counts_as_whole_numbers(tmp_path):
     result = runner.invoke(C.app, ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)])
     assert result.exit_code == 0, result.output
     text = flat(result.output)
-    assert " n 3 3 0 0 0 Min 7.4 9.6 NM NM NM " in text
-    assert " EV/Revenue 3 3,967 8.5 24.1 " in text
-    assert " EV/Gross Profit 3 3,154 11.5 32.3 " in text
+    assert " n 3 3 0 0 0 Min 7.4x 9.6x NM NM NM " in text
+    assert " EV/Revenue 3 3,967 8.5x 24.1x " in text
+    assert " EV/Gross Profit 3 3,154 11.5x 32.3x " in text
+
+
+def test_the_peer_statistics_are_written_as_multiples(tmp_path):
+    """The peer table writes a multiple as 38.6x, and the page writes the implied
+    table's quartiles the same way, but the statistics under the peer table and
+    the quartiles beside the implied values printed bare: "Min 7.4 9.6", "8.5
+    24.1". The count of peers beside them stays a count."""
+    config = _config(tmp_path)
+    args = ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert " n 3 3 0 0 0 Min 7.4x 9.6x NM NM NM p25 8.5x 11.5x NM NM NM " in text
+    assert " Median 9.6x 13.3x NM NM NM " in text
+    assert " EV/Revenue 3 3,967 8.5x 24.1x 33,814 95,685 103.05 271.67 " in text
 
 
 def test_the_implied_values_print_each_kind_of_figure_as_its_kind(tmp_path):
@@ -289,7 +304,7 @@ def test_the_implied_values_print_each_kind_of_figure_as_its_kind(tmp_path):
     result = runner.invoke(C.app, ["comps", "DIS", "--as-of", AS_OF, "-c", str(config)])
     assert result.exit_code == 0, result.output
     text = flat(result.output)
-    assert " EV/Revenue 3 98,861 8.5 24.1 842,739 2,384,715 446.98 1,313.87 " in text
+    assert " EV/Revenue 3 98,861 8.5x 24.1x 842,739 2,384,715 446.98 1,313.87 " in text
     # The peers' own prices are quoted the same way.
     assert " CRWD 207.80 212,535 " in text
 

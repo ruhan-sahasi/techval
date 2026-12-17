@@ -383,8 +383,8 @@ def _implied_cells(implied: pd.DataFrame) -> pd.DataFrame:
 
     Millions are whole and prices go to the cent, as the page and the DCF quote
     them. One rule by size printed Disney's implied range as "447.0" beside
-    "1,314". The peer multiples keep their decimal, and the count its whole
-    number, in the table itself.
+    "1,314". The peer quartiles are multiples, "8.5x", as the page writes them,
+    and the count keeps its whole number in the table itself.
     """
     out = implied.copy()
     for c in out.columns:
@@ -392,6 +392,22 @@ def _implied_cells(implied: pd.DataFrame) -> pd.DataFrame:
             out[c] = out[c].map(lambda v: f"{v:,.2f}" if pd.notna(v) else "NM")
         elif c in ("Target metric", "Implied EV low", "Implied EV high"):
             out[c] = out[c].map(lambda v: format_money(v) if pd.notna(v) else "NM")
+        elif c.startswith("Peer "):
+            out[c] = out[c].map(format_multiple)
+    return out
+
+
+def _stats_cells(stats: pd.DataFrame) -> pd.DataFrame:
+    """The peer statistics written as the multiples they are.
+
+    The peer table above them writes a multiple as 38.6x, and so does the page,
+    but the statistics printed bare: "Min 7.4 9.6". The row counting the peers
+    behind each column stays a count.
+    """
+    out = stats.astype(object)
+    for idx in out.index:
+        if idx != "n":
+            out.loc[idx] = [format_multiple(v) for v in stats.loc[idx]]
     return out
 
 
@@ -589,7 +605,7 @@ def _render_comps(result, *, bridge_shown: bool = False) -> None:
     console.print(_frame_table(show.set_index("Ticker"), title="", index_label="Ticker"))
 
     console.print()
-    console.print(_frame_table(result.stats, title="Peer statistics", index_label=""))
+    console.print(_frame_table(_stats_cells(result.stats), title="Peer statistics"))
     console.print()
     console.print(
         _frame_table(
