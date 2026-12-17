@@ -461,6 +461,26 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path):
+    """It read "Multiples pair this EV with EBITDA (after operating lease cost,
+    per ASC 842) = 78.3.", an equals sign in a sentence, and "= n/a." where the
+    figure cannot be formed. The figure is in millions, as the report's other
+    sentences give one, and its absence is said in words."""
+    config = str(_config(tmp_path))
+    text = flat(run_value("-c", config).output)
+    assert (
+        " Multiples pair this EV with EBITDA (after operating lease cost, per ASC "
+        "842) of 78mm. "
+    ) in text
+    args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    assert (
+        " Multiples pair this EV with EBITDA (after operating lease cost, per ASC "
+        "842), which cannot be formed from this filer's tags. "
+    ) in flat(result.output)
+
+
 def test_no_lease_inclusive_value_is_printed_without_a_lease_liability(tmp_path):
     """Disney tags its operating lease liability in its annual report only, so
     none is read at a quarter's balance sheet, and the line under the bridge

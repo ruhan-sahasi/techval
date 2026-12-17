@@ -19,6 +19,7 @@ each module documents for itself.
 
 from __future__ import annotations
 
+import math
 from datetime import date
 from pathlib import Path
 
@@ -446,11 +447,17 @@ def _provenance_cells(row: dict[str, str]) -> list[str]:
 def _render_bridge(bridge, fin) -> None:
     print_rule(console, "Enterprise value bridge")
     console.print(_kv_table(bridge.rows(), title="", dp=1))
+    # The earnings figure in millions, as the report's sentences give one. It
+    # read "with EBITDA (after operating lease cost, per ASC 842) = 78.3.", and
+    # "= n/a." where the figure cannot be formed.
     den, label = bridge.multiple_denominator(fin)
-    console.print(
-        f"\n[dim]Convention: {bridge.lease_convention}. "
-        f"Multiples pair this EV with {label} = {format_money(den, 1)}.[/dim]"
+    pairs = (
+        f"Multiples pair this EV with {label} of {den:,.0f}mm."
+        if den is not None and math.isfinite(den)
+        else f"Multiples pair this EV with {label}, which cannot be formed from "
+        "this filer's tags."
     )
+    console.print(f"\n[dim]Convention: {bridge.lease_convention}. {pairs}[/dim]")
     console.print(f"[dim]{_lease_values(bridge, fin)}[/dim]")
     print_notes(console, bridge.notes)
 
