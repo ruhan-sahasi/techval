@@ -25,6 +25,7 @@ from techval.ev_bridge import (
     equity_value_from_dcf_ev,
     equity_value_from_ev,
 )
+from techval.prose import with_article
 from techval.wacc import compute_wacc
 
 from conftest import load_facts, load_payload
@@ -312,6 +313,19 @@ def test_a_return_is_read_with_the_article_its_figure_takes(
     d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
     assert any("growth at an 11.3% return on" in c for c in d.checks)
     assert "at an 11.3% return on capital" in d.terminal_value_driver.note
+
+
+def test_a_return_equal_to_the_wacc_is_written_as_the_wacc_is(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """Datadog's checks named "the 12.97% WACC" and two lines on derived the
+    value driver's reinvestment "at a 13.0% return", the same rate rounded
+    another way. A return the configuration states keeps its own figure."""
+    assumptions.dcf.terminal.terminal_roic = None
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    rate = with_article(f"{wacc_result.wacc:.2%}")
+    assert any(f"growth at {rate} return on" in c for c in d.checks)
+    assert f"at {rate} return on capital" in d.terminal_value_driver.note
 
 
 def test_a_method_naming_a_terminal_value_is_hyphenated(
