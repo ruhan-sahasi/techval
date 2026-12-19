@@ -380,7 +380,7 @@ def _render_purchase_accounting(pa) -> None:
     # percent row prints NM in exactly the years the model refused to quote one.
     t.add_row(
         Text("Accretion / (dilution), $", style="bold"),
-        *[Text(format_money(dollars, 3)) for _, dollars, _ in pa.accretion_by_year],
+        *[Text(format_money(amount, 3)) for _, amount, _ in pa.accretion_by_year],
     )
     if any(pct is not None for _, _, pct in pa.accretion_by_year):
         t.add_row(

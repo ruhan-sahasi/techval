@@ -11,10 +11,15 @@ import pytest
 
 from techval.config import Assumptions
 from techval.edgar import Provenance
-from techval.errors import ConfigError, MissingDataError
+from techval.errors import ConfigError, MissingDataError, NotMeaningfulError
 from techval.ev_bridge import build_ev_bridge
 from techval.financials import Financials, build_financials
-from techval.merger import _target_book_equity, run_merger, side_assumptions
+from techval.merger import (
+    _accretion_percent,
+    _target_book_equity,
+    run_merger,
+    side_assumptions,
+)
 
 from conftest import hand_financials, load_facts, pinned_assumptions
 
@@ -1490,14 +1495,16 @@ def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
     horizon = next(c for c in pa.checks if c.startswith("The deal does not turn"))
     year_one = next(c for c in pa.checks if c.startswith("Year-one dilution"))
     assert (
-        f"year 3 is still {-pa.accretion_by_year[-1][1]:,.3f} per share dilutive."
+        f"year 3 is still ${-pa.accretion_by_year[-1][1]:,.3f} per share dilutive."
         in horizon
     )
     assert year_one.startswith(
-        f"Year-one dilution of {-pa.accretion_by_year[0][1]:,.3f} per share is not "
+        f"Year-one dilution of ${-pa.accretion_by_year[0][1]:,.3f} per share is not "
         "explained by the intangible amortisation."
     )
-    assert re.search(r"the deal is still \d[\d,]*\.\d{3} per share dilutive,", year_one)
+    assert re.search(
+        r"the deal is still \$\d[\d,]*\.\d{3} per share dilutive,", year_one
+    )
     assert not re.search(r"-\d", horizon + year_one)
 
 
@@ -1511,7 +1518,7 @@ def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
         c for c in r.purchase_accounting.checks if c.startswith("Accretive from year")
     )
     assert line.startswith(
-        f"Accretive from year one, at {first:,.3f} per share after the intangible "
+        f"Accretive from year one, at ${first:,.3f} per share after the intangible "
         "amortisation"
     )
     a.merger.synergies.cost_to_achieve = 1_000.0
@@ -1520,8 +1527,8 @@ def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
     path = pa.accretion_by_year
     line = next(c for c in pa.checks if c.startswith("Dilutive in year one"))
     assert line.startswith(
-        f"Dilutive in year one at {-path[0][1]:,.3f} per share and crossing into "
-        f"accretion in year 2 at {path[1][1]:,.3f} per share."
+        f"Dilutive in year one at ${-path[0][1]:,.3f} per share and crossing into "
+        f"accretion in year 2 at ${path[1][1]:,.3f} per share."
     )
 
 
@@ -1533,7 +1540,11 @@ def test_cash_accretion_is_quoted_per_share(pa_case):
     a.merger.synergies.pretax_cost_synergies = 0.0
     pa = _rerun(acq, tgt, a).purchase_accounting
     line = next(c for c in pa.checks if c.startswith("The whole of the"))
-    assert re.search(r"the deal is \d[\d,]*\.\d{3} per share accretive\. That", line)
+    assert re.search(
+        r"Excluding it, \d[\d,]*mm pre-tax and \$\d[\d,]*\.\d{3} per share after tax, "
+        r"the deal is \$\d[\d,]*\.\d{3} per share accretive\. That",
+        line,
+    )
 
 
 def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
@@ -1967,6 +1978,26 @@ def test_a_rate_stands_where_the_target_files_no_interest(hand_case, rate, back)
         )
 
 
+def test_a_standalone_eps_too_small_to_divide_by_is_quoted_in_dollars():
+    """The refusal quoted "Standalone EPS of 0.04" against "the 0.10 floor"."""
+    floor = r"EPS of \$0\.04 is below the \$0\.10 floor"
+    with pytest.raises(NotMeaningfulError, match=floor):
+        _accretion_percent(0.01, 0.04)
+    with pytest.raises(NotMeaningfulError, match=r"EPS of -\$0\.25 is not positive"):
+        _accretion_percent(0.01, -0.25)
+
+
+def test_the_rule_of_thumb_quotes_the_full_calculation_as_an_amount(hand_case):
+    """"The full calculation gives -1.719 per share" (DDOG for MDB) signed an
+    amount in figures and left its unit off. The hand case is 0.352 accretive."""
+    r, *_ = hand_case
+    line = next(c for c in r.checks if c.startswith("At 50% cash"))
+    assert line.endswith(
+        "so the rule predicts accretion. The full calculation gives accretion of "
+        "$0.352 per share, which agrees."
+    )
+
+
 def test_the_rule_of_thumb_names_the_converted_notes_interest_it_leaves_out(hand_case):
     """At an 80% premium the yield bought is below the blended cost of the
     consideration, so the rule predicts dilution, and the synergies make the
@@ -1984,6 +2015,9 @@ def test_the_rule_of_thumb_names_the_converted_notes_interest_it_leaves_out(hand
     )
     line = next(c for c in _rerun(acq, tgt, a).checks if c.startswith("At 50% cash"))
     assert "rule predicts dilution" in line and "disagrees" in line
+    assert re.search(
+        r"The full calculation gives accretion of \$\d\.\d{3} per share", line
+    )
     assert line.endswith(
         "the yield given up on cash spent, and the interest the target's converted "
         "notes stop charging."

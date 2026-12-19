@@ -861,18 +861,18 @@ def _accretion_percent(accretion_dollars: float, standalone_eps: float) -> float
     """
     if standalone_eps <= 0:
         raise NotMeaningfulError(
-            f"Standalone EPS of {standalone_eps:,.2f} is not positive, so percentage "
-            "accretion inverts: an improvement in a loss divided by a negative base "
-            "prints with the wrong sign. The cents per share figure is the only one "
-            "that means anything here."
+            f"Standalone EPS of {dollars(standalone_eps)} is not positive, so "
+            "percentage accretion inverts: an improvement in a loss divided by a "
+            "negative base prints with the wrong sign. The cents per share figure is "
+            "the only one that means anything here."
         )
     if standalone_eps < _MIN_EPS_FOR_PERCENT:
         raise NotMeaningfulError(
-            f"Standalone EPS of {standalone_eps:,.2f} is below the "
-            f"{_MIN_EPS_FOR_PERCENT:,.2f} floor this engine will express a percentage "
-            "against. Dividing by a base that close to zero produces a figure that "
-            "moves with the denominator rather than with the deal. Read the cents "
-            "per share instead."
+            f"Standalone EPS of {dollars(standalone_eps)} is below the "
+            f"{dollars(_MIN_EPS_FOR_PERCENT)} floor this engine will express a "
+            "percentage against. Dividing by a base that close to zero produces a "
+            "figure that moves with the denominator rather than with the deal. Read "
+            "the cents per share instead."
         )
     return accretion_dollars / standalone_eps
 
@@ -1292,6 +1292,20 @@ def accretion_sensitivity(
     return frame
 
 
+def _per_share_effect(amount: float) -> str:
+    """Accretion or dilution as an amount the word gives the sign of.
+
+    "accretion of $0.352 per share", "dilution of $1.719 per share": the
+    rule-of-thumb check printed "+3.542" and "-1.719", signed in figures and
+    without the unit.
+    """
+    if amount > 0:
+        return f"accretion of {dollars(amount, 3)} per share"
+    if amount < 0:
+        return f"dilution of {dollars(-amount, 3)} per share"
+    return "no change in EPS"
+
+
 def _against_unaffected(price: float, cons: Consideration) -> str:
     """Where a price per share sits against the target's unaffected price.
 
@@ -1433,7 +1447,7 @@ def _rule_of_thumb_checks(
             f"cost of the consideration is {blended:.2%} against {tgt_yield:.2%} "
             "bought, so the rule predicts "
             + ("accretion" if predicted else "dilution")
-            + f". The full calculation gives {accretion_dollars:+,.3f} per share, "
+            + f". The full calculation gives {_per_share_effect(accretion_dollars)}, "
             "which "
             + (
                 "agrees."
@@ -2039,14 +2053,14 @@ def build_purchase_accounting(
         )
         standalone_eps = standalone_pretax * after_tax / acq_fin.diluted_shares
         standalone_eps_path.append(standalone_eps)
-        dollars = year.eps - standalone_eps
+        amount = year.eps - standalone_eps
         pct: float | None = None
         if in_percent:
             try:
-                pct = _accretion_percent(dollars, standalone_eps)
+                pct = _accretion_percent(amount, standalone_eps)
             except NotMeaningfulError:
                 pct = None
-        accretion_by_year.append((year.year, dollars, pct))
+        accretion_by_year.append((year.year, amount, pct))
 
     notes.append(
         f"Revenue compounds at {growth:.1%}, the DCF's year-one growth rate, with "
@@ -2099,8 +2113,9 @@ def build_purchase_accounting(
             "both dollars per share and percent of standalone EPS"
             if in_percent
             else "dollars per share only. Standalone EPS of "
-            f"{standalone_ttm_eps:,.2f} is not a base worth dividing by, on the same "
-            "test the headline figure applies, so no percentage is shown for any year"
+            f"{dollars(standalone_ttm_eps)} is not a base worth dividing by, on the "
+            "same test the headline figure applies, so no percentage is shown for any "
+            "year"
         )
         + "."
     )
@@ -2205,19 +2220,20 @@ def _purchase_accounting_checks(
     if goodwill:
         checks.append(goodwill)
 
-    turns = next((y for y, dollars, _ in accretion_by_year if dollars > 0), None)
+    turns = next((y for y, amount, _ in accretion_by_year if amount > 0), None)
     if turns == 1:
         checks.append(
-            f"Accretive from year one, at {accretion_by_year[0][1]:,.3f} per share "
-            "after the intangible amortisation and the deferred revenue haircut."
+            "Accretive from year one, at "
+            f"{dollars(accretion_by_year[0][1], 3)} per share after the intangible "
+            "amortisation and the deferred revenue haircut."
         )
     elif turns is not None:
         checks.append(
-            f"Dilutive in year one at {-accretion_by_year[0][1]:,.3f} per share and "
-            f"crossing into accretion in year {turns} at "
-            f"{accretion_by_year[turns - 1][1]:,.3f} per share. The crossover is "
-            "driven by the debt sweep taking interest down and by synergies reaching "
-            "their run rate"
+            f"Dilutive in year one at {dollars(-accretion_by_year[0][1], 3)} per share "
+            f"and crossing into accretion in year {turns} at "
+            f"{dollars(accretion_by_year[turns - 1][1], 3)} per share. The crossover "
+            "is driven by the debt sweep taking interest down and by synergies "
+            "reaching their run rate"
             + (
                 ", and by the cost to achieve them running off,"
                 if any(y.cost_to_achieve for y in years[: turns - 1])
@@ -2229,8 +2245,8 @@ def _purchase_accounting_checks(
         checks.append(
             f"The deal does not turn accretive inside the {pa.projection_years} year "
             f"horizon: year {horizon.year} is still "
-            f"{-accretion_by_year[-1][1]:,.3f} per share dilutive. Extending the "
-            "horizon only helps once the amortisation runs off in year "
+            f"{dollars(-accretion_by_year[-1][1], 3)} per share dilutive. Extending "
+            "the horizon only helps once the amortisation runs off in year "
             f"{pa.intangible_life_years + 1}, and a crossover that far out is a "
             "synergy assumption, not a result."
         )
@@ -2417,19 +2433,20 @@ def _purchase_accounting_checks(
             checks.append(
                 "The whole of the year-one dilution is the intangible amortisation. "
                 f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
-                f"{per_share_charge:,.3f} per share after tax, the deal is "
-                f"{cash_accretion:,.3f} per share accretive. That is the case for "
-                "quoting cash EPS: the charge is non-cash, it has no tax deduction "
+                f"{dollars(per_share_charge, 3)} per share after tax, the deal is "
+                f"{dollars(cash_accretion, 3)} per share accretive. That is the case "
+                "for quoting cash EPS: the charge is non-cash, it has no tax deduction "
                 "behind it in a stock deal, and it runs off on a schedule set at close "
                 "rather than by how the business performs."
             )
         else:
             checks.append(
-                f"Year-one dilution of {-accretion_by_year[0][1]:,.3f} per share is "
-                "not explained by the intangible amortisation. Excluding that charge "
-                f"the deal is still {-cash_accretion:,.3f} per share dilutive, so cash "
-                "EPS does not rescue it and the price, the funding mix or the "
-                "synergies have to move."
+                "Year-one dilution of "
+                f"{dollars(-accretion_by_year[0][1], 3)} per share is not explained "
+                "by the intangible amortisation. Excluding that charge the deal is "
+                f"still {dollars(-cash_accretion, 3)} per share dilutive, so cash EPS "
+                "does not rescue it and the price, the funding mix or the synergies "
+                "have to move."
             )
     return checks
 
