@@ -347,6 +347,19 @@ def test_the_bridge_walks_from_the_parts_to_a_price_per_share(tmp_path):
         assert line in out
 
 
+def test_the_share_of_revenue_is_headed_with_what_it_is_a_share_of(tmp_path):
+    """Each share is of consolidated revenue, so with the 1,869mm eliminated the
+    column sums to 102.0%, and the flag below it gives Experiences 37.5% of the
+    segments' own revenue. Headed "% of total", the 38.3% it printed for
+    Experiences read as a second answer to the flag's question."""
+    text = flat(sotp(tmp_path).output)
+    assert (
+        " Segment Revenue % of consolidated Operating income Margin D&A Capex "
+        "Assets Entertainment 42,466 45.0% "
+    ) in text
+    assert "% of total" not in text
+
+
 def test_the_bridge_deducts_the_claims_and_names_the_shares_it_divides_by(tmp_path):
     """It stepped from the parts' enterprise value of 223,827 straight to equity
     value of 182,591 and on to $100.82 a share, so the 41,236mm of debt and
