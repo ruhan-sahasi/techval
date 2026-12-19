@@ -1029,6 +1029,31 @@ def test_book_equity_deducts_a_borrowing_once_and_a_lease_not_at_all():
     assert "deducted a second time" in notes[-1]
 
 
+def test_the_book_equity_note_names_every_claim_it_deducts():
+    """Disney's -54,437mm is -1,586mm of working capital less 46,041mm of
+    borrowings and 6,810mm of minority interest. The note gave the borrowings and
+    then "any preferred or minority interest", so its own figures came to
+    -47,627mm. A company with nothing to deduct read "less 0mm of borrowings"."""
+    dis = build_financials("DIS", facts=load_facts("DIS"))
+    notes: list[str] = []
+    _target_book_equity(dis, notes)
+    assert notes[-1].startswith(
+        "Book equity acquired of -54,437mm is working capital of -1,586mm less "
+        "46,041mm of borrowings and 6,810mm of minority interest, after taking back "
+        "out the 8,627mm of current debt and leases"
+    )
+
+    clean = replace(dis, straight_debt=0.0, nci=0.0)
+    notes = []
+    _target_book_equity(clean, notes)
+    assert notes[-1].startswith(
+        "Book equity acquired of -1,586mm is working capital of -1,586mm, with no "
+        "borrowings, preferred stock or minority interest to deduct, after taking "
+        "back out the 8,627mm"
+    )
+    assert " 0mm" not in notes[-1]
+
+
 def test_the_loss_years_are_listed_as_a_sentence_lists_them(hand_case):
     """With no synergies a loss-making acquirer loses money in every year of
     the horizon, and the check booked the benefit "in years 1, 2, 3"."""

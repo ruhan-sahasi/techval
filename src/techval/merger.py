@@ -1549,15 +1549,30 @@ def _target_book_equity(
         "borrowings"
     )
     kept = (
-        f", the {converted:,.0f}mm of convertible notes the offer converts left in "
-        "because the price buys their shares"
+        f" The {converted:,.0f}mm of convertible notes the offer converts are not "
+        "deducted, because the price buys their shares."
         if converted
         else ""
     )
+    # Each claim with its amount, so the sentence adds up to the book equity it
+    # opens with; a claim the target does not carry is not written as 0mm.
+    deducted = [
+        f"{amount:,.0f}mm of {claim}"
+        for amount, claim in (
+            (borrowings, "borrowings"),
+            (tgt_fin.preferred, "preferred stock"),
+            (tgt_fin.nci, "minority interest"),
+        )
+        if round(amount)
+    ]
+    less = (
+        f" less {listed(deducted)}"
+        if deducted
+        else ", with no borrowings, preferred stock or minority interest to deduct"
+    )
     notes.append(
         f"Book equity acquired of {book:,.0f}mm is working capital of "
-        f"{working:,.0f}mm less {borrowings:,.0f}mm of borrowings{kept} "
-        f"and any preferred or minority interest{inside}. Lease liabilities are left "
+        f"{working:,.0f}mm{less}{inside}.{kept} Lease liabilities are left "
         "out because their right-of-use assets are not carried here and deducting "
         "one side alone would invent goodwill; non-current operating assets are "
         "missing for the same reason. Book equity is therefore understated and "
