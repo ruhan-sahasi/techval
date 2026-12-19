@@ -20069,8 +20069,16 @@ window.TECHVAL = {
     223827.0
    ],
    [
+    "Net debt and other claims",
+    -41236.0
+   ],
+   [
     "Equity value",
     182591.0
+   ],
+   [
+    "Diluted shares (mm)",
+    1811.0
    ],
    [
     "Value per share",

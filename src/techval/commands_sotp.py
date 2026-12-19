@@ -533,6 +533,8 @@ def _render_sotp(result, fin, report) -> None:
             shown = _dollars(value)
         elif low.startswith("gap, %"):
             shown = format_pct(value)
+        elif low.startswith("diluted shares"):
+            shown = f"{value:,.0f}"
         else:
             shown = format_money(value)
         bold = low.startswith(

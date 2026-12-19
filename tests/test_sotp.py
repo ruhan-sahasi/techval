@@ -625,6 +625,27 @@ def test_rows_carry_the_parts_the_deductions_and_the_gap(assumptions):
     assert any(k.startswith("Cable at 7.0x") for k in rows)
 
 
+def test_the_walk_steps_from_enterprise_value_to_the_value_per_share(assumptions):
+    """It went from the parts' enterprise value to equity value, and on to a
+    value per share, with neither the claims deducted nor the shares divided by
+    among its rows. Both are rows now, so the walk adds down the page."""
+    r = _run(assumptions, conglomerate_discount=0.10, **CORP)
+    labels = [label for label, _ in r.rows()]
+    start = labels.index("Enterprise value, sum of the parts")
+    assert labels[start : start + 5] == [
+        "Enterprise value, sum of the parts",
+        "Net debt and other claims",
+        "Equity value",
+        "Diluted shares (mm)",
+        "Value per share",
+    ]
+    rows = dict(r.rows())
+    # 5,000 of straight debt less 1,000 of cash.
+    assert rows["Net debt and other claims"] == pytest.approx(-4_000.0)
+    assert rows["Equity value"] == pytest.approx(14_360.0)
+    assert rows["Diluted shares (mm)"] == pytest.approx(1_000.0)
+
+
 def test_a_net_cash_filer_reports_the_gap_without_a_percentage(assumptions):
     """Dividing by an enterprise value at or below zero gives a sign, not a fact."""
     bridge = _bridge()
