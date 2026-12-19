@@ -692,7 +692,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
                 "segment revenue",
                 ticker=ticker,
                 tags_tried=[t for t in tags.REVENUE if isinstance(t, str)],
-                period="latest annual",
+                period="over the latest fiscal year",
                 hint=f"{accession} tags no annual revenue, dimensioned or not",
             )
         revenue_tag, period, consolidated = _annual_from_facts(facts, as_of, ticker)
@@ -712,7 +712,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
                     "consolidated revenue",
                     ticker=ticker,
                     tags_tried=[revenue_tag],
-                    period=f"{period[0]} to {period[1]}",
+                    period=f"over {period[0]} to {period[1]}",
                     hint=(
                         f"{accession} tags segment revenue but no undimensioned total "
                         "for the same period, so the segments cannot be reconciled"
@@ -871,7 +871,7 @@ def _annual_from_facts(
             "annual revenue",
             ticker=ticker,
             tags_tried=[t for t in ladder if isinstance(t, str)],
-            period="latest annual",
+            period="over the latest fiscal year",
             hint="neither the instance document nor company facts carry a full year",
         )
     latest = max(annuals, key=lambda f: f.end)

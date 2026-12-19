@@ -379,6 +379,22 @@ def test_eps_tie_out_control_is_silent_on_clean_data(ddog, mdb, zs):
         assert not any("EPS tie-out" in w for w in fin.warnings)
 
 
+def test_a_refusal_lists_the_tags_it_tried_in_the_number_it_tried():
+    """One tag tried was announced as "us-gaap tags tried (in order)"."""
+    one = MissingDataError(
+        "revenue", ticker="ABC", tags_tried=["Revenues"], period="as of 2026-06-30"
+    )
+    assert str(one) == (
+        "could not source 'revenue' for ABC as of 2026-06-30\n"
+        "  us-gaap tag tried: Revenues"
+    )
+    two = MissingDataError("revenue", tags_tried=["Revenues", "SalesRevenueNet"])
+    assert str(two) == (
+        "could not source 'revenue'\n"
+        "  us-gaap tags tried (in order): Revenues, SalesRevenueNet"
+    )
+
+
 def test_the_eps_tie_out_quotes_both_figures_in_dollars(ddog):
     """A share count a tenth of the true one makes EPS ten times the filed
     figure, and the warning set the two side by side as bare numbers."""

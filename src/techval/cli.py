@@ -665,7 +665,9 @@ def _render_comps(result, *, bridge_shown: bool = False) -> None:
     if result.exclusions:
         console.print("\n[bold yellow]Peers excluded[/bold yellow]")
         for e in result.exclusions:
-            console.print(f"  [yellow]- {e.ticker}: {escape(e.reason)}[/yellow]")
+            # A refusal's tag and hint lines sit under its bullet, not beside it.
+            reason = escape(e.reason).replace("\n", "\n  ")
+            console.print(f"  [yellow]- {e.ticker}: {reason}[/yellow]")
     flags = [
         f"{p.ticker}: {f}" for p in result.peers for f in p.flags
     ]

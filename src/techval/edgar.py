@@ -51,7 +51,7 @@ import requests
 from . import former_tickers
 from .tags import Renamed
 from .errors import DataSourceError, MissingDataError, StaleDataError
-from .prose import with_article
+from .prose import listed, with_article
 
 SEC_TICKERS_URL = "https://www.sec.gov/files/company_tickers.json"
 SEC_FACTS_URL = "https://data.sec.gov/api/xbrl/companyfacts/CIK{cik:010d}.json"
@@ -1219,15 +1219,17 @@ class CompanyFacts:
 
         hint = _NO_TAG_IN_FACTS
         if partial:
+            one = len(partial) == 1
             hint = (
-                "these tags exist but do not report enough periods to tile a "
-                f"trailing twelve months: {', '.join(partial)}"
+                f"{listed(partial)} {'exists' if one else 'exist'} but "
+                f"{'does' if one else 'do'} not report enough periods to tile a "
+                "trailing twelve months"
             )
         raise MissingDataError(
             concept,
             ticker=self.ticker,
             tags_tried=names,
-            period=f"twelve months ended {as_of}",
+            period=f"over the twelve months ended {as_of}",
             hint=hint,
         )
 

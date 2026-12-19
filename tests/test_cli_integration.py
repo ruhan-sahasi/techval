@@ -497,6 +497,24 @@ def test_the_comps_notes_count_a_set_of_one_as_one(tmp_path):
     ) in text
 
 
+def test_an_excluded_peers_refusal_reads_as_a_sentence(tmp_path):
+    """MongoDB drops out of Zscaler's 2024 comp set. Its reason read "could not
+    source 'diluted shares' for MDB over period twelve months ended 2024-04-30",
+    then "us-gaap tags tried (in order)" over a single tag and "these tags exist"
+    about that one, the two lines set flush with the bullet, not under it."""
+    config = str(_config(tmp_path))
+    args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    tag = "WeightedAverageNumberOfDilutedSharesOutstanding"
+    assert (
+        " - MDB: could not source 'diluted shares' for MDB over the twelve months "
+        f"ended 2024-04-30 us-gaap tag tried: {tag} hint: {tag} exists but does not "
+        "report enough periods to tile a trailing twelve months "
+    ) in flat(result.output)
+    assert f"    us-gaap tag tried: {tag}" in result.output.splitlines()
+
+
 def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path):
     """It read "Multiples pair this EV with EBITDA (after operating lease cost,
     per ASC 842) = 78.3.", an equals sign in a sentence, and "= n/a." where the
