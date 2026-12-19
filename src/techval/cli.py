@@ -19,11 +19,13 @@ each module documents for itself.
 
 from __future__ import annotations
 
+import math
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
 import typer
+from rich.console import Group, RenderableType
 from rich.markup import escape
 from rich.table import Table
 from rich.text import Text
@@ -172,8 +174,10 @@ def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Tabl
     return t
 
 
-def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Table:
-    """A frame as a table, figures to one decimal place.
+def _frame_table(
+    df: pd.DataFrame, *, title: str, index_label: str = ""
+) -> RenderableType:
+    """A frame as a table, figures to one decimal place, under its title.
 
     Every figure, whatever its size. The decimal used to go at 1,000, and in a
     grid of one kind of figure that set "-916.9" over "-1,138". A table that
@@ -188,8 +192,13 @@ def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Tabl
     narrows its widest columns together, and a header with no space to wrap at
     was cut short instead: EV/EBITDA printed as "EV/EBIT…", another multiple's
     name. The headers with spaces wrap and take the squeeze.
+
+    The title is a line of its own above the table. As the table's title it
+    wrapped at the table's width, and a five-column grid was headed
+    "Implied price per share: WACC by" over "terminal growth", which split the
+    name of an axis. It keeps the style a table title takes.
     """
-    t = Table(title=title, title_justify="left", box=None, pad_edge=False)
+    t = Table(box=None, pad_edge=False)
     t.add_column(index_label, no_wrap=True)
     for c in df.columns:
         t.add_column(str(c), justify="right", no_wrap=" " not in str(c))
@@ -205,7 +214,7 @@ def _frame_table(df: pd.DataFrame, *, title: str, index_label: str = "") -> Tabl
             else:
                 cells.append(str(v))
         t.add_row(str(idx), *cells)
-    return t
+    return Group(Text(title, style="table.title"), t) if title else t
 
 
 def _setup(config: Path | None, no_cache: bool, as_of: str | None = None):
@@ -383,8 +392,8 @@ def _implied_cells(implied: pd.DataFrame) -> pd.DataFrame:
 
     Millions are whole and prices go to the cent, as the page and the DCF quote
     them. One rule by size printed Disney's implied range as "447.0" beside
-    "1,314". The peer multiples keep their decimal, and the count its whole
-    number, in the table itself.
+    "1,314". The peer quartiles are multiples, "8.5x", as the page writes them,
+    and the count keeps its whole number in the table itself.
     """
     out = implied.copy()
     for c in out.columns:
@@ -392,10 +401,29 @@ def _implied_cells(implied: pd.DataFrame) -> pd.DataFrame:
             out[c] = out[c].map(lambda v: f"{v:,.2f}" if pd.notna(v) else "NM")
         elif c in ("Target metric", "Implied EV low", "Implied EV high"):
             out[c] = out[c].map(lambda v: format_money(v) if pd.notna(v) else "NM")
+        elif c.startswith("Peer "):
+            out[c] = out[c].map(format_multiple)
+    return out
+
+
+def _stats_cells(stats: pd.DataFrame) -> pd.DataFrame:
+    """The peer statistics written as the multiples they are.
+
+    The peer table above them writes a multiple as 38.6x, and so does the page,
+    but the statistics printed bare: "Min 7.4 9.6". The row counting the peers
+    behind each column stays a count.
+    """
+    out = stats.astype(object)
+    for idx in out.index:
+        if idx != "n":
+            out.loc[idx] = [format_multiple(v) for v in stats.loc[idx]]
     return out
 
 
 _PROVENANCE_COLUMNS = ("concept", "tag", "method", "period", "form", "filed")
+# The table is headed in words, as the page heads the same columns. The row's
+# own keys headed it: "concept tag method period form filed".
+_PROVENANCE_HEADS = ("Concept", "Tag", "Method", "Period", "Form", "Last filed")
 
 
 def _provenance_cells(row: dict[str, str]) -> list[str]:
@@ -419,16 +447,40 @@ def _provenance_cells(row: dict[str, str]) -> list[str]:
 def _render_bridge(bridge, fin) -> None:
     print_rule(console, "Enterprise value bridge")
     console.print(_kv_table(bridge.rows(), title="", dp=1))
+    # The earnings figure in millions, as the report's sentences give one. It
+    # read "with EBITDA (after operating lease cost, per ASC 842) = 78.3.", and
+    # "= n/a." where the figure cannot be formed.
     den, label = bridge.multiple_denominator(fin)
-    console.print(
-        f"\n[dim]Convention: {bridge.lease_convention}. "
-        f"Multiples pair this EV with {label} = {format_money(den, 1)}.[/dim]"
+    pairs = (
+        f"Multiples pair this EV with {label} of {den:,.0f}mm."
+        if den is not None and math.isfinite(den)
+        else f"Multiples pair this EV with {label}, which cannot be formed from "
+        "this filer's tags."
     )
-    console.print(
-        f"[dim]EV excluding operating leases {format_money(bridge.ev_excluding_leases)}   "
-        f"including {format_money(bridge.ev_including_leases)}[/dim]"
-    )
+    console.print(f"\n[dim]Convention: {bridge.lease_convention}. {pairs}[/dim]")
+    console.print(f"[dim]{_lease_values(bridge, fin)}[/dim]")
     print_notes(console, bridge.notes)
+
+
+def _lease_values(bridge, fin) -> str:
+    """Enterprise value without operating leases and, where it can be formed, with.
+
+    A filer that tags its lease liability in its annual report alone has none
+    read at a quarter's balance sheet, and the figure including leases came out
+    equal to the one without: Disney's read "excluding operating leases 235,893
+    including 235,893" while it pays 773mm a year in lease cost. Where cost is
+    read and no liability is, the line says so instead.
+    """
+    ev = format_money(bridge.ev_excluding_leases)
+    excluding = f"EV excluding operating leases {ev}"
+    cost = fin.operating_lease_cost or 0.0
+    if fin.operating_lease_liability <= 0 and cost > 0:
+        return (
+            f"{excluding}. No operating lease liability is read at {fin.as_of}, "
+            f"though {format_money(cost)}mm of operating lease cost is, so there is "
+            "no figure including them."
+        )
+    return f"{excluding}   including {format_money(bridge.ev_including_leases)}"
 
 
 def _render_wacc(w) -> None:
@@ -589,7 +641,7 @@ def _render_comps(result, *, bridge_shown: bool = False) -> None:
     console.print(_frame_table(show.set_index("Ticker"), title="", index_label="Ticker"))
 
     console.print()
-    console.print(_frame_table(result.stats, title="Peer statistics", index_label=""))
+    console.print(_frame_table(_stats_cells(result.stats), title="Peer statistics"))
     console.print()
     console.print(
         _frame_table(
@@ -932,8 +984,8 @@ def fetch(
 
         print_rule(console, "Provenance")
         t = Table(box=None, pad_edge=False)
-        for col in _PROVENANCE_COLUMNS:
-            t.add_column(col, overflow="fold")
+        for head in _PROVENANCE_HEADS:
+            t.add_column(head, overflow="fold")
         for row in fin.provenance_rows():
             t.add_row(*_provenance_cells(row))
         console.print(t)

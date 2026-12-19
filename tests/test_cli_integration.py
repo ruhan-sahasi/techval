@@ -275,9 +275,24 @@ def test_the_comps_tables_print_their_peer_counts_as_whole_numbers(tmp_path):
     result = runner.invoke(C.app, ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)])
     assert result.exit_code == 0, result.output
     text = flat(result.output)
-    assert " n 3 3 0 0 0 Min 7.4 9.6 NM NM NM " in text
-    assert " EV/Revenue 3 3,967 8.5 24.1 " in text
-    assert " EV/Gross Profit 3 3,154 11.5 32.3 " in text
+    assert " n 3 3 0 0 0 Min 7.4x 9.6x NM NM NM " in text
+    assert " EV/Revenue 3 3,967 8.5x 24.1x " in text
+    assert " EV/Gross Profit 3 3,154 11.5x 32.3x " in text
+
+
+def test_the_peer_statistics_are_written_as_multiples(tmp_path):
+    """The peer table writes a multiple as 38.6x, and the page writes the implied
+    table's quartiles the same way, but the statistics under the peer table and
+    the quartiles beside the implied values printed bare: "Min 7.4 9.6", "8.5
+    24.1". The count of peers beside them stays a count."""
+    config = _config(tmp_path)
+    args = ["comps", "DDOG", "--as-of", AS_OF, "-c", str(config)]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert " n 3 3 0 0 0 Min 7.4x 9.6x NM NM NM p25 8.5x 11.5x NM NM NM " in text
+    assert " Median 9.6x 13.3x NM NM NM " in text
+    assert " EV/Revenue 3 3,967 8.5x 24.1x 33,814 95,685 103.05 271.67 " in text
 
 
 def test_the_implied_values_print_each_kind_of_figure_as_its_kind(tmp_path):
@@ -289,7 +304,7 @@ def test_the_implied_values_print_each_kind_of_figure_as_its_kind(tmp_path):
     result = runner.invoke(C.app, ["comps", "DIS", "--as-of", AS_OF, "-c", str(config)])
     assert result.exit_code == 0, result.output
     text = flat(result.output)
-    assert " EV/Revenue 3 98,861 8.5 24.1 842,739 2,384,715 446.98 1,313.87 " in text
+    assert " EV/Revenue 3 98,861 8.5x 24.1x 842,739 2,384,715 446.98 1,313.87 " in text
     # The peers' own prices are quoted the same way.
     assert " CRWD 207.80 212,535 " in text
 
@@ -350,6 +365,20 @@ def test_the_provenance_table_leaves_no_comma_alone_and_no_note_apart(tmp_path):
     assert result.exit_code == 0, result.output
     assert "Provenance notes" not in result.output
     assert not re.search(r"\s,\s", result.output)
+
+
+def test_the_provenance_table_is_headed_as_the_page_heads_it(tmp_path):
+    """It was headed with the row's own keys, "concept tag method period form
+    filed", where every other table is headed in words and the page heads the
+    same columns "Concept", "Tag", "Method" and "Last filed"."""
+    result = runner.invoke(
+        C.app, ["fetch", "DDOG", "--as-of", AS_OF, "-c", str(_config(tmp_path))]
+    )
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert re.search(
+        r" Provenance ─+ Concept Tag Method Period Form Last filed revenue ", text
+    ), text
 
 
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
@@ -430,6 +459,79 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     ) in flat(result.output)
     needed = flat(run_merger_command("-c", config).output)
     assert " Pre-tax synergies to break even: 1,021mm " in needed
+
+
+def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path):
+    """It read "Multiples pair this EV with EBITDA (after operating lease cost,
+    per ASC 842) = 78.3.", an equals sign in a sentence, and "= n/a." where the
+    figure cannot be formed. The figure is in millions, as the report's other
+    sentences give one, and its absence is said in words."""
+    config = str(_config(tmp_path))
+    text = flat(run_value("-c", config).output)
+    assert (
+        " Multiples pair this EV with EBITDA (after operating lease cost, per ASC "
+        "842) of 78mm. "
+    ) in text
+    args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    assert (
+        " Multiples pair this EV with EBITDA (after operating lease cost, per ASC "
+        "842), which cannot be formed from this filer's tags. "
+    ) in flat(result.output)
+
+
+def test_no_lease_inclusive_value_is_printed_without_a_lease_liability(tmp_path):
+    """Disney tags its operating lease liability in its annual report only, so
+    none is read at a quarter's balance sheet, and the line under the bridge
+    read "EV excluding operating leases 235,893 including 235,893": a company
+    paying 773mm a year in lease cost, priced as though it had no leases."""
+    config = str(_config(tmp_path))
+    result = runner.invoke(C.app, ["value", "DIS", "--as-of", AS_OF, "-c", config])
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        " EV excluding operating leases 235,893. No operating lease liability is "
+        "read at 2026-06-27, though 773mm of operating lease cost is, so there is "
+        "no figure including them. "
+    ) in text
+    assert "including 235,893" not in text
+
+    # A filer whose liability is read keeps both figures.
+    text = flat(run_value("-c", config).output)
+    assert " EV excluding operating leases 78,659 including 78,952 " in text
+
+
+def test_a_grid_narrower_than_its_title_keeps_the_title_on_one_line(tmp_path):
+    """The table's title wrapped at the table's own width, so the five-column
+    grid under it was headed "Implied price per share: WACC by" with "terminal
+    growth" on a line of its own, splitting the name of an axis. The title now
+    sits on its own line above the grid, which keeps its width."""
+    result = run_value("-c", str(_config(tmp_path)))
+    lines = [
+        re.sub(r"\x1b\[[0-9;]*m", "", line).rstrip()
+        for line in result.output.splitlines()
+    ]
+    assert "Implied price per share: WACC by terminal growth" in lines, lines
+    grid = lines.index("Implied price per share: WACC by terminal growth") + 1
+    assert re.fullmatch(r"WACC +1\.5% +2\.0% +2\.5% +3\.0% +3\.5%", lines[grid])
+
+
+def test_a_span_of_dates_in_a_note_reads_as_prose(tmp_path):
+    """The engine writes a span of dates as 2024-09-29..2025-09-27, the form the
+    page reads and sets as "29 Sep 2024 to 27 Sep 2025". Printed as it came,
+    Disney's lease cost note read "the figure shown covers
+    2024-09-29..2025-09-27, not the trailing twelve months"."""
+    result = runner.invoke(
+        C.app, ["value", "DIS", "--as-of", AS_OF, "-c", str(_config(tmp_path))]
+    )
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        "the figure shown covers 2024-09-29 to 2025-09-27, not the trailing twelve "
+        "months."
+    ) in text
+    assert "2024-09-29..2025-09-27" not in text
 
 
 def test_the_projection_sets_its_millions_to_one_precision(tmp_path):
