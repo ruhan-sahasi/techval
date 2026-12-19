@@ -19740,7 +19740,7 @@ window.TECHVAL = {
   "checks": [
    "Stock-funded rule: does not apply. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
    "Cash-funded rule: does not apply. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
-   "Sources and uses balance at 34,596mm: 17,298mm of new debt, 0mm of balance sheet cash and 17,298mm of stock against 34,596mm of equity purchased plus 0mm of fees."
+   "Sources and uses balance at 34,596mm: 17,298mm of new debt and 17,298mm of stock against 34,596mm of equity purchased."
   ],
   "consideration": [
    [
@@ -19821,7 +19821,7 @@ window.TECHVAL = {
   ],
   "notes": [
    "Standalone EPS of 0.04 is below the 0.10 floor this engine will express a percentage against. Dividing by a base that close to zero produces a figure that moves with the denominator rather than with the deal. Read the cents per share instead.",
-   "Deal fees of 0mm are funded in sources and uses but are excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
+   "No deal fees are set; any would be funded in sources and uses but excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
    "Purchase-accounting step-up amortisation is off, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
    "ZS's 1,696mm of convertible notes are carried as debt, because merger.target_conversion_price is not set, and whether the 215.93 offer converts them turns on that strike. Set it from ZS's notes footnote to resolve this.",
    "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",

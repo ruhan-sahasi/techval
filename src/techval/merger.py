@@ -1097,9 +1097,15 @@ def _run_accretion(
             "uses, and kept out of this walk with the deal fees: it is a loss on "
             "extinguishment booked once, at close, not a run-rate cost."
         )
-    notes.append(
+    deal_fees = (
         f"Deal fees of {m.deal_fees:,.0f}mm are funded in sources and uses but are "
-        "excluded from this walk. They are incurred once at close, so charging them "
+        "excluded from this walk."
+        if m.deal_fees
+        else "No deal fees are set; any would be funded in sources and uses but "
+        "excluded from this walk."
+    )
+    notes.append(
+        f"{deal_fees} They are incurred once at close, so charging them "
         "against run-rate earnings would understate the earnings the deal actually "
         "leaves behind. Financing fees are in the walk, amortised over "
         f"{m.financing_fee_amort_years} years, because they are a cost of carrying "
@@ -2431,23 +2437,33 @@ def run_merger(
     )
 
     total_uses = next(v for _, label, v in sources_uses if label == "Total uses")
-    # Every use is named, so the figures in the sentence add to the total in it.
-    refinanced = (
-        f", {cons.target_debt_repaid:,.0f}mm of target borrowings repaid"
-        if cons.target_debt_repaid
-        else ""
-    ) + (
-        f", {cons.refinancing_premium_paid:,.0f}mm of prepayment premium"
-        if cons.refinancing_premium_paid
-        else ""
-    )
+    # Every source and use is named, so the figures in the sentence add to the
+    # total in it. One left at zero is left out: the sentence read "0mm of
+    # balance sheet cash" and "plus 0mm of fees" for a deal that drew on
+    # neither.
+    fees = assumptions.merger.deal_fees + assumptions.merger.financing_fees
+    sources = [
+        f"{amount:,.0f}mm of {what}"
+        for amount, what in (
+            (cons.new_debt, "new debt"),
+            (cons.cash_used, "balance sheet cash"),
+            (cons.stock_consideration, "stock"),
+        )
+        if amount
+    ]
+    uses = [f"{cons.equity_purchase_price:,.0f}mm of equity purchased"] + [
+        f"{amount:,.0f}mm of {what}"
+        for amount, what in (
+            (cons.target_debt_repaid, "target borrowings repaid"),
+            (cons.refinancing_premium_paid, "prepayment premium"),
+            (fees, "fees"),
+        )
+        if amount
+    ]
     checks.append(
         f"Sources and uses balance at {total_uses:,.0f}mm: "
-        f"{cons.new_debt:,.0f}mm of new debt, {cons.cash_used:,.0f}mm of balance "
-        f"sheet cash and {cons.stock_consideration:,.0f}mm of stock against "
-        f"{cons.equity_purchase_price:,.0f}mm of equity purchased{refinanced} plus "
-        f"{assumptions.merger.deal_fees + assumptions.merger.financing_fees:,.0f}mm "
-        "of fees."
+        f"{listed(sources) if sources else 'nothing raised'} against "
+        f"{listed(uses)}."
     )
 
     # Leverage is quoted on whichever earnings figure the lease convention
