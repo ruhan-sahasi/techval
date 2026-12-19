@@ -136,6 +136,12 @@ _PERCENT_ROWS = (
 )
 
 
+def _is_price(label: str) -> bool:
+    """Whether a row of a two-column table holds a price a share."""
+    low = label.lower()
+    return low == "share price" or low.endswith("price per share")
+
+
 def _row_places(label: str, dp: int) -> int:
     """The places a row of a two-column table is quoted to, by what it holds.
 
@@ -147,7 +153,7 @@ def _row_places(label: str, dp: int) -> int:
     exchange ratio keeps two. Every other row is millions at ``dp``.
     """
     low = label.lower()
-    if low == "share price" or low.endswith("price per share"):
+    if _is_price(label):
         return 2
     if low.endswith(" eps") or low.startswith("accretion / (dilution), $"):
         return 3
@@ -165,11 +171,13 @@ def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Tabl
     t.add_column("", justify="right")
     for label, value in rows:
         style = "bold" if label.lower().startswith(("enterprise", "pro forma eps")) else ""
-        shown = (
-            format_pct(value)
-            if label.lower() in _PERCENT_ROWS
-            else format_money(value, _row_places(label, dp))
-        )
+        shown = format_money(value, _row_places(label, dp))
+        # A price carries its dollar sign, as the DCF summary, the sum of the
+        # parts and the page give one: the bridge read "Share price 225.27".
+        if label.lower() in _PERCENT_ROWS:
+            shown = format_pct(value)
+        elif _is_price(label) and shown != "n/a":
+            shown = f"${shown}"
         t.add_row(Text(label, style=style), Text(shown, style=style))
     return t
 

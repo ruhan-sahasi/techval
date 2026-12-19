@@ -1555,9 +1555,40 @@ def test_the_sources_and_uses_sentence_names_every_use(hand_case):
     result = _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=25.0), a)
     line = next(c for c in result.checks if c.startswith("Sources and uses balance"))
     assert line.startswith("Sources and uses balance at 3,760mm")
-    assert (
-        "3,250mm of equity purchased, 500mm of target borrowings repaid, 10mm of "
-        "prepayment premium plus 0mm of fees." in line
+    assert line.endswith(
+        "3,250mm of equity purchased, 500mm of target borrowings repaid and 10mm "
+        "of prepayment premium."
+    )
+
+
+def test_the_fees_and_sources_left_at_zero_are_not_written_as_amounts(hand_case):
+    """The check read "1,625mm of new debt, 0mm of balance sheet cash and
+    1,625mm of stock against 3,250mm of equity purchased plus 0mm of fees", and
+    the note "Deal fees of 0mm are funded in sources and uses but are excluded
+    from this walk": a source not drawn on, and fees not charged, as amounts."""
+    _, a, acq, tgt = hand_case
+    result = _rerun(acq, tgt, a)
+    line = next(c for c in result.checks if c.startswith("Sources and uses balance"))
+    assert line == (
+        "Sources and uses balance at 3,250mm: 1,625mm of new debt and 1,625mm of "
+        "stock against 3,250mm of equity purchased."
+    )
+    assert any(
+        n.startswith(
+            "No deal fees are set; any would be funded in sources and uses but "
+            "excluded from this walk. They are incurred once at close"
+        )
+        for n in result.accretion.notes
+    )
+
+    a.merger.deal_fees = 50.0
+    a.merger.financing_fees = 20.0
+    result = _rerun(acq, tgt, a)
+    line = next(c for c in result.checks if c.startswith("Sources and uses balance"))
+    assert line.endswith("against 3,250mm of equity purchased and 70mm of fees.")
+    assert any(
+        n.startswith("Deal fees of 50mm are funded in sources and uses")
+        for n in result.accretion.notes
     )
 
 

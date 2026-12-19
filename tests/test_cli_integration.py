@@ -461,6 +461,32 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_the_comps_notes_count_a_set_of_one_as_one(tmp_path):
+    """Zscaler's 2024 peer set comes down to one name, and the notes read "1 of 1
+    peers contributed a value. A percentile over that many names is a
+    quotation", and "1 of 2 requested peers could not be built and are listed
+    separately"."""
+    config = str(_config(tmp_path))
+    args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        " EV/Revenue: 1 of 1 peer contributed a value. A percentile over 1 name "
+        "is a quotation, not a distribution. "
+    ) in text
+    assert (
+        " 1 of 2 requested peers could not be built and is listed separately. "
+    ) in text
+
+    # Two names still read as two.
+    text = flat(runner.invoke(C.app, ["value", "ZS", "-c", config]).output)
+    assert (
+        " EV/Revenue: 2 of 2 peers contributed a value. A percentile over 2 names "
+        "is a quotation, not a distribution. "
+    ) in text
+
+
 def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path):
     """It read "Multiples pair this EV with EBITDA (after operating lease cost,
     per ASC 842) = 78.3.", an equals sign in a sentence, and "= n/a." where the
@@ -666,6 +692,18 @@ def test_the_strike_in_the_convertibles_block_reaches_neither_side_of_a_merger(t
     assert "The 148.15 in convertibles.conversion_price is one company's strike" in unnamed
 
 
+def test_a_price_in_a_two_column_table_is_written_as_a_price(tmp_path):
+    """The bridge's "Share price 225.27" and the merger's "Offer price per share
+    215.93" were the only prices on the command line without a dollar sign:
+    the DCF summary writes "$109.79", the sum of the parts "$105.80", and the
+    page both of these. The millions around them keep none."""
+    text = flat(run_value("-c", str(_config(tmp_path))).output)
+    assert " Share price $225.27 Diluted shares (mm) 366.9 Equity value " in text
+    text = _datadog_buys_zscaler(tmp_path)
+    assert " Offer price per share $215.93 Premium to unaffected price 30.0% " in text
+    assert " Equity purchase price 34,596 " in text
+
+
 def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
     """One precision a table put the purchase price in millions to the cent,
     "Equity purchase price 34,596.09", over a sources and uses table that gives
@@ -675,7 +713,7 @@ def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
     share count in millions to one, and the other millions whole in the
     consideration and to one place in the accretion."""
     text = _datadog_buys_zscaler(tmp_path)
-    assert " Offer price per share 215.93 Premium " in text
+    assert " Offer price per share $215.93 Premium " in text
     assert " Equity purchase price 34,596 + Target net debt assumed " in text
     assert re.search(
         r" Exchange ratio \(acquirer shares per target share\) \d\.\d\d "
