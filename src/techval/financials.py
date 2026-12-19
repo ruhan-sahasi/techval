@@ -26,7 +26,7 @@ from datetime import date, timedelta
 from . import tags
 from .edgar import CompanyFacts, EdgarClient, Provenance
 from .errors import MissingDataError, StaleDataError
-from .prose import counted
+from .prose import counted, dollars
 
 
 @dataclass
@@ -1126,7 +1126,7 @@ def _run_controls(
         if abs(implied - eps_reported) > tolerance:
             warnings.append(
                 f"EPS tie-out: net income over diluted shares gives "
-                f"{implied:,.2f}, against {eps_reported:,.2f} summed from the "
+                f"{dollars(implied)}, against {dollars(eps_reported)} summed from the "
                 "filings. A gap this size usually means share counts from either "
                 "side of a corporate action have been mixed."
             )

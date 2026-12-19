@@ -459,6 +459,13 @@ def test_the_closing_line_says_whether_the_parts_and_the_whole_share_a_window(
     )
 
 
+def test_the_opening_line_writes_the_price_as_a_price(tmp_path):
+    """"at 105.80 a share" opened the report, and the bridge at its foot wrote
+    the same close as "Share price $105.80"."""
+    out = flat(sotp(tmp_path).stdout)
+    assert " twelve months to 2025-09-27 at $105.80 a share. " in out
+
+
 def test_the_period_mismatch_is_named_before_the_coverage_check_refuses(tmp_path):
     """The parts are annual and the whole is trailing twelve months.
 

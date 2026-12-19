@@ -44,7 +44,7 @@ from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
 from .merger import run_merger, side_assumptions
 from .options import CONFIG, NO_CACHE, iso_date
-from .prose import readable_name
+from .prose import dollars, readable_name
 from .terminal import (
     format_money,
     format_multiple,
@@ -380,7 +380,7 @@ def _render_purchase_accounting(pa) -> None:
     # percent row prints NM in exactly the years the model refused to quote one.
     t.add_row(
         Text("Accretion / (dilution), $", style="bold"),
-        *[Text(format_money(dollars, 3)) for _, dollars, _ in pa.accretion_by_year],
+        *[Text(format_money(amount, 3)) for _, amount, _ in pa.accretion_by_year],
     )
     if any(pct is not None for _, _, pct in pa.accretion_by_year):
         t.add_row(
@@ -665,7 +665,9 @@ def _render_comps(result, *, bridge_shown: bool = False) -> None:
     if result.exclusions:
         console.print("\n[bold yellow]Peers excluded[/bold yellow]")
         for e in result.exclusions:
-            console.print(f"  [yellow]- {e.ticker}: {escape(e.reason)}[/yellow]")
+            # A refusal's tag and hint lines sit under its bullet, not beside it.
+            reason = escape(e.reason).replace("\n", "\n  ")
+            console.print(f"  [yellow]- {e.ticker}: {reason}[/yellow]")
     flags = [
         f"{p.ticker}: {f}" for p in result.peers for f in p.flags
     ]
@@ -998,7 +1000,7 @@ def fetch(
             t.add_row(*_provenance_cells(row))
         console.print(t)
         console.print(
-            f"\n[dim]Price {market.spot(ticker):,.2f} from "
+            f"\n[dim]Price {dollars(market.spot(ticker))} from "
             f"{market.prices(ticker).source}, close of "
             f"{market.prices(ticker).last_date}.[/dim]"
         )

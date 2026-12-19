@@ -38,7 +38,7 @@ from .financials import build_financials
 from .inputs import read_yaml
 from .market import MarketData, make_price_source
 from .options import CONFIG, NO_CACHE, iso_date, one_of
-from .prose import counted, readable_name
+from .prose import counted, dollars, readable_name
 from .segments import RECONCILIATION_TOLERANCE, build_segments
 from .sotp import run_sotp
 from .terminal import (
@@ -676,7 +676,7 @@ def sotp(
         console.print(
             f"[dim]Segments from {report.accession or 'the filing'}, year ended "
             f"{report.as_of}. Consolidated figures are the trailing twelve months "
-            f"to {fin.as_of} at {price:,.2f} a share.[/dim]\n"
+            f"to {fin.as_of} at {dollars(price)} a share.[/dim]\n"
         )
         console.print(
             _segment_table(

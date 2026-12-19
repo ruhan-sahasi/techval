@@ -48,7 +48,7 @@ from . import tags
 from .config import Assumptions
 from .errors import ConfigError
 from .financials import Financials
-from .prose import with_article
+from .prose import dollars, with_article
 
 # What the bridge tells a reader to do about convertibles carried as debt for
 # want of a strike. The comps put other words in its place on a peer, which
@@ -203,8 +203,8 @@ def build_ev_bridge(
                 treatment = "if_converted"
                 notes.append(
                     f"Convertible notes of {fin.convertible_debt:,.0f}mm are in the "
-                    f"money at {price:,.2f} against "
-                    f"{with_article(f'{conv_cfg.conversion_price:,.2f}')} "
+                    f"money at {dollars(price)} against "
+                    f"{with_article(dollars(conv_cfg.conversion_price))} "
                     "conversion price. Under ASU 2020-06 their shares are already in "
                     "diluted WASO, so they are carried as equity, not debt."
                 )
@@ -213,8 +213,8 @@ def build_ev_bridge(
                 treatment = "debt"
                 notes.append(
                     f"Convertible notes of {fin.convertible_debt:,.0f}mm are out of "
-                    f"the money at {price:,.2f} against "
-                    f"{with_article(f'{conv_cfg.conversion_price:,.2f}')} "
+                    f"the money at {dollars(price)} against "
+                    f"{with_article(dollars(conv_cfg.conversion_price))} "
                     "conversion price, so their shares are excluded from diluted "
                     "WASO and they are debt."
                 )

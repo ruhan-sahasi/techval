@@ -82,7 +82,7 @@ from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge
 from .financials import Financials
 from .market import MarketData, PriceSeries
-from .prose import with_article
+from .prose import dollars, with_article
 
 # Two years of weekly data is 104 observations. Thirty is the point below which
 # the standard error on the slope is wide enough that the point estimate is not
@@ -1041,7 +1041,8 @@ def compute_wacc(
             (
                 "Market value of equity",
                 equity,
-                f"{bridge.price:,.2f} x {bridge.diluted_shares:,.1f}mm diluted shares",
+                f"{dollars(bridge.price)} x {bridge.diluted_shares:,.1f}mm diluted "
+                "shares",
             ),
             (
                 "Total debt (book)",

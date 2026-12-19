@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import copy
+import re
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pytest
@@ -17,7 +19,7 @@ from techval.edgar import (
 )
 from techval import tags
 from techval.errors import MissingDataError, StaleDataError
-from techval.financials import _DebtLadder, build_financials
+from techval.financials import _DebtLadder, _run_controls, build_financials
 
 from conftest import load_facts, load_payload
 
@@ -375,6 +377,36 @@ def test_a_debt_total_with_no_split_leaves_working_capital_unread():
 def test_eps_tie_out_control_is_silent_on_clean_data(ddog, mdb, zs):
     for fin in (ddog, mdb, zs):
         assert not any("EPS tie-out" in w for w in fin.warnings)
+
+
+def test_a_refusal_lists_the_tags_it_tried_in_the_number_it_tried():
+    """One tag tried was announced as "us-gaap tags tried (in order)"."""
+    one = MissingDataError(
+        "revenue", ticker="ABC", tags_tried=["Revenues"], period="as of 2026-06-30"
+    )
+    assert str(one) == (
+        "could not source 'revenue' for ABC as of 2026-06-30\n"
+        "  us-gaap tag tried: Revenues"
+    )
+    two = MissingDataError("revenue", tags_tried=["Revenues", "SalesRevenueNet"])
+    assert str(two) == (
+        "could not source 'revenue'\n"
+        "  us-gaap tags tried (in order): Revenues, SalesRevenueNet"
+    )
+
+
+def test_the_eps_tie_out_quotes_both_figures_in_dollars(ddog):
+    """A share count a tenth of the true one makes EPS ten times the filed
+    figure, and the warning set the two side by side as bare numbers."""
+    warnings: list[str] = []
+    short = replace(ddog, diluted_shares=ddog.diluted_shares / 10)
+    _run_controls(short, load_facts("DDOG"), ddog.as_of, warnings)
+    line = next(w for w in warnings if w.startswith("EPS tie-out"))
+    assert re.match(
+        r"EPS tie-out: net income over diluted shares gives \$\d+\.\d\d, against "
+        r"\$\d+\.\d\d summed from the filings\.",
+        line,
+    ), line
 
 
 def test_provenance_records_every_reported_line(ddog):

@@ -130,6 +130,10 @@ def test_in_the_money_options_net_of_the_buyback(ddog_count):
     (block,) = ddog_count.option_awards
     assert (block.kind, block.count, block.strike) == ("option", 1.61036, 7.83)
     assert block.count > ddog_count.net_new_from_options  # the buyback is real
+    assert any(
+        n.startswith("Treasury stock method at $225.27: 1.61mm options")
+        for n in ddog_count.notes
+    )
 
 
 def test_walk_from_basic_to_fully_diluted_adds_up(ddog_count):
@@ -199,7 +203,10 @@ def test_out_of_the_money_options_add_nothing(zs, tsm, prices):
     assert count.fully_diluted == pytest.approx(
         count.basic_outstanding + count.rsu_shares
     )
-    assert any("out of the money" in n for n in count.notes)
+    assert any(
+        "out of the money at $166.10 (strikes: $232.89) and add nothing" in n
+        for n in count.notes
+    )
 
 
 def test_out_of_the_money_block_never_subtracts():

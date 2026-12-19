@@ -49,6 +49,7 @@ from .pagedata import (
     statement_section,
     wacc_section,
 )
+from .prose import dollars
 from .wacc import BetaEstimate, compute_wacc
 
 
@@ -247,7 +248,9 @@ def value(
         low = _positive(trading_range[0], "52-week low")
         high = _positive(trading_range[1], "52-week high")
         if low > high:
-            raise ConfigError(f"The 52-week low, {low:,.2f}, is above the high, {high:,.2f}.")
+            raise ConfigError(
+                f"The 52-week low, {dollars(low)}, is above the high, {dollars(high)}."
+            )
         band = (low, high)
 
     label = (ticker or "").strip().upper() or f"CIK{cik}"

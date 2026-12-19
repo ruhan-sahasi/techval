@@ -174,7 +174,7 @@ from .config import Assumptions, DCFAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, equity_value_from_dcf_ev
 from .financials import Financials
-from .prose import with_article
+from .prose import dollars, with_article
 
 if TYPE_CHECKING:  # the WACC build is a peer module, imported for typing only
     from .wacc import WACCResult
@@ -560,7 +560,7 @@ def project(
     dilute = addback_sbc and cfg.sbc_dilution and price is not None
     if dilute and price <= 0:
         raise ConfigError(
-            f"SBC dilution divides the charge by a share price, and {price:,.2f} "
+            f"SBC dilution divides the charge by a share price, and {dollars(price)} "
             "cannot issue shares. Supply a positive price or set "
             "dcf.sbc_dilution to false and read the per-share figure as overstated."
         )
@@ -963,7 +963,7 @@ def run_dcf(
     if cfg.sbc_treatment == "addback" and cfg.sbc_dilution:
         notes.append(
             "SBC is added back as a non-cash charge, and the shares that pay for "
-            f"it are issued: each year's charge divided by the {bridge.price:,.2f} "
+            f"it are issued: each year's charge divided by the {dollars(bridge.price)} "
             "share price, at that price throughout, because a forecast share price "
             "would make the count depend on the answer. Per-share value divides by "
             "the count at the end of the explicit period, since every share the "
@@ -1097,6 +1097,9 @@ def run_dcf(
 
     # -- value driver ------------------------------------------------------ #
     roic = wacc if cfg.terminal.terminal_roic is None else cfg.terminal.terminal_roic
+    # A return that is the WACC is written as the WACC is, so no note quotes one
+    # rate two ways: "the 12.97% WACC", then "a 13.0% return".
+    roic_text = f"{roic:.2%}" if cfg.terminal.terminal_roic is None else f"{roic:.1%}"
     terminal_vd: TerminalValue | None = None
     ev_vd: float | None = None
     if steady.nopat_for_value <= 0:
@@ -1132,7 +1135,7 @@ def run_dcf(
             pct_of_ev=pv_vd / ev_vd if ev_vd else float("nan"),
             note=(
                 f"Steady-state NOPAT of {steady.nopat_for_value:,.0f}mm growing at "
-                f"{g:.2%} at {with_article(f'{roic:.1%}')} return on capital, so "
+                f"{g:.2%} at {with_article(roic_text)} return on capital, so "
                 f"{g / roic:.1%} of NOPAT is reinvested to fund the growth and the "
                 f"rest is capitalised. Discounted on the Gordon clock."
             ),
@@ -1488,6 +1491,8 @@ def _value_driver_check(
     out: list[str] = []
     nopat = steady.nopat_for_value
     reinvestment_vd = nopat * g / roic
+    # At the WACC the return is quoted to the WACC's own two places.
+    roic_text = f"{roic:.1%}" if explicit_roic else f"{roic:.2%}"
     tv_steady_gordon = steady.fcff / (wacc - g)
 
     if not explicit_roic:
@@ -1520,7 +1525,7 @@ def _value_driver_check(
         )
     if g >= roic:
         out.append(
-            f"FLAG: terminal growth of {g:.2%} is at or above the {roic:.1%} "
+            f"FLAG: terminal growth of {g:.2%} is at or above the {roic_text} "
             "return that funds it, so the value-driver terminal value is zero or "
             "negative: the business would have to reinvest more than it earns to "
             "keep growing."
@@ -1534,7 +1539,7 @@ def _value_driver_check(
         f"{steady.reinvestment:,.0f}mm in the first perpetuity year, capex plus "
         f"the working-capital change less D&A, and the value driver derives "
         f"{reinvestment_vd:,.0f}mm, being {g:.2%} growth at "
-        f"{with_article(f'{roic:.1%}')} return on "
+        f"{with_article(roic_text)} return on "
         f"{nopat:,.0f}mm of NOPAT. The value driver reinvests {abs(gap):,.0f}mm "
         f"{'more' if gap >= 0 else 'less'}, which is {abs(gap) / (wacc - g):,.0f}mm "
         f"{'off' if gap >= 0 else 'onto'} the terminal value."
@@ -1582,8 +1587,8 @@ def _dilution_check(
     opening = shares - issued
     out = [
         f"Stock compensation issues {issued:,.1f}mm shares over the "
-        f"{len(projections):,} explicit years at {price:,.2f}, taking the count from "
-        f"{opening:,.1f}mm to {shares:,.1f}mm: cumulative dilution of "
+        f"{len(projections):,} explicit years at {dollars(price)}, taking the count "
+        f"from {opening:,.1f}mm to {shares:,.1f}mm: cumulative dilution of "
         f"{issued / opening:.1%}, which the per-share figures divide by."
     ]
 

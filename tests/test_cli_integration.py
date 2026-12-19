@@ -381,6 +381,16 @@ def test_the_provenance_table_is_headed_as_the_page_heads_it(tmp_path):
     ), text
 
 
+def test_the_fetch_report_writes_its_price_as_a_price(tmp_path):
+    """It closed on "Price 225.27 from csv", where the bridge the same price
+    feeds writes "Share price $225.27"."""
+    result = runner.invoke(
+        C.app, ["fetch", "DDOG", "--as-of", AS_OF, "-c", str(_config(tmp_path))]
+    )
+    assert result.exit_code == 0, result.output
+    assert re.search(r"Price \$\d[\d,]*\.\d\d from csv", flat(result.output))
+
+
 def test_the_value_report_prints_the_targets_bridge_notes_once(tmp_path):
     """Its bridge section prints them, so the comps further down do not."""
     config = _config(tmp_path)
@@ -485,6 +495,24 @@ def test_the_comps_notes_count_a_set_of_one_as_one(tmp_path):
         " EV/Revenue: 2 of 2 peers contributed a value. A percentile over 2 names "
         "is a quotation, not a distribution. "
     ) in text
+
+
+def test_an_excluded_peers_refusal_reads_as_a_sentence(tmp_path):
+    """MongoDB drops out of Zscaler's 2024 comp set. Its reason read "could not
+    source 'diluted shares' for MDB over period twelve months ended 2024-04-30",
+    then "us-gaap tags tried (in order)" over a single tag and "these tags exist"
+    about that one, the two lines set flush with the bullet, not under it."""
+    config = str(_config(tmp_path))
+    args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    tag = "WeightedAverageNumberOfDilutedSharesOutstanding"
+    assert (
+        " - MDB: could not source 'diluted shares' for MDB over the twelve months "
+        f"ended 2024-04-30 us-gaap tag tried: {tag} hint: {tag} exists but does not "
+        "report enough periods to tile a trailing twelve months "
+    ) in flat(result.output)
+    assert f"    us-gaap tag tried: {tag}" in result.output.splitlines()
 
 
 def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path):
@@ -689,7 +717,9 @@ def test_the_strike_in_the_convertibles_block_reaches_neither_side_of_a_merger(t
     )
     assert "Equity purchase price 34,596 " in plain
     assert _figures(unnamed) == _figures(plain)
-    assert "The 148.15 in convertibles.conversion_price is one company's strike" in unnamed
+    assert (
+        "The $148.15 in convertibles.conversion_price is one company's strike"
+    ) in unnamed
 
 
 def test_a_price_in_a_two_column_table_is_written_as_a_price(tmp_path):
@@ -732,7 +762,7 @@ def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
 def test_each_side_of_a_merger_takes_the_strike_set_for_it(tmp_path):
     target = _datadog_buys_zscaler(tmp_path, merger="  target_conversion_price: 148.15\n")
     assert "Equity purchase price 37,069 " in target
-    assert "ZS's 1,696mm of convertible notes convert at the 215.93 offer" in target
+    assert "ZS's 1,696mm of convertible notes convert at the $215.93 offer" in target
 
     # Datadog's 985.5mm of notes leave its net debt, and the price does not move.
     acquirer = _datadog_buys_zscaler(

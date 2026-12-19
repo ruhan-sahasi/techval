@@ -307,7 +307,7 @@ window.TECHVAL = {
      "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 37mm on 1,507mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 11.25% WACC, so its terminal value is NOPAT/WACC, 13,389mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
-     "Value-driver terminal value of 13,389mm against 16,785mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 37mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 335mm, being 2.50% growth at an 11.3% return on 1,507mm of NOPAT. The value driver reinvests 297mm more, which is 3,396mm off the terminal value.",
+     "Value-driver terminal value of 13,389mm against 16,785mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 37mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 335mm, being 2.50% growth at an 11.25% return on 1,507mm of NOPAT. The value driver reinvests 297mm more, which is 3,396mm off the terminal value.",
      "Gordon as reported is 16,916mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 7.6%. The gap is deliberate or it is an oversight; it is not neutral.",
      "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
@@ -1252,7 +1252,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "207.80 x 1,022.8mm diluted shares",
+      "source": "$207.80 x 1,022.8mm diluted shares",
       "value": 212535.0
      },
      {
@@ -1595,7 +1595,7 @@ window.TECHVAL = {
      "Value-driver terminal value is 74% of enterprise value.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 28mm on 1,108mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 12.97% WACC, so its terminal value is NOPAT/WACC, 8,538mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
-     "Value-driver terminal value of 8,538mm against 10,313mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 28mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 213mm, being 2.50% growth at a 13.0% return on 1,108mm of NOPAT. The value driver reinvests 186mm more, which is 1,775mm off the terminal value.",
+     "Value-driver terminal value of 8,538mm against 10,313mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 28mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 213mm, being 2.50% growth at a 12.97% return on 1,108mm of NOPAT. The value driver reinvests 186mm more, which is 1,775mm off the terminal value.",
      "Gordon as reported is 10,394mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
     ],
@@ -2570,7 +2570,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "225.27 x 366.9mm diluted shares",
+      "source": "$225.27 x 366.9mm diluted shares",
       "value": 82659.3
      },
      {
@@ -3575,7 +3575,7 @@ window.TECHVAL = {
      "FLAG: Value-driver terminal value is 78% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 19mm on 777mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 11.26% WACC, so its terminal value is NOPAT/WACC, 6,902mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
-     "Value-driver terminal value of 6,902mm against 8,652mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 19mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 173mm, being 2.50% growth at an 11.3% return on 777mm of NOPAT. The value driver reinvests 153mm more, which is 1,750mm off the terminal value.",
+     "Value-driver terminal value of 6,902mm against 8,652mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 19mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 173mm, being 2.50% growth at an 11.26% return on 777mm of NOPAT. The value driver reinvests 153mm more, which is 1,750mm off the terminal value.",
      "Gordon as reported is 8,720mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 0.3%. The gap is deliberate or it is an oversight; it is not neutral.",
      "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
@@ -4543,7 +4543,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "358.38 x 81.5mm diluted shares",
+      "source": "$358.38 x 81.5mm diluted shares",
       "value": 29214.2
      },
      {
@@ -4888,7 +4888,7 @@ window.TECHVAL = {
      "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 23mm on 936mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 12.85% WACC, so its terminal value is NOPAT/WACC, 7,286mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
-     "Value-driver terminal value of 7,286mm against 8,821mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 23mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 182mm, being 2.50% growth at a 12.8% return on 936mm of NOPAT. The value driver reinvests 159mm more, which is 1,535mm off the terminal value.",
+     "Value-driver terminal value of 7,286mm against 8,821mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 23mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 182mm, being 2.50% growth at a 12.85% return on 936mm of NOPAT. The value driver reinvests 159mm more, which is 1,535mm off the terminal value.",
      "Gordon as reported is 8,890mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 8.3%. The gap is deliberate or it is an oversight; it is not neutral.",
      "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
@@ -5697,7 +5697,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "166.10 x 160.2mm diluted shares",
+      "source": "$166.10 x 160.2mm diluted shares",
       "value": 26612.4
      },
      {
@@ -19820,13 +19820,13 @@ window.TECHVAL = {
    }
   ],
   "notes": [
-   "Standalone EPS of 0.04 is below the 0.10 floor this engine will express a percentage against. Dividing by a base that close to zero produces a figure that moves with the denominator rather than with the deal. Read the cents per share instead.",
+   "Standalone EPS of $0.04 is below the $0.10 floor this engine will express a percentage against. Dividing by a base that close to zero produces a figure that moves with the denominator rather than with the deal. Read the cents per share instead.",
    "No deal fees are set; any would be funded in sources and uses but excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
    "Purchase-accounting step-up amortisation is off, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
-   "ZS's 1,696mm of convertible notes are carried as debt, because merger.target_conversion_price is not set, and whether the 215.93 offer converts them turns on that strike. Set it from ZS's notes footnote to resolve this.",
+   "ZS's 1,696mm of convertible notes are carried as debt, because merger.target_conversion_price is not set, and whether the $215.93 offer converts them turns on that strike. Set it from ZS's notes footnote to resolve this.",
    "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",
    "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
-   "Exchange ratio: an offer of 215.93 against CRWD at 207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
+   "Exchange ratio: an offer of $215.93 against CRWD at $207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
    "Target shares are the trailing-twelve-month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change-of-control vesting of options and restricted stock and after any convertible settles. For a company still issuing equity every quarter, the average understates that count, so the equity purchase price here is a floor, not a bid.",
    "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, the deferred revenue haircut, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
   ],
@@ -20107,7 +20107,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "25e55e07c343c1ef",
+  "engine": "2fa128482b4352fb",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

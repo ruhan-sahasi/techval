@@ -137,7 +137,7 @@ from .dcf import _shelter
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, build_ev_bridge
 from .financials import Financials
-from .prose import listed, with_article
+from .prose import dollars, listed, with_article
 
 # Sources and uses is an identity, not an estimate. Anything above rounding noise
 # on figures of this size is a construction error.
@@ -505,7 +505,7 @@ def _offer_price(unaffected_price: float, assumptions: Assumptions) -> float:
     if price <= 0:
         raise ConfigError(
             f"merger.offer_premium of {m.offer_premium:.1%} against an unaffected "
-            f"price of {unaffected_price:,.2f} implies a non-positive offer"
+            f"price of {dollars(unaffected_price)} implies a non-positive offer"
         )
     return price
 
@@ -566,15 +566,15 @@ def _strike_notes(
         notes.append(
             f"{tgt_fin.ticker}'s {tgt_fin.convertible_debt:,.0f}mm of convertible "
             "notes are carried as debt, because merger.target_conversion_price is not "
-            f"set, and whether the {offer_price:,.2f} offer converts them turns on "
+            f"set, and whether the {dollars(offer_price)} offer converts them turns on "
             f"that strike. Set it from {tgt_fin.ticker}'s notes footnote to resolve "
             "this."
         )
     if conv.conversion_price and (acq_unpriced or tgt_unpriced):
         notes.append(
-            f"The {conv.conversion_price:,.2f} in convertibles.conversion_price is one "
-            "company's strike and a merger prices two, so neither side takes it. Each "
-            "side's own goes in merger.acquirer_conversion_price or "
+            f"The {dollars(conv.conversion_price)} in convertibles.conversion_price is "
+            "one company's strike and a merger prices two, so neither side takes it. "
+            "Each side's own goes in merger.acquirer_conversion_price or "
             "merger.target_conversion_price."
         )
     return notes
@@ -650,8 +650,8 @@ def build_consideration(
 
     if acq_price <= 0 or tgt_price <= 0:
         raise ConfigError(
-            f"prices must be positive to price an offer: acquirer {acq_price}, "
-            f"target {tgt_price}"
+            "prices must be positive to price an offer: acquirer "
+            f"{dollars(acq_price)}, target {dollars(tgt_price)}"
         )
     if tgt_fin.diluted_shares <= 0:
         raise MissingDataError(
@@ -680,7 +680,7 @@ def build_consideration(
     if bought:
         notes.append(
             f"{tgt_fin.ticker}'s {converted:,.0f}mm of convertible notes convert at "
-            f"the {offer_price:,.2f} offer, but their {bought:,.2f}mm conversion "
+            f"the {dollars(offer_price)} offer, but their {bought:,.2f}mm conversion "
             "shares are not in diluted WASO, where the filer left them out as "
             "antidilutive, so the equity purchase price buys them on top of it."
         )
@@ -861,18 +861,18 @@ def _accretion_percent(accretion_dollars: float, standalone_eps: float) -> float
     """
     if standalone_eps <= 0:
         raise NotMeaningfulError(
-            f"Standalone EPS of {standalone_eps:,.2f} is not positive, so percentage "
-            "accretion inverts: an improvement in a loss divided by a negative base "
-            "prints with the wrong sign. The cents per share figure is the only one "
-            "that means anything here."
+            f"Standalone EPS of {dollars(standalone_eps)} is not positive, so "
+            "percentage accretion inverts: an improvement in a loss divided by a "
+            "negative base prints with the wrong sign. The cents per share figure is "
+            "the only one that means anything here."
         )
     if standalone_eps < _MIN_EPS_FOR_PERCENT:
         raise NotMeaningfulError(
-            f"Standalone EPS of {standalone_eps:,.2f} is below the "
-            f"{_MIN_EPS_FOR_PERCENT:,.2f} floor this engine will express a percentage "
-            "against. Dividing by a base that close to zero produces a figure that "
-            "moves with the denominator rather than with the deal. Read the cents "
-            "per share instead."
+            f"Standalone EPS of {dollars(standalone_eps)} is below the "
+            f"{dollars(_MIN_EPS_FOR_PERCENT)} floor this engine will express a "
+            "percentage against. Dividing by a base that close to zero produces a "
+            "figure that moves with the denominator rather than with the deal. Read "
+            "the cents per share instead."
         )
     return accretion_dollars / standalone_eps
 
@@ -943,7 +943,7 @@ def _converted_interest(
         return 0.0, ""
     head = (
         f"{tgt_fin.ticker}'s {converted:,.0f}mm of convertible notes convert at the "
-        f"{cons.offer_price:,.2f} offer"
+        f"{dollars(cons.offer_price)} offer"
     )
     setting = "merger.target_convertible_interest_rate"
     source = tgt_fin.provenance.get("interest expense")
@@ -1292,6 +1292,20 @@ def accretion_sensitivity(
     return frame
 
 
+def _per_share_effect(amount: float) -> str:
+    """Accretion or dilution as an amount the word gives the sign of.
+
+    "accretion of $0.352 per share", "dilution of $1.719 per share": the
+    rule-of-thumb check printed "+3.542" and "-1.719", signed in figures and
+    without the unit.
+    """
+    if amount > 0:
+        return f"accretion of {dollars(amount, 3)} per share"
+    if amount < 0:
+        return f"dilution of {dollars(-amount, 3)} per share"
+    return "no change in EPS"
+
+
 def _against_unaffected(price: float, cons: Consideration) -> str:
     """Where a price per share sits against the target's unaffected price.
 
@@ -1376,7 +1390,7 @@ def _rule_of_thumb_checks(
             f"({acq_equity / acq_ni:,.1f}x). A pure stock deal is "
             + ("accretive" if tgt_yield > acq_yield else "dilutive")
             + " before synergies. The two multiples meet at an offer of "
-            f"{crossover_price:,.2f} per share, "
+            f"{dollars(crossover_price)} per share, "
             f"{_against_unaffected(crossover_price, cons)}."
         )
 
@@ -1402,8 +1416,9 @@ def _rule_of_thumb_checks(
             f"{with_article(f'{tax_rate:.0%}')} rate). A pure cash "
             "deal is "
             + ("accretive" if tgt_yield > cash_cost else "dilutive")
-            + f" before synergies. The crossover offer is {crossover_price:,.2f} per "
-            f"share, {_against_unaffected(crossover_price, cons)}."
+            + " before synergies. The crossover offer is "
+            f"{dollars(crossover_price)} per share, "
+            f"{_against_unaffected(crossover_price, cons)}."
         )
 
     if acq_yield is not None and tgt_yield is not None:
@@ -1432,7 +1447,7 @@ def _rule_of_thumb_checks(
             f"cost of the consideration is {blended:.2%} against {tgt_yield:.2%} "
             "bought, so the rule predicts "
             + ("accretion" if predicted else "dilution")
-            + f". The full calculation gives {accretion_dollars:+,.3f} per share, "
+            + f". The full calculation gives {_per_share_effect(accretion_dollars)}, "
             "which "
             + (
                 "agrees."
@@ -1549,15 +1564,30 @@ def _target_book_equity(
         "borrowings"
     )
     kept = (
-        f", the {converted:,.0f}mm of convertible notes the offer converts left in "
-        "because the price buys their shares"
+        f" The {converted:,.0f}mm of convertible notes the offer converts are not "
+        "deducted, because the price buys their shares."
         if converted
         else ""
     )
+    # Each claim with its amount, so the sentence adds up to the book equity it
+    # opens with; a claim the target does not carry is not written as 0mm.
+    deducted = [
+        f"{amount:,.0f}mm of {claim}"
+        for amount, claim in (
+            (borrowings, "borrowings"),
+            (tgt_fin.preferred, "preferred stock"),
+            (tgt_fin.nci, "minority interest"),
+        )
+        if round(amount)
+    ]
+    less = (
+        f" less {listed(deducted)}"
+        if deducted
+        else ", with no borrowings, preferred stock or minority interest to deduct"
+    )
     notes.append(
         f"Book equity acquired of {book:,.0f}mm is working capital of "
-        f"{working:,.0f}mm less {borrowings:,.0f}mm of borrowings{kept} "
-        f"and any preferred or minority interest{inside}. Lease liabilities are left "
+        f"{working:,.0f}mm{less}{inside}.{kept} Lease liabilities are left "
         "out because their right-of-use assets are not carried here and deducting "
         "one side alone would invent goodwill; non-current operating assets are "
         "missing for the same reason. Book equity is therefore understated and "
@@ -1582,6 +1612,7 @@ def _opening_balance_sheet(
     assumptions: Assumptions,
     tax_rate: float,
     notes: list[str],
+    leases_in_debt: float = 0.0,
 ) -> OpeningBalanceSheet:
     """Allocate the price paid: intangibles first, deferred tax on them, goodwill last.
 
@@ -1596,6 +1627,10 @@ def _opening_balance_sheet(
     not shrink it, since post-2017 losses do not expire and deferred tax is not
     discounted, so it is the whole balance at the rate; a zero cap means it is
     never used, and nothing is booked. It takes goodwill down.
+
+    ``leases_in_debt`` is the part of the target's bridge debt that is leases,
+    finance leases and any operating leases capitalised, which no repayment at
+    close touches.
     """
     pa = assumptions.merger.purchase_accounting
 
@@ -1721,13 +1756,30 @@ def _opening_balance_sheet(
                 else ""
             )
         )
-    else:
+    elif round(refinanced - leases_in_debt):
+        # Leases the bridge counts as debt are not borrowings: the switch that
+        # repays the borrowings leaves them, so they are named apart.
         notes.append(
-            f"{refinanced:,.0f}mm of target borrowings are assumed at close and carried "
-            "on unchanged terms, so their interest stays inside the non-operating line "
-            "and no funding for them appears in sources and uses. Where a change of "
-            "control clause forces repayment instead, merger.refinance_target_debt "
-            "repays them at close and funds them with the facility."
+            f"{refinanced - leases_in_debt:,.0f}mm of target borrowings are assumed at "
+            "close and carried on unchanged terms, so their interest stays inside the "
+            "non-operating line and no funding for them appears in sources and uses. "
+            "Where a change of control clause forces repayment instead, "
+            "merger.refinance_target_debt repays them at close and funds them with "
+            "the facility."
+            + (
+                f" The {leases_in_debt:,.0f}mm of leases counted as debt stay in place "
+                "either way."
+                if round(leases_in_debt)
+                else ""
+            )
+        )
+    elif round(refinanced):
+        notes.append(
+            f"The target's {refinanced:,.0f}mm of debt is all leases, assumed at close "
+            "on their own terms, so their interest stays inside the non-operating "
+            "line and no funding for them appears in sources and uses. "
+            "merger.refinance_target_debt repays borrowings only, so it would leave "
+            "them in place."
         )
     if assumptions.tax.use_effective_rate:
         notes.append(
@@ -1858,7 +1910,14 @@ def build_purchase_accounting(
     checks: list[str] = []
     after_tax = 1.0 - tax_rate
 
-    opening = _opening_balance_sheet(tgt_fin, cons, assumptions, tax_rate, notes)
+    opening = _opening_balance_sheet(
+        tgt_fin,
+        cons,
+        assumptions,
+        tax_rate,
+        notes,
+        tgt_bridge.finance_lease + tgt_bridge.operating_lease_in_debt,
+    )
     basis = _pro_forma_basis(acq_fin, tgt_fin)
     base_revenue, ebitda_margin, ebit_margin, capex_pct, nonoperating = basis
     # The target's interest on borrowings repaid at close, and on notes the offer
@@ -1994,14 +2053,14 @@ def build_purchase_accounting(
         )
         standalone_eps = standalone_pretax * after_tax / acq_fin.diluted_shares
         standalone_eps_path.append(standalone_eps)
-        dollars = year.eps - standalone_eps
+        amount = year.eps - standalone_eps
         pct: float | None = None
         if in_percent:
             try:
-                pct = _accretion_percent(dollars, standalone_eps)
+                pct = _accretion_percent(amount, standalone_eps)
             except NotMeaningfulError:
                 pct = None
-        accretion_by_year.append((year.year, dollars, pct))
+        accretion_by_year.append((year.year, amount, pct))
 
     notes.append(
         f"Revenue compounds at {growth:.1%}, the DCF's year-one growth rate, with "
@@ -2054,8 +2113,9 @@ def build_purchase_accounting(
             "both dollars per share and percent of standalone EPS"
             if in_percent
             else "dollars per share only. Standalone EPS of "
-            f"{standalone_ttm_eps:,.2f} is not a base worth dividing by, on the same "
-            "test the headline figure applies, so no percentage is shown for any year"
+            f"{dollars(standalone_ttm_eps)} is not a base worth dividing by, on the "
+            "same test the headline figure applies, so no percentage is shown for any "
+            "year"
         )
         + "."
     )
@@ -2160,19 +2220,20 @@ def _purchase_accounting_checks(
     if goodwill:
         checks.append(goodwill)
 
-    turns = next((y for y, dollars, _ in accretion_by_year if dollars > 0), None)
+    turns = next((y for y, amount, _ in accretion_by_year if amount > 0), None)
     if turns == 1:
         checks.append(
-            f"Accretive from year one, at {accretion_by_year[0][1]:,.3f} per share "
-            "after the intangible amortisation and the deferred revenue haircut."
+            "Accretive from year one, at "
+            f"{dollars(accretion_by_year[0][1], 3)} per share after the intangible "
+            "amortisation and the deferred revenue haircut."
         )
     elif turns is not None:
         checks.append(
-            f"Dilutive in year one at {-accretion_by_year[0][1]:,.3f} per share and "
-            f"crossing into accretion in year {turns} at "
-            f"{accretion_by_year[turns - 1][1]:,.3f} per share. The crossover is "
-            "driven by the debt sweep taking interest down and by synergies reaching "
-            "their run rate"
+            f"Dilutive in year one at {dollars(-accretion_by_year[0][1], 3)} per share "
+            f"and crossing into accretion in year {turns} at "
+            f"{dollars(accretion_by_year[turns - 1][1], 3)} per share. The crossover "
+            "is driven by the debt sweep taking interest down and by synergies "
+            "reaching their run rate"
             + (
                 ", and by the cost to achieve them running off,"
                 if any(y.cost_to_achieve for y in years[: turns - 1])
@@ -2182,10 +2243,10 @@ def _purchase_accounting_checks(
         )
     else:
         checks.append(
-            f"The deal does not turn accretive inside the {pa.projection_years} year "
+            f"The deal does not turn accretive inside the {pa.projection_years}-year "
             f"horizon: year {horizon.year} is still "
-            f"{-accretion_by_year[-1][1]:,.3f} per share dilutive. Extending the "
-            "horizon only helps once the amortisation runs off in year "
+            f"{dollars(-accretion_by_year[-1][1], 3)} per share dilutive. Extending "
+            "the horizon only helps once the amortisation runs off in year "
             f"{pa.intangible_life_years + 1}, and a crossover that far out is a "
             "synergy assumption, not a result."
         )
@@ -2214,7 +2275,7 @@ def _purchase_accounting_checks(
                     f"The synergies credited have paid it back by year {paid_back}."
                     if paid_back is not None
                     else f"The synergies credited have not paid it back inside the "
-                    f"{len(years):,} year horizon: {still_ahead:,.0f}mm of it is still "
+                    f"{len(years):,}-year horizon: {still_ahead:,.0f}mm of it is still "
                     "ahead of them."
                 )
             )
@@ -2349,9 +2410,12 @@ def _purchase_accounting_checks(
                 f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained "
                 "on the balance sheet, or drawn down to fund losses."
             )
+        # The headline check divides the same net debt by trailing pro forma
+        # EBITDA. This one divides by year one, after the deferred revenue
+        # haircut, so it names the year: DDOG for MDB gave 145.4x and 149.3x.
         checks.append(
             f"Pro forma {_net_position(net_debt_close)} at close is "
-            f"{net_debt_close / open_den:,.1f}x {label}, {direction} to "
+            f"{net_debt_close / open_den:,.1f}x year-one {label}, {direction} to "
             f"{_net_position(net_debt_horizon)} and "
             f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. {facility}"
         )
@@ -2372,19 +2436,20 @@ def _purchase_accounting_checks(
             checks.append(
                 "The whole of the year-one dilution is the intangible amortisation. "
                 f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
-                f"{per_share_charge:,.3f} per share after tax, the deal is "
-                f"{cash_accretion:,.3f} per share accretive. That is the case for "
-                "quoting cash EPS: the charge is non-cash, it has no tax deduction "
+                f"{dollars(per_share_charge, 3)} per share after tax, the deal is "
+                f"{dollars(cash_accretion, 3)} per share accretive. That is the case "
+                "for quoting cash EPS: the charge is non-cash, it has no tax deduction "
                 "behind it in a stock deal, and it runs off on a schedule set at close "
                 "rather than by how the business performs."
             )
         else:
             checks.append(
-                f"Year-one dilution of {-accretion_by_year[0][1]:,.3f} per share is "
-                "not explained by the intangible amortisation. Excluding that charge "
-                f"the deal is still {-cash_accretion:,.3f} per share dilutive, so cash "
-                "EPS does not rescue it and the price, the funding mix or the "
-                "synergies have to move."
+                "Year-one dilution of "
+                f"{dollars(-accretion_by_year[0][1], 3)} per share is not explained "
+                "by the intangible amortisation. Excluding that charge the deal is "
+                f"still {dollars(-cash_accretion, 3)} per share dilutive, so cash EPS "
+                "does not rescue it and the price, the funding mix or the synergies "
+                "have to move."
             )
     return checks
 
@@ -2516,11 +2581,12 @@ def run_merger(
         )
 
     notes.append(
-        f"Exchange ratio: an offer of {cons.offer_price:,.2f} against "
-        f"{acq_fin.ticker} at {acq_price:,.2f} is {cons.exchange_ratio:,.4f} acquirer "
-        f"shares per target share. On {tgt_fin.diluted_shares:,.1f}mm target shares a "
-        f"full stock deal would print {cons.exchange_ratio * tgt_fin.diluted_shares:,.1f}mm "
-        f"new shares; at {cons.pct_stock:.0%} stock it prints "
+        f"Exchange ratio: an offer of {dollars(cons.offer_price)} against "
+        f"{acq_fin.ticker} at {dollars(acq_price)} is {cons.exchange_ratio:,.4f} "
+        f"acquirer shares per target share. On {tgt_fin.diluted_shares:,.1f}mm target "
+        "shares a full stock deal would print "
+        f"{cons.exchange_ratio * tgt_fin.diluted_shares:,.1f}mm new shares; at "
+        f"{cons.pct_stock:.0%} stock it prints "
         f"{cons.new_shares_issued:,.1f}mm."
     )
     notes.append(
@@ -2542,7 +2608,7 @@ def run_merger(
         notes.append(
             "Purchase accounting is on. The opening balance sheet, the intangible "
             "write-up and the deferred tax on it, the deferred revenue haircut and a "
-            f"{assumptions.merger.purchase_accounting.projection_years} year pro forma "
+            f"{assumptions.merger.purchase_accounting.projection_years}-year pro forma "
             "with a debt sweep are in purchase_accounting. The year-one figures above "
             "are unchanged by it and stay on a cash EPS basis, so the difference "
             "between the two is the purchase accounting itself."

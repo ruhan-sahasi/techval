@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 
 import techval
-from techval.prose import counted, listed, readable_name, with_article
+from techval.prose import counted, dollars, listed, readable_name, with_article
 
 
 @pytest.mark.parametrize(
@@ -36,6 +36,12 @@ from techval.prose import counted, listed, readable_name, with_article
         ("110mm", "a 110mm"),
         ("180mm", "a 180mm"),
         ("-8.0%", "a -8.0%"),
+        # A price is read by its number: "an eighteen-dollar strike".
+        ("$18.00", "an $18.00"),
+        ("$80.50", "an $80.50"),
+        ("$20.00", "a $20.00"),
+        ("$8,000.00", "an $8,000.00"),
+        ("-$8.00", "a -$8.00"),
     ],
 )
 def test_a_figure_takes_the_article_it_is_read_with(figure, expected):
@@ -45,6 +51,24 @@ def test_a_figure_takes_the_article_it_is_read_with(figure, expected):
 def test_a_figure_that_opens_a_sentence_capitalises_its_article():
     assert with_article("8.0%", start=True) == "An 8.0%"
     assert with_article("24.0%", start=True) == "A 24.0%"
+
+
+@pytest.mark.parametrize(
+    ("value", "dp", "written"),
+    [
+        (225.27, 2, "$225.27"),
+        (2250.456, 2, "$2,250.46"),
+        (0.4844, 3, "$0.484"),
+        (-1.7191, 3, "-$1.719"),
+        (-0.001, 2, "$0.00"),
+        (0.0, 2, "$0.00"),
+    ],
+)
+def test_a_price_in_a_sentence_carries_its_dollar_sign(value, dp, written):
+    """"Price 225.27 from csv" sat a page away from "Share price $225.27": a
+    price is in dollars wherever it is written, its minus ahead of the sign as a
+    sentence reads it, and an amount that rounds to nothing is not negative."""
+    assert dollars(value, dp) == written
 
 
 @pytest.mark.parametrize(
@@ -80,6 +104,48 @@ def test_no_sentence_leaves_its_plural_in_brackets():
             ):
                 found.append(f"{path.relative_to(root)}:{node.lineno}")
     assert not found, found
+
+
+def test_every_price_in_the_text_carries_its_dollar_sign():
+    """The bridge printed "Share price $225.27" and the cost of capital beside
+    it "225.27 x 366.9mm diluted shares". A value named as a price or a strike
+    and set into an f-string goes through dollars() or follows a "$"; one
+    followed by "mm" is an amount in millions, such as an equity purchase
+    price, and is written as every amount is."""
+    root = Path(techval.__file__).parent
+    found = []
+    for path in sorted(root.rglob("*.py")):
+        for node in ast.walk(ast.parse(path.read_text())):
+            if not isinstance(node, ast.JoinedStr):
+                continue
+            parts = node.values
+            for i, part in enumerate(parts):
+                if not (isinstance(part, ast.FormattedValue) and _is_price(part.value)):
+                    continue
+                before = parts[i - 1] if i else None
+                after = parts[i + 1] if i + 1 < len(parts) else None
+                signed = isinstance(before, ast.Constant) and before.value.endswith("$")
+                millions = (
+                    isinstance(after, ast.Constant) and after.value.startswith("mm")
+                )
+                if not (signed or millions):
+                    found.append(f"{path.relative_to(root)}:{part.lineno}")
+    assert not found, found
+
+
+def _is_price(node: ast.expr) -> bool:
+    """``price``, ``offer_price``, ``bridge.price``, ``a.strike``, ``strike.value``."""
+    if isinstance(node, ast.Name):
+        return node.id.endswith("price") or node.id == "strike"
+    if isinstance(node, ast.Attribute):
+        if node.attr.endswith("price") or node.attr == "strike":
+            return True
+        return (
+            node.attr == "value"
+            and isinstance(node.value, ast.Name)
+            and node.value.id == "strike"
+        )
+    return False
 
 
 def _is_count(node: ast.expr) -> bool:

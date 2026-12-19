@@ -54,6 +54,27 @@ def test_the_target_is_priced_on_the_count_the_report_settled(assumptions, marke
     )
 
 
+def test_the_note_on_a_trimmed_peer_list_names_what_was_trimmed(assumptions, market):
+    """Zscaler valued against CRWD, MDB and ZS read "ZS and any duplicate names
+    were removed from the peer list", though nothing was listed twice."""
+    assumptions.comps.peers = ["CRWD", "MDB", "ZS"]
+    notes = run_comps("ZS", assumptions, FixtureClient(), market).notes
+    assert (
+        "ZS was removed from the peer list. A company in its own comp set biases "
+        "the median toward the answer being tested."
+    ) in notes
+    assert not [n for n in notes if "duplicate" in n or "more than once" in n]
+
+    assumptions.comps.peers = ["CRWD", "crwd", "MDB", "MDB", "ZS"]
+    notes = run_comps("DDOG", assumptions, FixtureClient(), market).notes
+    assert "CRWD and MDB were listed more than once and are each counted once." in notes
+    assert not [n for n in notes if "removed from the peer list" in n]
+
+    assumptions.comps.peers = ["CRWD", "MDB", "MDB"]
+    notes = run_comps("DDOG", assumptions, FixtureClient(), market).notes
+    assert "MDB was listed more than once and is counted once." in notes
+
+
 def test_every_requested_peer_is_accounted_for(result, assumptions):
     """Never dropped silently: a peer is either in the table or in exclusions."""
     seen = {p.ticker for p in result.peers} | {e.ticker for e in result.exclusions}
