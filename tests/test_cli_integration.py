@@ -692,6 +692,18 @@ def test_the_strike_in_the_convertibles_block_reaches_neither_side_of_a_merger(t
     assert "The 148.15 in convertibles.conversion_price is one company's strike" in unnamed
 
 
+def test_a_price_in_a_two_column_table_is_written_as_a_price(tmp_path):
+    """The bridge's "Share price 225.27" and the merger's "Offer price per share
+    215.93" were the only prices on the command line without a dollar sign:
+    the DCF summary writes "$109.79", the sum of the parts "$105.80", and the
+    page both of these. The millions around them keep none."""
+    text = flat(run_value("-c", str(_config(tmp_path))).output)
+    assert " Share price $225.27 Diluted shares (mm) 366.9 Equity value " in text
+    text = _datadog_buys_zscaler(tmp_path)
+    assert " Offer price per share $215.93 Premium to unaffected price 30.0% " in text
+    assert " Equity purchase price 34,596 " in text
+
+
 def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
     """One precision a table put the purchase price in millions to the cent,
     "Equity purchase price 34,596.09", over a sources and uses table that gives
@@ -701,7 +713,7 @@ def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
     share count in millions to one, and the other millions whole in the
     consideration and to one place in the accretion."""
     text = _datadog_buys_zscaler(tmp_path)
-    assert " Offer price per share 215.93 Premium " in text
+    assert " Offer price per share $215.93 Premium " in text
     assert " Equity purchase price 34,596 + Target net debt assumed " in text
     assert re.search(
         r" Exchange ratio \(acquirer shares per target share\) \d\.\d\d "
