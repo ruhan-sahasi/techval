@@ -1054,20 +1054,23 @@ def run_comps(
     requested = list(assumptions.comps.peers)
     notes: list[str] = []
 
-    wanted: list[str] = []
-    seen = {target_ticker.upper()}
-    for name in requested:
-        symbol = name.upper()
-        if symbol in seen:
-            continue
-        seen.add(symbol)
-        wanted.append(symbol)
+    target = target_ticker.upper()
+    symbols = [name.upper() for name in requested]
+    wanted = list(dict.fromkeys(s for s in symbols if s != target))
 
-    if len(wanted) < len(requested):
+    # Each trim is named only where it happened, so a list that merely holds the
+    # target is not said to have held duplicates too.
+    if target in symbols:
         notes.append(
-            f"{target_ticker.upper()} and any duplicate names were removed from the "
-            "peer list. A company in its own comp set biases the median toward the "
-            "answer being tested."
+            f"{target} was removed from the peer list. A company in its own comp set "
+            "biases the median toward the answer being tested."
+        )
+    repeated = [s for s in wanted if symbols.count(s) > 1]
+    if repeated:
+        one = len(repeated) == 1
+        notes.append(
+            f"{listed(repeated)} {'was' if one else 'were'} listed more than once "
+            f"and {'is' if one else 'are each'} counted once."
         )
     if not wanted:
         raise ConfigError(
