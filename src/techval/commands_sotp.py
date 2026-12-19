@@ -116,7 +116,11 @@ def _segment_table(rows, *, title: str, residual_label: str, consolidated: float
     t = Table(title=title, title_justify="left", box=None, pad_edge=False)
     t.add_column("Segment" if not geography else "Geography", overflow="fold")
     t.add_column("Revenue", justify="right")
-    t.add_column("% of total", justify="right")
+    # Each share is of consolidated revenue, as segments.py strikes it, so with
+    # intersegment revenue eliminated the column sums past 100%. "% of total"
+    # left the reader to guess which total, against a flag that gives a share
+    # of the segments' own revenue.
+    t.add_column("% of consolidated", justify="right")
     if not geography:
         t.add_column("Operating income", justify="right")
         t.add_column("Margin", justify="right")
@@ -533,6 +537,8 @@ def _render_sotp(result, fin, report) -> None:
             shown = _dollars(value)
         elif low.startswith("gap, %"):
             shown = format_pct(value)
+        elif low.startswith("diluted shares"):
+            shown = f"{value:,.0f}"
         else:
             shown = format_money(value)
         bold = low.startswith(

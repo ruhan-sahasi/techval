@@ -80,7 +80,7 @@ from .errors import ConfigError, DataSourceError, MissingDataError, NotMeaningfu
 from .ev_bridge import SET_THE_STRIKE, EVBridge, build_ev_bridge, equity_value_from_ev
 from .financials import Financials, build_financials
 from .market import MarketData
-from .prose import listed
+from .prose import counted, listed
 
 _MM = 1e6
 
@@ -1120,14 +1120,19 @@ def run_comps(
     for _, label, _, _ in MULTIPLES:
         n = int(stats.loc["n", label])
         if 0 < n < 3:
+            # Counted, so a set of one reads "1 of 1 peer" and "over 1 name",
+            # not "1 of 1 peers" and "over that many names".
             notes.append(
-                f"{label}: {n:,} of {len(built):,} peers contributed a value. A "
-                "percentile over that many names is a quotation, not a distribution."
+                f"{label}: {n:,} of {counted(len(built), 'peer')} contributed a "
+                f"value. A percentile over {counted(n, 'name')} is a quotation, "
+                "not a distribution."
             )
     if exclusions:
+        verb = "is" if len(exclusions) == 1 else "are"
         notes.append(
-            f"{len(exclusions):,} of {len(wanted):,} requested peers could not be "
-            "built and are listed separately. The statistics above are over the rest."
+            f"{len(exclusions):,} of {counted(len(wanted), 'requested peer')} could "
+            f"not be built and {verb} listed separately. The statistics above are "
+            "over the rest."
         )
 
     implied = _implied_frame(target, target_bridge, built, assumptions, notes)

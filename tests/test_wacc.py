@@ -681,6 +681,33 @@ def test_median_pooling_is_unchanged_by_the_shrinkage_work(
     assert not any("vasicek" in n.lower() for n in w.notes)
 
 
+def test_a_single_peer_beta_is_described_as_one_estimate(
+    ddog, ddog_bridge, market, assumptions
+):
+    """Zscaler's 2024 run reaches the WACC with one peer regression, and the
+    buildup read "median of 1 peer unlevered betas (CRWD)", "Hamada on each
+    peer's raw OLS slope ..., then the median" and "R-squared runs 0.40 to 0.40
+    ... across 1 names". A median of one is that one estimate, and the
+    sentences now say so."""
+    peers = _fixture_peers(market, ("CRWD",))
+    w = compute_wacc(ddog, ddog_bridge, market, assumptions, peer_betas=peers)
+    sources = {r["label"]: r["source"] for r in w.buildup_rows()}
+    assert sources["Levered beta"].startswith(
+        "the one peer's unlevered beta (CRWD), relevered at "
+    )
+    assert sources["Unlevered beta"].startswith(
+        "Hamada on the peer's raw OLS slope at its own D/E and "
+    )
+    assert "median" not in sources["Unlevered beta"]
+    e = peers[0]
+    assert (
+        f"Peer regression: one name, CRWD, with an R-squared of {e.r_squared:.2f} "
+        f"and a slope standard error of {e.stderr:.2f} on {e.n_observations} "
+        "weekly observations. With one estimate there is nothing to pool: the "
+        "asset beta is that regression's, error and all."
+    ) in w.notes
+
+
 def test_the_buildup_names_the_pooling_method(ddog, ddog_bridge, market, assumptions):
     """A pooled beta that does not say how it was pooled is not auditable."""
     assumptions.market.peer_beta_method = "vasicek"

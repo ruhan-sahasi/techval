@@ -347,6 +347,39 @@ def test_the_bridge_walks_from_the_parts_to_a_price_per_share(tmp_path):
         assert line in out
 
 
+def test_the_share_of_revenue_is_headed_with_what_it_is_a_share_of(tmp_path):
+    """Each share is of consolidated revenue, so with the 1,869mm eliminated the
+    column sums to 102.0%, and the flag below it gives Experiences 37.5% of the
+    segments' own revenue. Headed "% of total", the 38.3% it printed for
+    Experiences read as a second answer to the flag's question."""
+    text = flat(sotp(tmp_path).output)
+    assert (
+        " Segment Revenue % of consolidated Operating income Margin D&A Capex "
+        "Assets Entertainment 42,466 45.0% "
+    ) in text
+    assert "% of total" not in text
+
+
+def test_the_bridge_deducts_the_claims_and_names_the_shares_it_divides_by(tmp_path):
+    """It stepped from the parts' enterprise value of 223,827 straight to equity
+    value of 182,591 and on to $100.82 a share, so the 41,236mm of debt and
+    minority interest net of cash, and the share count, were not on the page."""
+    text = flat(sotp(tmp_path).output)
+    assert (
+        " Enterprise value, sum of the parts 223,827 Net debt and other claims "
+        "(41,236) Equity value 182,591 Diluted shares (mm) 1,811 Value per share "
+        "$100.82 "
+    ) in text
+
+
+def test_the_gap_is_labelled_in_the_units_it_is_given_in(tmp_path):
+    """The walk is in millions, and the gap was labelled "Gap, dollars" over a
+    figure of 9,013, which read as nine thousand dollars."""
+    text = flat(sotp(tmp_path).output)
+    assert " Gap, USD millions (9,013) Gap, % of market EV -3.9% " in text
+    assert "Gap, dollars" not in text
+
+
 # Experiences at 14x rather than 13x lifts the parts about 2,900mm above the
 # market, where the plan as written leaves them 9,013mm below it.
 ABOVE = PLAN.replace("multiple: 13.0", "multiple: 14.0")

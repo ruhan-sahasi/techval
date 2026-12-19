@@ -187,7 +187,7 @@ class BreakupGap:
         out = [
             ("Enterprise value, sum of the parts", self.sotp_enterprise_value),
             ("Enterprise value, market", self.consolidated_enterprise_value),
-            ("Gap, dollars", self.gap),
+            ("Gap, USD millions", self.gap),
         ]
         if self.gap_pct is not None:
             out.append(("Gap, % of market EV", self.gap_pct))
@@ -233,6 +233,7 @@ class SOTPResult:
     corporate_cost: float | None = None
     corporate_multiple: float | None = None
     corporate_multiple_source: str | None = None
+    diluted_shares: float | None = None
     checks: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)
@@ -253,10 +254,22 @@ class SOTPResult:
                 ("Capitalised corporate cost", self.unallocated_corporate),
                 ("Conglomerate discount", self.conglomerate_discount),
                 ("Enterprise value, sum of the parts", self.net_enterprise_value),
+                # The step to equity, so the walk adds down the page. It went
+                # from 223,827 to 182,591 for Disney with nothing between.
+                (
+                    "Net debt and other claims",
+                    self.equity_value - self.net_enterprise_value,
+                ),
                 ("Equity value", self.equity_value),
+            ]
+        )
+        if self.diluted_shares is not None:
+            out.append(("Diluted shares (mm)", self.diluted_shares))
+        out.extend(
+            [
                 ("Value per share", self.per_share),
                 ("Enterprise value, market", gap.consolidated_enterprise_value),
-                ("Gap, dollars", gap.gap),
+                ("Gap, USD millions", gap.gap),
             ]
         )
         # Dropped rather than shown as a blank when the market enterprise value is
@@ -794,6 +807,7 @@ def run_sotp(
         net_enterprise_value=net_ev,
         equity_value=equity,
         per_share=per_share,
+        diluted_shares=shares,
         implied_vs_consolidated=reconciliation,
         conglomerate_discount_rate=rate,
         corporate_cost=corporate_cost,

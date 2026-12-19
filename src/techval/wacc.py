@@ -787,9 +787,17 @@ def compute_wacc(
             if pool_method == "vasicek"
             else "median"
         )
+        # A peer set of one pools nothing: the median of one estimate is that
+        # estimate, and a Vasicek request falls back to it. It read "median of
+        # 1 peer unlevered betas" and "R-squared runs 0.40 to 0.40".
+        single = len(peer_betas) == 1
+        pooled_from = (
+            f"the one peer's unlevered beta ({tickers})"
+            if single
+            else f"{pool_label} of {len(peer_betas):,} peer unlevered betas ({tickers})"
+        )
         beta_source = (
-            f"{pool_label} of {len(peer_betas):,} peer unlevered betas ({tickers}), "
-            f"relevered at {debt_to_equity:,.2f}x D/E and "
+            f"{pooled_from}, relevered at {debt_to_equity:,.2f}x D/E and "
             f"{with_article(f'{tax_rate:.1%}')} tax rate"
         )
         # The regression quality has to reach the reader on this path too, or
@@ -805,13 +813,22 @@ def compute_wacc(
             else "The median asset beta pools these estimates; it does not sharpen "
             "any one of them."
         )
-        notes.append(
-            f"Peer regressions: R-squared runs {r2s[0]:.2f} to {r2s[-1]:.2f} and "
-            f"the slope standard error {ses[0]:.2f} to {ses[-1]:.2f} across "
-            f"{len(peer_betas):,} names, each on at least "
-            f"{min(e.n_observations for e in peer_betas)} weekly observations. "
-            + pooling_sentence
-        )
+        if single:
+            notes.append(
+                f"Peer regression: one name, {tickers}, with an R-squared of "
+                f"{r2s[0]:.2f} and a slope standard error of {ses[0]:.2f} on "
+                f"{peer_betas[0].n_observations:,} weekly observations. With one "
+                "estimate there is nothing to pool: the asset beta is that "
+                "regression's, error and all."
+            )
+        else:
+            notes.append(
+                f"Peer regressions: R-squared runs {r2s[0]:.2f} to {r2s[-1]:.2f} "
+                f"and the slope standard error {ses[0]:.2f} to {ses[-1]:.2f} across "
+                f"{len(peer_betas):,} names, each on at least "
+                f"{min(e.n_observations for e in peer_betas)} weekly observations. "
+                + pooling_sentence
+            )
         notes.extend(pool_notes)
         # Each estimate records the rate it was unlevered at, so the line says
         # which: one rate shared by every peer, or each peer's own.
@@ -828,7 +845,9 @@ def compute_wacc(
             else "raw OLS slope"
         )
         unlevered_source = (
-            f"Hamada on each peer's {slope} at its own D/E and {at_tax}, "
+            f"Hamada on the peer's {slope} at its own D/E and {at_tax}"
+            if single
+            else f"Hamada on each peer's {slope} at its own D/E and {at_tax}, "
             f"then the {pool_label}"
         )
     else:
