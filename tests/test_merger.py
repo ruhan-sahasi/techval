@@ -989,6 +989,9 @@ def test_purchase_accounting_off_changes_nothing(hand_case):
     assert on.notes[:-1] == off.notes[:-1]
     assert off.notes[-1].startswith("Not modelled")
     assert on.notes[-1].startswith("Purchase accounting is on")
+    assert "the deferred revenue haircut and a 3-year pro forma with a debt sweep" in (
+        on.notes[-1]
+    )
 
 
 @pytest.mark.parametrize(("net_income", "unit"), [(1000.0, "percent"), (20.0, "cents")])
@@ -1385,12 +1388,12 @@ def test_the_checks_say_when_the_synergies_pay_back_their_cost(pa_case):
 
     syn.cost_to_achieve, syn.cost_to_achieve_years = 600.0, 3
     line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "have not paid it back inside the 3 year horizon: 150mm of it" in line
+    assert "have not paid it back inside the 3-year horizon: 150mm of it" in line
 
     # Spread past the horizon, it is not paid back until the whole of it is.
     syn.cost_to_achieve, syn.cost_to_achieve_years = 500.0, 5
     line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "have not paid it back inside the 3 year horizon: 50mm of it" in line
+    assert "have not paid it back inside the 3-year horizon: 50mm of it" in line
 
     syn.pretax_cost_synergies = 0.0
     line = payback(_rerun(acq, tgt, a).purchase_accounting)
@@ -1493,6 +1496,9 @@ def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
     pa = _rerun(acq, tgt, a).purchase_accounting
     assert all(dollars < 0 for _, dollars, _ in pa.accretion_by_year)
     horizon = next(c for c in pa.checks if c.startswith("The deal does not turn"))
+    assert horizon.startswith(
+        "The deal does not turn accretive inside the 3-year horizon"
+    )
     year_one = next(c for c in pa.checks if c.startswith("Year-one dilution"))
     assert (
         f"year 3 is still ${-pa.accretion_by_year[-1][1]:,.3f} per share dilutive."

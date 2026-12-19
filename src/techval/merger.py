@@ -2243,7 +2243,7 @@ def _purchase_accounting_checks(
         )
     else:
         checks.append(
-            f"The deal does not turn accretive inside the {pa.projection_years} year "
+            f"The deal does not turn accretive inside the {pa.projection_years}-year "
             f"horizon: year {horizon.year} is still "
             f"{dollars(-accretion_by_year[-1][1], 3)} per share dilutive. Extending "
             "the horizon only helps once the amortisation runs off in year "
@@ -2275,7 +2275,7 @@ def _purchase_accounting_checks(
                     f"The synergies credited have paid it back by year {paid_back}."
                     if paid_back is not None
                     else f"The synergies credited have not paid it back inside the "
-                    f"{len(years):,} year horizon: {still_ahead:,.0f}mm of it is still "
+                    f"{len(years):,}-year horizon: {still_ahead:,.0f}mm of it is still "
                     "ahead of them."
                 )
             )
@@ -2605,7 +2605,7 @@ def run_merger(
         notes.append(
             "Purchase accounting is on. The opening balance sheet, the intangible "
             "write-up and the deferred tax on it, the deferred revenue haircut and a "
-            f"{assumptions.merger.purchase_accounting.projection_years} year pro forma "
+            f"{assumptions.merger.purchase_accounting.projection_years}-year pro forma "
             "with a debt sweep are in purchase_accounting. The year-one figures above "
             "are unchanged by it and stay on a cash EPS basis, so the difference "
             "between the two is the purchase accounting itself."
