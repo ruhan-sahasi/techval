@@ -174,7 +174,7 @@ from .config import Assumptions, DCFAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, equity_value_from_dcf_ev
 from .financials import Financials
-from .prose import with_article
+from .prose import dollars, with_article
 
 if TYPE_CHECKING:  # the WACC build is a peer module, imported for typing only
     from .wacc import WACCResult
@@ -560,7 +560,7 @@ def project(
     dilute = addback_sbc and cfg.sbc_dilution and price is not None
     if dilute and price <= 0:
         raise ConfigError(
-            f"SBC dilution divides the charge by a share price, and {price:,.2f} "
+            f"SBC dilution divides the charge by a share price, and {dollars(price)} "
             "cannot issue shares. Supply a positive price or set "
             "dcf.sbc_dilution to false and read the per-share figure as overstated."
         )
@@ -963,7 +963,7 @@ def run_dcf(
     if cfg.sbc_treatment == "addback" and cfg.sbc_dilution:
         notes.append(
             "SBC is added back as a non-cash charge, and the shares that pay for "
-            f"it are issued: each year's charge divided by the {bridge.price:,.2f} "
+            f"it are issued: each year's charge divided by the {dollars(bridge.price)} "
             "share price, at that price throughout, because a forecast share price "
             "would make the count depend on the answer. Per-share value divides by "
             "the count at the end of the explicit period, since every share the "
@@ -1582,8 +1582,8 @@ def _dilution_check(
     opening = shares - issued
     out = [
         f"Stock compensation issues {issued:,.1f}mm shares over the "
-        f"{len(projections):,} explicit years at {price:,.2f}, taking the count from "
-        f"{opening:,.1f}mm to {shares:,.1f}mm: cumulative dilution of "
+        f"{len(projections):,} explicit years at {dollars(price)}, taking the count "
+        f"from {opening:,.1f}mm to {shares:,.1f}mm: cumulative dilution of "
         f"{issued / opening:.1%}, which the per-share figures divide by."
     ]
 

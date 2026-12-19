@@ -88,7 +88,7 @@ from .config import Assumptions
 from .edgar import DimensionedFact
 from .errors import MissingDataError, NotMeaningfulError, TechvalError
 from .financials import Financials
-from .prose import counted
+from .prose import counted, dollars
 
 _MM = 1e6
 
@@ -435,7 +435,7 @@ def _option_blocks(
         band_note
         + [
             f"Options at {when}: {plain.value / _MM:,.2f}mm at a single "
-            f"weighted-average exercise price of {strike.value:,.2f}"
+            f"weighted-average exercise price of {dollars(strike.value)}"
             + ("." if banded else ", the filer tagging no exercise-price bands to split it by.")
         ],
         [],
@@ -521,9 +521,9 @@ def treasury_stock_shares(
     """
     if price <= 0:
         raise NotMeaningfulError(
-            f"a share price of {price} cannot support the treasury stock method: "
-            "the exercise proceeds buy back shares at the market price, and at zero "
-            "or below there is no such price"
+            f"a share price of {dollars(price)} cannot support the treasury stock "
+            "method: the exercise proceeds buy back shares at the market price, and at "
+            "zero or below there is no such price"
         )
 
     net_new = 0.0
@@ -555,19 +555,19 @@ def treasury_stock_shares(
     if in_money:
         gross = sum(a.count for a in in_money)
         notes.append(
-            f"Treasury stock method at {price:,.2f}: {gross:,.2f}mm options in the "
+            f"Treasury stock method at {dollars(price)}: {gross:,.2f}mm options in the "
             f"money across {counted(len(in_money), 'block')} are exercised and the "
             f"proceeds buy back {gross - net_new:,.2f}mm shares, leaving "
             f"{net_new:,.2f}mm net new shares."
         )
     if out_money:
         gross = sum(a.count for a in out_money)
-        strikes = ", ".join(f"{a.strike:,.2f}" for a in out_money)
+        strikes = ", ".join(dollars(a.strike) for a in out_money)
         notes.append(
             f"{gross:,.2f}mm options across {counted(len(out_money), 'block')} are out "
-            f"of the money at {price:,.2f} (strikes: {strikes}) and add nothing. They "
-            "are dropped rather than netted: an antidilutive option cannot reduce the "
-            "share count."
+            f"of the money at {dollars(price)} (strikes: {strikes}) and add nothing. "
+            "They are dropped rather than netted: an antidilutive option cannot reduce "
+            "the share count."
         )
     if rsu_shares:
         notes.append(

@@ -1252,7 +1252,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "207.80 x 1,022.8mm diluted shares",
+      "source": "$207.80 x 1,022.8mm diluted shares",
       "value": 212535.0
      },
      {
@@ -2570,7 +2570,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "225.27 x 366.9mm diluted shares",
+      "source": "$225.27 x 366.9mm diluted shares",
       "value": 82659.3
      },
      {
@@ -4543,7 +4543,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "358.38 x 81.5mm diluted shares",
+      "source": "$358.38 x 81.5mm diluted shares",
       "value": 29214.2
      },
      {
@@ -5697,7 +5697,7 @@ window.TECHVAL = {
      {
       "kind": "usd_mm",
       "label": "Market value of equity",
-      "source": "166.10 x 160.2mm diluted shares",
+      "source": "$166.10 x 160.2mm diluted shares",
       "value": 26612.4
      },
      {
@@ -19823,10 +19823,10 @@ window.TECHVAL = {
    "Standalone EPS of 0.04 is below the 0.10 floor this engine will express a percentage against. Dividing by a base that close to zero produces a figure that moves with the denominator rather than with the deal. Read the cents per share instead.",
    "No deal fees are set; any would be funded in sources and uses but excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
    "Purchase-accounting step-up amortisation is off, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
-   "ZS's 1,696mm of convertible notes are carried as debt, because merger.target_conversion_price is not set, and whether the 215.93 offer converts them turns on that strike. Set it from ZS's notes footnote to resolve this.",
+   "ZS's 1,696mm of convertible notes are carried as debt, because merger.target_conversion_price is not set, and whether the $215.93 offer converts them turns on that strike. Set it from ZS's notes footnote to resolve this.",
    "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",
    "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
-   "Exchange ratio: an offer of 215.93 against CRWD at 207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
+   "Exchange ratio: an offer of $215.93 against CRWD at $207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
    "Target shares are the trailing-twelve-month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change-of-control vesting of options and restricted stock and after any convertible settles. For a company still issuing equity every quarter, the average understates that count, so the equity purchase price here is a floor, not a bid.",
    "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, the deferred revenue haircut, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
   ],
@@ -20107,7 +20107,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "25e55e07c343c1ef",
+  "engine": "7e9f86cb9e5f58e7",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

@@ -432,16 +432,16 @@ def test_zero_cost_cash_does_not_crash_the_run(hand_case):
     [
         (
             150.0,
-            "meet at an offer of 45.00 per share, an 80.0% premium to the unaffected "
+            "meet at an offer of $45.00 per share, an 80.0% premium to the unaffected "
             "price.",
-            "The crossover offer is 32.89 per share, a 31.6% premium to the "
+            "The crossover offer is $32.89 per share, a 31.6% premium to the "
             "unaffected price.",
         ),
         (
             50.0,
-            "meet at an offer of 15.00 per share, a 40.0% discount to the unaffected "
+            "meet at an offer of $15.00 per share, a 40.0% discount to the unaffected "
             "price.",
-            "The crossover offer is 10.96 per share, a 56.1% discount to the "
+            "The crossover offer is $10.96 per share, a 56.1% discount to the "
             "unaffected price.",
         ),
     ],
@@ -1783,7 +1783,7 @@ def _notes_twins(tgt, interest: float):
 def test_notes_the_offer_converts_stop_charging_interest_at_close(pa_case):
     """The notes are the target's only borrowings and charge it 10mm a year.
 
-    They convert at the 32.50 offer, so the combined company never pays that
+    They convert at the $32.50 offer, so the combined company never pays that
     interest again. The walk started from the target's filed net income, which
     had paid it, and kept it: 7.6mm a year after tax, charged on notes that no
     longer exist. Bought the day after they converted, the same company earns
@@ -1828,9 +1828,9 @@ def test_converted_notes_take_their_part_of_the_filed_interest_pro_rata(hand_cas
         27.5 * (1 - a.tax.marginal_tax_rate)
     )
     assert (
-        "TGT's 500mm of convertible notes convert at the 32.50 offer and stop charging "
-        "interest. They are 50% of its borrowings, so they are taken to have charged "
-        "27.5mm of the 55.0mm of interest expense it filed, pro rata"
+        "TGT's 500mm of convertible notes convert at the $32.50 offer and stop "
+        "charging interest. They are 50% of its borrowings, so they are taken to have "
+        "charged 27.5mm of the 55.0mm of interest expense it filed, pro rata"
     ) in " ".join(result.accretion.notes)
 
 
@@ -1901,7 +1901,7 @@ def test_the_notes_own_rate_replaces_their_pro_rata_part(hand_case):
     own = _rerun(acq, tgt, a).accretion
     assert dict(own.components)[_CONVERTED] == pytest.approx(5.0 * after_tax)
     assert (
-        "TGT's 500mm of convertible notes convert at the 32.50 offer, so the 5.0mm a "
+        "TGT's 500mm of convertible notes convert at the $32.50 offer, so the 5.0mm a "
         "year of interest they charged, 1.00% of them in "
         "merger.target_convertible_interest_rate, stops with them."
     ) in " ".join(own.notes)
@@ -2024,7 +2024,7 @@ def test_notes_carried_as_debt_for_want_of_a_strike_name_the_setting_for_it(hand
     assert any(
         n.startswith(
             "TGT's 500mm of convertible notes are carried as debt, because "
-            "merger.target_conversion_price is not set, and whether the 32.50 offer "
+            "merger.target_conversion_price is not set, and whether the $32.50 offer "
             "converts them turns on that strike."
         )
         for n in notes
@@ -2033,7 +2033,7 @@ def test_notes_carried_as_debt_for_want_of_a_strike_name_the_setting_for_it(hand
 
     a.convertibles.conversion_price = 20.0
     assert (
-        "The 20.00 in convertibles.conversion_price is one company's strike and a "
+        "The $20.00 in convertibles.conversion_price is one company's strike and a "
         "merger prices two, so neither side takes it. Each side's own goes in "
         "merger.acquirer_conversion_price or merger.target_conversion_price."
     ) in _rerun(acq, tgt, a).notes

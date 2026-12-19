@@ -137,7 +137,7 @@ from .dcf import _shelter
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, build_ev_bridge
 from .financials import Financials
-from .prose import listed, with_article
+from .prose import dollars, listed, with_article
 
 # Sources and uses is an identity, not an estimate. Anything above rounding noise
 # on figures of this size is a construction error.
@@ -505,7 +505,7 @@ def _offer_price(unaffected_price: float, assumptions: Assumptions) -> float:
     if price <= 0:
         raise ConfigError(
             f"merger.offer_premium of {m.offer_premium:.1%} against an unaffected "
-            f"price of {unaffected_price:,.2f} implies a non-positive offer"
+            f"price of {dollars(unaffected_price)} implies a non-positive offer"
         )
     return price
 
@@ -566,15 +566,15 @@ def _strike_notes(
         notes.append(
             f"{tgt_fin.ticker}'s {tgt_fin.convertible_debt:,.0f}mm of convertible "
             "notes are carried as debt, because merger.target_conversion_price is not "
-            f"set, and whether the {offer_price:,.2f} offer converts them turns on "
+            f"set, and whether the {dollars(offer_price)} offer converts them turns on "
             f"that strike. Set it from {tgt_fin.ticker}'s notes footnote to resolve "
             "this."
         )
     if conv.conversion_price and (acq_unpriced or tgt_unpriced):
         notes.append(
-            f"The {conv.conversion_price:,.2f} in convertibles.conversion_price is one "
-            "company's strike and a merger prices two, so neither side takes it. Each "
-            "side's own goes in merger.acquirer_conversion_price or "
+            f"The {dollars(conv.conversion_price)} in convertibles.conversion_price is "
+            "one company's strike and a merger prices two, so neither side takes it. "
+            "Each side's own goes in merger.acquirer_conversion_price or "
             "merger.target_conversion_price."
         )
     return notes
@@ -650,8 +650,8 @@ def build_consideration(
 
     if acq_price <= 0 or tgt_price <= 0:
         raise ConfigError(
-            f"prices must be positive to price an offer: acquirer {acq_price}, "
-            f"target {tgt_price}"
+            "prices must be positive to price an offer: acquirer "
+            f"{dollars(acq_price)}, target {dollars(tgt_price)}"
         )
     if tgt_fin.diluted_shares <= 0:
         raise MissingDataError(
@@ -680,7 +680,7 @@ def build_consideration(
     if bought:
         notes.append(
             f"{tgt_fin.ticker}'s {converted:,.0f}mm of convertible notes convert at "
-            f"the {offer_price:,.2f} offer, but their {bought:,.2f}mm conversion "
+            f"the {dollars(offer_price)} offer, but their {bought:,.2f}mm conversion "
             "shares are not in diluted WASO, where the filer left them out as "
             "antidilutive, so the equity purchase price buys them on top of it."
         )
@@ -943,7 +943,7 @@ def _converted_interest(
         return 0.0, ""
     head = (
         f"{tgt_fin.ticker}'s {converted:,.0f}mm of convertible notes convert at the "
-        f"{cons.offer_price:,.2f} offer"
+        f"{dollars(cons.offer_price)} offer"
     )
     setting = "merger.target_convertible_interest_rate"
     source = tgt_fin.provenance.get("interest expense")
@@ -1376,7 +1376,7 @@ def _rule_of_thumb_checks(
             f"({acq_equity / acq_ni:,.1f}x). A pure stock deal is "
             + ("accretive" if tgt_yield > acq_yield else "dilutive")
             + " before synergies. The two multiples meet at an offer of "
-            f"{crossover_price:,.2f} per share, "
+            f"{dollars(crossover_price)} per share, "
             f"{_against_unaffected(crossover_price, cons)}."
         )
 
@@ -1402,8 +1402,9 @@ def _rule_of_thumb_checks(
             f"{with_article(f'{tax_rate:.0%}')} rate). A pure cash "
             "deal is "
             + ("accretive" if tgt_yield > cash_cost else "dilutive")
-            + f" before synergies. The crossover offer is {crossover_price:,.2f} per "
-            f"share, {_against_unaffected(crossover_price, cons)}."
+            + " before synergies. The crossover offer is "
+            f"{dollars(crossover_price)} per share, "
+            f"{_against_unaffected(crossover_price, cons)}."
         )
 
     if acq_yield is not None and tgt_yield is not None:
@@ -2560,11 +2561,12 @@ def run_merger(
         )
 
     notes.append(
-        f"Exchange ratio: an offer of {cons.offer_price:,.2f} against "
-        f"{acq_fin.ticker} at {acq_price:,.2f} is {cons.exchange_ratio:,.4f} acquirer "
-        f"shares per target share. On {tgt_fin.diluted_shares:,.1f}mm target shares a "
-        f"full stock deal would print {cons.exchange_ratio * tgt_fin.diluted_shares:,.1f}mm "
-        f"new shares; at {cons.pct_stock:.0%} stock it prints "
+        f"Exchange ratio: an offer of {dollars(cons.offer_price)} against "
+        f"{acq_fin.ticker} at {dollars(acq_price)} is {cons.exchange_ratio:,.4f} "
+        f"acquirer shares per target share. On {tgt_fin.diluted_shares:,.1f}mm target "
+        "shares a full stock deal would print "
+        f"{cons.exchange_ratio * tgt_fin.diluted_shares:,.1f}mm new shares; at "
+        f"{cons.pct_stock:.0%} stock it prints "
         f"{cons.new_shares_issued:,.1f}mm."
     )
     notes.append(

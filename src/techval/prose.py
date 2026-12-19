@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 
-_LEADING = re.compile(r"\d[\d,]*")
+_LEADING = re.compile(r"\$?(\d[\d,]*)")
 
 
 def with_article(figure: str, *, start: bool = False) -> str:
@@ -14,18 +14,30 @@ def with_article(figure: str, *, start: bool = False) -> str:
     rate", "a 24.0% rate". A figure opens on a vowel when it is read as eight,
     eleven or eighteen, as one of the eighties or the eight hundreds, or as any
     of those followed by thousand or million, so the leading group of three
-    digits decides. A figure opening on a sign is read "minus" and takes "a".
-    ``start`` capitalises the article for a sentence that opens on the figure.
+    digits decides. A price is read by its number, "an $18.00 strike", and a
+    figure opening on a sign is read "minus" and takes "a". ``start``
+    capitalises the article for a sentence that opens on the figure.
     """
     match = _LEADING.match(figure)
     vowel = False
     if match:
-        group = int(match.group().replace(",", ""))
+        group = int(match.group(1).replace(",", ""))
         while group >= 1000:
             group //= 1000
         vowel = group in (8, 11, 18) or 80 <= group <= 89 or 800 <= group <= 899
     article = "an" if vowel else "a"
     return f"{article.capitalize() if start else article} {figure}"
+
+
+def dollars(value: float, dp: int = 2) -> str:
+    """A price or a per-share amount as a sentence writes it.
+
+    "$225.27", with a negative's minus ahead of the dollar sign, "-$1.719", as
+    it is read. An amount that rounds to nothing is "$0.00", never "-$0.00".
+    """
+    shown = f"{abs(value):,.{dp}f}"
+    negative = value < 0 and any(d in "123456789" for d in shown)
+    return f"{'-' if negative else ''}${shown}"
 
 
 def counted(n: int, noun: str, plural: str | None = None) -> str:

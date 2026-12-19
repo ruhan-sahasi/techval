@@ -145,7 +145,7 @@ def test_an_out_of_the_money_strike_takes_the_article_it_is_read_with(
     b = build_ev_bridge(ddog, market.spot("DDOG"), assumptions)
 
     note = next(n for n in b.notes if "out of the money" in n)
-    assert "against an 800.00 conversion price" in note
+    assert "against an $800.00 conversion price" in note
 
 
 def test_double_count_is_exactly_the_convertible_balance(ddog, assumptions, market):

@@ -44,7 +44,7 @@ from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
 from .merger import run_merger, side_assumptions
 from .options import CONFIG, NO_CACHE, iso_date
-from .prose import readable_name
+from .prose import dollars, readable_name
 from .terminal import (
     format_money,
     format_multiple,
@@ -998,7 +998,7 @@ def fetch(
             t.add_row(*_provenance_cells(row))
         console.print(t)
         console.print(
-            f"\n[dim]Price {market.spot(ticker):,.2f} from "
+            f"\n[dim]Price {dollars(market.spot(ticker))} from "
             f"{market.prices(ticker).source}, close of "
             f"{market.prices(ticker).last_date}.[/dim]"
         )
