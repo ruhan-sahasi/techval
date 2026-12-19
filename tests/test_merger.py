@@ -837,7 +837,7 @@ def test_net_leverage_is_reported_at_close_and_at_the_horizon(pa_case):
     leverage = next(c for c in pa.checks if "Pro forma net" in c)
 
     assert "net cash of 1,375mm at close" in leverage
-    assert "-0.7x EBITDA" in leverage
+    assert "-0.7x year-one EBITDA" in leverage
     expected_horizon = -1375.0 - sum(y.cash_flow for y in pa.years)
     assert f"net cash of {-expected_horizon:,.0f}mm" in leverage
     assert "falling" in leverage
@@ -1553,6 +1553,24 @@ def test_cash_accretion_is_quoted_per_share(pa_case):
     )
 
 
+def test_leverage_at_close_names_the_year_its_ebitda_is_from(pa_case):
+    """DDOG for MDB put net debt of 12,604mm at close at "145.4x pro forma
+    EBITDA" in the headline checks and "149.3x EBITDA" in the purchase
+    accounting. The second divides by year one, after the deferred revenue
+    haircut, and now names it."""
+    _, a, acq, tgt = pa_case
+    r = _rerun(acq, replace(tgt, deferred_revenue=4000.0), a)
+    headline = next(c for c in r.checks if c.startswith("Pro forma net"))
+    leverage = next(c for c in r.purchase_accounting.checks if "Pro forma net" in c)
+    first = r.purchase_accounting.years[0]
+    assert f"at close is {-1375.0 / first.ebitda:,.1f}x year-one EBITDA, " in leverage
+    assert "x pro forma EBITDA" in headline
+    # The two figures differ, which is why each names its denominator.
+    assert headline.split(" is ")[1].split("x ")[0] != (
+        leverage.split(" at close is ")[1].split("x ")[0]
+    )
+
+
 def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
     """A year depressed by a one-time charge is not what the debt is serviced from."""
     r, a, acq, tgt = pa_case
@@ -1561,7 +1579,10 @@ def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
     pa = _rerun(acq, tgt, a).purchase_accounting
     leverage = next(c for c in pa.checks if "Pro forma net" in c)
     first, horizon = pa.years[0], pa.years[-1]
-    assert f"at close is {-1375.0 / (first.ebitda + 300.0):,.1f}x EBITDA before the cost to achieve" in leverage
+    at_close = -1375.0 / (first.ebitda + 300.0)
+    assert (
+        f"at close is {at_close:,.1f}x year-one EBITDA before the cost to achieve"
+    ) in leverage
     assert f"{-(1375.0 + sum(y.cash_flow for y in pa.years)) / (horizon.ebitda + 300.0):,.1f}x by year 3" in leverage
     assert "before the cost to achieve" not in next(
         c for c in r.purchase_accounting.checks if "Pro forma net" in c

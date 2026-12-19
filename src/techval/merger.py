@@ -2410,9 +2410,12 @@ def _purchase_accounting_checks(
                 f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained "
                 "on the balance sheet, or drawn down to fund losses."
             )
+        # The headline check divides the same net debt by trailing pro forma
+        # EBITDA. This one divides by year one, after the deferred revenue
+        # haircut, so it names the year: DDOG for MDB gave 145.4x and 149.3x.
         checks.append(
             f"Pro forma {_net_position(net_debt_close)} at close is "
-            f"{net_debt_close / open_den:,.1f}x {label}, {direction} to "
+            f"{net_debt_close / open_den:,.1f}x year-one {label}, {direction} to "
             f"{_net_position(net_debt_horizon)} and "
             f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. {facility}"
         )
