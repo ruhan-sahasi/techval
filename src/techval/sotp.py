@@ -187,7 +187,7 @@ class BreakupGap:
         out = [
             ("Enterprise value, sum of the parts", self.sotp_enterprise_value),
             ("Enterprise value, market", self.consolidated_enterprise_value),
-            ("Gap, dollars", self.gap),
+            ("Gap, USD millions", self.gap),
         ]
         if self.gap_pct is not None:
             out.append(("Gap, % of market EV", self.gap_pct))
@@ -269,7 +269,7 @@ class SOTPResult:
             [
                 ("Value per share", self.per_share),
                 ("Enterprise value, market", gap.consolidated_enterprise_value),
-                ("Gap, dollars", gap.gap),
+                ("Gap, USD millions", gap.gap),
             ]
         )
         # Dropped rather than shown as a blank when the market enterprise value is

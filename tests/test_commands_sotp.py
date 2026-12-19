@@ -372,6 +372,14 @@ def test_the_bridge_deducts_the_claims_and_names_the_shares_it_divides_by(tmp_pa
     ) in text
 
 
+def test_the_gap_is_labelled_in_the_units_it_is_given_in(tmp_path):
+    """The walk is in millions, and the gap was labelled "Gap, dollars" over a
+    figure of 9,013, which read as nine thousand dollars."""
+    text = flat(sotp(tmp_path).output)
+    assert " Gap, USD millions (9,013) Gap, % of market EV -3.9% " in text
+    assert "Gap, dollars" not in text
+
+
 # Experiences at 14x rather than 13x lifts the parts about 2,900mm above the
 # market, where the plan as written leaves them 9,013mm below it.
 ABOVE = PLAN.replace("multiple: 13.0", "multiple: 14.0")

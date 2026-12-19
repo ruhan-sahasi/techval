@@ -20089,7 +20089,7 @@ window.TECHVAL = {
     232840.0
    ],
    [
-    "Gap, dollars",
+    "Gap, USD millions",
     -9012.52
    ],
    [

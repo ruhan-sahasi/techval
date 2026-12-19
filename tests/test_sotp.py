@@ -620,7 +620,7 @@ def test_rows_carry_the_parts_the_deductions_and_the_gap(assumptions):
     assert rows["Conglomerate discount"] == pytest.approx(-2_040.0)
     assert rows["Enterprise value, sum of the parts"] == pytest.approx(18_360.0)
     assert rows["Value per share"] == pytest.approx(14.36)
-    assert rows["Gap, dollars"] == pytest.approx(2_360.0)
+    assert rows["Gap, USD millions"] == pytest.approx(2_360.0)
     assert rows["Gap per share"] == pytest.approx(2.36)
     assert any(k.startswith("Cable at 7.0x") for k in rows)
 
