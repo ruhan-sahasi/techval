@@ -461,6 +461,32 @@ def test_a_deal_accretive_before_synergies_needs_none_to_break_even(tmp_path):
     assert " Pre-tax synergies to break even: 1,021mm " in needed
 
 
+def test_the_comps_notes_count_a_set_of_one_as_one(tmp_path):
+    """Zscaler's 2024 peer set comes down to one name, and the notes read "1 of 1
+    peers contributed a value. A percentile over that many names is a
+    quotation", and "1 of 2 requested peers could not be built and are listed
+    separately"."""
+    config = str(_config(tmp_path))
+    args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
+    result = runner.invoke(C.app, args)
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        " EV/Revenue: 1 of 1 peer contributed a value. A percentile over 1 name "
+        "is a quotation, not a distribution. "
+    ) in text
+    assert (
+        " 1 of 2 requested peers could not be built and is listed separately. "
+    ) in text
+
+    # Two names still read as two.
+    text = flat(runner.invoke(C.app, ["value", "ZS", "-c", config]).output)
+    assert (
+        " EV/Revenue: 2 of 2 peers contributed a value. A percentile over 2 names "
+        "is a quotation, not a distribution. "
+    ) in text
+
+
 def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path):
     """It read "Multiples pair this EV with EBITDA (after operating lease cost,
     per ASC 842) = 78.3.", an equals sign in a sentence, and "= n/a." where the
