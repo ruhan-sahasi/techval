@@ -1597,6 +1597,7 @@ def _opening_balance_sheet(
     assumptions: Assumptions,
     tax_rate: float,
     notes: list[str],
+    leases_in_debt: float = 0.0,
 ) -> OpeningBalanceSheet:
     """Allocate the price paid: intangibles first, deferred tax on them, goodwill last.
 
@@ -1611,6 +1612,10 @@ def _opening_balance_sheet(
     not shrink it, since post-2017 losses do not expire and deferred tax is not
     discounted, so it is the whole balance at the rate; a zero cap means it is
     never used, and nothing is booked. It takes goodwill down.
+
+    ``leases_in_debt`` is the part of the target's bridge debt that is leases,
+    finance leases and any operating leases capitalised, which no repayment at
+    close touches.
     """
     pa = assumptions.merger.purchase_accounting
 
@@ -1736,13 +1741,30 @@ def _opening_balance_sheet(
                 else ""
             )
         )
-    else:
+    elif round(refinanced - leases_in_debt):
+        # Leases the bridge counts as debt are not borrowings: the switch that
+        # repays the borrowings leaves them, so they are named apart.
         notes.append(
-            f"{refinanced:,.0f}mm of target borrowings are assumed at close and carried "
-            "on unchanged terms, so their interest stays inside the non-operating line "
-            "and no funding for them appears in sources and uses. Where a change of "
-            "control clause forces repayment instead, merger.refinance_target_debt "
-            "repays them at close and funds them with the facility."
+            f"{refinanced - leases_in_debt:,.0f}mm of target borrowings are assumed at "
+            "close and carried on unchanged terms, so their interest stays inside the "
+            "non-operating line and no funding for them appears in sources and uses. "
+            "Where a change of control clause forces repayment instead, "
+            "merger.refinance_target_debt repays them at close and funds them with "
+            "the facility."
+            + (
+                f" The {leases_in_debt:,.0f}mm of leases counted as debt stay in place "
+                "either way."
+                if round(leases_in_debt)
+                else ""
+            )
+        )
+    elif round(refinanced):
+        notes.append(
+            f"The target's {refinanced:,.0f}mm of debt is all leases, assumed at close "
+            "on their own terms, so their interest stays inside the non-operating "
+            "line and no funding for them appears in sources and uses. "
+            "merger.refinance_target_debt repays borrowings only, so it would leave "
+            "them in place."
         )
     if assumptions.tax.use_effective_rate:
         notes.append(
@@ -1873,7 +1895,14 @@ def build_purchase_accounting(
     checks: list[str] = []
     after_tax = 1.0 - tax_rate
 
-    opening = _opening_balance_sheet(tgt_fin, cons, assumptions, tax_rate, notes)
+    opening = _opening_balance_sheet(
+        tgt_fin,
+        cons,
+        assumptions,
+        tax_rate,
+        notes,
+        tgt_bridge.finance_lease + tgt_bridge.operating_lease_in_debt,
+    )
     basis = _pro_forma_basis(acq_fin, tgt_fin)
     base_revenue, ebitda_margin, ebit_margin, capex_pct, nonoperating = basis
     # The target's interest on borrowings repaid at close, and on notes the offer

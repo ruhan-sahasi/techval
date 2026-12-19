@@ -1054,6 +1054,35 @@ def test_the_book_equity_note_names_every_claim_it_deducts():
     assert " 0mm" not in notes[-1]
 
 
+def test_the_debt_assumed_at_close_is_named_for_what_it_is(pa_case):
+    """MongoDB's 26mm of debt is a finance lease. The note called it target
+    borrowings and said merger.refinance_target_debt would repay it, though that
+    repays borrowings only. A target with no debt read "0mm of target borrowings
+    are assumed at close"."""
+    _, a, acq, tgt = pa_case
+
+    def assumed(target):
+        notes = _rerun(acq, target, a).purchase_accounting.notes
+        return [n for n in notes if "assumed at close" in n]
+
+    (leased,) = assumed(replace(tgt, finance_lease_liability=26.0))
+    assert leased.startswith(
+        "The target's 26mm of debt is all leases, assumed at close on their own terms"
+    )
+    assert leased.endswith(
+        "merger.refinance_target_debt repays borrowings only, so it would leave "
+        "them in place."
+    )
+
+    (both,) = assumed(replace(tgt, straight_debt=300.0, finance_lease_liability=26.0))
+    assert both.startswith("300mm of target borrowings are assumed at close")
+    assert both.endswith(
+        "The 26mm of leases counted as debt stay in place either way."
+    )
+
+    assert assumed(tgt) == []
+
+
 def test_the_loss_years_are_listed_as_a_sentence_lists_them(hand_case):
     """With no synergies a loss-making acquirer loses money in every year of
     the horizon, and the check booked the benefit "in years 1, 2, 3"."""
