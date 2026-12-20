@@ -113,7 +113,7 @@ from .ml.peer_labels import PeerGroup
 from .ml.protocol import sentence_case
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
-from .prose import counted, readable_name
+from .prose import counted, listed, readable_name
 from .terminal import (
     make_console,
     print_notes,
@@ -1100,8 +1100,16 @@ def peers(
 
         model_top = [p for p, _s in ranked]
         if hand:
+            universe = set(encoder.tickers)
             added = [p for p in model_top if p not in set(hand)]
-            dropped = [p for p in hand if p != target and p not in set(model_top)]
+            # A name with no feature row was never ranked, so it is not counted as
+            # dropped: the model had no view on it to disagree with.
+            unseen = [p for p in hand if p != target and p not in universe]
+            dropped = [
+                p
+                for p in hand
+                if p != target and p in universe and p not in set(model_top)
+            ]
             console.print("\n[bold]Disagreement[/bold]")
             console.print(
                 Text(
@@ -1115,6 +1123,14 @@ def peers(
                     style="dim" if not dropped else "",
                 )
             )
+            if unseen:
+                verb = "is" if len(unseen) == 1 else "are"
+                console.print(
+                    Text(
+                        f"  The model cannot place {listed(unseen)}, which {verb} "
+                        "not in the fitted universe"
+                    )
+                )
 
         if disclosed:
             found = [p for p in model_top if p in disclosed]

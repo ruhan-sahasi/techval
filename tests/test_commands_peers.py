@@ -656,6 +656,27 @@ def test_the_hand_written_set_is_shown_with_where_the_model_put_each_name(warm_r
     assert "The model drops" in warm_run
 
 
+def test_a_name_outside_the_universe_is_not_counted_as_dropped(synthetic, warm_run):
+    """The disagreement read "The model drops S3C0, ZZZZ", though the table above
+    it says ZZZZ is not in the fitted universe: the model never had it to drop."""
+    assert re.search(r"The model drops (\S+, )*ZZZZ", warm_run) is None
+    assert (
+        " The model drops S3C0 The model cannot place ZZZZ, which is not in the "
+        "fitted universe "
+    ) in warm_run
+
+    config = _config(
+        synthetic["root"], "two_unseen.yaml", comps={"peers": ["S1C2", "ZZZZ", "QQQQ"]}
+    )
+    result = _peers({**synthetic, "config": config}, "S1C1", "--n", "6")
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        " The model drops nothing The model cannot place ZZZZ and QQQQ, which are "
+        "not in the fitted universe "
+    ) in text
+
+
 def test_a_hand_written_peer_the_model_never_saw_is_named_rather_than_dropped(warm_run):
     """ZZZZ is in comps.peers and in no panel row.
 
