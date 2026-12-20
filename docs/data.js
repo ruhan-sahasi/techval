@@ -7,7 +7,7 @@ window.TECHVAL = {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
     "enterprise_value": 208305.0,
     "notes": [
-     "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -68,7 +68,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -84,7 +84,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
@@ -104,7 +104,7 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
@@ -1301,7 +1301,7 @@ window.TECHVAL = {
     "enterprise_value": 78659.4,
     "notes": [
      "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
-     "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -1358,7 +1358,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -1374,7 +1374,7 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
@@ -1394,7 +1394,7 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
@@ -3276,7 +3276,7 @@ window.TECHVAL = {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
     "enterprise_value": 26829.4,
     "notes": [
-     "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -3337,7 +3337,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -3353,7 +3353,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -3373,7 +3373,7 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
@@ -4592,7 +4592,7 @@ window.TECHVAL = {
     "enterprise_value": 24834.6,
     "notes": [
      "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
-     "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -4653,7 +4653,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -4669,7 +4669,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -4685,7 +4685,7 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
@@ -20107,7 +20107,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "2fa128482b4352fb",
+  "engine": "9d47a32e73fe25d4",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
