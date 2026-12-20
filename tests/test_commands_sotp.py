@@ -411,6 +411,8 @@ def test_parts_below_the_market_make_no_break_up_argument(tmp_path):
     ) in out
     assert "not automatically an opportunity" not in out
     assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
+    # Said once, in the notes the page shows too, not again under the bridge.
+    assert out.count("No conglomerate discount") == 1
 
 
 def test_a_discount_can_be_applied_and_is_argued_with_when_it_is(tmp_path):

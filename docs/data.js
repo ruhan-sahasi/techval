@@ -19976,7 +19976,7 @@ window.TECHVAL = {
   "name": "WALT DISNEY CO/",
   "notes": [
    "Corporate cost of 1,100mm a year capitalised at 11.6x for 12,808mm. Multiple source: enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports.",
-   "No conglomerate discount applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo."
+   "No conglomerate discount is applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo. Lang and Stulz, and Berger and Ofek, find diversified firms trading 5% to 15% below the sum of imputed segment values; against that, a discount assumed rather than observed can be set to make any sum of the parts agree with any price. Set conglomerate_discount in the plan to apply one deliberately."
   ],
   "parts": [
    {

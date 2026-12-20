@@ -310,7 +310,7 @@ def plan_skeleton(report) -> str:
         "  source: null",
         "",
         "# A decimal rate, zero by default, applied after the corporate deduction.",
-        "# The literature finds 5 to 15 percent; against that, a discount assumed",
+        "# The literature finds 5% to 15%; against that, a discount assumed",
         "# rather than observed can be tuned until the answer agrees with whatever",
         "# was wanted.",
         "conglomerate_discount: 0.0",
@@ -555,15 +555,6 @@ def _render_sotp(result, fin, report) -> None:
     console.print(t)
 
     console.print(f"\n[dim]{_gap_reading(result.implied_vs_consolidated.gap)}[/dim]")
-    if result.conglomerate_discount_rate == 0.0:
-        console.print(
-            "[dim]No conglomerate discount was applied. Lang and Stulz, and Berger "
-            "and Ofek, find diversified firms trading 5 to 15 percent below the sum "
-            "of imputed segment values; against that, a discount assumed rather "
-            "than observed can be set to make any sum of the parts agree with any "
-            "price. Set conglomerate_discount in the plan to apply one "
-            "deliberately.[/dim]"
-        )
 
     console.print(f"\n[dim]{_windows(report, fin)}[/dim]")
     print_notes(console, result.checks, heading="Cross-checks")

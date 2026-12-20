@@ -296,6 +296,24 @@ def test_the_discount_is_zero_unless_it_is_chosen(assumptions):
     assert any("No conglomerate discount" in n for n in r.notes)
 
 
+def test_no_discount_is_argued_once_with_the_evidence_and_the_setting(assumptions):
+    """Disney's report said "No conglomerate discount was applied" under the
+    bridge and "No conglomerate discount applied" again in its notes, and the
+    evidence and the setting were only in the first, which the page never
+    showed."""
+    r = _run(assumptions, **CORP)
+    (note,) = [n for n in r.notes if "conglomerate discount" in n]
+    assert note == (
+        "No conglomerate discount is applied. The parts are valued as if each "
+        "would trade at its peers' multiple on its own, which is the break-up case "
+        "rather than the status quo. Lang and Stulz, and Berger and Ofek, find "
+        "diversified firms trading 5% to 15% below the sum of imputed segment "
+        "values; against that, a discount assumed rather than observed can be set "
+        "to make any sum of the parts agree with any price. Set "
+        "conglomerate_discount in the plan to apply one deliberately."
+    )
+
+
 def test_the_discount_applies_after_the_corporate_deduction(assumptions):
     """Applying it to the gross would charge a discount on value already removed."""
     r = _run(assumptions, conglomerate_discount=0.12, **CORP)
@@ -309,7 +327,7 @@ def test_the_discount_applies_after_the_corporate_deduction(assumptions):
 def test_a_non_zero_discount_states_the_argument_against_itself(assumptions):
     r = _run(assumptions, conglomerate_discount=0.12, **CORP)
     note = " ".join(r.notes)
-    assert "5 to 15 percent" in note
+    assert "something in the 5% to 15% range" in note
     assert "tuned" in note
 
 
