@@ -410,6 +410,9 @@ def test_the_method_table_is_headed_in_words(warm_run):
         warm_run,
     ), warm_run
     assert "ndcg_sd" not in warm_run and "n_queries" not in warm_run
+    # The headline table above it wrote the same dispersion "sd across queries".
+    assert re.search(r" Encoder \d\.\d{4} SD across queries \d\.\d{4} ", warm_run)
+    assert "sd across" not in warm_run
     assert re.search(r" Text LSA cosine \d\.\d{4} ", warm_run), warm_run
 
 
@@ -851,6 +854,10 @@ def test_a_run_without_the_ablation_says_the_tower_question_is_unanswered(warm_r
     """
     assert "The tower ablation was not run" in warm_run
     assert "does not say which trained tower" in warm_run
+    # It said the refit "answers that, at about a minute", a cost given as a place.
+    assert "--ablate refits without each one and answers that in about a minute." in (
+        warm_run
+    )
 
 
 def test_the_ablations_default_folds_now_clear_the_training_floor(real_dataset):

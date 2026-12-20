@@ -803,7 +803,7 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
             # Per-query dispersion, and the label must say so: the headline's
             # folds are NDCG by target, not by period, and calling their spread
             # fold noise is the claim the verdict below no longer makes either.
-            f"sd across queries {_num(evaluation.headline.fold_sd, 4)}",
+            f"SD across queries {_num(evaluation.headline.fold_sd, 4)}",
         ),
         (
             "Popularity prior (query ignored)",
@@ -1159,7 +1159,7 @@ def peers(
                 "\n[dim]The tower ablation was not run. The method table above is "
                 "about the raw input spaces and does not say which trained tower is "
                 "carrying the ranking; --ablate refits without each one and answers "
-                "that, at about a minute.[/dim]"
+                "that in about a minute.[/dim]"
             )
 
         print_notes(console, list(encoder.card.limitations), heading="Limitations")
