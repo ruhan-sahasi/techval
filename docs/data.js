@@ -325,7 +325,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -2,466mm, -45.7% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported -2,466mm, which is -45.7% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 11.25%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -1612,7 +1612,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -808mm, -20.4% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported -808mm, which is -20.4% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 12.97%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -3593,7 +3593,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported 88mm, 3.2% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported 88mm, which is 3.2% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 11.26%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -4906,7 +4906,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -1,339mm, -40.0% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported -1,339mm, which is -40.0% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 12.85%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -20107,7 +20107,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "9d47a32e73fe25d4",
+  "engine": "5a3e097dab9211cb",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

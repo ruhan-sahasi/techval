@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import numpy as np
 import pytest
 
@@ -1108,13 +1110,44 @@ def test_the_working_capital_note_sets_the_assumed_ratio_beside_the_balance_shee
     reported = ddog.operating_working_capital
     note = _working_capital_note(run_dcf(ddog, ddog_bridge, wacc_result, assumptions))
     assert f"{assumptions.dcf.nwc_pct_revenue:.1%} of revenue" in note
-    assert f"reported {reported:,.0f}mm, {reported / ddog.revenue:.1%} of revenue" in note
-    assert "setting dcf.nwc_pct_revenue to the reported ratio" in note
+    assert (
+        f"reported {reported:,.0f}mm, which is {reported / ddog.revenue:.1%} of revenue"
+    ) in note
+    assert "Setting dcf.nwc_pct_revenue to the reported ratio" in note
 
     assumptions.dcf.nwc_pct_revenue = reported / ddog.revenue
     note = _working_capital_note(run_dcf(ddog, ddog_bridge, wacc_result, assumptions))
     assert f"That is the {reported:,.0f}mm the balance sheet reports" in note
     assert "releases cash" in note
+
+
+def test_the_working_capital_note_reads_one_step_at_a_time(
+    ddog, ddog_bridge, assumptions, wacc_result
+):
+    """It read "The year one change is measured against that same ratio ...,
+    not against the reported -808mm, -20.4% of revenue once current debt and
+    leases are taken out, which keeps the path free of a one-time step", where
+    the "which" seemed to say the balance kept the path clean, and it offered
+    the reported ratio as a setting when that balance could not be read."""
+    assumptions.dcf.wacc_override = PINNED_WACC
+    reported = ddog.operating_working_capital
+    note = _working_capital_note(run_dcf(ddog, ddog_bridge, wacc_result, assumptions))
+    assert note.endswith(
+        "The year-one change is measured against that same ratio applied to TTM "
+        f"revenue, not against the reported {reported:,.0f}mm, which is "
+        f"{reported / ddog.revenue:.1%} of revenue once current debt and leases are "
+        "taken out. Measuring from the ratio keeps the path free of a one-time step "
+        "that was never an operating event. Setting dcf.nwc_pct_revenue to the "
+        "reported ratio starts the path from the balance instead."
+    )
+
+    unread = replace(ddog, current_assets=None)
+    note = _working_capital_note(run_dcf(unread, ddog_bridge, wacc_result, assumptions))
+    assert note.endswith(
+        "not against the reported balance, which could not be read. Measuring from "
+        "the ratio keeps the path free of a one-time step that was never an "
+        "operating event."
+    )
 
 
 def test_a_positive_working_capital_ratio_is_said_to_tie_up_cash(
