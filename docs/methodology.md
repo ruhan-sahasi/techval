@@ -1856,11 +1856,11 @@ enough names to be stable and few enough to stay comparable. A parse returning
 three names or eighty has found a fragment or run past the end of the table.
 Those groups are returned for audit and never become training pairs.
 
-**Pairs are symmetric and year-stamped** so that a walk-forward split can
-respect point in time: training on the union across years would let a 2025
-relationship justify a 2021 ranking. Nothing in the module is random, every tie is broken by a
-stated rule, and every list is sorted, so three separate processes produce a
-byte-identical digest.
+**A pair runs from the filer to a company it named, and carries the year it did
+so,** so that a walk-forward split can respect point in time: training on the
+union across years would let a 2025 relationship justify a 2021 ranking. Nothing
+in the module is random, every tie is broken by a stated rule, and every list is
+sorted, so three separate processes produce a byte-identical digest.
 
 Measuring the yield surfaced two silent defects, each of which had been quietly
 costing labels for as long as the parser had existed.
@@ -1896,13 +1896,13 @@ Both bugs carry a regression test that fails before the fix and passes after, an
 the parser version is bumped so cached parses are re-read rather than trusted.
 
 **The yield, measured rather than extrapolated.** Across the 110-name seed
-universe: **319 usable groups from 75 filers, 8,504 symmetric year-stamped pairs**.
+universe: **319 usable groups from 75 filers, which make 4,715 year-stamped pairs**.
 Thirty-five of the 110 yield nothing at all, either because they file no
 compensation peer table or because the parse cannot find one. Of those pairs,
-**2,517 directed pairs survive** the requirement that both legs carry a feature row
-and a business description at the pair's own panel date. That last number, not the
-first, is what a model actually trains on, and the gap between them is the honest
-size of the label set.
+**2,517 survive** the requirement that both legs carry a feature row and a business
+description at the pair's own panel date. That last number, not the first, is what a
+model actually trains on, and the gap between them is the honest size of the label
+set.
 
 **The largest loss in the label pipeline is survivorship, and it happens one step
 earlier than anyone looks for it.** Measured directly: *zero* named peers are

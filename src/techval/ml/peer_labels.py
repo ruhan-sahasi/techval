@@ -1925,57 +1925,6 @@ def _unreadable(
 
 
 # --------------------------------------------------------------------------- #
-# Training pairs
-# --------------------------------------------------------------------------- #
-
-
-def peer_pairs(
-    groups: Sequence[PeerGroup],
-    *,
-    include_co_members: bool = False,
-) -> list[tuple[str, str, int]]:
-    """Year-stamped symmetric pairs, which is what a similarity model trains on.
-
-    Symmetric because comparability is a property of the pair, not a direction:
-    the filer asserted it, and a model that learned to rank A near B but not B
-    near A would have learned the filing convention rather than the similarity.
-
-    Year-stamped because the assertion was made about one fiscal year and about
-    no other. Datadog's 2021 group is not its 2025 group, companies enter and
-    leave as they are acquired or outgrow the size bands, and training on the
-    union across years would let a 2025 relationship justify a 2021 ranking.
-    That leak is invisible in the fit and fatal out of sample, so the year
-    travels with the label and a walk-forward split can respect it.
-
-    Groups whose parse failed the plausibility check contribute nothing, whether
-    or not the caller filtered them out already.
-
-    ``include_co_members`` additionally pairs the peers with each other. It is
-    off by default because no filer asserted it: co-membership of one table is
-    a derived signal, weaker than the disclosure, and mixing the two would put
-    labels of two different strengths in one training set without a way to tell
-    them apart.
-    """
-    seen: set[tuple[str, str, int]] = set()
-    for g in groups:
-        if not g.usable or g.fiscal_year is None:
-            continue
-        year = g.fiscal_year
-        for peer in g.peers:
-            if peer == g.ticker:
-                continue
-            seen.add((g.ticker, peer, year))
-            seen.add((peer, g.ticker, year))
-        if include_co_members:
-            members = sorted(set(g.peers))
-            for i, a in enumerate(members):
-                for b in members[i + 1 :]:
-                    seen.add((a, b, year))
-                    seen.add((b, a, year))
-    return sorted(seen)
-
-
-# --------------------------------------------------------------------------- #
 # Building the three artifacts the peer model reads
 #
 # The models in this package consume recorded artifacts: `techval peers` and the
