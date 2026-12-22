@@ -1,4 +1,4 @@
-"""Segment and geography economics, read from dimensioned XBRL.
+"""Segment economics, read from dimensioned XBRL.
 
 A media conglomerate valued on its consolidated margin is being valued as an
 average of businesses that do not trade at the same multiple. Disney's FY2025
@@ -23,21 +23,19 @@ intersegment revenue the filer eliminates. It is reported, not absorbed.
 **The double-counting trap.** Filers tag the same dollar of revenue several
 times over, on different cuts. Disney tags Entertainment revenue once whole
 (42,466), again split across three geographies, and again split third-party
-against intersegment on the product-or-service axis. Any fact carrying more than
-one slicing axis is therefore excluded from both the segment table and the
-geography table: a fact on segment *and* geography belongs to a cell of the
-matrix, not to either margin, and summing the cells alongside the totals counts
-the revenue twice. Total-like members (``TotalSegmentsMember``) are dropped for
-the same reason, and eliminations, corporate and unallocated members are held out
-of the segment list because they are reconciling items rather than businesses.
+against intersegment on the product-or-service axis. Any fact carrying another
+slicing axis beside the segment is therefore excluded: a fact on segment *and*
+geography is a cell of a matrix, not the segment's total, and summing the cells
+alongside the total counts the revenue twice. Total-like members
+(``TotalSegmentsMember``) are dropped for the same reason, and eliminations,
+corporate and unallocated members are held out of the segment list because they
+are reconciling items rather than businesses.
 
 **One qualifier, not a slice.** ``ConsolidationItemsAxis`` says which part of the
-reconciliation a row belongs to rather than cutting the company up. A fact on
-that axis with ``OperatingSegmentsMember`` is still a single-axis fact and is
-read; on any other member it is a reconciling row and is not. This is what makes
-Disney's geography table readable at all: its revenue by geography is tagged with
-the operating-segments qualifier beside the geography, and the three regions sum
-to consolidated revenue exactly.
+reconciliation a row belongs to rather than cutting the company up. A segment
+fact that also carries it with ``OperatingSegmentsMember``, as every one of
+Verizon's and Nvidia's does, is still a single-axis fact and is read; with any
+other member it is a reconciling row and is not.
 
 **Periods do not mix.** Flows are taken over one annual period, the latest ending
 on or before the knowledge date, and every flow in the table comes from that same
@@ -86,7 +84,6 @@ _SEGMENT_AXIS_SUFFIX = "segmentsaxis"
 # srt:SubsegmentsAxis ends the same way, but cuts a segment finer: read as a
 # segment, a sub-segment would sit beside the segment that already holds it.
 _SUBSEGMENT_AXIS_SUFFIX = "subsegmentsaxis"
-_GEOGRAPHY_AXIS = "statementgeographicalaxis"
 _QUALIFIER_AXIS = "consolidationitemsaxis"
 _OPERATING_SEGMENTS = "operatingsegments"
 
@@ -131,12 +128,6 @@ _CORPORATE_COMPANIONS = frozenset(
 # and a calendar year runs 365, so the window has to be wider than a point.
 _ANNUAL_MIN, _ANNUAL_MAX = 350, 380
 
-# Long-lived assets by geography, which is what ASC 280-10-50-41 requires: total
-# assets by country is not disclosed and must not be substituted for it. The
-# segment table uses total assets instead; the two columns therefore mean
-# different things and each row says which tag produced it.
-GEOGRAPHY_ASSETS = ("LongLivedAssets", "PropertyPlantAndEquipmentNet")
-
 # Depreciation alone, kept separate from the combined D&A ladder. For a media
 # company the gap between them is the real number: amortisation of acquired
 # intangibles and of content is most of Disney's Entertainment D&A, and a
@@ -152,18 +143,14 @@ DEPRECIATION = ("Depreciation", "DepreciationNonproduction")
 
 @dataclass(frozen=True)
 class Segment:
-    """One reported segment, or one geography, over one period.
+    """One reported segment over one period.
 
     Money is USD millions. ``margin`` is operating income over revenue, ``None``
     where revenue is absent or non-positive rather than a ratio nobody can read.
     ``revenue_share`` is a fraction of consolidated revenue, so the shares of a
     group with intersegment eliminations sum to more than one, by exactly the
-    eliminated amount.
-
-    A geography row is the same shape with fewer fields filled: ``assets`` there
-    carries long-lived assets rather than total assets, because that is the split
-    the standard requires by geography. The notes on each row say which tag every
-    figure came from and name anything the filing did not disclose.
+    eliminated amount. The notes on each row say which tag every figure came from
+    and name anything the filing did not disclose.
     """
 
     name: str
@@ -186,7 +173,7 @@ class Segment:
 
 @dataclass
 class SegmentReport:
-    """The segment table, its geography cut, and whether it foots.
+    """The segment table, and whether it foots.
 
     ``unallocated`` is the residual: consolidated revenue less the sum of the
     reported segments, in USD millions. It is negative when intersegment revenue
@@ -200,7 +187,6 @@ class SegmentReport:
     ticker: str
     as_of: date
     segments: list[Segment]
-    geographies: list[Segment]
     consolidated_revenue: float
     reconciles: bool
     unallocated: float
@@ -214,57 +200,61 @@ class SegmentReport:
 # Fact handling
 # --------------------------------------------------------------------------- #
 
-# (tag, start, end, kind, member). kind is "c" consolidated, "s" segment,
-# "g" geography; member is empty for consolidated.
-_Key = tuple[str, date | None, date, str, str]
+# (tag, start, end, member). The member is empty for the consolidated figure.
+_Key = tuple[str, date | None, date, str]
 
 
-def _classify(fact: DimensionedFact) -> tuple[str, str] | None:
-    """Which single-axis total a fact belongs to, or ``None`` to exclude it.
-
-    This is where the double count is prevented. A fact carrying a segment
-    member *and* a geography member is one cell of a matrix: it belongs to
-    neither the segment total nor the geography total, because both of those are
-    already tagged whole elsewhere in the same filing, and adding the cells to
-    the totals counts the same revenue twice. The same goes for any fact cut by a
-    third axis such as product or service.
-    """
-    dims = {
+def _axes(fact: DimensionedFact) -> dict[str, str]:
+    """The axes a fact is cut by and its member on each, as local names."""
+    return {
         axis.split(":")[-1].lower(): member.split(":")[-1]
         for axis, member in fact.dimensions.items()
     }
-    qualifier = dims.pop(_QUALIFIER_AXIS, None)
+
+
+def _segment_of(axes: dict[str, str]) -> str | None:
+    """The member on the segment axis, or ``None`` off it."""
+    for axis, member in axes.items():
+        subsegment = axis.endswith(_SUBSEGMENT_AXIS_SUFFIX)
+        if axis.endswith(_SEGMENT_AXIS_SUFFIX) and not subsegment:
+            return member
+    return None
+
+
+def _whole_of(axes: dict[str, str]) -> str | None:
+    """The member a fact is the whole figure for, or ``None`` to exclude it.
+
+    This is where the double count is prevented. A fact carrying a segment
+    member *and* a geography member is one cell of a matrix: the segment is
+    already tagged whole elsewhere in the same filing, and adding the cells to
+    the total counts the same revenue twice. The same goes for any fact cut by a
+    third axis such as product or service.
+    """
+    slices = dict(axes)
+    qualifier = slices.pop(_QUALIFIER_AXIS, None)
     if qualifier is not None and _OPERATING_SEGMENTS not in qualifier.lower():
         # Intersegment eliminations, corporate and other reconciling rows travel
         # on this axis. They are not operating slices and cannot join a total.
         return None
-    if not dims:
+    if not slices:
         # A bare fact is the consolidated figure. A fact carrying only the
         # operating-segments qualifier is the total *of the segments*, which for
         # a filer with a corporate bucket is not the same number, so it is not
         # admitted as the consolidated total.
-        return ("c", "") if qualifier is None else None
-    if len(dims) > 1:
-        return None
-    axis, member = next(iter(dims.items()))
-    subsegment = axis.endswith(_SUBSEGMENT_AXIS_SUFFIX)
-    if axis.endswith(_SEGMENT_AXIS_SUFFIX) and not subsegment:
-        return "s", member
-    if axis == _GEOGRAPHY_AXIS:
-        return "g", member
-    return None
+        return "" if qualifier is None else None
+    return _segment_of(slices) if len(slices) == 1 else None
 
 
 def _index(
     facts: list[DimensionedFact], as_of: date | None
-) -> tuple[dict[_Key, float], set[tuple[str, date | None, date, str]], list[str]]:
-    """Facts reduced to one value per tag, period, axis and member, in millions.
+) -> tuple[dict[_Key, float], set[_Key], list[str]]:
+    """Facts reduced to one value per tag, period and member, in millions.
 
-    Also returns the multi-axis facts that were excluded, keyed by tag, period
-    and each member they carry, so a blank in the table can say why it is blank.
-    A figure that exists in the filing only as the cells of a two-axis split is
-    reported as absent, and the row says so, rather than being reconstructed by
-    addition: Disney tags Experiences depreciation only as domestic plus foreign.
+    Also returns the segment facts that were excluded for carrying a second cut,
+    so a blank in the table can say why it is blank. A figure that exists in the
+    filing only as the cells of a two-axis split is reported as absent, and the
+    row says so, rather than being reconstructed by addition: Disney tags
+    Experiences capital expenditure only as domestic plus foreign.
 
     Inline XBRL renders the same fact once per table it appears in, so duplicates
     are the norm and are collapsed. Two *different* values under one key is a
@@ -272,24 +262,26 @@ def _index(
     is kept with both reported in a flag rather than one being chosen silently.
     """
     out: dict[_Key, float] = {}
-    crossed: set[tuple[str, date | None, date, str]] = set()
+    crossed: set[_Key] = set()
     flags: list[str] = []
     for fact in facts:
         if fact.unit != "USD" or (as_of is not None and fact.end > as_of):
             continue
-        kind = _classify(fact)
-        if kind is None:
-            for member in fact.dimensions.values():
-                crossed.add((fact.tag, fact.start, fact.end, member.split(":")[-1]))
+        axes = _axes(fact)
+        member = _whole_of(axes)
+        if member is None:
+            segment = _segment_of(axes)
+            if segment is not None:
+                crossed.add((fact.tag, fact.start, fact.end, segment))
             continue
-        key = (fact.tag, fact.start, fact.end, kind[0], kind[1])
+        key = (fact.tag, fact.start, fact.end, member)
         value = fact.value / _MM
         prior = out.get(key)
         if prior is None:
             out[key] = value
         elif abs(prior - value) > 0.5:
             flags.append(
-                f"{fact.tag} is tagged twice for {kind[1] or 'the consolidated total'} "
+                f"{fact.tag} is tagged twice for {member or 'the consolidated total'} "
                 f"over the period ending {fact.end} with different values "
                 f"({prior:,.0f} and {value:,.0f}). The first is used."
             )
@@ -313,12 +305,12 @@ def _pick_revenue(
     the filer is treated as a single segment.
     """
     ladder = [t for t in tags.REVENUE if isinstance(t, str)]
-    for wanted_kind in ("s", "c"):
+    for by_segment in (True, False):
         for tag in ladder:
             periods = [
                 (k[1], k[2])
                 for k in index
-                if k[0] == tag and k[3] == wanted_kind and _annual(k)
+                if k[0] == tag and bool(k[3]) == by_segment and _annual(k)
             ]
             if periods:
                 return tag, max(periods, key=lambda p: p[1])
@@ -329,7 +321,6 @@ def _value(
     index: dict[_Key, float],
     ladder,
     period: tuple[date | None, date],
-    kind: str,
     member: str,
 ) -> tuple[float | None, str | None]:
     """First ladder entry carrying this member over this period, and its tag.
@@ -343,20 +334,18 @@ def _value(
     start, end = period
     for entry in ladder:
         if isinstance(entry, tuple):
-            parts = [index.get((t, start, end, kind, member)) for t in entry]
+            parts = [index.get((t, start, end, member)) for t in entry]
             if all(p is not None for p in parts):
                 return sum(parts), " + ".join(entry)
             continue
-        hit = index.get((entry, start, end, kind, member))
+        hit = index.get((entry, start, end, member))
         if hit is not None:
             return hit, entry
     return None, None
 
 
-def _members(
-    index: dict[_Key, float], revenue_tag: str, period, kind: str
-) -> list[str]:
-    """Members reported for this axis and period, by revenue or operating result.
+def _members(index: dict[_Key, float], revenue_tag: str, period) -> list[str]:
+    """Segment members reported for this period, by revenue or operating result.
 
     Those two define a reportable segment. Members that appear only under a cost
     line are cost allocations rather than businesses: Disney tags a corporate
@@ -367,9 +356,9 @@ def _members(
     wanted = {revenue_tag, *tags.EBIT}
     return sorted(
         {
-            k[4]
+            k[3]
             for k in index
-            if k[0] in wanted and k[1] == start and k[2] == end and k[3] == kind
+            if k[0] in wanted and k[1] == start and k[2] == end and k[3]
         }
     )
 
@@ -415,7 +404,7 @@ def _label(member: str) -> str:
 
 
 def _split_only(
-    crossed: set[tuple[str, date | None, date, str]],
+    crossed: set[_Key],
     ladder,
     period: tuple[date | None, date],
     member: str,
@@ -431,26 +420,22 @@ def _split_only(
 
 def _row(
     index: dict[_Key, float],
-    crossed: set[tuple[str, date | None, date, str]],
+    crossed: set[_Key],
     member: str,
-    kind: str,
     period: tuple[date | None, date],
     revenue_tag: str,
     consolidated: float,
 ) -> Segment:
-    """One segment or geography row, with every figure's tag recorded."""
+    """One segment's row, with every figure's tag recorded."""
     start, end = period
-    axis = "segment" if kind == "s" else "geography"
-    notes = [f"Tagged as {member} on the {axis} axis."]
+    notes = [f"Tagged as {member} on the segment axis."]
 
-    revenue = index.get((revenue_tag, start, end, kind, member))
-    operating_income, oi_tag = _value(index, tags.EBIT, period, kind, member)
-    capex, capex_tag = _value(index, tags.CAPEX, period, kind, member)
-    da, da_tag = _value(index, tags.DA, period, kind, member)
-    depreciation, dep_tag = _value(index, DEPRECIATION, period, kind, member)
-
-    asset_ladder = GEOGRAPHY_ASSETS if kind == "g" else tags.TOTAL_ASSETS
-    assets, assets_tag = _value(index, asset_ladder, (None, end), kind, member)
+    revenue = index.get((revenue_tag, start, end, member))
+    operating_income, oi_tag = _value(index, tags.EBIT, period, member)
+    capex, capex_tag = _value(index, tags.CAPEX, period, member)
+    da, da_tag = _value(index, tags.DA, period, member)
+    depreciation, dep_tag = _value(index, DEPRECIATION, period, member)
+    assets, assets_tag = _value(index, tags.TOTAL_ASSETS, (None, end), member)
 
     for label, tag in (
         ("Operating income", oi_tag),
@@ -467,7 +452,7 @@ def _row(
         ("Capital expenditure", capex, tags.CAPEX, period),
         ("D&A", da, tags.DA, period),
         ("Depreciation", depreciation, DEPRECIATION, period),
-        ("Assets", assets, asset_ladder, (None, end)),
+        ("Assets", assets, tags.TOTAL_ASSETS, (None, end)),
     ):
         if value is not None:
             continue
@@ -480,17 +465,13 @@ def _row(
                 "double count when they are read alongside the single-axis rows."
             )
 
-    split_assets = _split_only(crossed, asset_ladder, (None, end), member)
+    split_assets = _split_only(crossed, tags.TOTAL_ASSETS, (None, end), member)
     if assets is None and split_assets is None:
         notes.append(
-            "Long-lived assets are not tagged for this geography at the period end."
-            if kind == "g"
-            else (
-                "Assets are not tagged for this segment at the period end. ASC 280 "
-                "requires them only where the chief operating decision maker reviews "
-                "them, so this is a disclosure fact about the filer rather than a "
-                "gap in the read."
-            )
+            "Assets are not tagged for this segment at the period end. ASC 280 "
+            "requires them only where the chief operating decision maker reviews "
+            "them, so this is a disclosure fact about the filer rather than a "
+            "gap in the read."
         )
     if revenue is None:
         notes.append(
@@ -526,21 +507,20 @@ def _row(
 
 def _rows(
     index: dict[_Key, float],
-    crossed: set[tuple[str, date | None, date, str]],
-    kind: str,
+    crossed: set[_Key],
     period: tuple[date | None, date],
     revenue_tag: str,
     consolidated: float,
 ) -> tuple[list[Segment], list[str], list[str], list[tuple[str, float | None]]]:
-    """Operating rows for one axis, the notes the excluded members earn, and
-    the reconciling items the filer tags, which the residual is checked against."""
+    """The segment rows, the notes the excluded members earn, and the
+    reconciling items the filer tags, which the residual is checked against."""
     rows: list[Segment] = []
     notes: list[str] = []
     flags: list[str] = []
     reconcilers: list[tuple[str, float | None]] = []
     start, end = period
-    for member in _members(index, revenue_tag, period, kind):
-        value = index.get((revenue_tag, start, end, kind, member))
+    for member in _members(index, revenue_tag, period):
+        value = index.get((revenue_tag, start, end, member))
         if _is(member, _AGGREGATE_MEMBERS):
             notes.append(
                 f"{_label(member)} is an aggregate of the other members and is "
@@ -556,7 +536,7 @@ def _rows(
                 "below is what accounts for it."
             )
             continue
-        row = _row(index, crossed, member, kind, period, revenue_tag, consolidated)
+        row = _row(index, crossed, member, period, revenue_tag, consolidated)
         if row.revenue is None:
             flags.append(
                 f"{row.name} is reported with an operating result and no revenue "
@@ -585,7 +565,7 @@ def _consolidated_from_facts(
 
 
 def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentReport:
-    """Segment and geography economics for one filer, from its latest 10-K.
+    """Segment economics for one filer, from its latest 10-K.
 
     The annual report is used rather than the latest filing of any kind. A 10-Q
     segment note covers three and nine months, and a multiple is struck on an
@@ -620,7 +600,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
             f"for the year ended {period[1]} is taken from company facts instead."
         )
     else:
-        consolidated = index.get((revenue_tag, period[0], period[1], "c", ""))
+        consolidated = index.get((revenue_tag, period[0], period[1], ""))
         if consolidated is None:
             facts = _company_facts(client, ticker)
             consolidated = (
@@ -644,25 +624,22 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
             )
 
     segments, segment_notes, segment_flags, reconcilers = _rows(
-        index, crossed, "s", period, revenue_tag, consolidated
+        index, crossed, period, revenue_tag, consolidated
     )
-    geographies, geo_notes, geo_flags, _ = _rows(
-        index, crossed, "g", period, revenue_tag, consolidated
-    )
-    notes += segment_notes + geo_notes
-    flags += segment_flags + geo_flags
+    notes += segment_notes
+    flags += segment_flags
 
     if not segments:
-        operating_income = _value(index, tags.EBIT, period, "c", "")[0]
+        operating_income = _value(index, tags.EBIT, period, "")[0]
         segments = [
             Segment(
                 name=facts.entity_name if facts is not None else ticker.upper(),
                 revenue=consolidated,
                 operating_income=operating_income,
-                assets=_value(index, tags.TOTAL_ASSETS, (None, period[1]), "c", "")[0],
-                capex=_value(index, tags.CAPEX, period, "c", "")[0],
-                da=_value(index, tags.DA, period, "c", "")[0],
-                depreciation=_value(index, DEPRECIATION, period, "c", "")[0],
+                assets=_value(index, tags.TOTAL_ASSETS, (None, period[1]), "")[0],
+                capex=_value(index, tags.CAPEX, period, "")[0],
+                da=_value(index, tags.DA, period, "")[0],
+                depreciation=_value(index, DEPRECIATION, period, "")[0],
                 margin=(
                     operating_income / consolidated
                     if operating_income is not None and consolidated > 0
@@ -731,26 +708,10 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
             "so something in the segment note has not been read."
         )
 
-    if geographies:
-        geo_total = sum(g.revenue for g in geographies if g.revenue is not None)
-        gap = consolidated - geo_total
-        if abs(gap) > RECONCILIATION_TOLERANCE * consolidated:
-            flags.append(
-                f"Geography revenue of {geo_total:,.0f} leaves {gap:,.0f} against "
-                "consolidated revenue. The geography table is a different cut of the "
-                "same revenue, so it should foot to the same total. Treat it as a "
-                "partial split."
-            )
-        notes.append(
-            "The geography rows are a second cut of the same revenue, not an "
-            "addition to the segment table."
-        )
-
     return SegmentReport(
         ticker=ticker.upper(),
         as_of=period[1],
         segments=segments,
-        geographies=geographies,
         consolidated_revenue=consolidated,
         reconciles=reconciles,
         unallocated=unallocated,

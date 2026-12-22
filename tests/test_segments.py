@@ -1,4 +1,4 @@
-"""Segment and geography economics.
+"""Segment economics.
 
 Disney's fiscal 2025 10-K is committed as a pruned instance-fact fixture and
 carries every real case at once: three segments that do not sum to consolidated
@@ -185,9 +185,6 @@ def test_a_fact_on_two_axes_joins_neither_total(dis):
     assert entertainment.revenue == 42466.0
     assert entertainment.revenue != 42466.0 + 33815.0 + 2334.0 + 6317.0
 
-    geographies = sum(g.revenue for g in dis.geographies)
-    assert geographies == pytest.approx(dis.consolidated_revenue)
-
     # A cell colliding with the total it sits under would land here as an
     # ambiguity rather than a double count, so the empty flag list is part of
     # the assertion: the cells were excluded, not merely deduplicated.
@@ -261,24 +258,48 @@ def test_segment_assets_are_absent_and_say_so_rather_than_reading_zero(dis):
     assert any("ASC 280" in n for s in dis.segments for n in s.notes)
 
 
-def test_geography_is_read_through_the_operating_segments_qualifier(dis):
+def test_a_segment_is_read_through_the_operating_segments_qualifier(assumptions):
     """ConsolidationItemsAxis says which part of the reconciliation a row is,
-    rather than cutting the company up, so a fact carrying it plus one geography
-    is still a single-axis fact. Without that, Disney has no readable geography
-    table at all.
-
-        Americas       76,430 revenue    61,888 long-lived assets
-        Europe         11,090            13,227
-        Asia Pacific    6,905            10,799
+    rather than cutting the company up, so a fact carrying it plus one segment
+    is still a single-axis fact, which is how Verizon and Nvidia tag theirs. Any
+    other member of that axis marks a reconciling row, which is no part of the
+    segment's own revenue.
     """
-    assert [(g.name, g.revenue, g.assets) for g in dis.geographies] == [
-        ("Americas", 76430.0, 61888.0),
-        ("Europe", 11090.0, 13227.0),
-        ("Asia Pacific", 6905.0, 10799.0),
+    def qualified(member, segment):
+        return {QUALIFIER_AXIS: f"us-gaap:{member}Member", SEGMENT_AXIS: segment}
+
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 600.0, qualified("OperatingSegments", "x:OneMember")),
+        fact(REVENUE, 420.0, qualified("OperatingSegments", "x:TwoMember")),
+        fact(REVENUE, -20.0, qualified("IntersegmentElimination", "x:TwoMember")),
     ]
-    assert sum(g.revenue for g in dis.geographies) == dis.consolidated_revenue
-    assert any("LongLivedAssets" in n for n in dis.geographies[0].notes)
-    assert any("second cut of the same revenue" in n for n in dis.notes)
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [(s.name, s.revenue) for s in report.segments] == [
+        ("One", 600.0),
+        ("Two", 420.0),
+    ]
+    assert report.unallocated == pytest.approx(-20.0)
+    assert report.flags == []
+
+
+@pytest.mark.parametrize("axis", [GEOGRAPHY_AXIS, PRODUCT_AXIS])
+def test_a_name_another_axis_shares_is_not_a_split_of_the_segment(assumptions, axis):
+    """A company run by region can tag North America as a segment and again as a
+    geography. The second fact is not a cell of the segment, so the segment's
+    blank capital expenditure is not said to be cut by a second axis.
+    """
+    member = "x:NorthAmericaMember"
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, {SEGMENT_AXIS: member}),
+        fact("PaymentsToAcquirePropertyPlantAndEquipment", 50.0, {axis: member}),
+    ]
+    (segment,) = build_segments("TEST", HandWritten(facts), assumptions).segments
+
+    assert segment.capex is None
+    assert not any("cut by a second axis" in n for n in segment.notes)
 
 
 def test_the_knowledge_date_reads_the_year_that_was_current_then(assumptions):
@@ -486,7 +507,6 @@ def test_matrix_cells_never_join_a_single_axis_total(assumptions):
         ("One", 600.0),
         ("Two", 400.0),
     ]
-    assert report.geographies == []
     assert report.reconciles is True
     assert report.unallocated == 0.0
     assert report.flags == []
@@ -678,10 +698,6 @@ FLAGGED = {
     "matches none of the reconciling items": lambda: HandWritten([
         fact(REVENUE, 1000.0), fact(REVENUE, 600.0, ONE), fact(REVENUE, 390.0, TWO),
         fact(REVENUE, -5.0, {SEGMENT_AXIS: "x:IntersegmentEliminationMember"}),
-    ]),
-    "leaves 400 against consolidated revenue": lambda: HandWritten([
-        fact(REVENUE, 1000.0), fact(REVENUE, 1000.0, ONE),
-        fact(REVENUE, 600.0, {GEOGRAPHY_AXIS: "country:USMember"}),
     ]),
 }
 

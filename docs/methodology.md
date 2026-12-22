@@ -1684,10 +1684,10 @@ Disney tags Entertainment revenue once whole at 42,466, again split across
 three geographies, and again third-party against intersegment on the product
 axis: **filers tag the same dollar several times over, on different cuts**, and
 summing everything under the segment axis counts the same revenue three times.
-Any fact carrying more than one slicing axis is a cell of a matrix rather than a
-total, so it joins neither the segment table nor the geography table.
-`ConsolidationItemsAxis` is treated as a qualifier rather than a slice, which is
-what makes the geography table readable at all.
+Any segment fact carrying a second slicing axis is a cell of a matrix rather than
+the segment's total, so it is left out of the table. `ConsolidationItemsAxis` is
+treated as a qualifier rather than a slice, because Verizon and Nvidia set
+`OperatingSegmentsMember` on it beside each segment's own whole figure.
 
 The smaller rules were each written against a real failure in the same filing.
 Periods never mix: flows come from one annual duration and assets from the
