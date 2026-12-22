@@ -398,6 +398,40 @@ def test_a_missed_member_fails_the_reconciliation(assumptions):
     assert any("does not reconcile" in f and "20.00%" in f for f in report.flags)
 
 
+def test_a_residual_the_filer_tags_foots_at_any_size(assumptions):
+    """Disney's fiscal 2022, as its 2024 filing restates it: 84,924 of segments
+    against 82,722, and Eliminations And Other tagged at the 2,202 between them.
+    At 2.66% of the company it was past the tolerance, so the report asked for a
+    missing member the filing had named to the dollar.
+    """
+    facts = [
+        fact(REVENUE, 82_722.0),
+        fact(REVENUE, 67_654.0, ONE),
+        fact(REVENUE, 17_270.0, TWO),
+        fact(REVENUE, -2_202.0, {SEGMENT_AXIS: "dis:EliminationsAndOtherMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert abs(report.unallocated) > RECONCILIATION_TOLERANCE * 82_722.0
+    assert report.reconciles is True
+    assert report.flags == []
+    assert report.eliminations == pytest.approx(2_202.0)
+
+
+def test_only_revenue_the_filer_takes_off_is_an_elimination(assumptions):
+    """A corporate bucket with revenue of its own is part of the company that no
+    segment carries, and an excess the filing names nowhere is not known to be
+    anything. Neither is revenue the segments are known to count twice.
+    """
+    corporate = {SEGMENT_AXIS: "x:CorporateAndOtherMember"}
+    bucket = [fact(REVENUE, 900.0, ONE), fact(REVENUE, 100.0, corporate)]
+    unnamed = [fact(REVENUE, 1010.0, ONE)]
+    for rows, residual in ((bucket, 100.0), (unnamed, -10.0)):
+        filing = HandWritten([fact(REVENUE, 1000.0), *rows])
+        report = build_segments("TEST", filing, assumptions)
+        assert (report.unallocated, report.eliminations) == (residual, 0.0)
+
+
 def test_a_residual_matching_nothing_disclosed_is_flagged(assumptions):
     """Inside the tolerance but unexplained. The filer tags eliminations of 5
     and the table is short by 10, so five of revenue is somewhere nobody named,

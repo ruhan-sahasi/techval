@@ -193,8 +193,13 @@ def _render_reconciliation(report) -> None:
         size,
     )
     verdict = "foots" if report.reconciles else "DOES NOT FOOT"
+    control = (
+        f"Within {RECONCILIATION_TOLERANCE:.0%} tolerance"
+        if report.residual_is is None
+        else "Named in the filing"
+    )
     t.add_row(
-        Text(f"Within {RECONCILIATION_TOLERANCE:.0%} tolerance", style="bold"),
+        Text(control, style="bold"),
         Text(verdict, style="bold" if report.reconciles else "bold yellow"),
         _residual_reading(report.unallocated, report.residual_is),
     )
@@ -691,6 +696,7 @@ def sotp(
             bridge,
             report.segments,
             loaded["multiples"],
+            eliminations=report.eliminations,
             corporate_cost=loaded["corporate_cost"],
             corporate_multiple=loaded["corporate_multiple"],
             corporate_multiple_source=loaded["corporate_multiple_source"],

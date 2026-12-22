@@ -25,6 +25,7 @@ from techval import commands_sotp as C
 from techval.cli import app as cli_app
 from techval.edgar import CompanyFacts
 from techval.market import CsvSource
+from techval.segments import SegmentReport
 from techval.terminal import format_money
 from conftest import (
     FIXTURES,
@@ -310,6 +311,24 @@ def test_the_reconciliation_names_what_the_filer_calls_the_residual(tmp_path):
     assert "usually" not in text
 
 
+def test_a_residual_past_the_tolerance_foots_when_the_filing_names_it(tmp_path):
+    """The row read "Within 2% tolerance", which 2.66% is not, and it foots."""
+    report = SegmentReport(
+        ticker="DIS",
+        as_of=date(2022, 10, 1),
+        segments=[],
+        consolidated_revenue=82_722.0,
+        reconciles=True,
+        unallocated=-2_202.0,
+        residual_is="Eliminations And Other",
+    )
+    with C.console.capture() as printed:
+        C._render_reconciliation(report)
+    text = flat(printed.get())
+    assert "Named in the filing foots" in text
+    assert "tolerance" not in text
+
+
 @pytest.mark.parametrize(
     "residual, said",
     [
@@ -510,9 +529,10 @@ def test_the_period_mismatch_is_named_before_the_coverage_check_refuses(tmp_path
     """The parts are annual and the whole is trailing twelve months.
 
     Disney's segments cover the year to 2025-09-27 and its consolidated revenue
-    covers the twelve months to 2026-06-27, so the segments come to 97.4% of the
-    company and ``run_sotp`` refuses. That refusal is right: a sum of the parts
-    over segments that do not cover the company values the missing part at zero.
+    covers the twelve months to 2026-06-27, so the segments, less what they sell
+    each other, come to 95.5% of the company and ``run_sotp`` refuses. That
+    refusal is right: a sum of the parts over segments that do not cover the
+    company values the missing part at zero.
     What the command adds is saying which two periods are involved and how to
     pin them together, before the refusal lands.
     """
@@ -520,7 +540,7 @@ def test_the_period_mismatch_is_named_before_the_coverage_check_refuses(tmp_path
     assert result.exit_code == 1
     out = flat(result.stdout)
     assert "the segments cover the year ended 2025-09-27" in out
-    assert "97.4% of the company" in out
+    assert "95.5% of the company" in out
 
 
 def test_the_period_mismatch_names_a_pin_that_works_and_the_one_that_does_not(tmp_path):

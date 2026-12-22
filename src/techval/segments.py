@@ -186,8 +186,9 @@ class SegmentReport:
     segments sell to each other, and positive when part of the company sits in a
     corporate or unallocated bucket the filer did not put in a segment. Either
     way it is stated, and ``residual_is`` names the reconciling item the filer
-    tags at the same amount, where there is one. ``reconciles`` is false when the
-    residual exceeds ``RECONCILIATION_TOLERANCE`` of consolidated revenue.
+    tags at the same amount, where there is one. ``reconciles`` is false when
+    there is none and the residual exceeds ``RECONCILIATION_TOLERANCE`` of
+    consolidated revenue.
     """
 
     ticker: str
@@ -200,6 +201,13 @@ class SegmentReport:
     flags: list[str] = field(default_factory=list)
     accession: str | None = None
     revenue_tag: str | None = None
+
+    @property
+    def eliminations(self) -> float:
+        """Revenue the segments count and the company does not, where the filer
+        tags it, as a positive amount. A corporate bucket is not one: its revenue
+        is the company's, and no segment carries it."""
+        return max(-self.unallocated, 0.0) if self.residual_is is not None else 0.0
 
 
 # --------------------------------------------------------------------------- #
@@ -652,24 +660,12 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
 
     allocated = sum(s.revenue for s in segments if s.revenue is not None)
     unallocated = consolidated - allocated
-    reconciles = (
-        abs(unallocated) <= RECONCILIATION_TOLERANCE * consolidated
-        if consolidated
-        else False
-    )
-    if not reconciles:
-        flags.append(
-            f"Segment revenue of {allocated:,.0f} does not reconcile to consolidated "
-            f"revenue of {consolidated:,.0f}: the residual of {unallocated:,.0f} is "
-            f"{abs(unallocated) / consolidated:.2%} of the company, past the "
-            f"{RECONCILIATION_TOLERANCE:.0%} tolerance. Treat every share and margin "
-            "below as approximate until the missing member is found."
-        )
 
     # Whether the residual is explained is a stronger control than whether it is
     # small. A gap that equals the eliminations the filer tags is the table
-    # working; a gap of the same size that matches nothing disclosed means a
-    # member was missed, and the two deserve different words.
+    # working, whatever its size: Disney's fiscal 2022 eliminations are 2.66% of
+    # the company. A gap of the same size that matches nothing disclosed means a
+    # member was missed.
     #
     # Matched on magnitude, not on sign. Filers tag intersegment revenue both
     # ways: Disney as a negative adjustment of -1,869, others as a positive
@@ -691,6 +687,17 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
                 f"items the filer tags ({', '.join(reconcilers)}), so something in "
                 "the segment note has not been read."
             )
+    reconciles = residual_is is not None or bool(
+        consolidated and abs(unallocated) <= RECONCILIATION_TOLERANCE * consolidated
+    )
+    if not reconciles:
+        flags.append(
+            f"Segment revenue of {allocated:,.0f} does not reconcile to consolidated "
+            f"revenue of {consolidated:,.0f}: the residual of {unallocated:,.0f} is "
+            f"{abs(unallocated) / consolidated:.2%} of the company, past the "
+            f"{RECONCILIATION_TOLERANCE:.0%} tolerance. Treat every share and margin "
+            "below as approximate until the missing member is found."
+        )
 
     return SegmentReport(
         ticker=ticker.upper(),
