@@ -860,6 +860,25 @@ def test_each_flag_is_a_sentence(assumptions, said):
         assert (f[0].isupper() or f[0].isdigit()) and f.endswith("."), f
 
 
+def test_a_company_with_no_revenue_yet_is_read_without_dividing_by_it(assumptions):
+    """A drug developer tags revenue of zero. The size of the residual was put as
+    a share of that, so the report was a ZeroDivisionError.
+    """
+    loss = fact("OperatingIncomeLoss", -90.0)
+    report = build_segments("BIO", HandWritten([fact(REVENUE, 0.0), loss]), assumptions)
+    (company,) = report.segments
+    assert (company.revenue, company.operating_income) == (0.0, -90.0)
+    assert (report.reconciles, report.flags) == (True, [])
+
+
+def test_segments_that_add_to_a_company_with_no_revenue_are_flagged(assumptions):
+    filing = HandWritten([fact(REVENUE, 0.0), fact(REVENUE, 30.0, ONE)])
+    report = build_segments("TEST", filing, assumptions)
+    (flag,) = report.flags
+    assert flag.startswith("Segment revenue of 30 does not reconcile")
+    assert report.reconciles is False
+
+
 def test_a_filing_with_no_annual_revenue_raises_rather_than_guessing(assumptions):
     """Nothing to reconcile against and nothing to reconcile. The error names the
     tags that were tried and the filing that was read, so the gap can be audited

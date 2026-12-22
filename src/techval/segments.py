@@ -687,16 +687,20 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
                 f"items the filer tags ({', '.join(reconcilers)}), so something in "
                 "the segment note has not been read."
             )
-    reconciles = residual_is is not None or bool(
-        consolidated and abs(unallocated) <= RECONCILIATION_TOLERANCE * consolidated
-    )
+    allowed = RECONCILIATION_TOLERANCE * abs(consolidated)
+    reconciles = residual_is is not None or abs(unallocated) <= allowed
     if not reconciles:
+        # A company with no revenue yet has no share for the residual to be.
+        size = (
+            f"{abs(unallocated) / consolidated:.2%} of the company, "
+            if consolidated > 0
+            else ""
+        )
         flags.append(
             f"Segment revenue of {allocated:,.0f} does not reconcile to consolidated "
             f"revenue of {consolidated:,.0f}: the residual of {unallocated:,.0f} is "
-            f"{abs(unallocated) / consolidated:.2%} of the company, past the "
-            f"{RECONCILIATION_TOLERANCE:.0%} tolerance. Treat every share and margin "
-            "below as approximate until the missing member is found."
+            f"{size}past the {RECONCILIATION_TOLERANCE:.0%} tolerance. Treat every "
+            "share and margin below as approximate until the missing member is found."
         )
 
     return SegmentReport(
