@@ -67,7 +67,7 @@ a sample; the pair actually applied to the target is ``comps.apply_percentiles``
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, fields
 from datetime import date, timedelta
 
 import numpy as np
@@ -111,6 +111,20 @@ _EXPECTED_SIGN: dict[str, float] = {
     "gross_margin": 1.0,
     "rule_of_40": 1.0,
 }
+
+_DRIVER_NAMES = {"ebitda_margin": "EBITDA margin", "rule_of_40": "Rule of 40"}
+
+
+def _driver_name(driver: str) -> str:
+    """A regression driver as a sentence says it."""
+    return _DRIVER_NAMES.get(driver, driver.replace("_", " "))
+
+
+def _driver_figure(driver: str, value: float) -> str:
+    """A driver's figure as the peer table prints it: growth and margins in percent."""
+    if driver.endswith(("growth", "margin")):
+        return f"{value:.1%}"
+    return f"{value:,.1f}"
 
 
 @dataclass
@@ -221,7 +235,7 @@ class RegressionFit:
         label = _BY_ATTR[self.dependent][0]
         out: list[tuple[str, float]] = [("Intercept", self.intercept)]
         for driver in self.drivers:
-            human = driver.replace("_", " ")
+            human = _driver_name(driver)
             out.append((f"Coefficient on {human}", self.coefficients[driver]))
             out.append((f"t-statistic, {human}", self.t_stats[driver]))
         out.extend(
@@ -739,14 +753,15 @@ def _implied_frame(
 
 
 def _regression_drivers(drivers: list[str]) -> list[str]:
-    """The drivers set, once each is known to be a field of ``PeerMetrics``."""
-    known = set(PeerMetrics.__dataclass_fields__)
-    unknown = [d for d in drivers if d not in known]
+    """The drivers set, once each is known to be a figure in ``PeerMetrics``."""
+    figures = {f.name for f in fields(PeerMetrics) if "float" in f.type}
+    unknown = [d for d in drivers if d not in figures]
     if unknown:
+        what = "is not a figure" if len(unknown) == 1 else "are not figures"
         raise ConfigError(
-            f"comps.regression.drivers names {', '.join(unknown)}, which are not "
-            "fields of PeerMetrics. The drivers this module knows the economics of "
-            "are " + ", ".join(_EXPECTED_SIGN) + "."
+            f"comps.regression.drivers names {listed(unknown)}, which {what} a peer's "
+            "row holds. The drivers this module knows the economics of are "
+            + ", ".join(_EXPECTED_SIGN) + "."
         )
     if not drivers:
         raise ConfigError(
@@ -770,7 +785,7 @@ def _usable_peers(
     for peer in peers:
         y = getattr(peer, dependent)
         missing = [] if y is not None else [label]
-        missing += [d.replace("_", " ") for d in drivers if getattr(peer, d) is None]
+        missing += [_driver_name(d) for d in drivers if getattr(peer, d) is None]
         if missing:
             notes.append(
                 f"{peer.ticker} is out of the regression: no "
@@ -844,13 +859,14 @@ def _least_squares(y: np.ndarray, design: np.ndarray, label: str) -> _Line:
 
 
 def _fit_cautions(line: _Line, drivers: list[str], n: int) -> list[str]:
-    """What weakens the line itself, before it is read anywhere."""
+    """What weakens the line itself, wherever it is read."""
     out: list[str] = []
     for driver, coef in zip(drivers, line.beta[1:]):
+        # A coefficient that prints as 0.00 has no sign to be the wrong way round.
         expected = _EXPECTED_SIGN.get(driver)
-        if expected is not None and coef * expected < 0:
+        if expected is not None and coef * expected < 0 and round(coef, 2) != 0:
             out.append(
-                f"Sign check: the coefficient on {driver.replace('_', ' ')} is "
+                f"Sign check: the coefficient on {_driver_name(driver)} is "
                 f"{coef:,.2f}, the wrong way round. Every driver here raises what a "
                 "dollar of revenue is worth, so a negative loading points at one "
                 "peer with an extreme multiple driving the fit rather than at "
@@ -871,36 +887,19 @@ def _fit_cautions(line: _Line, drivers: list[str], n: int) -> list[str]:
     return out
 
 
-def _read_at_target(
-    line: _Line,
-    target: PeerMetrics,
-    drivers: list[str],
-    design: np.ndarray,
-    notes: list[str],
-) -> float:
-    """The line at the target's own fundamentals.
-
-    A fundamental outside the range the peers span is noted, and one the target
-    does not have is a refusal.
-    """
-    values = [getattr(target, d) for d in drivers]
-    absent = [d.replace("_", " ") for d, v in zip(drivers, values) if v is None]
-    if absent:
-        raise NotMeaningfulError(
-            f"{target.ticker}'s own {', '.join(absent)} is not available, so the "
-            "fitted line cannot be read at its fundamentals. The coefficients above "
-            "stand; the warranted multiple does not exist."
-        )
+def _outside_the_peers(
+    ticker: str, drivers: list[str], values: list[float], design: np.ndarray
+) -> str | None:
+    """Which of the target's fundamentals fall beyond the range the peers span."""
+    beyond: list[str] = []
     for column, driver, value in zip(design.T, drivers, values):
         lo, hi = float(column.min()), float(column.max())
         if value < lo or value > hi:
-            notes.append(
-                f"{target.ticker}'s {driver.replace('_', ' ')} of {value:,.3f} sits "
-                f"outside the peer range {lo:,.3f} to {hi:,.3f}, so the warranted "
-                "multiple extrapolates the line rather than interpolating inside "
-                "the set. That is where a linear fit is least trustworthy."
-            )
-    return line.beta[0] + sum(b * float(v) for b, v in zip(line.beta[1:], values))
+            at, low, high = (_driver_figure(driver, x) for x in (value, lo, hi))
+            beyond.append(f"{_driver_name(driver)} of {at} against {low} to {high}")
+    if not beyond:
+        return None
+    return f"{ticker} sits outside the peers' range, with {listed(beyond)}"
 
 
 def _warranted_fit(
@@ -930,15 +929,28 @@ def _warranted_fit(
             "driver."
         )
 
+    values = [getattr(target, d) for d in drivers]
+    absent = [_driver_name(d) for d, v in zip(drivers, values) if v is None]
+    if absent:
+        verb = "is" if len(absent) == 1 else "are"
+        raise NotMeaningfulError(
+            f"{target.ticker}'s own {listed(absent)} {verb} not available, so the "
+            "fitted line cannot be read at its fundamentals."
+        )
     line = _least_squares(y, design, label)
-    notes += _fit_cautions(line, drivers, n)
-    warranted = _read_at_target(line, target, drivers, design, notes)
+    warranted = line.beta[0] + sum(b * float(v) for b, v in zip(line.beta[1:], values))
+    outside = _outside_the_peers(target.ticker, drivers, values, design)
     if warranted <= 0.0:
+        why = (
+            f"{target.ticker} sits inside the peers' range, so it is the fit that "
+            "fails: a straight line through these multiples runs below zero among them."
+            if outside is None
+            else f"{outside}, and the line has run below zero by there."
+        )
         raise NotMeaningfulError(
             f"the fitted line warrants {warranted:,.2f}x at {target.ticker}'s "
             f"fundamentals. A negative multiple on positive {metric_text} is not a "
-            "valuation, and it means the target sits well outside the range this "
-            "peer set spans."
+            f"valuation. {why}"
         )
     metric = getattr(target, metric_attr)
     if metric is None or metric <= 0:
@@ -950,6 +962,15 @@ def _warranted_fit(
         raise NotMeaningfulError(
             f"{target.ticker}'s own {metric_text} {shown}, so the warranted "
             f"{label} of {warranted:,.2f}x has nothing meaningful to multiply."
+        )
+
+    # Said of a fit that is shown. A refusal gives its own reason and no other.
+    notes += _fit_cautions(line, drivers, n)
+    if outside is not None:
+        notes.append(
+            f"{outside}, so the warranted multiple extrapolates the line rather than "
+            "interpolating inside the set. That is where a linear fit is least "
+            "trustworthy."
         )
 
     # The gap between the target's enterprise value and its market capitalisation
