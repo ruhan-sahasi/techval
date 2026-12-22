@@ -2464,7 +2464,9 @@ CrowdStrike, MongoDB and Zscaler is regressed on its recorded weekly returns and
 unlevered at its own leverage, exactly as it enters the others' cost of capital
 as a peer, and the median of the four is relevered at the uploaded company's
 debt to equity. That is the engine's ordinary peer path with these four as the
-peers, and the cost of capital table names them on its beta line. It is a
+peers, and the cost of capital table names them on its beta line. One of the
+four, uploaded, is valued on the other three, as it is on the page: the file's
+CIK says whose it is. It is a
 software beta, and it suits a software company; for anything else it is a
 placeholder the table makes visible rather than a measurement.
 

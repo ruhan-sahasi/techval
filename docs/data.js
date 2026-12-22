@@ -20108,11 +20108,12 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "044da6cf68e33b06",
+  "engine": "37c0c2a6ae757cdf",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
     "adjustment": "raw",
+    "cik": 1561550,
     "debt_to_equity": 0.011923,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",
@@ -20130,6 +20131,7 @@ window.TECHVAL = {
    {
     "adjusted_beta": 1.62843,
     "adjustment": "raw",
+    "cik": 1535527,
     "debt_to_equity": 0.00351103,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",
@@ -20147,6 +20149,7 @@ window.TECHVAL = {
    {
     "adjusted_beta": 1.987,
     "adjustment": "raw",
+    "cik": 1441816,
     "debt_to_equity": 0.000904287,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",
@@ -20164,6 +20167,7 @@ window.TECHVAL = {
    {
     "adjusted_beta": 1.15543,
     "adjustment": "raw",
+    "cik": 1713683,
     "debt_to_equity": 0.0637431,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",

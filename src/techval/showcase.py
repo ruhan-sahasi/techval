@@ -778,7 +778,11 @@ def upload_section(fixtures: Path, as_of: date = AS_OF) -> dict:
         for e in estimate_peer_betas(result.peers, market, a) or []:
             estimates.setdefault(e.ticker, e)
     return {
-        "peer_betas": [beta_record(estimates[t]) for t in SOFTWARE if t in estimates],
+        "peer_betas": [
+            beta_record(estimates[t], client.ticker_to_cik(t))
+            for t in SOFTWARE
+            if t in estimates
+        ],
         "engine": engine_hash(engine_files()),
     }
 

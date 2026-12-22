@@ -60,14 +60,32 @@ def test_an_upload_rebuilds_the_statements_the_page_shows(ddog, committed):
     assert ddog["statements"]["ttm_end"] == committed["companies"]["DDOG"]["statements"]["ttm_end"]
 
 
-def test_an_upload_is_valued_on_the_four_software_betas(ddog, committed):
+def _beta_source(company: dict) -> str:
+    rows = company["wacc"]["rows"]
+    return next(r["source"] for r in rows if r["label"] == "Levered beta")
+
+
+@pytest.mark.parametrize("typed", [{"ticker": "DDOG", "name": "Datadog"}, {}])
+def test_a_company_the_page_values_is_not_its_own_peer(ddog_payload, committed, typed):
+    """Datadog, uploaded at the page's own price, was worth $34.06 a share at a
+    12.1% cost of capital under a page that had it at $31.89 and 13.0%: its own
+    beta was one of the four pooled for it. The file says whose it is, whether
+    or not the reader types a ticker.
+    """
+    upload_of, page = _value(ddog_payload, committed, **typed), committed["companies"]
+    assert "median of 3 peer unlevered betas (CRWD, MDB, ZS)" in _beta_source(upload_of)
+    assert upload_of["wacc"]["wacc"] == page["DDOG"]["wacc"]["wacc"]
+    assert upload_of["dcf"]["per_share"] == page["DDOG"]["dcf"]["per_share"]
+
+
+def test_an_upload_is_valued_on_the_four_software_betas(committed):
     """No price history comes with an upload, so its beta is the page's four
     software companies' unlevered betas, relevered at its own leverage."""
-    rows = {r["label"]: r for r in ddog["wacc"]["rows"]}
-    source = rows["Levered beta"]["source"]
-    assert "median of 4 peer unlevered betas (" in source
-    for t in showcase.SOFTWARE:
-        assert t in source
+    file = showcase.FIXTURES / "companyfacts_DIS.json"
+    disney = _value(json.loads(file.read_text(encoding="utf-8")), committed, 105.80)
+    rows = {r["label"]: r for r in disney["wacc"]["rows"]}
+    four = ", ".join(showcase.SOFTWARE)
+    assert f"median of 4 peer unlevered betas ({four})" in _beta_source(disney)
     # The source names the slope each peer was unlevered from, in one clause.
     assert rows["Unlevered beta"]["source"].startswith("Hamada on each peer's raw OLS slope at its own D/E")
     assert rows["Risk-free rate"]["value"] == pytest.approx(committed["meta"]["risk_free"])
