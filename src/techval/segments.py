@@ -531,7 +531,13 @@ def _rows(
                 "excluded; reading it would count everything under it twice."
             )
             continue
-        if _reconciling(member):
+        # A member with no revenue to value and no operating result is a line in
+        # the reconciliation whatever its name says. Disney's fiscal 2024 filing
+        # keeps a Content License Segment Adjustment at zero, from the year it
+        # was -1,023, and no multiple could value it as a fourth business.
+        earns = any((tag, start, end, member) in index for tag in tags.EBIT)
+        idle = value is not None and value <= 0 and not earns
+        if _reconciling(member) or idle:
             reconcilers.append((_label(member), value))
             amount = f"{value:,.0f}" if value is not None else "no revenue"
             notes.append(

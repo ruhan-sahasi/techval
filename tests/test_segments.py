@@ -38,6 +38,7 @@ OPERATING_SEGMENTS = "us-gaap:OperatingSegmentsMember"
 REVENUE = "RevenueFromContractWithCustomerExcludingAssessedTax"
 YEAR = (date(2025, 1, 1), date(2025, 12, 31))
 ONE = {SEGMENT_AXIS: "x:OneMember"}
+TWO = {SEGMENT_AXIS: "x:TwoMember"}
 
 
 # --------------------------------------------------------------------------- #
@@ -446,6 +447,47 @@ def test_a_corporate_bucket_is_still_a_reconciling_item(assumptions, member):
     assert any("is a reconciling item" in n for n in report.notes)
 
 
+@pytest.mark.parametrize("amount", [0.0, -1023.0])
+def test_an_adjustment_with_no_result_of_its_own_is_not_a_segment(assumptions, amount):
+    """Disney's fiscal 2024 filing carries a Content License Segment Adjustment
+    member at zero revenue, a line left in from the year it gave up 1,023 of it.
+    Nothing in its name says reconciling, so it was read as a fourth business
+    that no plan could value: it has no EBITDA, and a multiple of no revenue is
+    refused. A member with no revenue to value and no operating result of its own
+    is a line, not a business.
+    """
+    adjustment = {SEGMENT_AXIS: "dis:ContentLicenseSegmentAdjustmentMember"}
+    facts = [
+        fact(REVENUE, 1000.0 + amount),
+        fact(REVENUE, 1000.0, ONE),
+        fact(REVENUE, amount, adjustment),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == ["One"]
+    assert any(
+        n.startswith("Content License Segment Adjustment is a reconciling item")
+        for n in report.notes
+    )
+    assert not any("matches none" in f for f in report.flags)
+
+
+def test_a_business_with_no_revenue_yet_but_a_result_is_still_a_segment(assumptions):
+    """A unit spending ahead of its first sale reports zero revenue and a loss,
+    and that loss is somebody's to value."""
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact(REVENUE, 0.0, TWO),
+        fact("OperatingIncomeLoss", -80.0, TWO),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+    assert [(s.name, s.operating_income) for s in report.segments] == [
+        ("One", None),
+        ("Two", -80.0),
+    ]
+
+
 def test_eliminations_explain_the_residual_under_either_sign_convention(assumptions):
     """Disney tags intersegment revenue as a negative adjustment. Other filers
     tag the same thing positive and tell the reader to deduct it. The control is
@@ -691,8 +733,6 @@ class WithCompanyFacts(HandWritten):
         total = {REVENUE: [("2025-01-01", "2025-12-31", 1000e6)]}
         return CompanyFacts(facts_payload(total), ticker)
 
-
-TWO = {SEGMENT_AXIS: "x:TwoMember"}
 
 # One filing per flag the segment report can raise, keyed by words the flag says.
 FLAGGED = {
