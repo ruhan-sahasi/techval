@@ -32,7 +32,6 @@ import hashlib
 import io
 import json
 import math
-import re
 import zipfile
 from collections.abc import Mapping, Sequence
 from datetime import date

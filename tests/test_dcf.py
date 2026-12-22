@@ -30,7 +30,7 @@ from techval.ev_bridge import (
 from techval.prose import with_article
 from techval.wacc import compute_wacc
 
-from conftest import load_facts, load_payload
+from conftest import load_payload
 
 # Pinned so the per-share figures quoted in the docstrings below stay true
 # whatever the CAPM build does next. Every test that reads a number rather than
