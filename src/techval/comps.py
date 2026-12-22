@@ -231,31 +231,33 @@ class RegressionFit:
     implied_price: float
     notes: list[str] = field(default_factory=list)
 
-    def rows(self) -> list[tuple[str, float]]:
+    def rows(self) -> list[tuple[str, float, str]]:
+        """Each figure as its label, its value and its kind.
+
+        The kind is "turns" of the multiple, a plain "number", a "share" of
+        variance, a "count", "money" in USD millions or a "price".
+        """
         label = _BY_ATTR[self.dependent][0]
-        out: list[tuple[str, float]] = [("Intercept", self.intercept)]
+        out: list[tuple[str, float, str]] = [("Intercept", self.intercept, "turns")]
         for driver in self.drivers:
-            human = _driver_name(driver)
-            out.append((f"Coefficient on {human}", self.coefficients[driver]))
-            out.append((f"t-statistic, {human}", self.t_stats[driver]))
-        out.extend(
-            [
-                ("R-squared", self.r_squared),
-                ("Adjusted R-squared", self.adj_r_squared),
-                ("Residual standard error (turns)", self.standard_error),
-                ("Observations", float(self.n_observations)),
-                (f"Warranted {label}", self.warranted_multiple),
-            ]
-        )
+            name = _driver_name(driver)
+            out.append((f"Coefficient on {name}", self.coefficients[driver], "number"))
+            out.append((f"t-statistic, {name}", self.t_stats[driver], "number"))
+        out += [
+            ("R-squared", self.r_squared, "share"),
+            ("Adjusted R-squared", self.adj_r_squared, "share"),
+            ("Residual standard error", self.standard_error, "turns"),
+            ("Observations", self.n_observations, "count"),
+            (f"Warranted {label}", self.warranted_multiple, "turns"),
+        ]
         # Dropped rather than shown as a blank when the target's own multiple was
-        # suppressed: the renderer formats numbers, and a residual against a
-        # suppressed actual does not exist to be formatted.
+        # suppressed: a residual against nothing does not exist to be formatted.
         if self.actual_multiple is not None:
-            out.append((f"Actual {label}", self.actual_multiple))
+            out.append((f"Actual {label}", self.actual_multiple, "turns"))
         if self.residual is not None:
-            out.append(("Residual, actual less warranted", self.residual))
-        out.append(("Implied enterprise value", self.implied_ev))
-        out.append(("Implied price per share", self.implied_price))
+            out.append(("Residual, actual less warranted", self.residual, "turns"))
+        out.append(("Implied enterprise value", self.implied_ev, "money"))
+        out.append(("Implied price per share", self.implied_price, "price"))
         return out
 
 

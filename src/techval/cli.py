@@ -314,27 +314,26 @@ def _render_share_count(sc) -> None:
     print_notes(console, list(sc.notes))
 
 
+# How each kind of figure in a fit prints. The z drops the sign of a rounded zero.
+_FIT_FIGURE = {
+    "turns": lambda v: f"{v:z,.2f}x",
+    "number": lambda v: f"{v:z,.2f}",
+    "share": lambda v: f"{v:z.3f}",
+    "count": lambda v: f"{v:,}",
+    "money": format_money,
+    "price": lambda v: f"${format_money(v, 2)}",
+}
+
+
 def _render_regression(fit) -> None:
     """The multiple the target's own fundamentals warrant, and the residual."""
     print_rule(console, "Warranted multiple from fundamentals")
     t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
-    for label, value in fit.rows():
-        low = label.lower()
-        if value is None:
-            shown = "n/a"
-        elif "multiple" in low or "residual" in low:
-            shown = f"{value:,.2f}x"
-        elif "price" in low or "implied ev" in low:
-            shown = format_money(value)
-        elif "r-squared" in low:
-            shown = f"{value:.3f}"
-        else:
-            shown = f"{value:,.3f}"
-        bold = "warranted" in low or "residual" in low
-        t.add_row(Text(label, style="bold" if bold else ""),
-                  Text(shown, style="bold" if bold else ""))
+    for label, value, kind in fit.rows():
+        style = "bold" if label.startswith(("Warranted", "Residual,")) else ""
+        t.add_row(Text(label, style=style), Text(_FIT_FIGURE[kind](value), style=style))
     console.print(t)
     print_notes(console, list(fit.notes))
 

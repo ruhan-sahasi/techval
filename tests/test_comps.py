@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import pandas as pd
 import pytest
 
+from techval.cli import _render_regression, console
 from techval.comps import (
     PeerMetrics,
     _implied_frame,
@@ -1014,10 +1015,34 @@ def test_rows_render_without_a_none(assumptions):
 
     assert fit.actual_multiple is None and fit.residual is None
     rows = fit.rows()
-    assert all(isinstance(v, float) for _, v in rows)
-    assert any(label.startswith("Warranted") for label, _ in rows)
-    assert not any(label.startswith("Residual,") for label, _ in rows)
+    assert all(isinstance(v, (float, int)) for _, v, _ in rows)
+    assert any(label.startswith("Warranted") for label, _, _ in rows)
+    assert not any(label.startswith("Residual,") for label, _, _ in rows)
     assert any("suppressed" in n for n in fit.notes)
+
+
+def test_each_figure_of_the_fit_prints_as_its_kind(assumptions):
+    """The format was picked by words in the label that the labels do not hold, so
+    the warranted multiple read "7.800", its enterprise value "7,800.000", twelve
+    peers "12.000" and its price "76"."""
+    _, _, target = _real_target(assumptions)
+    fit = fit_warranted_multiple(_on_the_line(12, noise=True), target, assumptions)
+    with console.capture() as printed:
+        _render_regression(fit)
+    lines = [" ".join(line.split()) for line in printed.get().splitlines()]
+    price = (7_800.0 - (target.enterprise_value - target.market_cap)) / 100.0
+    for line in (
+        "Intercept 2.80x",
+        "Coefficient on revenue growth 20.00",
+        "Coefficient on EBITDA margin 0.00",
+        "R-squared 0.947",
+        "Residual standard error 0.57x",
+        "Observations 12",
+        "Warranted EV/Revenue 7.80x",
+        "Implied enterprise value 7,800",
+        f"Implied price per share ${price:.2f}",
+    ):
+        assert line in lines, (line, lines)
 
 
 def test_an_unknown_dependent_or_driver_is_a_config_error(assumptions):
