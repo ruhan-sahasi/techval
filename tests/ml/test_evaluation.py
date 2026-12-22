@@ -511,11 +511,6 @@ def test_a_ranking_result_declares_its_folds_are_queries_not_folds():
     assert f"spread across {result.n_observations:,} queries" in text
     assert "Paired on identical queries" in text
 
-    # rows() must not label per-query scores as folds either.
-    labels = dict(result.rows())
-    assert "Folds" not in labels
-    assert labels["Per-query scores"] == result.n_observations
-
 
 def test_the_paired_delta_is_the_same_queries_paired_by_construction():
     """Mean of per-query differences equals the lift, and the shape is sane.
@@ -569,7 +564,6 @@ def test_a_result_cached_before_fold_unit_existed_still_answers():
     assert revived.fold_unit == "fold"
     assert revived.paired is None
     assert "Fold standard deviation" in revived.verdict()
-    assert dict(revived.rows())["Folds"] == 3
 
 
 # --------------------------------------------------------------------ablation

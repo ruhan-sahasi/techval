@@ -1079,8 +1079,7 @@ def test_two_runs_agree_exactly(index, tmp_path):
     b.ml.cache_dir = str(tmp_path / "two")
     first = collect_peer_groups(UNIVERSE, FixtureProxyClient(), index, assumptions=a)
     second = collect_peer_groups(UNIVERSE, FixtureProxyClient(), index, assumptions=b)
-    assert [g.rows() for g in first] == [g.rows() for g in second]
-    assert [g.peers for g in first] == [g.peers for g in second]
+    assert first == second
     assert peer_pairs(first) == peer_pairs(second)
 
 
@@ -1099,32 +1098,6 @@ def test_collect_raises_by_default_and_records_the_reason_when_told_to_skip(inde
     assert kept[0].method == "unreadable"
     assert kept[0].confidence == 0.0
     assert any("archive refused" in n for n in kept[0].notes)
-
-
-# --------------------------------------------------------------------------- #
-# Presentation
-# --------------------------------------------------------------------------- #
-
-
-def test_rows_and_frames_expose_what_a_reader_needs(client, index):
-    text, filing = _proxy(client, "DDOG")
-    group = extract_peer_group(
-        text, index, "DDOG", accession=filing["accession"], filed=filing["filed"]
-    )
-    assert group is not None
-    labels = [label for label, _ in group.rows()]
-    assert "Confidence" in labels and "Usable as a label" in labels
-
-    frame = group.to_frame()
-    assert len(frame) == 17
-    assert set(frame.columns) == {
-        "filer",
-        "peer",
-        "fiscal_year",
-        "accession",
-        "confidence",
-    }
-    assert (frame["filer"] == "DDOG").all()
 
 
 # --------------------------------------------------------------------------- #

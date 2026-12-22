@@ -51,9 +51,9 @@ called a vector.
 understand negation, they cannot tell a company entering a market from one
 leaving it, and two filings that describe the same business in different
 vocabulary will sit apart. The learned similarity model is meant to improve on
-raw TF-IDF cosine, so raw TF-IDF cosine is kept and exposed as the baseline
-through ``baseline_neighbours``: a model that does not beat it has not earned
-its place.
+raw TF-IDF cosine, so raw TF-IDF cosine is kept as the baseline, which
+``nearest_neighbours`` ranks by under ``space="tfidf"``: a model that does not
+beat it has not earned its place.
 
 **Item 1.** A splitter that properly divides a filing into its Items can be
 passed as ``section_loader``, a callable ``(ticker, client) -> str`` returning
@@ -73,7 +73,6 @@ from pathlib import Path
 from typing import Any, Protocol
 
 import numpy as np
-import pandas as pd
 
 from ..config import Assumptions, ml_cache_root
 from ..errors import ConfigError, MissingDataError
@@ -459,28 +458,6 @@ class TextCorpus:
                 hint="not in this corpus; see corpus.notes for filers that were skipped",
             ) from None
 
-    def to_frame(self) -> pd.DataFrame:
-        return pd.DataFrame(
-            {
-                "ticker": self.tickers,
-                "entity_name": [self.entity_names.get(t, "") for t in self.tickers],
-                "filed": [self.as_of_by_ticker[t] for t in self.tickers],
-                "accession": [self.source_accessions.get(t, "") for t in self.tickers],
-                "characters": [len(d) for d in self.documents],
-            }
-        ).set_index("ticker")
-
-    def rows(self) -> list[tuple[str, Any]]:
-        chars = [len(d) for d in self.documents]
-        filed = list(self.as_of_by_ticker.values())
-        return [
-            ("Companies", len(self.tickers)),
-            ("Earliest filing", min(filed) if filed else None),
-            ("Latest filing", max(filed) if filed else None),
-            ("Median characters", int(np.median(chars)) if chars else 0),
-            ("Skipped", len(self.notes)),
-        ]
-
 
 def _entity_name(client: Any, ticker: str) -> str | None:
     """The filer's registered name, from whichever of the two sources answers.
@@ -683,30 +660,6 @@ class TextFeatures:
         self, ticker: str, k: int = NEIGHBOURS, *, space: str = "lsa"
     ) -> list[tuple[str, float]]:
         return nearest_neighbours(self, ticker, k, space=space)
-
-    def to_frame(self) -> pd.DataFrame:
-        return pd.DataFrame(
-            self.matrix,
-            index=pd.Index(self.tickers, name="ticker"),
-            columns=[f"lsa_{i:03d}" for i in range(self.matrix.shape[1])],
-        )
-
-    def similarity_frame(self) -> pd.DataFrame:
-        """Every pairwise cosine, for a reader who wants to see the whole block."""
-        index = pd.Index(self.tickers, name="ticker")
-        return pd.DataFrame(
-            np.clip(self.matrix @ self.matrix.T, -1.0, 1.0), index=index, columns=index
-        )
-
-    def rows(self) -> list[tuple[str, Any]]:
-        return [
-            ("Companies", len(self.tickers)),
-            ("Vocabulary terms", self.vocabulary_size),
-            ("Reduced dimensions", self.dim),
-            ("Variance retained", self.explained_variance),
-            ("Fitted through", str(self.fitted_through)),
-            ("Own name stripped", self.strip_names),
-        ]
 
 
 def _fit_date(assumptions: Assumptions, override: date | None) -> date:
@@ -1057,24 +1010,6 @@ def nearest_neighbours(
         if len(out) >= k:
             break
     return out
-
-
-def baseline_neighbours(
-    features: TextFeatures, ticker: str, k: int = NEIGHBOURS
-) -> list[tuple[str, float]]:
-    """Raw TF-IDF cosine neighbours: the comparison a learned model must win.
-
-    One call, deliberately. A baseline that takes effort to produce does not get
-    produced, and a similarity model scored without one is a number with nothing
-    behind it. Pass the ranking this returns as the ``baseline_name`` of
-    "raw tf-idf cosine" side of an ``EvalResult``.
-
-    It is a real baseline rather than a straw man. On a sector corpus, raw
-    TF-IDF over a stripped Item 1 already puts the security software companies
-    next to each other, and any learned model worth shipping has to do better
-    than a word count.
-    """
-    return nearest_neighbours(features, ticker, k, space="tfidf")
 
 
 # --------------------------------------------------------------------------- #

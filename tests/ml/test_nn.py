@@ -14,7 +14,6 @@ drawn from a seeded generator and the assertions are exact.
 from __future__ import annotations
 
 import numpy as np
-import pandas as pd
 import pytest
 
 from techval.errors import ConfigError, NotMeaningfulError
@@ -601,7 +600,6 @@ def test_early_stopping_restores_the_best_epoch_and_not_the_last(rng):
     assert history.epochs == 6
     assert history.best_epoch == 2
     assert history.val_loss == schedule[:6]
-    assert history.best_val_loss == 0.2
 
     best = loss_fn.snapshots[2]
     last = loss_fn.snapshots[5]
@@ -641,7 +639,6 @@ def test_without_a_holdout_nothing_is_restored_and_the_history_admits_it(rng):
         model, batches, nn.mse_loss, nn.Adam(lr=0.01), epochs=4, patience=2, seed=1
     )
     assert history.val_loss == []
-    assert history.best_val_loss is None
     assert history.stopped_early is False
     assert any("nothing was held out" in note for note in history.notes)
 
@@ -775,28 +772,6 @@ def test_train_refuses_arguments_that_describe_no_run(rng):
         nn.train(model, batches, nn.mse_loss, nn.Adam(), val_batches=[])
     with pytest.raises(ConfigError, match="no learnable parameters"):
         nn.train(nn.Sequential(nn.ReLU()), batches, nn.mse_loss, nn.Adam())
-
-
-def test_history_renders_as_rows_and_a_frame(rng):
-    model = build_model(17)
-    batches = make_batches(rng)
-    history = nn.train(
-        model,
-        batches,
-        nn.mse_loss,
-        nn.Adam(lr=0.01),
-        val_batches=batches[:1],
-        epochs=4,
-        patience=4,
-        seed=1,
-    )
-    rows = history.rows()
-    assert len(rows) == history.epochs
-    assert rows[0]["Epoch"] == 1
-    assert sum(1 for row in rows if row["Restored"]) == 1
-    frame = history.to_frame()
-    assert isinstance(frame, pd.DataFrame)
-    assert list(frame.columns) == ["Train loss", "Validation loss", "Restored"]
 
 
 # ---------------------------------------------------------------------------

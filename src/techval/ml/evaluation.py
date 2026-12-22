@@ -101,18 +101,6 @@ class Fold:
     embargo_days: int = 0
     n_embargoed: int = 0
 
-    def rows(self) -> list[tuple[str, Any]]:
-        return [
-            ("Fold", self.index),
-            ("Train through", str(self.train_end)),
-            ("Test from", str(self.test_start)),
-            ("Test to", str(self.test_end)),
-            ("Train observations", self.n_train),
-            ("Test observations", self.n_test),
-            ("Embargo days", self.embargo_days),
-            ("Embargoed observations", self.n_embargoed),
-        ]
-
 
 def walk_forward_folds(
     dates: Sequence[Any],

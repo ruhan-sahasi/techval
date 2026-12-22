@@ -87,7 +87,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-import pandas as pd
 
 from techval.config import Assumptions, ml_cache_root
 from techval.errors import ConfigError, DataSourceError, MissingDataError
@@ -1530,31 +1529,6 @@ class PeerGroup:
     def usable(self) -> bool:
         """Whether this group may become a training label."""
         return self.count_plausible and self.confidence > 0.0 and self.fiscal_year is not None
-
-    def rows(self) -> list[tuple[str, Any]]:
-        return [
-            ("Filer", self.ticker),
-            ("Fiscal year", self.fiscal_year),
-            ("Accession", self.accession),
-            ("Filed", str(self.filed) if self.filed else None),
-            ("Peers resolved", len(self.peers)),
-            ("Spans unresolved", len(self.unresolved)),
-            ("Confidence", self.confidence),
-            ("Usable as a label", self.usable),
-            ("Method", self.method),
-        ]
-
-    def to_frame(self) -> pd.DataFrame:
-        """One row per peer, which is the shape a training set wants."""
-        return pd.DataFrame(
-            {
-                "filer": [self.ticker] * len(self.peers),
-                "peer": list(self.peers),
-                "fiscal_year": [self.fiscal_year] * len(self.peers),
-                "accession": [self.accession] * len(self.peers),
-                "confidence": [self.confidence] * len(self.peers),
-            }
-        )
 
 
 # --------------------------------------------------------------------------- #

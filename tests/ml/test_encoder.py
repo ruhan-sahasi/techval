@@ -796,7 +796,7 @@ def test_the_headline_is_the_encoder_against_the_popularity_prior(evaluated):
 
 
 def test_the_verdict_reads_as_a_sentence_either_way(evaluated):
-    text = evaluated.verdict()
+    text = evaluated.headline.verdict()
     assert "ndcg@5" in text
     assert ("does NOT beat the baseline" in text) or ("a lift of" in text)
 
@@ -948,7 +948,7 @@ def test_the_headline_carries_the_paired_delta_and_the_frame_agrees(evaluated):
     assert p.win_rate == pytest.approx(row["win_rate"])
     assert p.n == row["n_queries"]
 
-    text = evaluated.verdict()
+    text = evaluated.headline.verdict()
     assert "Paired on identical queries" in text
     assert "Fold standard deviation" not in text
     assert "fold-to-fold noise" not in text.replace("not fold-to-fold noise", "")

@@ -30,7 +30,6 @@ import pytest
 from techval.errors import ConfigError, MissingDataError
 from techval.ml.text import (
     TextCorpus,
-    baseline_neighbours,
     build_corpus,
     deglue,
     fit_text_features,
@@ -446,14 +445,6 @@ def test_corpus_without_filing_dates_is_refused():
         )
 
 
-def test_corpus_to_frame_carries_the_provenance(real_corpus):
-    frame = real_corpus.to_frame()
-    assert list(frame.index) == real_corpus.tickers
-    assert frame.loc["MDB", "accession"] == real_corpus.source_accessions["MDB"]
-    assert frame.loc["MDB", "characters"] > 1_000
-    assert dict(real_corpus.rows())["Companies"] == 6
-
-
 # --------------------------------------------------------------------------- #
 # Point in time, which is the part that fails silently
 # --------------------------------------------------------------------------- #
@@ -620,9 +611,12 @@ def test_the_raw_tfidf_baseline_separates_the_sectors_too(real_corpus, ml_assump
     """The baseline is a real one. A learned model has to beat this, not a straw man."""
     features = fit_text_features(real_corpus, ml_assumptions, dim=64, cache=False)
 
-    assert baseline_neighbours(features, "VZ", 1)[0][0] == "TMUS"
-    assert baseline_neighbours(features, "CRWD", 1)[0][0] == "ZS"
-    assert {t for t, _ in baseline_neighbours(features, "MDB", 3)} == {"DDOG", "ZS", "CRWD"}
+    def nearest(ticker, k):
+        return [t for t, _ in nearest_neighbours(features, ticker, k, space="tfidf")]
+
+    assert nearest("VZ", 1) == ["TMUS"]
+    assert nearest("CRWD", 1) == ["ZS"]
+    assert set(nearest("MDB", 3)) == {"DDOG", "ZS", "CRWD"}
 
 
 def test_neighbours_are_ranked_descending_and_exclude_self(real_corpus, ml_assumptions):
@@ -716,7 +710,6 @@ def test_a_document_with_no_shared_vocabulary_raises_rather_than_scoring_zero(
 def test_explained_variance_is_reported_and_bounded(real_corpus, ml_assumptions):
     features = fit_text_features(real_corpus, ml_assumptions, dim=64, cache=False)
     assert 0.0 < features.explained_variance <= 1.0
-    assert dict(features.rows())["Variance retained"] == features.explained_variance
 
 
 def test_a_small_corpus_clamps_the_dimension_and_says_so(real_corpus, ml_assumptions):
@@ -725,21 +718,6 @@ def test_a_small_corpus_clamps_the_dimension_and_says_so(real_corpus, ml_assumpt
     assert features.dim == 5
     assert features.matrix.shape == (6, 5)
     assert any("requested 256 dimensions" in note for note in features.notes)
-
-
-def test_rows_and_frames_are_renderable(real_corpus, ml_assumptions):
-    features = fit_text_features(real_corpus, ml_assumptions, dim=64, cache=False)
-    rows = dict(features.rows())
-    assert rows["Companies"] == 6
-    assert rows["Own name stripped"] is True
-
-    frame = features.to_frame()
-    assert frame.shape == (6, features.dim)
-    assert list(frame.index) == features.tickers
-
-    block = features.similarity_frame()
-    assert block.loc["VZ", "VZ"] == pytest.approx(1.0)
-    assert block.loc["VZ", "TMUS"] == pytest.approx(block.loc["TMUS", "VZ"])
 
 
 def test_vectors_are_unit_length_so_cosine_is_a_dot_product(real_corpus, ml_assumptions):

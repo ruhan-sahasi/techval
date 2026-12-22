@@ -81,7 +81,6 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 import numpy as np
-import pandas as pd
 
 from .. import tags
 from ..config import Assumptions
@@ -196,10 +195,6 @@ FEATURE_GROUPS: dict[str, tuple[str, ...]] = {
 FEATURE_NAMES: tuple[str, ...] = tuple(
     name for group in FEATURE_GROUPS.values() for name in group
 )
-
-GROUP_OF: dict[str, str] = {
-    name: group for group, names in FEATURE_GROUPS.items() for name in names
-}
 
 # One indicator per group rather than per feature. Fifty binary columns beside
 # fifty real ones would double the width of the design matrix to encode a
@@ -385,17 +380,6 @@ class FeatureRow:
             vals.extend(self.missing_share(g) for g in FEATURE_GROUPS)
         return np.asarray(vals, dtype=float)
 
-    def rows(self) -> list[tuple[str, object]]:
-        """Header rows for rendering. Formatting itself lives in cli.py."""
-        return [
-            ("Ticker", self.ticker),
-            ("As of", str(self.as_of)),
-            ("Knowledge date", str(self.knowledge_date or "-")),
-            ("Statement date", str(self.statement_date or "-")),
-            ("Features observed", f"{self.n_observed:,} of {len(FEATURE_NAMES):,}"),
-            ("Error", self.error or ""),
-        ]
-
 
 def _failed_row(ticker: str, as_of: date, reason: str) -> FeatureRow:
     """A row that could not be built, with every value left as None.
@@ -433,10 +417,6 @@ class WinsorReport:
     applied: bool = True
     note: str | None = None
 
-    @property
-    def n_touched(self) -> int:
-        return self.n_pulled_low + self.n_pulled_high
-
 
 @dataclass
 class FeaturePanel:
@@ -469,41 +449,10 @@ class FeaturePanel:
             seen.setdefault(r.ticker, None)
         return list(seen)
 
-    @property
-    def n_winsorized(self) -> int:
-        return sum(w.n_touched for w in self.winsorization)
-
-    def ok_rows(self) -> list[FeatureRow]:
-        return [r for r in self.rows if r.ok]
-
     def failures(self) -> list[FeatureRow]:
         return [r for r in self.rows if not r.ok]
 
     # -- shaping ----------------------------------------------------------- #
-
-    def to_frame(self) -> pd.DataFrame:
-        """A frame for inspection, one row per observation.
-
-        NaN in a feature column means the figure could not be sourced. The frame
-        is a rendering of the panel and not the panel itself: ``FeatureRow.values``
-        keeps ``None``, because a frame cannot, and a consumer that reads NaN as a
-        number will get a different answer from one that reads it as absent.
-        """
-        records = []
-        for r in self.rows:
-            rec: dict[str, object] = {
-                "ticker": r.ticker,
-                "as_of": r.as_of,
-                "knowledge_date": r.knowledge_date,
-                "statement_date": r.statement_date,
-                "n_missing": len(r.missing),
-                "error": r.error,
-            }
-            for name in self.feature_names:
-                v = r.values.get(name)
-                rec[name] = np.nan if v is None else float(v)
-            records.append(rec)
-        return pd.DataFrame.from_records(records)
 
     def to_matrix(
         self, *, include_missing_indicators: bool = True

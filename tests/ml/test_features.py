@@ -36,7 +36,6 @@ from techval.financials import build_financials
 from techval.ml.features import (
     FEATURE_GROUPS,
     FEATURE_NAMES,
-    GROUP_OF,
     MATRIX_COLUMNS,
     MISSING_INDICATORS,
     WINSOR_MIN_OBSERVATIONS,
@@ -131,10 +130,8 @@ def test_feature_names_are_the_flattened_groups_in_order():
 
 
 def test_every_feature_belongs_to_exactly_one_group():
-    assert set(GROUP_OF) == set(FEATURE_NAMES)
     for group, names in FEATURE_GROUPS.items():
         for name in names:
-            assert GROUP_OF[name] == group
             # The name carries its group, so an ablation table read on its own
             # still says which block a feature came from.
             assert name.startswith(group + "_")
@@ -545,7 +542,6 @@ def test_winsorization_pulls_the_tails_and_counts_what_it_touched():
     # second and second-to-last, so exactly one name is pulled at each end.
     assert one.n_pulled_low == 1
     assert one.n_pulled_high == 1
-    assert one.n_touched == 2
     assert trimmed[0].values["margin_gross"] == pytest.approx(one.lower)
     assert trimmed[-1].values["margin_gross"] == pytest.approx(one.upper)
     # Everything between the bounds is left exactly as it was.
@@ -775,32 +771,15 @@ def test_the_panel_shape_and_ordering_are_the_contract(ml_assumptions):
     assert panel.tickers == TICKERS
 
 
-def test_the_panel_frame_renders_missing_as_nan_without_touching_the_rows(
-    ml_assumptions,
-):
-    client_factory, market_factory = _factories()
-    panel = build_panel(
-        TICKERS, [D_2026_SEP], client_factory, market_factory, ml_assumptions
-    )
-    frame = panel.to_frame()
-
-    assert len(frame) == len(TICKERS)
-    assert list(frame["ticker"]) == TICKERS
-    assert set(FEATURE_NAMES).issubset(frame.columns)
-    assert frame["margin_ebitda"].isna().sum() >= 1
-    crwd = next(r for r in panel.rows if r.ticker == "CRWD")
-    assert crwd.values["margin_ebitda"] is None
-
-
 def test_a_thin_panel_is_not_winsorized_and_says_so(ml_assumptions):
     """Four names per date is far below the count a percentile means anything at."""
     client_factory, market_factory = _factories()
     panel = build_panel(
         TICKERS, [D_2026_SEP], client_factory, market_factory, ml_assumptions
     )
-    assert panel.n_winsorized == 0
     assert panel.winsorization
     assert all(not w.applied for w in panel.winsorization)
+    assert all(w.n_pulled_low == w.n_pulled_high == 0 for w in panel.winsorization)
 
 
 def test_the_panel_records_the_seed_even_though_it_uses_no_randomness(
@@ -920,9 +899,8 @@ def test_an_empty_fit_set_says_there_is_nothing_to_fit():
         panel.standardize([])
 
 
-def test_the_panel_totals_what_winsorization_touched():
+def test_winsorization_pulls_one_name_at_each_end_of_every_feature():
     rows = _synthetic_rows(date(2026, 1, 1), {f"T{i}": float(i) for i in range(100)})
-    trimmed, reports = winsorize(rows)
-    panel = FeaturePanel(rows=trimmed, winsorization=reports)
-    # One name pulled at each end of every feature.
-    assert panel.n_winsorized == 2 * len(FEATURE_NAMES)
+    _, reports = winsorize(rows)
+    assert len(reports) == len(FEATURE_NAMES)
+    assert all(w.n_pulled_low == w.n_pulled_high == 1 for w in reports)
