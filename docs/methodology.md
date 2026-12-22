@@ -277,20 +277,15 @@ that were already right. Evidence that contradicts itself, meaning a narrowed
 interval that has collapsed or inverted, is discarded for that split and the
 detected `hi` is kept. A documented wide interval beats a confidently wrong date.
 
-A guard is exposed for the ratio no corporate action explains.
-`CompanyFacts.snap_to_declared_splits` reads a ratio between two share counts,
-such as the same fiscal period's diluted count in a fact set pinned to a date
-and in a current one, as a product of the splits the filer declared. Where the
-units are normalised correctly that ratio is exactly 1.0, which is now what Palo
-Alto returns; it used to come back as 5.998. Where a ratio matches no product
-of the splits the filer declared, it returns nothing, so the caller drops the
-row with the reason attached rather than adjusting it. A rounding restatement
-is separated from a corporate action by a small tolerance, because share counts
-are reported to thousands and a real ratio was never exactly the split ratio.
-
-The cost is a dropped row. The alternative is a market capitalisation wrong by
-three times that looks entirely ordinary. §2.2 makes the same trade about a wrong
-zero and §7 makes it about a not-meaningful multiple.
+**A ratio no corporate action explains is not evidence.** The filings are compared
+two at a time on the count they give for the same period, and the ratio between the
+two is read as a product of the splits the filer declared or not at all. The match
+allows 1%, because counts are reported to thousands: Palo Alto's genuine six-for-one
+arrives as 5.998, while an ordinary restatement arrives as 0.9997 and reads as no
+change. A ratio that matches no product says nothing about when a split happened, so
+it is left out rather than taken for the nearest one. A guess there would give a
+market capitalisation wrong by three times that looks entirely ordinary. §2.2 makes
+the same choice about a wrong zero and §7 about a not-meaningful multiple.
 
 The control: net income divided by TTM diluted shares must reproduce diluted EPS
 summed from the filings. A gap above 10% is reported, because that is precisely

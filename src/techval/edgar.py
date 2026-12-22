@@ -432,9 +432,6 @@ class CompanyFacts:
     # 3.001, and far too tight for an ordinary restatement: the largest across
     # these filers is 0.9997, which is thirty times inside the band of 1.0 and so
     # reads as "no change of basis", which is what it is.
-    #
-    # The same 0.01 is what ``snap_to_declared_splits`` reads a ratio between two
-    # share counts against, so a ratio and a filed factor are judged alike.
     _BASIS_TOLERANCE = 0.01
 
     def _share_versions(self) -> Iterator[list[dict]]:
@@ -608,24 +605,6 @@ class CompanyFacts:
                 basis[filed] = guess
         self._basis = basis
         return basis
-
-    def snap_to_declared_splits(self, ratio: float) -> float | None:
-        """Read a ratio between two share counts as a product of this filer's splits.
-
-        Returns the product, or ``None`` where the ratio is not one: a caller
-        that gets ``None`` has a number no corporate action explains and should
-        refuse the row rather than adjust it.
-
-        Exposed because the same judgement is needed outside the fact set: a
-        caller comparing a pinned fact set against a current one has to decide
-        whether the gap between them is a split or a restatement, which is this
-        decision on different inputs.
-        """
-        products = _suffix_products(
-            [factor for _, _, factor in self._split_brackets()]
-        )
-        at = _snap_index(ratio, products, self._BASIS_TOLERANCE)
-        return None if at is None else products[at]
 
     def _split_factors(self) -> list[tuple[date, float]]:
         """Where to place each split on the calendar, and by how much.

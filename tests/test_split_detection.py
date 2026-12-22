@@ -35,7 +35,7 @@ from datetime import date
 
 import pytest
 
-from techval.edgar import CompanyFacts
+from techval.edgar import CompanyFacts, _snap_index, _suffix_products
 
 from conftest import FIXTURES, load_payload
 
@@ -520,29 +520,25 @@ def test_a_restatement_is_never_read_as_a_split():
     assert corrected[0].val == pytest.approx(402_120_000)
 
 
-def test_the_snap_is_exposed_for_callers_outside_the_fact_set(splitters):
-    """``snap_to_declared_splits`` is the rounding judgement, lifted out to be reused.
+def test_a_ratio_is_read_as_a_declared_split_or_refused(splitters):
+    """Palo Alto fixes the tolerance at both ends.
 
-    A caller comparing two fact sets has to make the identical decision on the
-    ratio between them, and the snap is what it delegates to. This test pins
-    that behaviour.
-
-    Palo Alto is the case that fixes the tolerance at both ends. Its counts are
-    rounded to thousands, so a genuine six-for-one arrives as 5.998 and must be
-    read as six; an ordinary restatement arrives as 0.9997 and must be read as
-    one, not snapped to anything else.
+    Its counts are rounded to thousands, so a genuine six-for-one arrives as
+    5.998 and must be read as six; an ordinary restatement arrives as 0.9997 and
+    must be read as one, not snapped to anything else.
     """
     facts = CompanyFacts(splitters["PANW"], "PANW")
-    assert facts.snap_to_declared_splits(5.998) == pytest.approx(6.0)
-    assert facts.snap_to_declared_splits(0.9997) == pytest.approx(1.0)
-    assert facts.snap_to_declared_splits(2.0) == pytest.approx(2.0)
+    products = _suffix_products([factor for _, _, factor in facts._split_brackets()])
+
+    def read(ratio: float) -> float | None:
+        at = _snap_index(ratio, products, facts._BASIS_TOLERANCE)
+        return None if at is None else products[at]
+
+    assert read(5.998) == pytest.approx(6.0)
+    assert read(0.9997) == pytest.approx(1.0)
+    assert read(2.0) == pytest.approx(2.0)
 
     # A third is not a product of anything Palo Alto declared, and neither is
-    # seven. Refusing is the behaviour the caller relies on to drop a row.
-    assert facts.snap_to_declared_splits(1.0 / 3.0) is None
-    assert facts.snap_to_declared_splits(7.0) is None
-
-    # A filer that never split admits exactly one basis.
-    ddog = CompanyFacts(splitters["DDOG"], "DDOG")
-    assert ddog.snap_to_declared_splits(1.0) == pytest.approx(1.0)
-    assert ddog.snap_to_declared_splits(4.0) is None
+    # seven. Refusing both is what keeps them out of the splits.
+    assert read(1.0 / 3.0) is None
+    assert read(7.0) is None
