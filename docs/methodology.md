@@ -1693,8 +1693,8 @@ The smaller rules were each written against a real failure in the same filing.
 Periods never mix: flows come from one annual duration and assets from the
 instant at that same period end. A figure tagged only across two axes is left
 blank with the reason rather than summed back up, which is how Experiences
-depreciation is handled. And segment assets absent is a disclosure fact rather
-than a zero, because ASC 280 requires them only where the chief operating
+capital expenditure is handled. And segment assets absent is a disclosure fact
+rather than a zero, because ASC 280 requires them only where the chief operating
 decision maker reviews them.
 
 The undimensioned `OperatingIncomeLoss` inside a segment note is often *total

@@ -192,17 +192,16 @@ def test_a_fact_on_two_axes_joins_neither_total(dis):
 
 
 def test_a_figure_tagged_only_across_two_axes_is_left_blank(dis):
-    """Experiences depreciation is 1,933 domestic plus 782 foreign, and nothing
-    else. Summing the cells back into a segment total is reconstruction rather
-    than disclosure, so the figure is absent and the row says why.
+    """Experiences capital expenditure is 5,271 domestic plus 1,158 foreign, and
+    nothing else. Summing the cells back into a segment total is reconstruction
+    rather than disclosure, so the figure is absent and the row says why.
     """
     experiences = next(s for s in dis.segments if s.name == "Experiences")
-    assert experiences.depreciation is None
     assert experiences.capex is None
     assert any("only cut by a second axis" in n for n in experiences.notes)
 
     entertainment = next(s for s in dis.segments if s.name == "Entertainment")
-    assert (entertainment.depreciation, entertainment.capex) == (773.0, 1155.0)
+    assert (entertainment.da, entertainment.capex) == (825.0, 1155.0)
 
 
 def test_product_lines_and_eliminations_are_not_segments(dis, names):
@@ -233,20 +232,6 @@ def test_a_sub_segment_is_not_read_as_another_segment(assumptions):
     ]
     report = build_segments("TMTCO", HandWritten(facts), assumptions)
     assert sorted(s.name for s in report.segments) == ["Media", "Parks"]
-
-
-def test_depreciation_and_combined_da_are_separate_lines(dis):
-    """825 of Entertainment D&A against 773 of depreciation.
-
-    The 52 between them is amortisation of acquired intangibles. Treating
-    combined D&A as depreciation overstates the maintenance spend the business
-    needs, which for a media company is the difference between a cash cost and
-    the run-off of a purchase price.
-    """
-    entertainment = next(s for s in dis.segments if s.name == "Entertainment")
-    assert entertainment.da == 825.0
-    assert entertainment.depreciation == 773.0
-    assert entertainment.da - entertainment.depreciation == 52.0
 
 
 def test_segment_assets_are_absent_and_say_so_rather_than_reading_zero(dis):
@@ -616,9 +601,7 @@ def test_composite_da_fires_only_where_every_component_is_present(assumptions):
 
     one, two = report.segments
     assert one.da == 55.0
-    assert one.depreciation == 40.0
     assert two.da is None
-    assert two.depreciation is None
 
 
 # --------------------------------------------------------------------------- #

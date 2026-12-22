@@ -128,13 +128,6 @@ _CORPORATE_COMPANIONS = frozenset(
 # and a calendar year runs 365, so the window has to be wider than a point.
 _ANNUAL_MIN, _ANNUAL_MAX = 350, 380
 
-# Depreciation alone, kept separate from the combined D&A ladder. For a media
-# company the gap between them is the real number: amortisation of acquired
-# intangibles and of content is most of Disney's Entertainment D&A, and a
-# capital-intensity read that treats combined D&A as depreciation overstates the
-# maintenance capex the parks business needs.
-DEPRECIATION = ("Depreciation", "DepreciationNonproduction")
-
 
 # --------------------------------------------------------------------------- #
 # Results
@@ -159,7 +152,6 @@ class Segment:
     assets: float | None
     capex: float | None
     da: float | None
-    depreciation: float | None
     margin: float | None
     revenue_share: float | None
     period_start: date | None
@@ -434,14 +426,12 @@ def _row(
     operating_income, oi_tag = _value(index, tags.EBIT, period, member)
     capex, capex_tag = _value(index, tags.CAPEX, period, member)
     da, da_tag = _value(index, tags.DA, period, member)
-    depreciation, dep_tag = _value(index, DEPRECIATION, period, member)
     assets, assets_tag = _value(index, tags.TOTAL_ASSETS, (None, end), member)
 
     for label, tag in (
         ("Operating income", oi_tag),
         ("Capital expenditure", capex_tag),
         ("D&A", da_tag),
-        ("Depreciation", dep_tag),
         ("Assets", assets_tag),
     ):
         if tag is not None:
@@ -451,7 +441,6 @@ def _row(
         ("Operating income", operating_income, tags.EBIT, period),
         ("Capital expenditure", capex, tags.CAPEX, period),
         ("D&A", da, tags.DA, period),
-        ("Depreciation", depreciation, DEPRECIATION, period),
         ("Assets", assets, tags.TOTAL_ASSETS, (None, end)),
     ):
         if value is not None:
@@ -494,7 +483,6 @@ def _row(
         assets=assets,
         capex=capex,
         da=da,
-        depreciation=depreciation,
         margin=margin,
         revenue_share=(
             revenue / consolidated if revenue is not None and consolidated else None
@@ -639,7 +627,6 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
                 assets=_value(index, tags.TOTAL_ASSETS, (None, period[1]), "")[0],
                 capex=_value(index, tags.CAPEX, period, "")[0],
                 da=_value(index, tags.DA, period, "")[0],
-                depreciation=_value(index, DEPRECIATION, period, "")[0],
                 margin=(
                     operating_income / consolidated
                     if operating_income is not None and consolidated > 0
