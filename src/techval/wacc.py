@@ -231,7 +231,6 @@ class WACCResult:
     levered_beta: float
     unlevered_beta: float
     tax_rate: float
-    credit_rating: str | None
     inputs: list[tuple[str, float, str]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
@@ -660,10 +659,10 @@ def synthetic_credit_spread(interest_coverage: float) -> tuple[str, float]:
 
 def _synthetic_cost_of_debt(
     fin: Financials, risk_free_rate: float
-) -> tuple[float, str, str, str | None]:
+) -> tuple[float, str, str | None]:
     """Pre-tax cost of debt from a synthetic rating.
 
-    Returns ``(pretax_rate, rating, source, note)``. The note is populated only
+    Returns ``(pretax_rate, source, note)``. The note is populated only
     where coverage could not be formed from the filings, because that is the case
     a reader has to be told about.
     """
@@ -709,7 +708,7 @@ def _synthetic_cost_of_debt(
             f"synthetic: interest coverage not meaningful, pinned at {rating}, "
             f"{spread:.2%} over the risk-free rate"
         )
-    return risk_free_rate + spread, rating, source, note
+    return risk_free_rate + spread, source, note
 
 
 # -- WACC ------------------------------------------------------------------ #
@@ -903,7 +902,6 @@ def compute_wacc(
 
     # -- cost of debt -------------------------------------------------------- #
     method = assumptions.cost_of_debt.method
-    credit_rating: str | None = None
 
     if method == "override":
         override = assumptions.cost_of_debt.override_rate
@@ -928,7 +926,7 @@ def compute_wacc(
             else None
         )
         if book_yield is None:
-            pretax_cost_of_debt, credit_rating, cod_source, syn_note = (
+            pretax_cost_of_debt, cod_source, syn_note = (
                 _synthetic_cost_of_debt(fin, risk_free_rate)
             )
             notes.append(
@@ -939,7 +937,7 @@ def compute_wacc(
             if syn_note:
                 notes.append(syn_note)
         elif book_yield < risk_free_rate:
-            pretax_cost_of_debt, credit_rating, cod_source, syn_note = (
+            pretax_cost_of_debt, cod_source, syn_note = (
                 _synthetic_cost_of_debt(fin, risk_free_rate)
             )
             notes.append(
@@ -966,7 +964,7 @@ def compute_wacc(
                 "issued rather than the cost of the next dollar borrowed."
             )
     else:
-        pretax_cost_of_debt, credit_rating, cod_source, syn_note = (
+        pretax_cost_of_debt, cod_source, syn_note = (
             _synthetic_cost_of_debt(fin, risk_free_rate)
         )
         if syn_note:
@@ -1067,7 +1065,6 @@ def compute_wacc(
         levered_beta=levered_beta,
         unlevered_beta=unlevered_beta,
         tax_rate=tax_rate,
-        credit_rating=credit_rating,
         inputs=inputs,
         notes=notes,
     )

@@ -78,7 +78,6 @@ def _bridge() -> EVBridge:
         convertible_debt=0.0,
         convertible_in_debt=0.0,
         finance_lease=0.0,
-        operating_lease=0.0,
         operating_lease_in_debt=0.0,
         preferred=0.0,
         nci=0.0,
@@ -448,8 +447,8 @@ def test_leases_counted_as_debt_do_not_move_the_parts_or_their_gap(assumptions):
     """
     plain = _run(assumptions, **CORP)
     leased = replace(
-        _bridge(), operating_lease=500.0, operating_lease_in_debt=500.0,
-        enterprise_value=16_500.0, ev_including_leases=16_500.0,
+        _bridge(), operating_lease_in_debt=500.0, enterprise_value=16_500.0,
+        ev_including_leases=16_500.0,
     )
     result = run_sotp(_fin(), leased, [CABLE, STUDIOS], MULTIPLES, assumptions, **CORP)
     assert result.equity_value == pytest.approx(plain.equity_value)

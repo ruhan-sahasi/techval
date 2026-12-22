@@ -172,8 +172,6 @@ class Consideration:
     # Convertible notes the offer converts: the bridge at the offer price carries
     # them as equity, so the price buys their shares and no liability survives.
     convertible_converted: float = 0.0
-    # Their shares the price buys on top of diluted WASO, which left them out.
-    conversion_shares_bought: float = 0.0
 
     @property
     def target_net_debt(self) -> float:
@@ -753,7 +751,6 @@ def build_consideration(
         target_debt_repaid=repaid,
         refinancing_premium_paid=premium_paid,
         convertible_converted=converted,
-        conversion_shares_bought=bought,
     )
 
 
