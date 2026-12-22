@@ -39,7 +39,7 @@ from .inputs import read_yaml
 from .market import MarketData, make_price_source
 from .options import CONFIG, NO_CACHE, iso_date, one_of
 from .prose import counted, dollars, readable_name
-from .segments import RECONCILIATION_TOLERANCE, build_segments
+from .segments import RECONCILIATION_TOLERANCE, build_segments, missing_figures
 from .sotp import run_sotp
 from .terminal import (
     format_money,
@@ -658,6 +658,11 @@ def sotp(
             f"to {fin.as_of} at {dollars(price)} a share.[/dim]\n"
         )
         console.print(_segment_table(report))
+        print_notes(
+            console,
+            missing_figures(report.segments),
+            heading="Figures the filing does not give",
+        )
         _render_reconciliation(report)
 
         # The parts and the whole are read over two different windows whenever a

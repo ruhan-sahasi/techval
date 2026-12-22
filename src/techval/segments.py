@@ -51,7 +51,7 @@ is the segment total and comparing a segment margin against a consolidated GAAP
 EBIT margin from elsewhere in the engine compares two different things. And
 segment assets are disclosed only where the chief operating decision maker
 reviews them (ASC 280-10-50-22), so a missing asset column is a disclosure fact
-about the filer, reported as ``None`` with a note, never as a zero.
+about the filer, reported as ``None`` with the reason, never as a zero.
 
 Many software companies report one segment. That is a valid answer rather than a
 failure: the report comes back with a single segment covering the whole company,
@@ -61,13 +61,14 @@ a Herfindahl of 1.0 and a note saying so.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date
 
 from . import tags
 from .config import Assumptions
 from .edgar import CompanyFacts, DimensionedFact
 from .errors import MissingDataError
+from .prose import listed
 
 _MM = 1e6
 
@@ -124,6 +125,15 @@ _CORPORATE_COMPANIONS = frozenset(
     }
 )
 
+# What is read for each segment beside its revenue, by the heading the table
+# prints it under and in the order of its columns.
+_FIGURES = {
+    "Operating income": tags.EBIT,
+    "D&A": tags.DA,
+    "Capex": tags.CAPEX,
+    "Assets": tags.TOTAL_ASSETS,
+}
+
 # An annual period, in days. A 52/53-week retailer's year runs 364 or 371 days
 # and a calendar year runs 365, so the window has to be wider than a point.
 _ANNUAL_MIN, _ANNUAL_MAX = 350, 380
@@ -142,8 +152,8 @@ class Segment:
     where revenue is absent or non-positive rather than a ratio nobody can read.
     ``revenue_share`` is a fraction of consolidated revenue, so the shares of a
     group with intersegment eliminations sum to more than one, by exactly the
-    eliminated amount. The notes on each row say which tag every figure came from
-    and name anything the filing did not disclose.
+    eliminated amount. ``blanks`` gives the reason for each figure the filing does
+    not, under the heading the table prints it below.
     """
 
     name: str
@@ -156,7 +166,7 @@ class Segment:
     revenue_share: float | None
     period_start: date | None
     period_end: date
-    notes: list[str] = field(default_factory=list)
+    blanks: dict[str, str] = field(default_factory=dict)
     # True for the row a filer with nothing on the segment axis gets: the whole
     # company, undimensioned, whose operating income is already after corporate
     # cost. A sum of the parts has nothing to break up in it.
@@ -407,19 +417,55 @@ def _label(member: str) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def _split_only(
+def _why_blank(
+    index: dict[_Key, float],
     crossed: set[_Key],
-    ladder,
+    heading: str,
     period: tuple[date | None, date],
     member: str,
-) -> str | None:
-    """The tag that carries this figure for this member, but only cross-cut."""
+) -> str:
+    """Why the filing gives this member no figure under this heading."""
     start, end = period
-    for entry in ladder:
-        for tag in (entry,) if isinstance(entry, str) else entry:
+    for entry in _FIGURES[heading]:
+        parts = entry if isinstance(entry, tuple) else (entry,)
+        for tag in parts:
             if (tag, start, end, member) in crossed:
-                return tag
-    return None
+                return (
+                    f"tagged only split by a second axis ({tag}), and the cells of a "
+                    "two-way table are not added back into a total."
+                )
+        found = [tag for tag in parts if (tag, start, end, member) in index]
+        if found:
+            rest = [tag for tag in parts if tag not in found]
+            return (
+                f"{listed(found)} is tagged without the {listed(rest)} that "
+                "completes the total."
+            )
+    if heading == "Assets":
+        return (
+            "none tagged. ASC 280 requires them only where the chief operating "
+            "decision maker reviews them."
+        )
+    return "none tagged."
+
+
+def missing_figures(segments: list[Segment]) -> list[str]:
+    """A line for each reason a column of the table is blank, and for whom.
+
+    In the order of the columns, and a reason every segment shares is given once:
+    Disney tags assets for none of its three.
+    """
+    lines = []
+    for heading in _FIGURES:
+        blank: dict[str, list[str]] = {}
+        for s in segments:
+            if heading in s.blanks:
+                blank.setdefault(s.blanks[heading], []).append(s.name)
+        for why, names in blank.items():
+            shared = len(names) == len(segments) > 1
+            who = "every segment" if shared else listed(names)
+            lines.append(f"{heading} for {who}: {why}")
+    return lines
 
 
 def _row(
@@ -427,83 +473,41 @@ def _row(
     crossed: set[_Key],
     member: str,
     period: tuple[date | None, date],
-    revenue_tag: str,
+    revenue: float | None,
     consolidated: float,
 ) -> tuple[Segment, list[_Key]]:
-    """One segment's row, with every figure's tag recorded, and the facts read."""
+    """One segment's row, and the facts its figures were read from."""
     start, end = period
-    notes = [f"Tagged as {member} on the segment axis."]
-
-    revenue = index.get((revenue_tag, start, end, member))
-    operating_income, oi_read = _value(index, tags.EBIT, period, member)
-    capex, capex_read = _value(index, tags.CAPEX, period, member)
-    da, da_read = _value(index, tags.DA, period, member)
-    assets, assets_read = _value(index, tags.TOTAL_ASSETS, (None, end), member)
-    read = [(revenue_tag, start, end, member)]
-
-    for label, keys in (
-        ("Operating income", oi_read),
-        ("Capital expenditure", capex_read),
-        ("D&A", da_read),
-        ("Assets", assets_read),
-    ):
+    figures: dict[str, float | None] = {}
+    blanks: dict[str, str] = {}
+    read: list[_Key] = []
+    for heading, ladder in _FIGURES.items():
+        # The balance sheet line is read at the year's end and the rest over it.
+        when = (None, end) if heading == "Assets" else period
+        figures[heading], keys = _value(index, ladder, when, member)
         read += keys
-        if keys:
-            notes.append(f"{label} from {' + '.join(key[0] for key in keys)}.")
+        if not keys:
+            blanks[heading] = _why_blank(index, crossed, heading, when, member)
 
-    for label, value, ladder, when in (
-        ("Operating income", operating_income, tags.EBIT, period),
-        ("Capital expenditure", capex, tags.CAPEX, period),
-        ("D&A", da, tags.DA, period),
-        ("Assets", assets, tags.TOTAL_ASSETS, (None, end)),
-    ):
-        if value is not None:
-            continue
-        split = _split_only(crossed, ladder, when, member)
-        if split is not None:
-            notes.append(
-                f"{label} is tagged for this member only cut by a second axis "
-                f"({split}), so it is left blank rather than added back up. A cell "
-                "of a two-axis table is not a total, and the same cells are what "
-                "double count when they are read alongside the single-axis rows."
-            )
-
-    split_assets = _split_only(crossed, tags.TOTAL_ASSETS, (None, end), member)
-    if assets is None and split_assets is None:
-        notes.append(
-            "Assets are not tagged for this segment at the period end. ASC 280 "
-            "requires them only where the chief operating decision maker reviews "
-            "them, so this is a disclosure fact about the filer rather than a "
-            "gap in the read."
-        )
-    if revenue is None:
-        notes.append(
-            f"No revenue is tagged for this member under {revenue_tag}, so the row "
-            "sits outside the revenue reconciliation below."
-        )
-
-    margin = (
-        operating_income / revenue
-        if operating_income is not None and revenue and revenue > 0
-        else None
-    )
-    if margin is None and operating_income is not None:
-        notes.append("Margin is not meaningful without positive segment revenue.")
-
+    income = figures["Operating income"]
     row = Segment(
         name=_label(member),
         revenue=revenue,
-        operating_income=operating_income,
-        assets=assets,
-        capex=capex,
-        da=da,
-        margin=margin,
+        operating_income=income,
+        assets=figures["Assets"],
+        capex=figures["Capex"],
+        da=figures["D&A"],
+        margin=(
+            income / revenue
+            if income is not None and revenue and revenue > 0
+            else None
+        ),
         revenue_share=(
             revenue / consolidated if revenue is not None and consolidated else None
         ),
         period_start=start,
         period_end=end,
-        notes=notes,
+        blanks=blanks,
     )
     return row, read
 
@@ -546,8 +550,9 @@ def _rows(
                 "below is what accounts for it."
             )
             continue
-        row, read = _row(index, crossed, member, period, revenue_tag, consolidated)
-        flags += _tagged_twice(index, second, read)
+        row, read = _row(index, crossed, member, period, value, consolidated)
+        revenue = (revenue_tag, start, end, member)
+        flags += _tagged_twice(index, second, [revenue, *read])
         if row.revenue is None:
             flags.append(
                 f"{row.name} is reported with an operating result and no revenue "
@@ -644,27 +649,9 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
     flags += segment_flags
 
     if not segments:
-        operating_income = _value(index, tags.EBIT, period, "")[0]
-        segments = [
-            Segment(
-                name=facts.entity_name if facts is not None else ticker.upper(),
-                revenue=consolidated,
-                operating_income=operating_income,
-                assets=_value(index, tags.TOTAL_ASSETS, (None, period[1]), "")[0],
-                capex=_value(index, tags.CAPEX, period, "")[0],
-                da=_value(index, tags.DA, period, "")[0],
-                margin=(
-                    operating_income / consolidated
-                    if operating_income is not None and consolidated > 0
-                    else None
-                ),
-                revenue_share=1.0,
-                period_start=period[0],
-                period_end=period[1],
-                notes=["The whole company, undimensioned."],
-                undimensioned=True,
-            )
-        ]
+        whole, _ = _row(index, crossed, "", period, consolidated, consolidated)
+        name = facts.entity_name if facts is not None else ticker.upper()
+        segments = [replace(whole, name=name, undimensioned=True)]
         notes.append(
             f"{accession} tags no revenue on a business-segments axis. That is how a "
             "single-reportable-segment filer reports under ASC 280, and it is an "

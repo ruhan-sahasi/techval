@@ -25,6 +25,7 @@ from techval.segments import (
     RECONCILIATION_TOLERANCE,
     _annual_from_facts,
     build_segments,
+    missing_figures,
 )
 
 from conftest import facts_payload, load_facts, load_instance
@@ -199,7 +200,8 @@ def test_a_figure_tagged_only_across_two_axes_is_left_blank(dis):
     """
     experiences = next(s for s in dis.segments if s.name == "Experiences")
     assert experiences.capex is None
-    assert any("only cut by a second axis" in n for n in experiences.notes)
+    assert "only split by a second axis" in experiences.blanks["Capex"]
+    assert "PaymentsToAcquirePropertyPlantAndEquipment" in experiences.blanks["Capex"]
 
     entertainment = next(s for s in dis.segments if s.name == "Entertainment")
     assert (entertainment.da, entertainment.capex) == (825.0, 1155.0)
@@ -241,7 +243,49 @@ def test_segment_assets_are_absent_and_say_so_rather_than_reading_zero(dis):
     disclosure fact about the filer, not a gap to be filled with a zero.
     """
     assert all(s.assets is None for s in dis.segments)
-    assert any("ASC 280" in n for s in dis.segments for n in s.notes)
+    assert all("ASC 280" in s.blanks["Assets"] for s in dis.segments)
+
+
+def test_each_blank_in_the_table_is_explained_once(dis):
+    """The table printed n/a in four cells and the reasons were recorded where
+    nothing read them. One line to a reason, in the order of the columns, and a
+    reason every segment shares is given once.
+    """
+    capex, assets = missing_figures(dis.segments)
+    assert capex.startswith("Capex for Experiences: tagged only split by a second axis")
+    assert assets.startswith("Assets for every segment: none tagged.")
+
+
+def test_a_figure_the_filing_never_tags_says_so(assumptions):
+    """Nvidia tags revenue, operating income and D&A for its two segments, and no
+    capital expenditure or assets for either."""
+    def on(tag, one, two):
+        return [fact(tag, one, ONE), fact(tag, two, TWO)]
+
+    facts = [
+        fact(REVENUE, 1000.0),
+        *on(REVENUE, 900.0, 100.0),
+        *on("OperatingIncomeLoss", 600.0, 40.0),
+        *on("DepreciationDepletionAndAmortization", 16.0, 6.0),
+    ]
+    segments = build_segments("TEST", HandWritten(facts), assumptions).segments
+    assert [line.split(".")[0] for line in missing_figures(segments)] == [
+        "Capex for every segment: none tagged",
+        "Assets for every segment: none tagged",
+    ]
+
+
+def test_a_table_with_no_blank_has_nothing_to_explain(assumptions):
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact("OperatingIncomeLoss", 100.0, ONE),
+        fact("DepreciationDepletionAndAmortization", 20.0, ONE),
+        fact("PaymentsToAcquirePropertyPlantAndEquipment", 30.0, ONE),
+        fact("Assets", 500.0, ONE, instant=date(2025, 12, 31)),
+    ]
+    segments = build_segments("TEST", HandWritten(facts), assumptions).segments
+    assert missing_figures(segments) == []
 
 
 def test_a_segment_is_read_through_the_operating_segments_qualifier(assumptions):
@@ -285,7 +329,7 @@ def test_a_name_another_axis_shares_is_not_a_split_of_the_segment(assumptions, a
     (segment,) = build_segments("TEST", HandWritten(facts), assumptions).segments
 
     assert segment.capex is None
-    assert not any("cut by a second axis" in n for n in segment.notes)
+    assert segment.blanks["Capex"] == "none tagged."
 
 
 def test_the_knowledge_date_reads_the_year_that_was_current_then(assumptions):
@@ -644,6 +688,10 @@ def test_composite_da_fires_only_where_every_component_is_present(assumptions):
     one, two = report.segments
     assert one.da == 55.0
     assert two.da is None
+    assert two.blanks["D&A"] == (
+        "AmortizationOfIntangibleAssets is tagged without the Depreciation that "
+        "completes the total."
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -720,7 +768,6 @@ def test_a_segment_with_an_operating_result_and_no_revenue_is_flagged(assumption
     assert ventures.margin is None
     assert ventures.operating_income == 40.0
     assert any("no revenue" in f and "Ventures" in f for f in report.flags)
-    assert any("outside the revenue reconciliation" in n for n in ventures.notes)
 
 
 class WithCompanyFacts(HandWritten):

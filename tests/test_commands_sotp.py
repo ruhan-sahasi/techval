@@ -285,6 +285,16 @@ def test_the_sum_of_the_parts_prints_the_segment_readers_flags(tmp_path, monkeyp
     )
 
 
+def test_the_blank_figures_are_explained_under_the_table(tmp_path):
+    """Four cells of Disney's table read n/a, and the reasons were never printed."""
+    result = sotp(tmp_path)
+    table, _, rest = flat(result.stdout).partition("Figures the filing does not give")
+    assert table.count("n/a") == 4
+    reasons = rest.partition("Reconciliation")[0]
+    assert "- Capex for Experiences: tagged only split by a second axis" in reasons
+    assert "- Assets for every segment: none tagged. ASC 280" in reasons
+
+
 def test_a_plan_with_no_segments_is_refused(tmp_path):
     result = sotp(tmp_path, "corporate:\n  cost: 10\n")
     assert result.exit_code == 1
