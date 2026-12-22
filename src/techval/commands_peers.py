@@ -89,7 +89,6 @@ from typing import Any
 import numpy as np
 import pandas as pd
 import typer
-from rich.table import Table
 from rich.text import Text
 
 from .config import Assumptions, ml_cache_root
@@ -116,6 +115,7 @@ from .options import CONFIG, iso_date
 from .prose import counted, listed, readable_name
 from .terminal import (
     make_console,
+    plain_table,
     print_notes,
     print_refusal,
     print_rule,
@@ -157,7 +157,7 @@ def _echo_assumptions(rows: list[tuple[str, Any]]) -> None:
     bottom of the run that used them rather than only in the file they came from.
     """
     print_rule(console, "Assumptions that drove these numbers")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("", style="dim", no_wrap=True)
     # Folded rather than truncated: one of these rows is the path to the recorded
     # artifact every number above came from, and half a path is not provenance.
@@ -654,7 +654,7 @@ def _render_ranking(
     names: dict[str, str],
     sources: dict[str, set[str]],
 ) -> None:
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("#", justify="right")
     t.add_column("Ticker", no_wrap=True)
     t.add_column("Company", overflow="ellipsis", max_width=34)
@@ -760,7 +760,7 @@ def _render_hand_set(
     rank_of = {peer: i for i, (peer, _s) in enumerate(order, 1)}
     similarity_of = dict(order)
 
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("Ticker", no_wrap=True)
     t.add_column("Model rank", justify="right")
     t.add_column("Similarity", justify="right")
@@ -787,7 +787,7 @@ def _render_hand_set(
 def _render_evaluation(evaluation: PeerEvaluation) -> None:
     """The walk-forward score, the cold split, and every baseline on one table."""
     print_rule(console, f"What the model scored, walk-forward, NDCG@{evaluation.k}")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     t.add_column("", justify="right", style="dim")
@@ -861,7 +861,7 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
         "two questions do not give the same answer.[/dim]\n"
     )
     frame = evaluation.scores
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     for column in frame.columns:
         t.add_column(
             _METHOD_COLUMN_HEADS.get(column) or sentence_case(str(column)),
@@ -896,7 +896,7 @@ def _render_ablation(frame: pd.DataFrame) -> None:
     listing two towers invites a reader to assume both are earning their place.
     """
     print_rule(console, "What each tower is worth, refitted without it")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("Configuration", no_wrap=True)
     t.add_column("Columns", justify="right")
     t.add_column("Spearman", justify="right")

@@ -50,6 +50,7 @@ from .terminal import (
     format_multiple,
     format_pct,
     make_console,
+    plain_table,
     print_notes,
     print_refusal,
     print_rule,
@@ -166,7 +167,7 @@ def _row_places(label: str, dp: int) -> int:
 
 def _kv_table(rows: list[tuple[str, float]], *, title: str, dp: int = 1) -> Table:
     """Labelled figures, the millions among them to ``dp`` places."""
-    t = Table(title=title, title_justify="left", box=None, pad_edge=False)
+    t = plain_table(title)
     t.add_column("", style="", no_wrap=True)
     t.add_column("", justify="right")
     for label, value in rows:
@@ -206,7 +207,7 @@ def _frame_table(
     "Implied price per share: WACC by" over "terminal growth", which split the
     name of an axis. It keeps the style a table title takes.
     """
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column(index_label, no_wrap=True)
     for c in df.columns:
         t.add_column(str(c), justify="right", no_wrap=" " not in str(c))
@@ -276,7 +277,7 @@ def _render_financials(fin) -> None:
         ("Working capital, ex financing", fin.operating_working_capital),
         ("Diluted shares (mm)", fin.diluted_shares),
     ]
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     t.add_column("", justify="right", style="dim")
@@ -298,7 +299,7 @@ def _render_financials(fin) -> None:
 def _render_share_count(sc) -> None:
     """The walk from shares outstanding to a fully diluted count."""
     print_rule(console, "Share count")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     for label, value in sc.rows():
@@ -316,7 +317,7 @@ def _render_share_count(sc) -> None:
 def _render_regression(fit) -> None:
     """The multiple the target's own fundamentals warrant, and the residual."""
     print_rule(console, "Warranted multiple from fundamentals")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     for label, value in fit.rows():
@@ -344,7 +345,7 @@ def _render_purchase_accounting(pa) -> None:
     console.print(_kv_table(pa.opening.rows(), title="", dp=0))
 
     print_rule(console, "Pro forma")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     for y in pa.years:
         t.add_column(f"Year {y.year}", justify="right")
@@ -493,7 +494,7 @@ def _lease_values(bridge, fin) -> str:
 
 def _render_wacc(w) -> None:
     print_rule(console, "WACC buildup")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("Input")
     t.add_column("Value", justify="right")
     t.add_column("Source", style="dim")
@@ -544,8 +545,7 @@ def _render_dcf(d) -> None:
     ]
     dp = 0 if max(money, default=0.0) >= 1000 else 1
 
-    table = Table(title="Projection, USD mm", title_justify="left", box=None,
-                  pad_edge=False)
+    table = plain_table("Projection, USD mm")
     table.add_column("")
     for c in t.columns:
         table.add_column(str(c), justify="right")
@@ -903,7 +903,7 @@ def merger(
         console.print(_kv_table(r.consideration.rows(), title="Consideration", dp=0))
 
         print_rule(console, "Sources and uses")
-        t = Table(box=None, pad_edge=False)
+        t = plain_table()
         t.add_column("")
         t.add_column("")
         t.add_column("USD mm", justify="right")
@@ -933,7 +933,7 @@ def merger(
             )
 
         print_rule(console, "Contribution versus ownership")
-        t = Table(box=None, pad_edge=False)
+        t = plain_table()
         t.add_column("Metric")
         t.add_column(acq_fin.ticker, justify="right")
         t.add_column("%", justify="right")
@@ -995,7 +995,7 @@ def fetch(
         _render_financials(fin)
 
         print_rule(console, "Provenance")
-        t = Table(box=None, pad_edge=False)
+        t = plain_table()
         for head in _PROVENANCE_HEADS:
             t.add_column(head, overflow="fold")
         for row in fin.provenance_rows():

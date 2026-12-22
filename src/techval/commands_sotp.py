@@ -45,6 +45,7 @@ from .terminal import (
     format_money,
     format_pct,
     make_console,
+    plain_table,
     print_notes,
     print_refusal,
     print_rule,
@@ -112,7 +113,7 @@ def _dollars(v: float | None, dp: int = 2) -> str:
 
 
 def _segment_table(report) -> Table:
-    t = Table(title="As reported", title_justify="left", box=None, pad_edge=False)
+    t = plain_table("As reported")
     t.add_column("Segment", overflow="fold")
     t.add_column("Revenue", justify="right")
     # Each share is of consolidated revenue, as segments.py strikes it, so with
@@ -155,7 +156,7 @@ def _render_reconciliation(report) -> None:
     """
     total = sum(s.revenue for s in report.segments if s.revenue is not None)
     print_rule(console, "Reconciliation")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     t.add_column("", style="dim", overflow="fold")
@@ -440,7 +441,7 @@ def _gap_reading(gap: float) -> str:
 
 def _render_sotp(result, fin, report) -> None:
     print_rule(console, "The parts")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("Segment", overflow="fold")
     t.add_column("Metric", no_wrap=True)
     t.add_column("Value", justify="right")
@@ -461,7 +462,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(t)
 
     print_rule(console, "Where each multiple came from")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("Segment", no_wrap=True)
     t.add_column("Applied", justify="right", no_wrap=True)
     t.add_column("Source", overflow="fold", style="dim")
@@ -476,7 +477,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(t)
 
     print_rule(console, "The holding company")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     t.add_column("", style="dim", overflow="fold")
@@ -516,7 +517,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(t)
 
     print_rule(console, "Bridge to equity value per share")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     for label, value in result.rows():
