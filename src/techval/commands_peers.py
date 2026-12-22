@@ -582,6 +582,37 @@ def _label_sources(dataset: PeerDataset, through: date) -> dict[str, set[str]]:
     return out
 
 
+def _render_heading(
+    target: str, encoder: PeerEncoder, trained_through: date, names: dict[str, str]
+) -> None:
+    """Which model this is, and what a date given on the command line pins."""
+    print_rule(console, f"Learned comp set: {target}")
+    console.print(
+        f"[dim]{names.get(target, '')}   {len(encoder.tickers):,} companies in the "
+        f"fitted universe, embedded at {encoder.fit_date} on proxies filed through "
+        f"{trained_through}, text weight {encoder.text_weight:.2f}.[/dim]"
+    )
+    # What --as-of means here, stated because it does not mean what it means
+    # everywhere else in this engine. On a command that reads EDGAR it
+    # discards facts filed later and stops the price series. Here there is no
+    # EDGAR call: the labels are cut at the date, and the features and the
+    # prose are whatever the recorded artifacts hold, because the panel and
+    # the corpora were built once per panel date and this command cannot
+    # rebuild them. `fit_peer_encoder` embeds at the newest panel date
+    # whatever the cut, so a 2023 cut on the committed artifacts still
+    # embeds at 2026-01-01. An alias that silently pinned less than the flag
+    # pins elsewhere would be the worst of the three options available.
+    console.print(
+        f"[dim]--through / --as-of pins the LABELS only: pairs disclosed after "
+        f"{trained_through} were not fitted on. The feature panel and the "
+        f"business descriptions are recorded artifacts, and the universe is "
+        f"embedded at {encoder.fit_date}, the newest date in the panel, "
+        "whatever the cut. Point-in-time here is therefore weaker than "
+        "--as-of on the commands that read EDGAR, and the fix is a panel "
+        "recorded to the date rather than a flag.[/dim]\n"
+    )
+
+
 def _render_start_banner(
     ticker: str,
     groups: list[PeerGroup],
@@ -784,6 +815,42 @@ def _render_hand_set(
     console.print(t)
 
 
+def _render_disagreement(
+    target: str, model_top: list[str], hand: list[str], universe: set[str]
+) -> None:
+    """What the model adds to the hand-written set, drops from it and cannot place."""
+    added = [p for p in model_top if p not in set(hand)]
+    # A name with no feature row was never ranked, so it is not counted as
+    # dropped: the model had no view on it to disagree with.
+    unseen = [p for p in hand if p != target and p not in universe]
+    dropped = [
+        p
+        for p in hand
+        if p != target and p in universe and p not in set(model_top)
+    ]
+    console.print("\n[bold]Disagreement[/bold]")
+    console.print(
+        Text(
+            f"  The model adds  {', '.join(added) if added else 'nothing'}",
+            style="dim" if not added else "",
+        )
+    )
+    console.print(
+        Text(
+            f"  The model drops {', '.join(dropped) if dropped else 'nothing'}",
+            style="dim" if not dropped else "",
+        )
+    )
+    if unseen:
+        verb = "is" if len(unseen) == 1 else "are"
+        console.print(
+            Text(
+                f"  The model cannot place {listed(unseen)}, which {verb} "
+                "not in the fitted universe"
+            )
+        )
+
+
 def _render_evaluation(evaluation: PeerEvaluation) -> None:
     """The walk-forward score, the cold split, and every baseline on one table."""
     print_rule(console, f"What the model scored, walk-forward, NDCG@{evaluation.k}")
@@ -938,6 +1005,21 @@ def _render_ablation(frame: pd.DataFrame) -> None:
     )
 
 
+def _run_rows(bundle: _Bundle) -> list[tuple[str, str]]:
+    """Whether each part of the run was computed now, read from cache or skipped."""
+
+    def source(cached: bool, result: object) -> str:
+        if cached:
+            return "read from cache"
+        return "not run" if result is None else "computed on this run"
+
+    return [
+        ("fit", "read from cache" if bundle.cached_fit else "fitted on this run"),
+        ("evaluation", source(bundle.cached_evaluation, bundle.evaluation)),
+        ("tower ablation", source(bundle.cached_ablation, bundle.ablation)),
+    ]
+
+
 @app.command()
 def peers(
     ticker: str,
@@ -1038,38 +1120,14 @@ def peers(
         shown = int(n) if n is not None else int(assumptions.ml.peers.n_peers)
         ranked = encoder.neighbours(target, shown, apply_size_gate=size_gate)
 
-        names: dict[str, str] = {}
-        for corpus in bundle.dataset.corpora.values():
-            names.update(
-                {t: readable_name(n, t) for t, n in corpus.entity_names.items() if n}
-            )
-
+        names = {
+            t: readable_name(name, t)
+            for corpus in bundle.dataset.corpora.values()
+            for t, name in corpus.entity_names.items()
+            if name
+        }
         trained_through = _training_cut(bundle.dataset, cut)
-        print_rule(console, f"Learned comp set: {target}")
-        console.print(
-            f"[dim]{names.get(target, '')}   {len(encoder.tickers):,} companies in the "
-            f"fitted universe, embedded at {encoder.fit_date} on proxies filed through "
-            f"{trained_through}, text weight {encoder.text_weight:.2f}.[/dim]"
-        )
-        # What --as-of means here, stated because it does not mean what it means
-        # everywhere else in this engine. On a command that reads EDGAR it
-        # discards facts filed later and stops the price series. Here there is no
-        # EDGAR call: the labels are cut at the date, and the features and the
-        # prose are whatever the recorded artifacts hold, because the panel and
-        # the corpora were built once per panel date and this command cannot
-        # rebuild them. `fit_peer_encoder` embeds at the newest panel date
-        # whatever the cut, so a 2023 cut on the committed artifacts still
-        # embeds at 2026-01-01. An alias that silently pinned less than the flag
-        # pins elsewhere would be the worst of the three options available.
-        console.print(
-            f"[dim]--through / --as-of pins the LABELS only: pairs disclosed after "
-            f"{trained_through} were not fitted on. The feature panel and the "
-            f"business descriptions are recorded artifacts, and the universe is "
-            f"embedded at {encoder.fit_date}, the newest date in the panel, "
-            "whatever the cut. Point-in-time here is therefore weaker than "
-            "--as-of on the commands that read EDGAR, and the fix is a panel "
-            "recorded to the date rather than a flag.[/dim]\n"
-        )
+        _render_heading(target, encoder, trained_through, names)
 
         filers = _trained_filers(bundle.dataset, trained_through)
         own = filers.get(target, [])
@@ -1100,38 +1158,7 @@ def peers(
 
         model_top = [p for p, _s in ranked]
         if hand:
-            universe = set(encoder.tickers)
-            added = [p for p in model_top if p not in set(hand)]
-            # A name with no feature row was never ranked, so it is not counted as
-            # dropped: the model had no view on it to disagree with.
-            unseen = [p for p in hand if p != target and p not in universe]
-            dropped = [
-                p
-                for p in hand
-                if p != target and p in universe and p not in set(model_top)
-            ]
-            console.print("\n[bold]Disagreement[/bold]")
-            console.print(
-                Text(
-                    f"  The model adds  {', '.join(added) if added else 'nothing'}",
-                    style="dim" if not added else "",
-                )
-            )
-            console.print(
-                Text(
-                    f"  The model drops {', '.join(dropped) if dropped else 'nothing'}",
-                    style="dim" if not dropped else "",
-                )
-            )
-            if unseen:
-                verb = "is" if len(unseen) == 1 else "are"
-                console.print(
-                    Text(
-                        f"  The model cannot place {listed(unseen)}, which {verb} "
-                        "not in the fitted universe"
-                    )
-                )
-
+            _render_disagreement(target, model_top, hand, set(encoder.tickers))
         if disclosed:
             found = [p for p in model_top if p in disclosed]
             console.print(
@@ -1177,30 +1204,7 @@ def peers(
                 ("groups", groups_path),
                 ("panel", panel_path),
                 ("text", text_path),
-                (
-                    "fit",
-                    "read from cache" if bundle.cached_fit else "fitted on this run",
-                ),
-                (
-                    "evaluation",
-                    "read from cache"
-                    if bundle.cached_evaluation
-                    else (
-                        "computed on this run"
-                        if bundle.evaluation is not None
-                        else "not run"
-                    ),
-                ),
-                (
-                    "tower ablation",
-                    "read from cache"
-                    if bundle.cached_ablation
-                    else (
-                        "computed on this run"
-                        if bundle.ablation is not None
-                        else "not run"
-                    ),
-                ),
+                *_run_rows(bundle),
             ]
         )
     except TechvalError as exc:
