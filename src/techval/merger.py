@@ -2240,6 +2240,48 @@ def _goodwill_check(opening: OpeningBalanceSheet) -> str | None:
     )
 
 
+def _still_dilutive(
+    accretion_by_year: list[tuple[int, float, float | None]],
+    horizon: ProFormaYear,
+    life: int,
+    tax_rate: float,
+) -> str:
+    """A deal dilutive to the last year: which way it is going, and what is left.
+
+    Both are read off the path. A dilution that narrows each year can close with
+    years of amortisation to go, and a horizon can outlast the amortisation.
+    """
+    first, last = accretion_by_year[0][1], accretion_by_year[-1][1]
+    line = (
+        f"The deal does not turn accretive inside the {horizon.year}-year horizon: "
+        f"year {horizon.year} is still {dollars(-last, 3)} per share dilutive"
+    )
+    if dollars(-first, 3) != dollars(-last, 3):
+        way = "down" if last > first else "up"
+        line += f", {way} from {dollars(-first, 3)} in year one"
+    charge = horizon.intangible_amortisation * (1.0 - tax_rate) / horizon.shares
+    if charge:
+        without = last + charge
+        outcome = (
+            f"be {dollars(without, 3)} per share accretive"
+            if without > 0
+            else f"still be {dollars(-without, 3)} per share dilutive"
+        )
+        line += (
+            f". Without the intangible amortisation, which runs to year {life}, it "
+            f"would {outcome}."
+        )
+    else:
+        line += (
+            ". None of that is intangible amortisation: the price, the funding mix or "
+            "the synergies have to move."
+        )
+    return line + (
+        " A crossover beyond the horizon would be an assumption about growth and "
+        "synergies, not a result."
+    )
+
+
 def _purchase_accounting_checks(
     acq_fin: Financials,
     tgt_fin: Financials,
@@ -2286,12 +2328,9 @@ def _purchase_accounting_checks(
         )
     else:
         checks.append(
-            f"The deal does not turn accretive inside the {pa.projection_years}-year "
-            f"horizon: year {horizon.year} is still "
-            f"{dollars(-accretion_by_year[-1][1], 3)} per share dilutive. Extending "
-            "the horizon only helps once the amortisation runs off in year "
-            f"{pa.intangible_life_years + 1}, and a crossover that far out is a "
-            "synergy assumption, not a result."
+            _still_dilutive(
+                accretion_by_year, horizon, pa.intangible_life_years, tax_rate
+            )
         )
 
     syn = assumptions.merger.synergies

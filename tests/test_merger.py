@@ -1596,7 +1596,7 @@ def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
     )
     year_one = next(c for c in pa.checks if c.startswith("Year-one dilution"))
     assert (
-        f"year 3 is still ${-pa.accretion_by_year[-1][1]:,.3f} per share dilutive."
+        f"year 3 is still ${-pa.accretion_by_year[-1][1]:,.3f} per share dilutive,"
         in horizon
     )
     assert year_one.startswith(
@@ -1607,6 +1607,38 @@ def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
         r"the deal is still \$\d[\d,]*\.\d{3} per share dilutive,", year_one
     )
     assert not re.search(r"-\d", horizon + year_one)
+
+
+@pytest.mark.parametrize(
+    ("premium", "life", "share", "said"),
+    [
+        # Closing by a tenth a year, and past zero without the charge.
+        (1.0, 7, 0.4, "$0.119 per share dilutive, down from $0.348 in year one. "
+                      "Without the intangible amortisation, which runs to year 7, it "
+                      "would be $0.233 per share accretive."),
+        # The write-off is over by year two, and then there was never one.
+        (2.5, 1, 0.4, "None of that is intangible amortisation: the price, the "
+                      "funding mix or the synergies have to move."),
+        (2.5, 7, 0.0, "None of that is intangible amortisation: the price, the "
+                      "funding mix or the synergies have to move."),
+    ],
+)
+def test_a_deal_still_dilutive_at_the_horizon_is_read_off_its_path(
+    pa_case, premium, life, share, said
+):
+    """Every one of these read "Extending the horizon only helps once the
+    amortisation runs off in year 8". The first deal's dilution was closing
+    each year with years of amortisation to go, and the others had none left.
+    """
+    _, a, acq, tgt = pa_case
+    a.merger.offer_premium = premium
+    a.merger.synergies.pretax_cost_synergies = 0.0
+    pa = a.merger.purchase_accounting
+    pa.intangible_life_years, pa.intangible_pct_of_excess = life, share
+    checks = _rerun(acq, tgt, a).purchase_accounting.checks
+    line = next(c for c in checks if c.startswith("The deal does not turn"))
+    assert said in line
+    assert "Extending the horizon" not in line
 
 
 def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
