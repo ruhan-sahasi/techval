@@ -55,7 +55,7 @@ from .terminal import (
     print_refusal,
     print_rule,
 )
-from .wacc import compute_wacc, estimate_beta
+from .wacc import compute_wacc, estimate_peer_betas
 
 app = typer.Typer(
     add_completion=False,
@@ -742,7 +742,7 @@ def value(
             median = comps_result.stats.loc["Median"].get("EV/EBITDA")
             if median is not None and pd.notna(median):
                 peer_median_ev_ebitda = float(median)
-            peer_betas = _peer_betas(comps_result, market, assumptions)
+            peer_betas = estimate_peer_betas(comps_result.peers, market, assumptions)
 
         w = compute_wacc(fin, bridge, market, assumptions, peer_betas=peer_betas)
         _render_wacc(w)
@@ -806,35 +806,6 @@ def value(
     except TechvalError as exc:
         print_refusal(console, exc)
         raise typer.Exit(1)
-
-
-def _peer_betas(comps_result, market, assumptions):
-    """Levered peer betas, unlevered at each peer's own capital structure.
-
-    The leverage ratio here has to be the same one the target is relevered at,
-    which is gross book debt over market equity. Using net debt instead, and
-    clamping it at zero for the cash-rich, unlevers every peer at 0.0x, leaves
-    the asset beta equal to the levered beta, and then reapplies the target's
-    leverage on top. That inflates beta and the cost of equity, and it does so
-    silently because both halves look reasonable in isolation.
-    """
-    out = []
-    for p in comps_result.peers:
-        try:
-            de = (p.gross_debt / p.market_cap) if p.market_cap else 0.0
-            out.append(
-                estimate_beta(
-                    market.prices(p.ticker),
-                    market.prices(assumptions.market.market_index),
-                    adjustment=assumptions.market.beta_adjustment,
-                    debt_to_equity=max(de, 0.0),
-                    tax_rate=assumptions.tax.marginal_tax_rate,
-                    lookback_years=assumptions.market.beta_lookback_years,
-                )
-            )
-        except TechvalError:
-            continue
-    return out or None
 
 
 def _chart(

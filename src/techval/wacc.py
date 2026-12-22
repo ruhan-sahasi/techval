@@ -71,14 +71,15 @@ Assumptions object.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from typing import Any
 
 import numpy as np
 
 from .config import Assumptions
-from .errors import ConfigError, MissingDataError, NotMeaningfulError
+from .errors import ConfigError, MissingDataError, NotMeaningfulError, TechvalError
 from .ev_bridge import EVBridge
 from .financials import Financials
 from .market import MarketData, PriceSeries
@@ -446,6 +447,41 @@ def estimate_beta(
     )
 
 
+def estimate_peer_betas(
+    peers: Iterable[Any], market_data: MarketData, assumptions: Assumptions
+) -> list[BetaEstimate] | None:
+    """Each peer's beta, unlevered at that peer's own capital structure.
+
+    ``peers`` are the comps' metrics, read for ``gross_debt`` and ``market_cap``.
+    The leverage ratio has to be the same one the target is relevered at, which
+    is gross book debt over market equity. Using net debt instead, and clamping
+    it at zero for the cash-rich, unlevers every peer at 0.0x, leaves the asset
+    beta equal to the levered beta, and then reapplies the target's leverage on
+    top. That inflates beta and the cost of equity, and it does so silently
+    because both halves look reasonable in isolation.
+
+    A peer whose beta cannot be estimated is left out, and None means none could.
+    """
+    config = assumptions.market
+    out = []
+    for p in peers:
+        leverage = p.gross_debt / p.market_cap if p.market_cap else 0.0
+        try:
+            out.append(
+                estimate_beta(
+                    market_data.prices(p.ticker),
+                    market_data.prices(config.market_index),
+                    adjustment=config.beta_adjustment,
+                    debt_to_equity=max(leverage, 0.0),
+                    tax_rate=assumptions.tax.marginal_tax_rate,
+                    lookback_years=config.beta_lookback_years,
+                )
+            )
+        except TechvalError:
+            continue
+    return out or None
+
+
 def _median_unlevered(estimates: Sequence[BetaEstimate]) -> float:
     if not estimates:
         raise MissingDataError(
@@ -724,7 +760,8 @@ def compute_wacc(
     """Assemble a discount rate from filings, market data and the assumptions.
 
     ``peer_betas`` are ``estimate_beta`` results for each peer, unlevered at that
-    peer's own capital structure, as ``cli._peer_betas`` builds them. When supplied, their pooled unlevered beta is relevered at the target's own
+    peer's own capital structure, as ``estimate_peer_betas`` builds them. When
+    supplied, their pooled unlevered beta is relevered at the target's own
     capital structure and the target's own regression is not run at all, which is
     the right call whenever the target's R-squared is poor or its listing history
     is short. The pooling is the median by default, or the Vasicek shrunk mean

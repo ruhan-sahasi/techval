@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from datetime import date, timedelta
+from types import SimpleNamespace
 
 import numpy as np
 import pytest
@@ -15,6 +16,7 @@ from techval.wacc import (
     _unlevered_stderr,
     compute_wacc,
     estimate_beta,
+    estimate_peer_betas,
     pool_unlevered_betas,
     relever,
     synthetic_credit_spread,
@@ -293,6 +295,21 @@ def test_the_capital_weights_are_the_shares_the_working_multiplies_by(ddog, ddog
     assert rows["Debt / equity"]["kind"] == "ratio"
     assert equity["value"] + debt["value"] == pytest.approx(1.0)
     assert rows["WACC"]["source"].startswith(f"{equity['value']:.1%} x ")
+
+
+def test_each_peer_is_unlevered_at_its_own_gross_debt(market, assumptions):
+    """Over market equity, as the target is relevered. An unpriced peer is left out."""
+    levered = SimpleNamespace(ticker="CRWD", gross_debt=2_000.0, market_cap=10_000.0)
+    unpriced = SimpleNamespace(ticker="NOPE", gross_debt=0.0, market_cap=1_000.0)
+    debt_free = SimpleNamespace(ticker="ZS", gross_debt=0.0, market_cap=5_000.0)
+
+    peers = estimate_peer_betas([levered, unpriced, debt_free], market, assumptions)
+    assert [e.ticker for e in peers] == ["CRWD", "ZS"]
+    factor = 1 + (1 - assumptions.tax.marginal_tax_rate) * 0.2
+    assert peers[0].unlevered_beta == pytest.approx(peers[0].adjusted_beta / factor)
+    assert peers[1].unlevered_beta == pytest.approx(peers[1].adjusted_beta)
+
+    assert estimate_peer_betas([unpriced], market, assumptions) is None
 
 
 def test_peer_betas_are_unlevered_then_relevered(ddog, ddog_bridge, market, assumptions):

@@ -65,7 +65,7 @@ from .prose import readable_name
 from .segments import build_segments
 from .sotp import run_sotp
 from .upload import beta_record
-from .wacc import BetaEstimate, compute_wacc, estimate_beta
+from .wacc import BetaEstimate, compute_wacc, estimate_peer_betas
 
 REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures"
@@ -178,27 +178,6 @@ def _market(fixtures: Path, as_of: date) -> MarketData:
 # --------------------------------------------------------------------------- #
 
 
-def _peer_betas(comps_result, market: MarketData, assumptions: Assumptions):
-    """Each peer's beta unlevered at its own gross debt over market equity, as the CLI does."""
-    out = []
-    for p in comps_result.peers:
-        try:
-            de = (p.gross_debt / p.market_cap) if p.market_cap else 0.0
-            out.append(
-                estimate_beta(
-                    market.prices(p.ticker),
-                    market.prices(assumptions.market.market_index),
-                    adjustment=assumptions.market.beta_adjustment,
-                    debt_to_equity=max(de, 0.0),
-                    tax_rate=assumptions.tax.marginal_tax_rate,
-                    lookback_years=assumptions.market.beta_lookback_years,
-                )
-            )
-        except TechvalError:
-            continue
-    return out or None
-
-
 def _comps_section(result) -> dict:
     table = result.table()
     keep = [
@@ -259,7 +238,7 @@ def company_section(
         median = comps_result.stats.loc["Median"].get("EV/EBITDA")
         if median is not None and pd.notna(median):
             peer_median = float(median)
-        peer_betas = _peer_betas(comps_result, market, a)
+        peer_betas = estimate_peer_betas(comps_result.peers, market, a)
     w = compute_wacc(fin, bridge, market, a, peer_betas=peer_betas)
 
     out: dict[str, Any] = {
@@ -795,7 +774,7 @@ def upload_section(fixtures: Path, as_of: date = AS_OF) -> dict:
         a.comps.peers = list(peers)
         fin = build_financials(target, client=client)
         result = run_comps(target, a, client, market, valuation_shares=fin.valuation_shares)
-        for e in _peer_betas(result, market, a) or []:
+        for e in estimate_peer_betas(result.peers, market, a) or []:
             estimates.setdefault(e.ticker, e)
     return {
         "peer_betas": [beta_record(estimates[t]) for t in SOFTWARE if t in estimates],
