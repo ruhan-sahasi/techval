@@ -773,6 +773,31 @@ def carryforward_value(
     return pv if pv.ndim else float(pv)
 
 
+def _sbc_treatment_note(cfg: DCFAssumptions, price: float) -> str:
+    """How the flows treat stock compensation, and whether its shares are counted."""
+    if cfg.sbc_treatment != "addback":
+        return (
+            "SBC is left inside EBIT, where the filer charged it. Nothing is added "
+            "back, because nothing was taken out."
+        )
+    if not cfg.sbc_dilution:
+        return (
+            "SBC is added back as a non-cash charge. GAAP EBIT was already net of "
+            "it, so this raises free cash flow by the full amount. The share count "
+            "is held flat, so the dilution that pays for the charge is not in the "
+            "per-share result and value per share is overstated. Set "
+            "dcf.sbc_dilution to true to close that loop."
+        )
+    return (
+        "SBC is added back as a non-cash charge, and the shares that pay for "
+        f"it are issued: each year's charge divided by the {dollars(price)} "
+        "share price, at that price throughout, because a forecast share price "
+        "would make the count depend on the answer. Per-share value divides by "
+        "the count at the end of the explicit period, since every share the "
+        "addback pays for has been issued by then."
+    )
+
+
 def _working_capital_note(fin: Financials, ratio: float) -> str:
     """Where year one's working capital starts, against the balance reported."""
     flow = (
@@ -921,6 +946,171 @@ def _steady_state(
     )
 
 
+# -- the three terminal methods ------------------------------------------- #
+
+
+@dataclass(frozen=True)
+class _Horizon:
+    """What every terminal method starts from: year N, and what is valued already.
+
+    ``carryforward`` is the balance left at year N, valued once and added beside
+    every terminal value: it is an asset of the company whichever way the tail is
+    priced.
+    """
+
+    last: ProjectionYear
+    years: int
+    wacc: float
+    growth: float
+    mid_year: bool
+    pv_explicit: float
+    carryforward: float
+
+    def enterprise_value(self, pv_terminal: float) -> float:
+        return self.pv_explicit + pv_terminal + self.carryforward
+
+    def share_of_value(self, pv_terminal: float) -> float:
+        ev = self.enterprise_value(pv_terminal)
+        return pv_terminal / ev if ev else float("nan")
+
+    def implied_multiple(self, perpetuity: float) -> float | None:
+        """The exit multiple that carries the same present value as a perpetuity.
+
+        Restated onto the exit method's clock so the two cross-checks convert
+        between conventions the same way. Under mid-year discounting a perpetuity
+        carries a half-year uplift the exit method does not, so the multiple that
+        reproduces its PRESENT VALUE under the exit convention is the
+        end-of-year-N value grossed up by (1+w)^0.5. Quoting the raw ratio
+        instead would understate the implied multiple by half a year of WACC and
+        feed an inconsistency into the comparison against the peer median.
+        """
+        if self.last.ebitda <= 0:
+            return None
+        clock = (1 + self.wacc) ** 0.5 if self.mid_year else 1.0
+        return perpetuity * clock / self.last.ebitda
+
+
+def _gordon(h: _Horizon) -> TerminalValue:
+    value = gordon_terminal_value(h.last.fcff_taxed_in_full, h.wacc, h.growth)
+    pv = _pv_terminal_gordon(value, h.wacc, h.years, h.mid_year)
+    return TerminalValue(
+        method="gordon",
+        value=value,
+        pv=pv,
+        implied_exit_multiple=h.implied_multiple(value),
+        implied_growth=h.growth,
+        pct_of_ev=h.share_of_value(pv),
+        note=(
+            f"Perpetuity of end-of-year flows growing at {h.growth:.2%}, valued at "
+            f"the end of year {h.years} and discounted at (1+w)^-{h.years - 0.5:g} "
+            "because the mid-year convention places those flows half a year earlier."
+            if h.mid_year
+            else (
+                f"Perpetuity of end-of-year flows growing at {h.growth:.2%}, valued "
+                f"at the end of year {h.years} and discounted at (1+w)^-{h.years}."
+            )
+        ),
+    )
+
+
+def _exit_multiple(
+    h: _Horizon, configured: float | None, peer_median: float | None
+) -> tuple[TerminalValue | None, str | None]:
+    """Year N's EBITDA at a multiple: the configured one, or else the peers' median."""
+    multiple = configured if configured is not None else peer_median
+    ebitda = h.last.ebitda
+    if multiple is None:
+        # The comps may have run and found no peer with a meaningful EV/EBITDA,
+        # and the value driver may still stand, so the note claims neither.
+        return None, (
+            "The exit method is omitted: dcf.exit_multiple is not set, and the "
+            "comps supplied no peer median EV/EBITDA to use in its place. A "
+            "multiple is not invented here."
+        )
+    if ebitda <= 0:
+        return None, (
+            f"Terminal EBITDA of {ebitda:,.0f}mm is not positive, so an "
+            "EV/EBITDA exit multiple is arithmetic without meaning and the exit "
+            "method is omitted."
+        )
+
+    value = exit_multiple_terminal_value(ebitda, multiple)
+    pv = _pv_terminal_exit(value, h.wacc, h.years)
+    # Compare like with like: restate the exit terminal value as the
+    # end-of-year-N Gordon value carrying the same present value, then solve for
+    # g. Without this step the implied growth silently absorbs the half-year
+    # timing difference between the two methods.
+    equivalent = pv * (1.0 + h.wacc) ** (
+        (h.years - 0.5) if h.mid_year else float(h.years)
+    )
+    terminal = TerminalValue(
+        method="exit_multiple",
+        value=value,
+        pv=pv,
+        implied_exit_multiple=multiple,
+        implied_growth=_implied_growth(equivalent, h.last.fcff_taxed_in_full, h.wacc),
+        pct_of_ev=h.share_of_value(pv),
+        note=(
+            f"{multiple:.1f}x terminal EBITDA of {ebitda:,.0f}mm, "
+            f"discounted at (1+w)^-{h.years} with no mid-year adjustment: the "
+            f"multiple is a price observed at the end of year {h.years}, not a flow "
+            "received through it."
+        ),
+    )
+    if configured is not None:
+        return terminal, None
+    return terminal, (
+        f"The exit multiple of {multiple:.1f}x is the peer median from the "
+        "comp set, applied to a terminal EBITDA built on the same post-rent "
+        "definition the comps are quoted on."
+    )
+
+
+def _value_driver(
+    h: _Horizon, nopat: float, roic: float, explicit_roic: bool
+) -> tuple[TerminalValue | None, str | None]:
+    """Steady-state NOPAT less what the growth reinvests, capitalised."""
+    if nopat <= 0:
+        return None, (
+            f"Steady-state NOPAT of {nopat:,.0f}mm is not "
+            "positive, so the value-driver terminal value would capitalise a loss "
+            "and is omitted. A terminal margin that never turns a profit is the "
+            "assumption to revisit."
+        )
+
+    value = value_driver_terminal_value(nopat, h.wacc, h.growth, roic)
+    # Same clock as Gordon: this is a perpetuity of flows, not a price struck at a
+    # date, so under the mid-year convention it carries the half-year uplift an
+    # exit multiple must not.
+    pv = _pv_terminal_gordon(value, h.wacc, h.years, h.mid_year)
+    # A return that is the WACC is written as the WACC is, so no note quotes one
+    # rate two ways: "the 12.97% WACC", then "a 13.0% return".
+    roic_text = f"{roic:.1%}" if explicit_roic else f"{roic:.2%}"
+    terminal = TerminalValue(
+        method="value_driver",
+        value=value,
+        pv=pv,
+        implied_exit_multiple=h.implied_multiple(value),
+        implied_growth=h.growth,
+        pct_of_ev=h.share_of_value(pv),
+        note=(
+            f"Steady-state NOPAT of {nopat:,.0f}mm growing at "
+            f"{h.growth:.2%} at {with_article(roic_text)} return on capital, so "
+            f"{h.growth / roic:.1%} of NOPAT is reinvested to fund the growth and "
+            "the rest is capitalised. Discounted on the Gordon clock."
+        ),
+    )
+    if explicit_roic:
+        return terminal, None
+    return terminal, (
+        f"The value-driver terminal value uses a terminal ROIC of "
+        f"{h.wacc:.2%}, the WACC, because dcf.terminal.terminal_roic is "
+        "null. That is the competitive-equilibrium assumption: growth in "
+        "perpetuity creates no value, and the terminal value is "
+        "NOPAT/WACC whatever g is set to."
+    )
+
+
 # -- the run -------------------------------------------------------------- #
 
 
@@ -931,7 +1121,7 @@ def run_dcf(
     assumptions: Assumptions,
     peer_median_ev_ebitda: float | None = None,
 ) -> DCFResult:
-    """Value the enterprise on both terminal methods and cross-check them."""
+    """Value the enterprise on each terminal method and cross-check them."""
     cfg = assumptions.dcf
     notes: list[str] = []
     checks: list[str] = []
@@ -966,28 +1156,7 @@ def run_dcf(
     _, sbc_note = _sbc_ratio(fin, assumptions)
     if sbc_note:
         notes.append(sbc_note)
-    if cfg.sbc_treatment == "addback" and cfg.sbc_dilution:
-        notes.append(
-            "SBC is added back as a non-cash charge, and the shares that pay for "
-            f"it are issued: each year's charge divided by the {dollars(bridge.price)} "
-            "share price, at that price throughout, because a forecast share price "
-            "would make the count depend on the answer. Per-share value divides by "
-            "the count at the end of the explicit period, since every share the "
-            "addback pays for has been issued by then."
-        )
-    elif cfg.sbc_treatment == "addback":
-        notes.append(
-            "SBC is added back as a non-cash charge. GAAP EBIT was already net of "
-            "it, so this raises free cash flow by the full amount. The share count "
-            "is held flat, so the dilution that pays for the charge is not in the "
-            "per-share result and value per share is overstated. Set "
-            "dcf.sbc_dilution to true to close that loop."
-        )
-    else:
-        notes.append(
-            "SBC is left inside EBIT, where the filer charged it. Nothing is added "
-            "back, because nothing was taken out."
-        )
+    notes.append(_sbc_treatment_note(cfg, bridge.price))
     notes.append(_working_capital_note(fin, cfg.nwc_pct_revenue))
 
     if cfg.nol.track:
@@ -1008,164 +1177,60 @@ def run_dcf(
     pv_explicit = float(np.sum(fcff * factors))
 
     terminal = projections[-1]
-    terminal_ebitda = terminal.ebitda
     # The register the terminal value belongs to, which is the starting count
     # unless dilution is being modelled.
     shares = terminal.shares_outstanding
     steady = _steady_state(terminal, g, assumptions, tax_rate)
-    # The balance left at year N, valued once and added beside every terminal
-    # value: it is an asset of the company whichever way the tail is priced.
     carryforward = _carryforward_after(terminal, assumptions, tax_rate, wacc, g)
-
-    # -- Gordon ------------------------------------------------------------ #
-    tv_gordon = gordon_terminal_value(terminal.fcff_taxed_in_full, wacc, g)
-    pv_gordon = _pv_terminal_gordon(tv_gordon, wacc, n, cfg.mid_year_convention)
-    ev_gordon = pv_explicit + pv_gordon + carryforward
-    # Restated onto the exit method's clock so the two cross-checks convert
-    # between conventions the same way. Under mid-year discounting the Gordon
-    # value carries a half-year uplift the exit method does not, so the multiple
-    # that reproduces Gordon's PRESENT VALUE under the exit convention is the
-    # end-of-year-N Gordon value grossed up by (1+w)^0.5. Quoting the raw ratio
-    # instead would understate the implied multiple by half a year of WACC and
-    # feed an inconsistency into the comparison against the peer median.
-    _clock = (1 + wacc) ** 0.5 if cfg.mid_year_convention else 1.0
-    implied_multiple = (
-        tv_gordon * _clock / terminal_ebitda if terminal_ebitda > 0 else None
+    horizon = _Horizon(
+        last=terminal,
+        years=n,
+        wacc=wacc,
+        growth=g,
+        mid_year=cfg.mid_year_convention,
+        pv_explicit=pv_explicit,
+        carryforward=carryforward,
     )
-    terminal_gordon = TerminalValue(
-        method="gordon",
-        value=tv_gordon,
-        pv=pv_gordon,
-        implied_exit_multiple=implied_multiple,
-        implied_growth=g,
-        pct_of_ev=pv_gordon / ev_gordon if ev_gordon else float("nan"),
-        note=(
-            f"Perpetuity of end-of-year flows growing at {g:.2%}, valued at the end "
-            f"of year {n} and discounted at (1+w)^-{n - 0.5:g} because the mid-year "
-            "convention places those flows half a year earlier."
-            if cfg.mid_year_convention
-            else (
-                f"Perpetuity of end-of-year flows growing at {g:.2%}, valued at the "
-                f"end of year {n} and discounted at (1+w)^-{n}."
-            )
-        ),
+    explicit_roic = cfg.terminal.terminal_roic is not None
+    roic = cfg.terminal.terminal_roic if explicit_roic else wacc
+
+    terminal_gordon = _gordon(horizon)
+    terminal_exit, exit_note = _exit_multiple(
+        horizon, cfg.exit_multiple, peer_median_ev_ebitda
     )
-
-    # -- exit multiple ----------------------------------------------------- #
-    multiple = cfg.exit_multiple if cfg.exit_multiple is not None else peer_median_ev_ebitda
-    terminal_exit: TerminalValue | None = None
-    ev_exit: float | None = None
-    if multiple is None:
-        # The comps may have run and found no peer with a meaningful EV/EBITDA,
-        # and the value driver may still stand, so the note claims neither.
-        notes.append(
-            "The exit method is omitted: dcf.exit_multiple is not set, and the "
-            "comps supplied no peer median EV/EBITDA to use in its place. A "
-            "multiple is not invented here."
-        )
-    elif terminal_ebitda <= 0:
-        notes.append(
-            f"Terminal EBITDA of {terminal_ebitda:,.0f}mm is not positive, so an "
-            "EV/EBITDA exit multiple is arithmetic without meaning and the exit "
-            "method is omitted."
-        )
-    else:
-        tv_exit = exit_multiple_terminal_value(terminal_ebitda, multiple)
-        pv_exit = _pv_terminal_exit(tv_exit, wacc, n)
-        ev_exit = pv_explicit + pv_exit + carryforward
-        # Compare like with like: restate the exit terminal value as the
-        # end-of-year-N Gordon value carrying the same present value, then solve
-        # for g. Without this step the implied growth silently absorbs the
-        # half-year timing difference between the two methods.
-        equivalent = pv_exit * (1.0 + wacc) ** (
-            (n - 0.5) if cfg.mid_year_convention else float(n)
-        )
-        terminal_exit = TerminalValue(
-            method="exit_multiple",
-            value=tv_exit,
-            pv=pv_exit,
-            implied_exit_multiple=multiple,
-            implied_growth=_implied_growth(equivalent, terminal.fcff_taxed_in_full, wacc),
-            pct_of_ev=pv_exit / ev_exit if ev_exit else float("nan"),
-            note=(
-                f"{multiple:.1f}x terminal EBITDA of {terminal_ebitda:,.0f}mm, "
-                f"discounted at (1+w)^-{n} with no mid-year adjustment: the multiple "
-                f"is a price observed at the end of year {n}, not a flow received "
-                "through it."
-            ),
-        )
-        if cfg.exit_multiple is None:
-            notes.append(
-                f"The exit multiple of {multiple:.1f}x is the peer median from the "
-                "comp set, applied to a terminal EBITDA built on the same post-rent "
-                "definition the comps are quoted on."
-            )
-
-    # -- value driver ------------------------------------------------------ #
-    roic = wacc if cfg.terminal.terminal_roic is None else cfg.terminal.terminal_roic
-    # A return that is the WACC is written as the WACC is, so no note quotes one
-    # rate two ways: "the 12.97% WACC", then "a 13.0% return".
-    roic_text = f"{roic:.2%}" if cfg.terminal.terminal_roic is None else f"{roic:.1%}"
-    terminal_vd: TerminalValue | None = None
-    ev_vd: float | None = None
-    if steady.nopat_for_value <= 0:
-        notes.append(
-            f"Steady-state NOPAT of {steady.nopat_for_value:,.0f}mm is not "
-            "positive, so the value-driver terminal value would capitalise a loss "
-            "and is omitted. A terminal margin that never turns a profit is the "
-            "assumption to revisit."
-        )
-    else:
-        if cfg.terminal.terminal_roic is None:
-            notes.append(
-                f"The value-driver terminal value uses a terminal ROIC of "
-                f"{wacc:.2%}, the WACC, because dcf.terminal.terminal_roic is "
-                "null. That is the competitive-equilibrium assumption: growth in "
-                "perpetuity creates no value, and the terminal value is "
-                "NOPAT/WACC whatever g is set to."
-            )
-        tv_vd = value_driver_terminal_value(steady.nopat_for_value, wacc, g, roic)
-        # Same clock as Gordon: this is a perpetuity of flows, not a price struck
-        # at a date, so under the mid-year convention it carries the half-year
-        # uplift an exit multiple must not.
-        pv_vd = _pv_terminal_gordon(tv_vd, wacc, n, cfg.mid_year_convention)
-        ev_vd = pv_explicit + pv_vd + carryforward
-        terminal_vd = TerminalValue(
-            method="value_driver",
-            value=tv_vd,
-            pv=pv_vd,
-            implied_exit_multiple=(
-                tv_vd * _clock / terminal_ebitda if terminal_ebitda > 0 else None
-            ),
-            implied_growth=g,
-            pct_of_ev=pv_vd / ev_vd if ev_vd else float("nan"),
-            note=(
-                f"Steady-state NOPAT of {steady.nopat_for_value:,.0f}mm growing at "
-                f"{g:.2%} at {with_article(roic_text)} return on capital, so "
-                f"{g / roic:.1%} of NOPAT is reinvested to fund the growth and the "
-                f"rest is capitalised. Discounted on the Gordon clock."
-            ),
-        )
-
-    # The walk back to equity never subtracts operating leases: the projected
-    # flows pay rent every year, so the obligation is serviced inside the DCF
-    # and taking the liability out as debt would charge it twice.
-    equity_gordon = equity_value_from_dcf_ev(ev_gordon, bridge)
-    equity_exit = (
-        None if ev_exit is None else equity_value_from_dcf_ev(ev_exit, bridge)
+    terminal_vd, vd_note = _value_driver(
+        horizon, steady.nopat_for_value, roic, explicit_roic
     )
-    equity_vd = None if ev_vd is None else equity_value_from_dcf_ev(ev_vd, bridge)
+    notes.extend(note for note in (exit_note, vd_note) if note)
+
+    def priced(tv: TerminalValue | None) -> tuple[float | None, ...]:
+        """Enterprise value, equity value and value per share on one method.
+
+        The walk back to equity never subtracts operating leases: the projected
+        flows pay rent every year, so the obligation is serviced inside the DCF
+        and taking the liability out as debt would charge it twice.
+        """
+        if tv is None:
+            return None, None, None
+        ev = horizon.enterprise_value(tv.pv)
+        equity = equity_value_from_dcf_ev(ev, bridge)
+        return ev, equity, equity / shares
+
+    ev_gordon, equity_gordon, per_share_gordon = priced(terminal_gordon)
+    ev_exit, equity_exit, per_share_exit = priced(terminal_exit)
+    ev_vd, equity_vd, per_share_vd = priced(terminal_vd)
 
     headline = cfg.terminal.method
-    if headline == "value_driver" and ev_vd is None:
+    if headline == "value_driver" and terminal_vd is None:
         headline = "gordon"
         notes.append(
             "dcf.terminal.method asks for the value-driver terminal value, which "
             "could not be formed, so the headline figures are the Gordon ones. "
             "They are not the same construction and should not be read as such."
         )
-    ev_headline = ev_vd if headline == "value_driver" else ev_gordon
-    equity_headline = equity_vd if headline == "value_driver" else equity_gordon
+    ev_headline, equity_headline, per_share_headline = priced(
+        terminal_vd if headline == "value_driver" else terminal_gordon
+    )
 
     checks.extend(
         _cross_checks(
@@ -1182,7 +1247,7 @@ def run_dcf(
             price=bridge.price,
             shares=shares,
             roic=roic,
-            terminal_ebitda=terminal_ebitda,
+            terminal_ebitda=terminal.ebitda,
             terminal_gordon=terminal_gordon,
             terminal_exit=terminal_exit,
             terminal_vd=terminal_vd,
@@ -1200,16 +1265,16 @@ def run_dcf(
         enterprise_value_exit=ev_exit,
         equity_value_gordon=equity_gordon,
         equity_value_exit=equity_exit,
-        per_share_gordon=equity_gordon / shares,
-        per_share_exit=None if equity_exit is None else equity_exit / shares,
+        per_share_gordon=per_share_gordon,
+        per_share_exit=per_share_exit,
         terminal_value_driver=terminal_vd,
         enterprise_value_value_driver=ev_vd,
         equity_value_value_driver=equity_vd,
-        per_share_value_driver=None if equity_vd is None else equity_vd / shares,
+        per_share_value_driver=per_share_vd,
         headline_method=headline,
         enterprise_value=ev_headline,
         equity_value=equity_headline,
-        per_share=equity_headline / shares,
+        per_share=per_share_headline,
         shares_for_value=shares,
         carryforward_value=carryforward,
         checks=checks,

@@ -336,6 +336,18 @@ def test_every_example_attaches_to_a_panel_date_at_or_before_its_filing(syntheti
         assert e.as_of <= e.filed
 
 
+def test_a_group_that_failed_the_plausibility_check_trains_nothing(synthetic):
+    """Too few names or too many is a fragment of a table, not a small peer group."""
+    first, *rest = synthetic.groups
+    flagged = replace(first, confidence=0.0)
+    dataset = build_dataset([flagged, *rest], synthetic.panel, synthetic.corpora)
+
+    key = (flagged.ticker, flagged.fiscal_year)
+    assert key in {e.group_key for e in synthetic.examples}
+    assert key not in {e.group_key for e in dataset.examples}
+    assert len(dataset.groups) == len(synthetic.groups) - 1
+
+
 def test_a_peer_outside_the_universe_is_dropped_from_training_and_kept_in_relevance():
     """A peer the universe cannot represent is a recall failure of the universe.
 
@@ -796,7 +808,7 @@ def test_the_headline_is_the_encoder_against_the_popularity_prior(evaluated):
 
 
 def test_the_verdict_reads_as_a_sentence_either_way(evaluated):
-    text = evaluated.verdict()
+    text = evaluated.headline.verdict()
     assert "ndcg@5" in text
     assert ("does NOT beat the baseline" in text) or ("a lift of" in text)
 
@@ -948,7 +960,7 @@ def test_the_headline_carries_the_paired_delta_and_the_frame_agrees(evaluated):
     assert p.win_rate == pytest.approx(row["win_rate"])
     assert p.n == row["n_queries"]
 
-    text = evaluated.verdict()
+    text = evaluated.headline.verdict()
     assert "Paired on identical queries" in text
     assert "Fold standard deviation" not in text
     assert "fold-to-fold noise" not in text.replace("not fold-to-fold noise", "")

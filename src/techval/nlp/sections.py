@@ -277,19 +277,6 @@ class FilingSections:
         spanned = sum(s.end_char - s.start_char for s in self.sections.values())
         return spanned / self.raw_length
 
-    def rows(self) -> list[tuple[str, str, int, float]]:
-        """Item, title, words and share of the document, in filing order."""
-        ordered = sorted(self.sections.values(), key=lambda s: s.start_char)
-        return [
-            (
-                s.item,
-                s.title,
-                s.word_count,
-                (s.end_char - s.start_char) / self.raw_length if self.raw_length else 0.0,
-            )
-            for s in ordered
-        ]
-
 
 # Parsed splits, keyed by form and a digest of the text. A 10-K is read once per
 # consumer and there are several consumers; re-running the scan for each is work

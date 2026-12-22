@@ -62,7 +62,6 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import numpy as np
-import pandas as pd
 
 from techval.errors import ConfigError, NotMeaningfulError
 
@@ -806,32 +805,6 @@ class TrainHistory:
     best_epoch: int
     stopped_early: bool
     notes: list[str] = field(default_factory=list)
-
-    @property
-    def best_val_loss(self) -> float | None:
-        """Validation loss at the restored epoch, or None if nothing was held out."""
-        if not self.val_loss:
-            return None
-        return self.val_loss[self.best_epoch]
-
-    def rows(self) -> list[dict]:
-        """One row per epoch. Formatting belongs to the renderer, not here."""
-        out: list[dict] = []
-        for index, train_value in enumerate(self.train_loss):
-            out.append(
-                {
-                    "Epoch": index + 1,
-                    "Train loss": train_value,
-                    "Validation loss": (
-                        self.val_loss[index] if index < len(self.val_loss) else None
-                    ),
-                    "Restored": index == self.best_epoch,
-                }
-            )
-        return out
-
-    def to_frame(self) -> pd.DataFrame:
-        return pd.DataFrame(self.rows()).set_index("Epoch")
 
 
 def _batch_rows(x: Any) -> float:

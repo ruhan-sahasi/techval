@@ -71,14 +71,15 @@ Assumptions object.
 from __future__ import annotations
 
 import math
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
+from typing import Any
 
 import numpy as np
 
-from .config import Assumptions
-from .errors import ConfigError, MissingDataError, NotMeaningfulError
+from .config import Assumptions, CostOfDebtAssumptions, MarketAssumptions
+from .errors import ConfigError, MissingDataError, NotMeaningfulError, TechvalError
 from .ev_bridge import EVBridge
 from .financials import Financials
 from .market import MarketData, PriceSeries
@@ -231,7 +232,6 @@ class WACCResult:
     levered_beta: float
     unlevered_beta: float
     tax_rate: float
-    credit_rating: str | None
     inputs: list[tuple[str, float, str]] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
@@ -447,6 +447,41 @@ def estimate_beta(
     )
 
 
+def estimate_peer_betas(
+    peers: Iterable[Any], market_data: MarketData, assumptions: Assumptions
+) -> list[BetaEstimate] | None:
+    """Each peer's beta, unlevered at that peer's own capital structure.
+
+    ``peers`` are the comps' metrics, read for ``gross_debt`` and ``market_cap``.
+    The leverage ratio has to be the same one the target is relevered at, which
+    is gross book debt over market equity. Using net debt instead, and clamping
+    it at zero for the cash-rich, unlevers every peer at 0.0x, leaves the asset
+    beta equal to the levered beta, and then reapplies the target's leverage on
+    top. That inflates beta and the cost of equity, and it does so silently
+    because both halves look reasonable in isolation.
+
+    A peer whose beta cannot be estimated is left out, and None means none could.
+    """
+    config = assumptions.market
+    out = []
+    for p in peers:
+        leverage = p.gross_debt / p.market_cap if p.market_cap else 0.0
+        try:
+            out.append(
+                estimate_beta(
+                    market_data.prices(p.ticker),
+                    market_data.prices(config.market_index),
+                    adjustment=config.beta_adjustment,
+                    debt_to_equity=max(leverage, 0.0),
+                    tax_rate=assumptions.tax.marginal_tax_rate,
+                    lookback_years=config.beta_lookback_years,
+                )
+            )
+        except TechvalError:
+            continue
+    return out or None
+
+
 def _median_unlevered(estimates: Sequence[BetaEstimate]) -> float:
     if not estimates:
         raise MissingDataError(
@@ -660,10 +695,10 @@ def synthetic_credit_spread(interest_coverage: float) -> tuple[str, float]:
 
 def _synthetic_cost_of_debt(
     fin: Financials, risk_free_rate: float
-) -> tuple[float, str, str, str | None]:
+) -> tuple[float, str, str | None]:
     """Pre-tax cost of debt from a synthetic rating.
 
-    Returns ``(pretax_rate, rating, source, note)``. The note is populated only
+    Returns ``(pretax_rate, source, note)``. The note is populated only
     where coverage could not be formed from the filings, because that is the case
     a reader has to be told about.
     """
@@ -709,10 +744,243 @@ def _synthetic_cost_of_debt(
             f"synthetic: interest coverage not meaningful, pinned at {rating}, "
             f"{spread:.2%} over the risk-free rate"
         )
-    return risk_free_rate + spread, rating, source, note
+    return risk_free_rate + spread, source, note
 
 
 # -- WACC ------------------------------------------------------------------ #
+
+
+@dataclass(frozen=True)
+class _Beta:
+    """The beta a cost of equity is built on, and how the report accounts for it."""
+
+    levered: float
+    unlevered: float
+    source: str
+    unlevered_source: str
+    notes: list[str]
+    # The target's own regression, where that is what the beta came from.
+    regression: BetaEstimate | None = None
+
+
+def _beta_from_peers(
+    peer_betas: Sequence[BetaEstimate],
+    debt_to_equity: float,
+    tax_rate: float,
+    config: MarketAssumptions,
+) -> _Beta:
+    """The peers' pooled asset beta, relevered at the target's capital structure."""
+    unlevered, pool_method, pool_notes = pool_unlevered_betas(
+        peer_betas, config.peer_beta_method
+    )
+    notes: list[str] = []
+    tickers = ", ".join(e.ticker for e in peer_betas)
+    pool_label = (
+        "Vasicek-shrunk precision-weighted mean"
+        if pool_method == "vasicek"
+        else "median"
+    )
+    # A peer set of one pools nothing: the median of one estimate is that
+    # estimate, and a Vasicek request falls back to it. It read "median of
+    # 1 peer unlevered betas" and "R-squared runs 0.40 to 0.40".
+    single = len(peer_betas) == 1
+    pooled_from = (
+        f"the one peer's unlevered beta ({tickers})"
+        if single
+        else f"{pool_label} of {len(peer_betas):,} peer unlevered betas ({tickers})"
+    )
+    beta_source = (
+        f"{pooled_from}, relevered at {debt_to_equity:,.2f}x D/E and "
+        f"{with_article(f'{tax_rate:.1%}')} tax rate"
+    )
+    # The regression quality has to reach the reader on this path too, or
+    # the pooling laundered the uncertainty out of sight. A median of six
+    # slopes whose R-squareds run 0.05 to 0.30 is a judgment, not a datum,
+    # and a shrunk mean of the same six is a different judgment.
+    r2s = sorted(e.r_squared for e in peer_betas)
+    ses = sorted(e.stderr for e in peer_betas)
+    pooling_sentence = (
+        "Vasicek shrinkage pools these estimates by weighting each against how "
+        "well it was measured; it does not sharpen any one of them."
+        if pool_method == "vasicek"
+        else "The median asset beta pools these estimates; it does not sharpen "
+        "any one of them."
+    )
+    if single:
+        notes.append(
+            f"Peer regression: one name, {tickers}, with an R-squared of "
+            f"{r2s[0]:.2f} and a slope standard error of {ses[0]:.2f} on "
+            f"{peer_betas[0].n_observations:,} weekly observations. With one "
+            "estimate there is nothing to pool: the asset beta is that "
+            "regression's, error and all."
+        )
+    else:
+        notes.append(
+            f"Peer regressions: R-squared runs {r2s[0]:.2f} to {r2s[-1]:.2f} "
+            f"and the slope standard error {ses[0]:.2f} to {ses[-1]:.2f} across "
+            f"{len(peer_betas):,} names, each on at least "
+            f"{min(e.n_observations for e in peer_betas)} weekly observations. "
+            + pooling_sentence
+        )
+    notes.extend(pool_notes)
+    # Each estimate records the rate it was unlevered at, so the line says
+    # which: one rate shared by every peer, or each peer's own.
+    rates = {round(e.tax_rate, 6) for e in peer_betas}
+    at_tax = (
+        f"{with_article(f'{peer_betas[0].tax_rate:.1%}')} tax rate"
+        if len(rates) == 1
+        else "its own tax rate"
+    )
+    # Each peer's slope is adjusted, or left raw, before it is unlevered.
+    slope = (
+        "Blume-adjusted slope"
+        if config.beta_adjustment == "blume"
+        else "raw OLS slope"
+    )
+    unlevered_source = (
+        f"Hamada on the peer's {slope} at its own D/E and {at_tax}"
+        if single
+        else f"Hamada on each peer's {slope} at its own D/E and {at_tax}, "
+        f"then the {pool_label}"
+    )
+    return _Beta(
+        levered=relever(unlevered, debt_to_equity, tax_rate),
+        unlevered=unlevered,
+        source=beta_source,
+        unlevered_source=unlevered_source,
+        notes=notes,
+    )
+
+
+def _beta_from_regression(
+    ticker: str,
+    market_data: MarketData,
+    debt_to_equity: float,
+    tax_rate: float,
+    config: MarketAssumptions,
+) -> _Beta:
+    """The target's own regression on the index, unlevered at its capital structure."""
+    regression = estimate_beta(
+        market_data.prices(ticker),
+        market_data.prices(config.market_index),
+        adjustment=config.beta_adjustment,
+        debt_to_equity=debt_to_equity,
+        tax_rate=tax_rate,
+        lookback_years=config.beta_lookback_years,
+    )
+    notes: list[str] = []
+    asked = config.beta_lookback_years
+    span = regression.span_years
+    # The span the weeks regressed on actually cover, where it falls short of
+    # the lookback asked for: a recent listing, or closes that start late.
+    short = span is not None and span < asked - _LOOKBACK_SLACK_YEARS
+    window = f"{span:.1f}y of the {asked:g}y asked" if short else f"{asked:g}y"
+    beta_source = (
+        f"OLS of {regression.n_observations:,} weekly returns on "
+        f"{config.market_index} over {window}, "
+        f"s.e. {regression.stderr:,.2f}, "
+        + ("Blume-adjusted" if config.beta_adjustment == "blume" else "unadjusted")
+    )
+    if short:
+        stock_start = market_data.prices(ticker).dates[0]
+        index_start = market_data.prices(config.market_index).dates[0]
+        why = (
+            f"{ticker}'s closes start on {stock_start}"
+            if stock_start > index_start
+            else f"the {config.market_index} closes held start on {index_start}"
+        )
+        notes.append(
+            f"The beta regression covers {span:.1f} years of weekly returns, "
+            f"{regression.first_week} to {regression.last_week}, not the "
+            f"{asked:g} years market.beta_lookback_years asks for, because {why}."
+        )
+    unlevered_source = (
+        f"Hamada at {debt_to_equity:,.2f}x D/E and "
+        f"{with_article(f'{tax_rate:.1%}')} tax rate"
+    )
+    if regression.r_squared < 0.10:
+        notes.append(
+            f"The beta regression explains {regression.r_squared:.0%} of "
+            f"{ticker}'s weekly variance, with a standard error of "
+            f"{regression.stderr:,.2f} on a slope of "
+            f"{regression.adjusted_beta:,.2f}. The market is barely driving this "
+            "stock over the window, so the point estimate is weak and a peer beta "
+            "is the better anchor."
+        )
+    return _Beta(
+        levered=regression.adjusted_beta,
+        unlevered=regression.unlevered_beta,
+        source=beta_source,
+        unlevered_source=unlevered_source,
+        notes=notes,
+        regression=regression,
+    )
+
+
+def _pretax_cost_of_debt(
+    fin: Financials, risk_free_rate: float, config: CostOfDebtAssumptions
+) -> tuple[float, str, list[str]]:
+    """The borrowing cost ``cost_of_debt.method`` asks for: rate, source and notes.
+
+    A book yield that cannot be formed, or that sits below the Treasury, falls
+    back to the synthetic rating and says why.
+    """
+    notes: list[str] = []
+
+    if config.method == "override":
+        if config.override_rate is None:
+            raise ConfigError(
+                "cost_of_debt.method is 'override' but cost_of_debt.override_rate "
+                "is unset. The engine will not invent a borrowing cost."
+            )
+        return config.override_rate, "assumption: cost_of_debt.override_rate", notes
+
+    if config.method == "filings":
+        # Interest expense is generated by every borrowing on the balance sheet,
+        # whichever side of the EV bridge each one lands on, so the denominator
+        # here is all interest-bearing debt rather than the bridge's debt.
+        interest_bearing = (
+            fin.straight_debt + fin.convertible_debt + fin.finance_lease_liability
+        )
+        interest = fin.interest_expense
+        book_yield = (
+            interest / interest_bearing
+            if interest and interest_bearing > 0
+            else None
+        )
+        if book_yield is None:
+            notes.append(
+                "cost_of_debt.method is 'filings', but the filer reports no interest "
+                "expense or no interest-bearing debt, so a book yield cannot be "
+                "formed. The synthetic rating was used instead."
+            )
+        elif book_yield < risk_free_rate:
+            notes.append(
+                f"The book yield from the filings is {book_yield:.2%}, "
+                f"{interest:,.0f}mm of interest expense over {interest_bearing:,.0f}mm "
+                f"of debt, which is below the {risk_free_rate:.2%} risk-free rate. No "
+                "corporate borrows below the Treasury. This is the low-coupon "
+                "convertible signature: the holder was paid in an equity option that "
+                "never enters interest expense. The synthetic rating was used instead."
+            )
+        else:
+            notes.append(
+                "The cost of debt is a book yield on period-end debt. Only one "
+                "balance-sheet instant is normalised, so no average balance is "
+                "available; for a filer that borrowed during the year the yield is "
+                "understated, and in every case it is the coupon on debt already "
+                "issued rather than the cost of the next dollar borrowed."
+            )
+            source = (
+                f"filings: {interest:,.0f}mm interest expense over "
+                f"{interest_bearing:,.0f}mm of period-end interest-bearing debt"
+            )
+            return book_yield, source, notes
+
+    rate, source, note = _synthetic_cost_of_debt(fin, risk_free_rate)
+    if note:
+        notes.append(note)
+    return rate, source, notes
 
 
 def compute_wacc(
@@ -725,7 +993,8 @@ def compute_wacc(
     """Assemble a discount rate from filings, market data and the assumptions.
 
     ``peer_betas`` are ``estimate_beta`` results for each peer, unlevered at that
-    peer's own capital structure, as ``cli._peer_betas`` builds them. When supplied, their pooled unlevered beta is relevered at the target's own
+    peer's own capital structure, as ``estimate_peer_betas`` builds them. When
+    supplied, their pooled unlevered beta is relevered at the target's own
     capital structure and the target's own regression is not run at all, which is
     the right call whenever the target's R-squared is poor or its listing history
     is short. The pooling is the median by default, or the Vasicek shrunk mean
@@ -775,203 +1044,21 @@ def compute_wacc(
     debt_to_equity = debt / equity
 
     # -- beta --------------------------------------------------------------- #
-    regression: BetaEstimate | None = None
     if peer_betas:
-        unlevered_beta, pool_method, pool_notes = pool_unlevered_betas(
-            peer_betas, mkt_cfg.peer_beta_method
-        )
-        levered_beta = relever(unlevered_beta, debt_to_equity, tax_rate)
-        tickers = ", ".join(e.ticker for e in peer_betas)
-        pool_label = (
-            "Vasicek-shrunk precision-weighted mean"
-            if pool_method == "vasicek"
-            else "median"
-        )
-        # A peer set of one pools nothing: the median of one estimate is that
-        # estimate, and a Vasicek request falls back to it. It read "median of
-        # 1 peer unlevered betas" and "R-squared runs 0.40 to 0.40".
-        single = len(peer_betas) == 1
-        pooled_from = (
-            f"the one peer's unlevered beta ({tickers})"
-            if single
-            else f"{pool_label} of {len(peer_betas):,} peer unlevered betas ({tickers})"
-        )
-        beta_source = (
-            f"{pooled_from}, relevered at {debt_to_equity:,.2f}x D/E and "
-            f"{with_article(f'{tax_rate:.1%}')} tax rate"
-        )
-        # The regression quality has to reach the reader on this path too, or
-        # the pooling laundered the uncertainty out of sight. A median of six
-        # slopes whose R-squareds run 0.05 to 0.30 is a judgment, not a datum,
-        # and a shrunk mean of the same six is a different judgment.
-        r2s = sorted(e.r_squared for e in peer_betas)
-        ses = sorted(e.stderr for e in peer_betas)
-        pooling_sentence = (
-            "Vasicek shrinkage pools these estimates by weighting each against how "
-            "well it was measured; it does not sharpen any one of them."
-            if pool_method == "vasicek"
-            else "The median asset beta pools these estimates; it does not sharpen "
-            "any one of them."
-        )
-        if single:
-            notes.append(
-                f"Peer regression: one name, {tickers}, with an R-squared of "
-                f"{r2s[0]:.2f} and a slope standard error of {ses[0]:.2f} on "
-                f"{peer_betas[0].n_observations:,} weekly observations. With one "
-                "estimate there is nothing to pool: the asset beta is that "
-                "regression's, error and all."
-            )
-        else:
-            notes.append(
-                f"Peer regressions: R-squared runs {r2s[0]:.2f} to {r2s[-1]:.2f} "
-                f"and the slope standard error {ses[0]:.2f} to {ses[-1]:.2f} across "
-                f"{len(peer_betas):,} names, each on at least "
-                f"{min(e.n_observations for e in peer_betas)} weekly observations. "
-                + pooling_sentence
-            )
-        notes.extend(pool_notes)
-        # Each estimate records the rate it was unlevered at, so the line says
-        # which: one rate shared by every peer, or each peer's own.
-        rates = {round(e.tax_rate, 6) for e in peer_betas}
-        at_tax = (
-            f"{with_article(f'{peer_betas[0].tax_rate:.1%}')} tax rate"
-            if len(rates) == 1
-            else "its own tax rate"
-        )
-        # Each peer's slope is adjusted, or left raw, before it is unlevered.
-        slope = (
-            "Blume-adjusted slope"
-            if mkt_cfg.beta_adjustment == "blume"
-            else "raw OLS slope"
-        )
-        unlevered_source = (
-            f"Hamada on the peer's {slope} at its own D/E and {at_tax}"
-            if single
-            else f"Hamada on each peer's {slope} at its own D/E and {at_tax}, "
-            f"then the {pool_label}"
-        )
+        beta = _beta_from_peers(peer_betas, debt_to_equity, tax_rate, mkt_cfg)
     else:
-        regression = estimate_beta(
-            market_data.prices(fin.ticker),
-            market_data.prices(mkt_cfg.market_index),
-            adjustment=mkt_cfg.beta_adjustment,
-            debt_to_equity=debt_to_equity,
-            tax_rate=tax_rate,
-            lookback_years=mkt_cfg.beta_lookback_years,
+        beta = _beta_from_regression(
+            fin.ticker, market_data, debt_to_equity, tax_rate, mkt_cfg
         )
-        levered_beta = regression.adjusted_beta
-        unlevered_beta = regression.unlevered_beta
-        asked = mkt_cfg.beta_lookback_years
-        span = regression.span_years
-        # The span the weeks regressed on actually cover, where it falls short of
-        # the lookback asked for: a recent listing, or closes that start late.
-        short = span is not None and span < asked - _LOOKBACK_SLACK_YEARS
-        window = f"{span:.1f}y of the {asked:g}y asked" if short else f"{asked:g}y"
-        beta_source = (
-            f"OLS of {regression.n_observations:,} weekly returns on "
-            f"{mkt_cfg.market_index} over {window}, "
-            f"s.e. {regression.stderr:,.2f}, "
-            + ("Blume-adjusted" if mkt_cfg.beta_adjustment == "blume" else "unadjusted")
-        )
-        if short:
-            stock_start = market_data.prices(fin.ticker).dates[0]
-            index_start = market_data.prices(mkt_cfg.market_index).dates[0]
-            why = (
-                f"{fin.ticker}'s closes start on {stock_start}"
-                if stock_start > index_start
-                else f"the {mkt_cfg.market_index} closes held start on {index_start}"
-            )
-            notes.append(
-                f"The beta regression covers {span:.1f} years of weekly returns, "
-                f"{regression.first_week} to {regression.last_week}, not the "
-                f"{asked:g} years market.beta_lookback_years asks for, because {why}."
-            )
-        unlevered_source = (
-            f"Hamada at {debt_to_equity:,.2f}x D/E and "
-            f"{with_article(f'{tax_rate:.1%}')} tax rate"
-        )
-        if regression.r_squared < 0.10:
-            notes.append(
-                f"The beta regression explains {regression.r_squared:.0%} of "
-                f"{fin.ticker}'s weekly variance, with a standard error of "
-                f"{regression.stderr:,.2f} on a slope of {levered_beta:,.2f}. The "
-                "market is barely driving this stock over the window, so the point "
-                "estimate is weak and a peer beta is the better anchor."
-            )
+    notes.extend(beta.notes)
 
-    cost_of_equity = risk_free_rate + levered_beta * erp + size_premium
+    cost_of_equity = risk_free_rate + beta.levered * erp + size_premium
 
     # -- cost of debt -------------------------------------------------------- #
-    method = assumptions.cost_of_debt.method
-    credit_rating: str | None = None
-
-    if method == "override":
-        override = assumptions.cost_of_debt.override_rate
-        if override is None:
-            raise ConfigError(
-                "cost_of_debt.method is 'override' but cost_of_debt.override_rate "
-                "is unset. The engine will not invent a borrowing cost."
-            )
-        pretax_cost_of_debt = override
-        cod_source = "assumption: cost_of_debt.override_rate"
-    elif method == "filings":
-        # Interest expense is generated by every borrowing on the balance sheet,
-        # whichever side of the EV bridge each one lands on, so the denominator
-        # here is all interest-bearing debt rather than the bridge's debt.
-        interest_bearing = (
-            fin.straight_debt + fin.convertible_debt + fin.finance_lease_liability
-        )
-        interest = fin.interest_expense
-        book_yield = (
-            interest / interest_bearing
-            if interest and interest_bearing > 0
-            else None
-        )
-        if book_yield is None:
-            pretax_cost_of_debt, credit_rating, cod_source, syn_note = (
-                _synthetic_cost_of_debt(fin, risk_free_rate)
-            )
-            notes.append(
-                "cost_of_debt.method is 'filings', but the filer reports no interest "
-                "expense or no interest-bearing debt, so a book yield cannot be "
-                "formed. The synthetic rating was used instead."
-            )
-            if syn_note:
-                notes.append(syn_note)
-        elif book_yield < risk_free_rate:
-            pretax_cost_of_debt, credit_rating, cod_source, syn_note = (
-                _synthetic_cost_of_debt(fin, risk_free_rate)
-            )
-            notes.append(
-                f"The book yield from the filings is {book_yield:.2%}, "
-                f"{interest:,.0f}mm of interest expense over {interest_bearing:,.0f}mm "
-                f"of debt, which is below the {risk_free_rate:.2%} risk-free rate. No "
-                "corporate borrows below the Treasury. This is the low-coupon "
-                "convertible signature: the holder was paid in an equity option that "
-                "never enters interest expense. The synthetic rating was used instead."
-            )
-            if syn_note:
-                notes.append(syn_note)
-        else:
-            pretax_cost_of_debt = book_yield
-            cod_source = (
-                f"filings: {interest:,.0f}mm interest expense over "
-                f"{interest_bearing:,.0f}mm of period-end interest-bearing debt"
-            )
-            notes.append(
-                "The cost of debt is a book yield on period-end debt. Only one "
-                "balance-sheet instant is normalised, so no average balance is "
-                "available; for a filer that borrowed during the year the yield is "
-                "understated, and in every case it is the coupon on debt already "
-                "issued rather than the cost of the next dollar borrowed."
-            )
-    else:
-        pretax_cost_of_debt, credit_rating, cod_source, syn_note = (
-            _synthetic_cost_of_debt(fin, risk_free_rate)
-        )
-        if syn_note:
-            notes.append(syn_note)
-
+    pretax_cost_of_debt, cod_source, cod_notes = _pretax_cost_of_debt(
+        fin, risk_free_rate, assumptions.cost_of_debt
+    )
+    notes.extend(cod_notes)
     after_tax_cost_of_debt = pretax_cost_of_debt * (1.0 - tax_rate)
     wacc = weight_equity * cost_of_equity + weight_debt * after_tax_cost_of_debt
 
@@ -1008,22 +1095,22 @@ def compute_wacc(
         [
             ("Risk-free rate", risk_free_rate, rf_source),
             ("Equity risk premium", erp, "assumption: market.equity_risk_premium"),
-            ("Levered beta", levered_beta, beta_source),
-            ("Unlevered beta", unlevered_beta, unlevered_source),
+            ("Levered beta", beta.levered, beta.source),
+            ("Unlevered beta", beta.unlevered, beta.unlevered_source),
         ]
     )
-    if regression is not None:
+    if beta.regression is not None:
         inputs.extend(
             [
                 (
                     "Regression R-squared",
-                    regression.r_squared,
+                    beta.regression.r_squared,
                     f"share of {fin.ticker} weekly variance explained by "
                     f"{mkt_cfg.market_index}",
                 ),
                 (
                     "Regression observations",
-                    float(regression.n_observations),
+                    float(beta.regression.n_observations),
                     f"weeks common to {fin.ticker} and {mkt_cfg.market_index}",
                 ),
             ]
@@ -1064,10 +1151,9 @@ def compute_wacc(
         wacc=wacc,
         risk_free_rate=risk_free_rate,
         erp=erp,
-        levered_beta=levered_beta,
-        unlevered_beta=unlevered_beta,
+        levered_beta=beta.levered,
+        unlevered_beta=beta.unlevered,
         tax_rate=tax_rate,
-        credit_rating=credit_rating,
         inputs=inputs,
         notes=notes,
     )

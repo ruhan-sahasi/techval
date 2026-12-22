@@ -87,8 +87,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-import pandas as pd
-
 from techval.config import Assumptions, ml_cache_root
 from techval.errors import ConfigError, DataSourceError, MissingDataError
 from techval.prose import counted
@@ -1531,31 +1529,6 @@ class PeerGroup:
         """Whether this group may become a training label."""
         return self.count_plausible and self.confidence > 0.0 and self.fiscal_year is not None
 
-    def rows(self) -> list[tuple[str, Any]]:
-        return [
-            ("Filer", self.ticker),
-            ("Fiscal year", self.fiscal_year),
-            ("Accession", self.accession),
-            ("Filed", str(self.filed) if self.filed else None),
-            ("Peers resolved", len(self.peers)),
-            ("Spans unresolved", len(self.unresolved)),
-            ("Confidence", self.confidence),
-            ("Usable as a label", self.usable),
-            ("Method", self.method),
-        ]
-
-    def to_frame(self) -> pd.DataFrame:
-        """One row per peer, which is the shape a training set wants."""
-        return pd.DataFrame(
-            {
-                "filer": [self.ticker] * len(self.peers),
-                "peer": list(self.peers),
-                "fiscal_year": [self.fiscal_year] * len(self.peers),
-                "accession": [self.accession] * len(self.peers),
-                "confidence": [self.confidence] * len(self.peers),
-            }
-        )
-
 
 # --------------------------------------------------------------------------- #
 # Extraction
@@ -1951,68 +1924,17 @@ def _unreadable(
 
 
 # --------------------------------------------------------------------------- #
-# Training pairs
-# --------------------------------------------------------------------------- #
-
-
-def peer_pairs(
-    groups: Sequence[PeerGroup],
-    *,
-    include_co_members: bool = False,
-) -> list[tuple[str, str, int]]:
-    """Year-stamped symmetric pairs, which is what a similarity model trains on.
-
-    Symmetric because comparability is a property of the pair, not a direction:
-    the filer asserted it, and a model that learned to rank A near B but not B
-    near A would have learned the filing convention rather than the similarity.
-
-    Year-stamped because the assertion was made about one fiscal year and about
-    no other. Datadog's 2021 group is not its 2025 group, companies enter and
-    leave as they are acquired or outgrow the size bands, and training on the
-    union across years would let a 2025 relationship justify a 2021 ranking.
-    That leak is invisible in the fit and fatal out of sample, so the year
-    travels with the label and a walk-forward split can respect it.
-
-    Groups whose parse failed the plausibility check contribute nothing, whether
-    or not the caller filtered them out already.
-
-    ``include_co_members`` additionally pairs the peers with each other. It is
-    off by default because no filer asserted it: co-membership of one table is
-    a derived signal, weaker than the disclosure, and mixing the two would put
-    labels of two different strengths in one training set without a way to tell
-    them apart.
-    """
-    seen: set[tuple[str, str, int]] = set()
-    for g in groups:
-        if not g.usable or g.fiscal_year is None:
-            continue
-        year = g.fiscal_year
-        for peer in g.peers:
-            if peer == g.ticker:
-                continue
-            seen.add((g.ticker, peer, year))
-            seen.add((peer, g.ticker, year))
-        if include_co_members:
-            members = sorted(set(g.peers))
-            for i, a in enumerate(members):
-                for b in members[i + 1 :]:
-                    seen.add((a, b, year))
-                    seen.add((b, a, year))
-    return sorted(seen)
-
-
-# --------------------------------------------------------------------------- #
 # Building the three artifacts the peer model reads
 #
-# The models in this package consume recorded artifacts: `techval peers` and the
-# value report's peer section both read peer_groups.json, peer_panel.json and
-# peer_item1.json off disk. Until this section existed, nothing in the
-# repository could write them. ``collect_peer_groups`` here,
-# ``features.build_panel`` and ``text.build_corpus`` were each reachable only
-# from their own tests, so the committed fixtures could be read forever and
-# never refreshed, and a reader who wanted to run the model over a different
-# universe had no way in. That is a worse failure than a wrong number: a number
-# can be checked, and a pipeline nobody can run cannot be checked at all.
+# The models in this package consume recorded artifacts: `techval peers` reads
+# peer_groups.json, peer_panel.json and peer_item1.json off disk. Until this
+# section existed, nothing in the repository could write them.
+# ``collect_peer_groups`` here, ``features.build_panel`` and
+# ``text.build_corpus`` were each reachable only from their own tests, so the
+# committed fixtures could be read forever and never refreshed, and a reader who
+# wanted to run the model over a different universe had no way in. That is a
+# worse failure than a wrong number: a number can be checked, and a pipeline
+# nobody can run cannot be checked at all.
 #
 #     TECHVAL_SEC_EMAIL=you@example.com python -m techval.ml.peer_labels out/peers
 #
@@ -2338,8 +2260,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m techval.ml.peer_labels",
         description=(
             "Build peer_groups.json, peer_panel.json and peer_item1.json from "
-            "live SEC filings. These are the three artifacts `techval peers` and "
-            "the value report's peer section read."
+            "live SEC filings. These are the three artifacts `techval peers` "
+            "reads."
         ),
     )
     parser.add_argument("out_dir", help="directory to write the three files into")

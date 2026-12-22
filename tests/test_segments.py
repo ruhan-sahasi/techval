@@ -281,40 +281,6 @@ def test_geography_is_read_through_the_operating_segments_qualifier(dis):
     assert any("second cut of the same revenue" in n for n in dis.notes)
 
 
-def test_herfindahl_says_this_is_a_conglomerate(dis):
-    """0.37 on shares of segment revenue, which sum to one by construction.
-
-    Read it as the number of businesses the company really is. Disney at 0.37 is
-    three genuinely different businesses on three different multiples, and a
-    sum-of-the-parts values it better than any single multiple can.
-    """
-    base = sum(s.revenue for s in dis.segments)
-    expected = sum((s.revenue / base) ** 2 for s in dis.segments)
-
-    assert dis.herfindahl == pytest.approx(expected)
-    assert dis.herfindahl == pytest.approx(0.3691, abs=5e-5)
-    assert dis.herfindahl < 0.5
-    assert dis.largest.name == "Entertainment"
-
-
-def test_the_frame_carries_the_lines_that_make_it_foot(dis):
-    """A revenue column that does not add up to the company is the failure this
-    module is built to catch, so the residual and the total are rows in it.
-    """
-    frame = dis.to_frame()
-    assert list(frame["Segment"])[-2:] == [
-        "Unallocated / eliminations",
-        "Consolidated revenue",
-    ]
-    body = frame.iloc[:-1]["Revenue"].sum()
-    assert body == pytest.approx(dis.consolidated_revenue)
-
-    geography = dis.geography_frame()
-    assert geography.iloc[:-1]["Revenue"].sum() == pytest.approx(
-        dis.consolidated_revenue
-    )
-
-
 def test_the_knowledge_date_reads_the_year_that_was_current_then(assumptions):
     """Set to 2024, the same filing gives fiscal 2024: 91,361 of revenue against
     94,425, and 1,595 of eliminations rather than 1,869. A comparative year in a
@@ -340,8 +306,7 @@ def test_the_knowledge_date_reads_the_year_that_was_current_then(assumptions):
 
 def test_a_single_segment_filer_returns_one_segment_and_a_note(assumptions):
     """Datadog reports one reportable segment, which is how most infrastructure
-    software files. Nothing is raised, the whole company is the segment, and the
-    concentration index is 1.0 by definition.
+    software files. Nothing is raised, and the whole company is the segment.
     """
     report = build_segments("DDOG", FilingClient(), assumptions)
 
@@ -349,7 +314,6 @@ def test_a_single_segment_filer_returns_one_segment_and_a_note(assumptions):
     assert segment.name == "Datadog, Inc."
     assert segment.revenue == pytest.approx(report.consolidated_revenue)
     assert segment.revenue_share == 1.0
-    assert report.herfindahl == 1.0
     assert report.reconciles is True
     assert report.unallocated == 0.0
     assert any("single-reportable-segment filer" in n for n in report.notes)
@@ -363,7 +327,6 @@ def test_a_single_segment_filer_keeps_its_own_fiscal_year(assumptions):
 
     assert report.as_of == date(2026, 7, 31)
     assert report.segments[0].period_start == date(2025, 8, 1)
-    assert report.herfindahl == 1.0
 
 
 # --------------------------------------------------------------------------- #

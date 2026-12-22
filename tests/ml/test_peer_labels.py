@@ -28,7 +28,6 @@ from techval.ml.peer_labels import (
     MAX_PLAUSIBLE_PEERS,
     MIN_PLAUSIBLE_PEERS,
     NameIndex,
-    PeerGroup,
     build_name_index,
     build_peer_artifacts,
     cache_dir,
@@ -36,7 +35,6 @@ from techval.ml.peer_labels import (
     extract_peer_group,
     most_named_peers,
     normalise_name,
-    peer_pairs,
     segment_names,
 )
 
@@ -910,16 +908,6 @@ def test_an_overrun_parse_is_flagged_the_same_way(index):
     assert not group.usable
 
 
-def test_a_flagged_group_contributes_no_training_pairs(index):
-    text = (
-        "The compensation committee approved the following peer group for 2025: "
-        "AtlassianHubSpotCloudflare. Each of these companies was reviewed."
-    )
-    group = extract_peer_group(text, index, "DDOG")
-    assert group is not None and not group.usable
-    assert peer_pairs([group]) == []
-
-
 def test_collect_leaves_a_failed_parse_out_unless_asked_for_it(index):
     class OneBadProxy(FixtureProxyClient):
         def filing_text(self, ticker, filing):
@@ -939,58 +927,6 @@ def test_collect_leaves_a_failed_parse_out_unless_asked_for_it(index):
 
 
 # --------------------------------------------------------------------------- #
-# Pairs
-# --------------------------------------------------------------------------- #
-
-
-def _group(ticker: str, peers: list[str], year: int) -> PeerGroup:
-    return PeerGroup(
-        ticker=ticker,
-        cik=None,
-        accession=f"acc-{ticker}-{year}",
-        filed=date(year + 1, 4, 1),
-        fiscal_year=year,
-        peers=peers,
-        method="test",
-        confidence=1.0,
-    )
-
-
-def test_pairs_are_symmetric_and_carry_the_year():
-    peers = [f"P{i}" for i in range(MIN_PLAUSIBLE_PEERS)]
-    pairs = peer_pairs([_group("DDOG", peers, 2025)])
-    assert ("DDOG", "P0", 2025) in pairs
-    assert ("P0", "DDOG", 2025) in pairs
-    assert len(pairs) == 2 * MIN_PLAUSIBLE_PEERS
-    assert all(len(p) == 3 and isinstance(p[2], int) for p in pairs)
-
-
-def test_the_same_relationship_in_two_years_is_two_labels():
-    """Training on the union across years would leak the future into the past."""
-    peers = [f"P{i}" for i in range(MIN_PLAUSIBLE_PEERS)]
-    pairs = peer_pairs([_group("DDOG", peers, 2021), _group("DDOG", peers, 2025)])
-    assert ("DDOG", "P0", 2021) in pairs
-    assert ("DDOG", "P0", 2025) in pairs
-    assert {p[2] for p in pairs} == {2021, 2025}
-
-
-def test_co_membership_is_off_by_default_because_nobody_asserted_it():
-    peers = [f"P{i}" for i in range(MIN_PLAUSIBLE_PEERS)]
-    plain = peer_pairs([_group("DDOG", peers, 2025)])
-    derived = peer_pairs([_group("DDOG", peers, 2025)], include_co_members=True)
-    assert ("P0", "P1", 2025) not in plain
-    assert ("P0", "P1", 2025) in derived
-    assert ("P1", "P0", 2025) in derived
-
-
-def test_pairs_are_sorted_and_de_duplicated():
-    peers = [f"P{i}" for i in range(MIN_PLAUSIBLE_PEERS)]
-    groups = [_group("DDOG", peers, 2025), _group("DDOG", peers, 2025)]
-    pairs = peer_pairs(groups)
-    assert pairs == sorted(set(pairs))
-
-
-# --------------------------------------------------------------------------- #
 # Collection, caching and determinism
 # --------------------------------------------------------------------------- #
 
@@ -1002,9 +938,6 @@ def test_collect_reads_every_proxy_in_the_universe(client, index, tmp_path):
     assert [g.ticker for g in groups] == ["CRWD", "DDOG", "MDB", "ZS"]
     assert all(g.usable for g in groups)
     assert all(g.accession for g in groups)
-    pairs = peer_pairs(groups)
-    # Every filer asserted the relationship, so every pair has its mirror.
-    assert all((b, a_, y) in set(pairs) for a_, b, y in pairs)
 
 
 def test_collect_filters_to_the_requested_years(client, index, tmp_path):
@@ -1079,9 +1012,7 @@ def test_two_runs_agree_exactly(index, tmp_path):
     b.ml.cache_dir = str(tmp_path / "two")
     first = collect_peer_groups(UNIVERSE, FixtureProxyClient(), index, assumptions=a)
     second = collect_peer_groups(UNIVERSE, FixtureProxyClient(), index, assumptions=b)
-    assert [g.rows() for g in first] == [g.rows() for g in second]
-    assert [g.peers for g in first] == [g.peers for g in second]
-    assert peer_pairs(first) == peer_pairs(second)
+    assert first == second
 
 
 def test_collect_raises_by_default_and_records_the_reason_when_told_to_skip(index):
@@ -1099,32 +1030,6 @@ def test_collect_raises_by_default_and_records_the_reason_when_told_to_skip(inde
     assert kept[0].method == "unreadable"
     assert kept[0].confidence == 0.0
     assert any("archive refused" in n for n in kept[0].notes)
-
-
-# --------------------------------------------------------------------------- #
-# Presentation
-# --------------------------------------------------------------------------- #
-
-
-def test_rows_and_frames_expose_what_a_reader_needs(client, index):
-    text, filing = _proxy(client, "DDOG")
-    group = extract_peer_group(
-        text, index, "DDOG", accession=filing["accession"], filed=filing["filed"]
-    )
-    assert group is not None
-    labels = [label for label, _ in group.rows()]
-    assert "Confidence" in labels and "Usable as a label" in labels
-
-    frame = group.to_frame()
-    assert len(frame) == 17
-    assert set(frame.columns) == {
-        "filer",
-        "peer",
-        "fiscal_year",
-        "accession",
-        "confidence",
-    }
-    assert (frame["filer"] == "DDOG").all()
 
 
 # --------------------------------------------------------------------------- #
@@ -1178,12 +1083,11 @@ ARTIFACT_UNIVERSE = ("DDOG", "CRWD", "MDB", "ZS")
 def test_the_build_writes_the_three_files_the_commands_read(tmp_path):
     """Nothing in the repository could write these before, which is the finding.
 
-    ``techval peers`` and the value report's peer section both read
-    peer_groups.json, peer_panel.json and peer_item1.json off disk, and the
-    three functions that produce them, ``collect_peer_groups`` here,
-    ``features.build_panel`` and ``text.build_corpus``, were reachable only from
-    their own tests. The committed fixtures could be read forever and never
-    refreshed.
+    ``techval peers`` reads peer_groups.json, peer_panel.json and
+    peer_item1.json off disk, and the three functions that produce them,
+    ``collect_peer_groups`` here, ``features.build_panel`` and
+    ``text.build_corpus``, were reachable only from their own tests. The
+    committed fixtures could be read forever and never refreshed.
 
     The contract under test is that the writer and the production readers agree,
     so the files are read back through ``commands_peers``' own loaders rather

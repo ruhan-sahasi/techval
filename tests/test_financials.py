@@ -370,7 +370,9 @@ def test_a_debt_total_with_no_split_leaves_working_capital_unread():
     """A total off one concept says nothing about what falls due within the year."""
     assert _DebtLadder(total=5_000.0, combined_tag="DebtLongtermAndShorttermCombinedAmount").current_or_none is None
     assert _DebtLadder(total=0.0, combined_tag="DebtLongtermAndShorttermCombinedAmount").current_or_none == 0.0
-    split = _DebtLadder(5_000.0, 4_200.0, 800.0, "LongTermDebtNoncurrent", "LongTermDebtCurrent")
+    split = _DebtLadder(
+        5_000.0, 800.0, "LongTermDebtNoncurrent", "LongTermDebtCurrent"
+    )
     assert split.current_or_none == 800.0
 
 

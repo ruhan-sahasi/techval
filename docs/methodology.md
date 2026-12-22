@@ -277,20 +277,15 @@ that were already right. Evidence that contradicts itself, meaning a narrowed
 interval that has collapsed or inverted, is discarded for that split and the
 detected `hi` is kept. A documented wide interval beats a confidently wrong date.
 
-A guard is exposed for the ratio no corporate action explains.
-`CompanyFacts.snap_to_declared_splits` reads a ratio between two share counts,
-such as the same fiscal period's diluted count in a fact set pinned to a date
-and in a current one, as a product of the splits the filer declared. Where the
-units are normalised correctly that ratio is exactly 1.0, which is now what Palo
-Alto returns; it used to come back as 5.998. Where a ratio matches no product
-of the splits the filer declared, it returns nothing, so the caller drops the
-row with the reason attached rather than adjusting it. A rounding restatement
-is separated from a corporate action by a small tolerance, because share counts
-are reported to thousands and a real ratio was never exactly the split ratio.
-
-The cost is a dropped row. The alternative is a market capitalisation wrong by
-three times that looks entirely ordinary. §2.2 makes the same trade about a wrong
-zero and §7 makes it about a not-meaningful multiple.
+**A ratio no corporate action explains is not evidence.** The filings are compared
+two at a time on the count they give for the same period, and the ratio between the
+two is read as a product of the splits the filer declared or not at all. The match
+allows 1%, because counts are reported to thousands: Palo Alto's genuine six-for-one
+arrives as 5.998, while an ordinary restatement arrives as 0.9997 and reads as no
+change. A ratio that matches no product says nothing about when a split happened, so
+it is left out rather than taken for the nearest one. A guess there would give a
+market capitalisation wrong by three times that looks entirely ordinary. §2.2 makes
+the same choice about a wrong zero and §7 about a not-meaningful multiple.
 
 The control: net income divided by TTM diluted shares must reproduce diluted EPS
 summed from the filings. A gap above 10% is reported, because that is precisely
@@ -1710,9 +1705,9 @@ as the consolidated figure understates corporate cost by the whole of it.
 
 ### 10.2 Sum of the parts
 
-`herfindahl` is struck on shares of segment revenue so the shares sum to one and
-the index keeps its meaning. Disney at 0.37 is three businesses on three
-multiples, and a sum of the parts values it better than any single multiple can.
+Disney is three businesses, Entertainment, Sports and Experiences, that trade on
+three different multiples, and a sum of the parts values it better than any single
+multiple can.
 
 **The multiple is an argument, not a number.** Each segment is valued on a
 `(metric, multiple, source)` triple supplied by the caller, and the source
@@ -1861,11 +1856,11 @@ enough names to be stable and few enough to stay comparable. A parse returning
 three names or eighty has found a fragment or run past the end of the table.
 Those groups are returned for audit and never become training pairs.
 
-**Pairs are symmetric and year-stamped** so that a walk-forward split can
-respect point in time: training on the union across years would let a 2025
-relationship justify a 2021 ranking. Nothing in the module is random, every tie is broken by a
-stated rule, and every list is sorted, so three separate processes produce a
-byte-identical digest.
+**A pair runs from the filer to a company it named, and carries the year it did
+so,** so that a walk-forward split can respect point in time: training on the
+union across years would let a 2025 relationship justify a 2021 ranking. Nothing
+in the module is random, every tie is broken by a stated rule, and every list is
+sorted, so three separate processes produce a byte-identical digest.
 
 Measuring the yield surfaced two silent defects, each of which had been quietly
 costing labels for as long as the parser had existed.
@@ -1901,13 +1896,13 @@ Both bugs carry a regression test that fails before the fix and passes after, an
 the parser version is bumped so cached parses are re-read rather than trusted.
 
 **The yield, measured rather than extrapolated.** Across the 110-name seed
-universe: **319 usable groups from 75 filers, 8,504 symmetric year-stamped pairs**.
+universe: **319 usable groups from 75 filers, which make 4,715 year-stamped pairs**.
 Thirty-five of the 110 yield nothing at all, either because they file no
 compensation peer table or because the parse cannot find one. Of those pairs,
-**2,517 directed pairs survive** the requirement that both legs carry a feature row
-and a business description at the pair's own panel date. That last number, not the
-first, is what a model actually trains on, and the gap between them is the honest
-size of the label set.
+**2,517 survive** the requirement that both legs carry a feature row and a business
+description at the pair's own panel date. That last number, not the first, is what a
+model actually trains on, and the gap between them is the honest size of the label
+set.
 
 **The largest loss in the label pipeline is survivorship, and it happens one step
 earlier than anyone looks for it.** Measured directly: *zero* named peers are

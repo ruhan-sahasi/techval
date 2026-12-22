@@ -245,7 +245,6 @@ class _DebtLadder:
     """
 
     total: float = 0.0
-    noncurrent: float = 0.0
     current: float = 0.0
     noncurrent_tag: str | None = None
     current_tag: str | None = None
@@ -422,13 +421,14 @@ def _straight_debt(
     ):
         return _DebtLadder(max(noncurrent, current), combined_tag=nc_tag)
 
+    legs = _DebtLadder(split, current, noncurrent_tag=nc_tag, current_tag=cur_tag)
     if nc_tag and cur_tag:
-        return _DebtLadder(split, noncurrent, current, nc_tag, cur_tag)
+        return legs
 
     combined, comb_tag = pick("total debt", tags.DEBT_COMBINED)
     if comb_tag and combined > split:
         return _DebtLadder(combined, combined_tag=comb_tag)
-    return _DebtLadder(split, noncurrent, current, nc_tag, cur_tag)
+    return legs
 
 
 def _lease(

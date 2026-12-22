@@ -30,7 +30,7 @@ from techval.ev_bridge import (
 from techval.prose import with_article
 from techval.wacc import compute_wacc
 
-from conftest import load_facts, load_payload
+from conftest import load_payload
 
 # Pinned so the per-share figures quoted in the docstrings below stay true
 # whatever the CAPM build does next. Every test that reads a number rather than
@@ -1376,7 +1376,6 @@ def test_per_share_divides_by_the_count_the_equity_was_bridged_on(
     assert result.per_share == pytest.approx(result.equity_value / shares)
     walked = equity_value_from_dcf_ev(bridge.enterprise_value, bridge)
     assert walked / result.shares_for_value == pytest.approx(price)
-
 
 
 def test_a_filer_with_no_revenue_is_refused_before_any_ratio_is_formed(

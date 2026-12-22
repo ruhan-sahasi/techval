@@ -280,15 +280,6 @@ def test_ddog_contents_table_falls_in_no_section(ddog, ddog_filing):
     )
 
 
-def test_ddog_rows_render_in_filing_order(ddog):
-    rows = ddog.rows()
-    assert [r[0] for r in rows][:4] == ["1", "1A", "1B", "1C"]
-    item, title, words, share = rows[0]
-    assert (item, title) == ("1", "Business")
-    assert words == 5_397
-    assert 0.0 < share < 1.0
-
-
 # --------------------------------------------------------------------------- #
 # The real CrowdStrike 10-K: capitals, a running head, and a trailing index
 # --------------------------------------------------------------------------- #

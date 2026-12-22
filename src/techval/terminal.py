@@ -1,6 +1,6 @@
-"""What the commands print with: a console, the rule over each section, the notes
-under it, the refusal in place of a traceback, and how money, percentages and
-multiples read in a table.
+"""What the commands print with: a console, a table, the rule over each section,
+the notes under it, the refusal in place of a traceback, and how money,
+percentages and multiples read in a table.
 
 The commands are spread over cli.py and the commands_* modules that cli.py
 imports, so none of those modules can import these back from cli.py. They import
@@ -16,12 +16,18 @@ import sys
 
 from rich.console import Console
 from rich.markup import escape
+from rich.table import Table
 from rich.text import Text
 
 
 def make_console(width: int = 120) -> Console:
     """The terminal's own width when there is one, and ``width`` when output is piped."""
     return Console(width=None if sys.stdout.isatty() else width)
+
+
+def plain_table(title: str | None = None) -> Table:
+    """A table as every command prints one: no box, no edge padding, title at left."""
+    return Table(title=title, title_justify="left", box=None, pad_edge=False)
 
 
 def print_rule(console: Console, title: str) -> None:

@@ -81,7 +81,6 @@ from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 import numpy as np
-import pandas as pd
 
 from .. import tags
 from ..config import Assumptions
@@ -196,10 +195,6 @@ FEATURE_GROUPS: dict[str, tuple[str, ...]] = {
 FEATURE_NAMES: tuple[str, ...] = tuple(
     name for group in FEATURE_GROUPS.values() for name in group
 )
-
-GROUP_OF: dict[str, str] = {
-    name: group for group, names in FEATURE_GROUPS.items() for name in names
-}
 
 # One indicator per group rather than per feature. Fifty binary columns beside
 # fifty real ones would double the width of the design matrix to encode a
@@ -385,17 +380,6 @@ class FeatureRow:
             vals.extend(self.missing_share(g) for g in FEATURE_GROUPS)
         return np.asarray(vals, dtype=float)
 
-    def rows(self) -> list[tuple[str, object]]:
-        """Header rows for rendering. Formatting itself lives in cli.py."""
-        return [
-            ("Ticker", self.ticker),
-            ("As of", str(self.as_of)),
-            ("Knowledge date", str(self.knowledge_date or "-")),
-            ("Statement date", str(self.statement_date or "-")),
-            ("Features observed", f"{self.n_observed:,} of {len(FEATURE_NAMES):,}"),
-            ("Error", self.error or ""),
-        ]
-
 
 def _failed_row(ticker: str, as_of: date, reason: str) -> FeatureRow:
     """A row that could not be built, with every value left as None.
@@ -433,10 +417,6 @@ class WinsorReport:
     applied: bool = True
     note: str | None = None
 
-    @property
-    def n_touched(self) -> int:
-        return self.n_pulled_low + self.n_pulled_high
-
 
 @dataclass
 class FeaturePanel:
@@ -469,41 +449,10 @@ class FeaturePanel:
             seen.setdefault(r.ticker, None)
         return list(seen)
 
-    @property
-    def n_winsorized(self) -> int:
-        return sum(w.n_touched for w in self.winsorization)
-
-    def ok_rows(self) -> list[FeatureRow]:
-        return [r for r in self.rows if r.ok]
-
     def failures(self) -> list[FeatureRow]:
         return [r for r in self.rows if not r.ok]
 
     # -- shaping ----------------------------------------------------------- #
-
-    def to_frame(self) -> pd.DataFrame:
-        """A frame for inspection, one row per observation.
-
-        NaN in a feature column means the figure could not be sourced. The frame
-        is a rendering of the panel and not the panel itself: ``FeatureRow.values``
-        keeps ``None``, because a frame cannot, and a consumer that reads NaN as a
-        number will get a different answer from one that reads it as absent.
-        """
-        records = []
-        for r in self.rows:
-            rec: dict[str, object] = {
-                "ticker": r.ticker,
-                "as_of": r.as_of,
-                "knowledge_date": r.knowledge_date,
-                "statement_date": r.statement_date,
-                "n_missing": len(r.missing),
-                "error": r.error,
-            }
-            for name in self.feature_names:
-                v = r.values.get(name)
-                rec[name] = np.nan if v is None else float(v)
-            records.append(rec)
-        return pd.DataFrame.from_records(records)
 
     def to_matrix(
         self, *, include_missing_indicators: bool = True
@@ -895,6 +844,422 @@ def _range_position(series: PriceSeries) -> float | None:
 # --------------------------------------------------------------------------- #
 
 
+@dataclass(frozen=True)
+class _Filed:
+    """Filed figures the statements do not carry, in $mm, None where none is on file.
+
+    A figure named for a number of years is the trailing year as it stood that
+    long before the statement date.
+    """
+
+    revenue_1y: float | None
+    revenue_2y: float | None
+    revenue_3y: float | None
+    gross_profit_1y: float | None
+    ebit_1y: float | None
+    da_1y: float | None
+    net_income_1y: float | None
+    cfo_1y: float | None
+    capex_1y: float | None
+    rnd: float | None
+    snm: float | None
+    assets: float | None
+    equity: float | None
+    deferred_revenue_1y: float | None
+
+
+@dataclass(frozen=True)
+class _Marked:
+    """The company as the market priced it, in $mm, None where no feed did."""
+
+    series: PriceSeries | None = None
+    market_cap: float | None = None
+    enterprise_value: float | None = None
+    net_debt: float | None = None
+
+
+def _filed_figures(
+    facts: CompanyFacts, as_of: date
+) -> tuple[_Filed, dict[str, Provenance]]:
+    """The statements' own concepts at earlier anchors, and lines they leave out.
+
+    Every resolution is recorded and walked by ``assert_point_in_time`` beside the
+    statements' own provenance. The historical anchors are a third of the row and
+    would otherwise be unproven.
+    """
+    provenance: dict[str, Provenance] = {}
+
+    def trailing(label: str, concept: str, ladder, anchor: date | None) -> float | None:
+        if anchor is None:
+            return None
+        value, provenance[label] = facts.resolve_ttm(
+            concept, ladder, anchor, required=False
+        )
+        return None if value is None else value / _MM
+
+    def balance(label: str, ladder, anchor: date, **when_absent) -> float | None:
+        value, provenance[label] = facts.resolve_instant(
+            label, ladder, anchor, **when_absent
+        )
+        return None if value is None else value / _MM
+
+    ends = _period_ends(facts)
+    a1 = anniversary(ends, as_of, 1.0)
+    a2 = anniversary(ends, as_of, 2.0)
+    a3 = anniversary(ends, as_of, 3.0)
+
+    rnd_label = "research and development expense"
+    snm_label = "selling and marketing expense"
+    filed = _Filed(
+        revenue_1y=trailing("revenue t-1y", "revenue", tags.REVENUE, a1),
+        revenue_2y=trailing("revenue t-2y", "revenue", tags.REVENUE, a2),
+        revenue_3y=trailing("revenue t-3y", "revenue", tags.REVENUE, a3),
+        gross_profit_1y=trailing(
+            "gross profit t-1y", "gross profit", tags.GROSS_PROFIT, a1
+        ),
+        ebit_1y=trailing("EBIT t-1y", "EBIT", tags.EBIT, a1),
+        da_1y=trailing("D&A t-1y", "D&A", tags.DA, a1),
+        net_income_1y=trailing("net income t-1y", "net income", tags.NET_INCOME, a1),
+        cfo_1y=trailing(
+            "cash from operations t-1y", "cash from operations", tags.CFO, a1
+        ),
+        capex_1y=trailing(
+            "capital expenditure t-1y", "capital expenditure", tags.CAPEX, a1
+        ),
+        # Operating expense lines the valuation path never resolves. Annual
+        # fallback is off: a filer that reports research spend only once a year
+        # would put a full-year figure over a trailing-twelve-month revenue, and
+        # the ratio would be wrong by whatever the year grew.
+        rnd=trailing(rnd_label, rnd_label, RND_EXPENSE, as_of),
+        snm=trailing(snm_label, snm_label, SNM_EXPENSE, as_of),
+        assets=balance("total assets", tags.TOTAL_ASSETS, as_of, required=False),
+        equity=balance("book equity", tags.EQUITY, as_of, required=False),
+        # Summed current and non-current exactly as ``build_financials`` sums the
+        # current one, so the growth rate compares like with like. Both halves
+        # default to zero when no tag reports them, which is the engine's own
+        # convention and is recorded in the provenance as a default rather than
+        # as a reading. Where nothing at all is on file the sum is zero, and
+        # growth from a zero base is reported as unavailable rather than as
+        # infinite.
+        deferred_revenue_1y=None
+        if a1 is None
+        else _add(
+            balance(
+                "deferred revenue, current t-1y",
+                tags.DEFERRED_REVENUE_CURRENT,
+                a1,
+                default_when_absent=0.0,
+            ),
+            balance(
+                "deferred revenue, non-current t-1y",
+                tags.DEFERRED_REVENUE_NONCURRENT,
+                a1,
+                default_when_absent=0.0,
+            ),
+        ),
+    )
+    return filed, provenance
+
+
+def _market_figures(
+    fin: Financials,
+    as_of: date,
+    market: MarketData | None,
+    assumptions: Assumptions,
+    notes: list[str],
+) -> _Marked:
+    """The last close by the row date, and the capitalisation and bridge it gives."""
+    if market is None:
+        notes.append(
+            "no market feed was supplied, so the seven market features and every "
+            "ratio taken over market capitalisation or enterprise value are missing"
+        )
+        return _Marked()
+    if market.today > as_of:
+        raise LookaheadError(
+            f"{fin.ticker}: the market feed for features dated {as_of} is built with "
+            f"today={market.today}. Build MarketData with today set to the "
+            "row date."
+        )
+    try:
+        series = market.prices(fin.ticker)
+    except TechvalError as exc:
+        notes.append(f"price history unavailable: {exc}")
+        return _Marked()
+
+    # A series capped correctly but ending weeks early is not a leak and will not
+    # trip the assertion, so it is reported instead. The momentum windows are
+    # measured back from the last close, which means a stale feed silently dates
+    # every market feature to whenever it stopped.
+    stale_days = (as_of - series.last_date).days
+    if stale_days > _STALE_PRICE_DAYS:
+        notes.append(
+            f"the price series ends {series.last_date}, {stale_days} days "
+            f"before the row date; the market features are measured back "
+            "from that close, not from the row date"
+        )
+    price = series.last
+    if price <= 0:
+        return _Marked(series)
+
+    # Trailing diluted weighted-average shares unless a treasury-stock count has
+    # been built onto the statements, which is the engine's own convention. A
+    # weighted average lags the count outstanding at the balance-sheet date, so
+    # for a company issuing heavily the capitalisation here is a little low. The
+    # alternative is a cover-page share count that is dated differently from
+    # every other figure on the row, and a feature store gains more from one
+    # consistent date than from a closer number.
+    market_cap = price * fin.shares_for_valuation
+    try:
+        bridge = build_ev_bridge(fin, price, assumptions)
+    except TechvalError as exc:
+        notes.append(f"enterprise value bridge unavailable: {exc}")
+        return _Marked(series, market_cap)
+    return _Marked(series, market_cap, bridge.enterprise_value, bridge.net_debt)
+
+
+def _total_debt(fin: Financials) -> float:
+    """Borrowings and finance leases, as leverage and invested capital count them."""
+    return fin.total_debt_ex_leases + fin.finance_lease_liability
+
+
+def _scale_features(
+    fin: Financials, filed: _Filed, marked: _Marked, notes: list[str]
+) -> dict[str, float | None]:
+    ev = marked.enterprise_value
+    if ev is not None and ev <= 0:
+        notes.append(
+            "scale_log_enterprise_value: NM, the bridge gives a negative "
+            f"enterprise value of {ev:,.0f}mm because net cash "
+            "exceeds the equity value, and a log has no real value there"
+        )
+    return {
+        "scale_log_revenue": _log_size(fin.revenue),
+        "scale_log_market_cap": _log_size(marked.market_cap),
+        "scale_log_enterprise_value": _log_size(ev),
+        "scale_log_total_assets": _log_size(filed.assets),
+    }
+
+
+def _growth_features(fin: Financials, filed: _Filed) -> dict[str, float | None]:
+    one_year = _growth(fin.revenue, filed.revenue_1y)
+    two_year = _cagr(fin.revenue, filed.revenue_2y, 2.0)
+    return {
+        "growth_revenue_1y": one_year,
+        "growth_revenue_cagr_2y": two_year,
+        "growth_revenue_cagr_3y": _cagr(fin.revenue, filed.revenue_3y, 3.0),
+        # Acceleration against the two-year rate rather than against last year's
+        # one-year rate, because the two-year rate needs one fewer historical
+        # anchor and is available on filers with a shorter record.
+        "growth_acceleration": _diff(one_year, two_year),
+        "growth_gross_profit_1y": _growth(fin.gross_profit, filed.gross_profit_1y),
+        "growth_deferred_revenue_1y": _growth(
+            fin.deferred_revenue, filed.deferred_revenue_1y
+        ),
+    }
+
+
+def _margin_features(fin: Financials, filed: _Filed) -> dict[str, float | None]:
+    """Each margin now, and its change on the year before."""
+
+    def free_cash_flow(cfo: float | None, capex: float | None) -> float | None:
+        return _add(cfo, None if capex is None else -abs(capex))
+
+    lines = {
+        "gross": (fin.gross_profit, filed.gross_profit_1y),
+        "ebitda": (fin.ebitda, _add(filed.ebit_1y, filed.da_1y)),
+        "ebit": (fin.ebit, filed.ebit_1y),
+        "net": (fin.net_income, filed.net_income_1y),
+        "fcf": (
+            free_cash_flow(fin.cfo, fin.capex),
+            free_cash_flow(filed.cfo_1y, filed.capex_1y),
+        ),
+    }
+    out: dict[str, float | None] = {}
+    for name, (now, year_ago) in lines.items():
+        margin = _ratio(now, fin.revenue)
+        out[f"margin_{name}"] = margin
+        out[f"margin_{name}_chg_1y"] = _diff(margin, _ratio(year_ago, filed.revenue_1y))
+    return out
+
+
+def _efficiency_features(fin: Financials, filed: _Filed) -> dict[str, float | None]:
+    return {
+        "efficiency_sbc_to_revenue": _ratio(fin.sbc, fin.revenue),
+        "efficiency_rnd_to_revenue": _ratio(filed.rnd, fin.revenue),
+        "efficiency_snm_to_revenue": _ratio(filed.snm, fin.revenue),
+        # Capital expenditure is filed as a positive outflow under
+        # ``PaymentsToAcquirePropertyPlantAndEquipment`` and as a negative under
+        # some combined tags. The absolute value is taken so the intensity is a
+        # spend rate either way rather than a sign convention.
+        "efficiency_capex_to_revenue": _ratio(
+            None if fin.capex is None else abs(fin.capex), fin.revenue
+        ),
+        "efficiency_da_to_revenue": _ratio(fin.da, fin.revenue),
+        "efficiency_opex_to_revenue": _ratio(
+            _add(fin.gross_profit, -fin.ebit), fin.revenue
+        ),
+        "efficiency_sbc_to_gross_profit": _ratio(fin.sbc, fin.gross_profit),
+    }
+
+
+def _capital_features(
+    fin: Financials, marked: _Marked, notes: list[str]
+) -> dict[str, float | None]:
+    net_debt, market_cap = marked.net_debt, marked.market_cap
+    # Net debt over EBITDA is suppressed rather than winsorized where EBITDA is
+    # not positive. Winsorization is the answer to a denominator that is small:
+    # a company with 1mm of EBITDA and 400mm of net debt belongs at the leveraged
+    # end of the column, pulled to the 99th percentile. A negative EBITDA gives a
+    # negative multiple that sorts to the conservative end, which is the opposite
+    # of the truth, and no percentile bound repairs a sign.
+    leverage = _ratio(net_debt, fin.ebitda)
+    if fin.ebitda is not None and fin.ebitda <= 0 and net_debt is not None:
+        leverage = None
+        notes.append(
+            "capital_net_debt_to_ebitda: NM, trailing EBITDA of "
+            f"{fin.ebitda:,.1f}mm is not positive, so the multiple would read as "
+            "conservative leverage when the opposite is true"
+        )
+
+    total_debt = _total_debt(fin)
+    return {
+        "capital_net_debt_to_ebitda": leverage,
+        "capital_net_debt_to_market_cap": _ratio(net_debt, market_cap),
+        "capital_net_debt_to_ev": _ratio(net_debt, marked.enterprise_value),
+        "capital_cash_to_market_cap": _ratio(
+            fin.cash + fin.short_term_investments, market_cap
+        ),
+        "capital_current_ratio": _ratio(fin.current_assets, fin.current_liabilities),
+        "capital_debt_to_capital": _ratio(
+            total_debt, None if market_cap is None else total_debt + market_cap
+        ),
+    }
+
+
+def _returns_features(
+    fin: Financials, filed: _Filed, assumptions: Assumptions, notes: list[str]
+) -> dict[str, float | None]:
+    # ROIC on book invested capital: debt plus book equity less the cash and
+    # securities that are not funding operations. A proxy and named one, because
+    # the acquired goodwill inside book equity makes it a measure of what was
+    # paid as much as of what is earned, and because the tax rate follows the
+    # engine's convention of the configured marginal rate rather than the filed
+    # effective one, which for a loss-making software filer is a reporting
+    # artefact rather than the burden on an incremental dollar.
+    tax_rate = assumptions.tax.marginal_tax_rate
+    if assumptions.tax.use_effective_rate:
+        if fin.effective_tax_rate is not None:
+            tax_rate = fin.effective_tax_rate
+        else:
+            notes.append(
+                "returns_roic_proxy: tax.use_effective_rate is set but the filed "
+                "effective rate is not meaningful for this filer, so the "
+                f"configured marginal rate of {tax_rate:.1%} is used"
+            )
+    invested = (
+        None
+        if filed.equity is None
+        else _total_debt(fin) + filed.equity - fin.cash - fin.short_term_investments
+    )
+    roic = _ratio(fin.ebit * (1.0 - tax_rate), invested)
+    if invested is not None and invested <= 0:
+        roic = None
+        notes.append(
+            "returns_roic_proxy: NM, cash and securities of "
+            f"{fin.cash + fin.short_term_investments:,.0f}mm exceed debt plus book "
+            "equity, so invested capital is negative and the return on it has no "
+            "readable sign"
+        )
+
+    cash_conversion = _ratio(fin.cfo, fin.ebitda)
+    if fin.ebitda is not None and fin.ebitda <= 0:
+        cash_conversion = None
+        notes.append(
+            "returns_cash_conversion: NM, trailing EBITDA of "
+            f"{fin.ebitda:,.1f}mm is not positive, so cash conversion against it "
+            "would carry the sign of the denominator rather than of the cash"
+        )
+
+    return {
+        "returns_roic_proxy": roic,
+        "returns_roe": _ratio(fin.net_income, filed.equity),
+        "returns_asset_turnover": _ratio(fin.revenue, filed.assets),
+        "returns_deferred_revenue_to_revenue": _ratio(
+            fin.deferred_revenue, fin.revenue
+        ),
+        "returns_cash_conversion": cash_conversion,
+    }
+
+
+def _market_features(
+    series: PriceSeries | None,
+    market: MarketData | None,
+    assumptions: Assumptions,
+    notes: list[str],
+) -> dict[str, float | None]:
+    out: dict[str, float | None] = dict.fromkeys(FEATURE_GROUPS["market"])
+    if series is None or market is None:
+        return out
+
+    year = _price_return(series, 12)
+    out["market_momentum_12m"] = year
+    out["market_momentum_6m"] = _price_return(series, 6)
+    out["market_momentum_3m"] = _price_return(series, 3)
+    out["market_realised_volatility_1y"] = _realised_volatility(series)
+    out["market_52w_range_position"] = _range_position(series)
+
+    config = assumptions.market
+    try:
+        index = market.prices(config.market_index)
+    except TechvalError as exc:
+        notes.append(f"{config.market_index} history unavailable: {exc}")
+        return out
+
+    out["market_relative_momentum_12m"] = _diff(year, _price_return(index, 12))
+    try:
+        out["market_beta"] = estimate_beta(
+            series,
+            index,
+            adjustment=config.beta_adjustment,
+            lookback_years=config.beta_lookback_years,
+        ).adjusted_beta
+    except MissingDataError as exc:
+        notes.append(f"market_beta: {exc}")
+    return out
+
+
+def _quality_features(
+    fin: Financials, filed: _Filed, facts: CompanyFacts
+) -> dict[str, float | None]:
+    def spread(values: list[float]) -> float | None:
+        return float(np.std(values, ddof=1)) if len(values) >= 4 else None
+
+    revenue = _quarterly_series(facts, tags.REVENUE, fin.as_of, 4.0)
+    growths = [
+        g
+        for _, new, old in _yoy_pairs(revenue)
+        if (g := _growth(new, old)) is not None
+    ]
+    ebit = _quarterly_series(facts, tags.EBIT, fin.as_of, 3.0)
+    margins = [
+        m
+        for end, value in sorted(ebit.items())
+        if (m := _ratio(value, revenue.get(end))) is not None
+    ]
+    # Accruals as net income less cash from operations, over total assets. The
+    # gap between the two is what accrual accounting added, and a persistently
+    # large positive gap is the classic marker of earnings that are being
+    # recognised faster than they are being collected.
+    accrual = None if fin.cfo is None else fin.net_income - fin.cfo
+    return {
+        "quality_accruals": _ratio(accrual, filed.assets),
+        "quality_revenue_volatility_3y": spread(growths),
+        "quality_margin_volatility_3y": spread(margins),
+        "quality_sbc_to_cfo": _ratio(fin.sbc, fin.cfo),
+    }
+
+
 def build_features(
     ticker: str,
     as_of: date,
@@ -951,360 +1316,26 @@ def build_features(
         )
 
     fin = build_financials(tk, facts=facts)
+    filed, provenance = _filed_figures(facts, fin.as_of)
+    marked = _market_figures(fin, as_of, market, assumptions, notes)
 
-    # Every resolution this module makes on its own account is recorded here and
-    # walked by ``assert_point_in_time`` beside the statements' own provenance.
-    # The historical anchors are a third of the row and would otherwise be
-    # unproven.
-    row_prov: dict[str, Provenance] = {}
-
-    computed: dict[str, float | None] = {}
-
-    # -- history: the same concepts, resolved at earlier anchors ------------ #
-    ends = _period_ends(facts)
-    a1 = anniversary(ends, fin.as_of, 1.0)
-    a2 = anniversary(ends, fin.as_of, 2.0)
-    a3 = anniversary(ends, fin.as_of, 3.0)
-
-    def ttm_at(label: str, concept: str, ladder, anchor: date | None, *, kind="flow"):
-        if anchor is None:
-            return None
-        value, p = facts.resolve_ttm(
-            concept, ladder, anchor, kind=kind, required=False
-        )
-        row_prov[label] = p
-        return None if value is None else value / _MM
-
-    rev_1y = ttm_at("revenue t-1y", "revenue", tags.REVENUE, a1)
-    rev_2y = ttm_at("revenue t-2y", "revenue", tags.REVENUE, a2)
-    rev_3y = ttm_at("revenue t-3y", "revenue", tags.REVENUE, a3)
-    gp_1y = ttm_at("gross profit t-1y", "gross profit", tags.GROSS_PROFIT, a1)
-    ebit_1y = ttm_at("EBIT t-1y", "EBIT", tags.EBIT, a1)
-    da_1y = ttm_at("D&A t-1y", "D&A", tags.DA, a1)
-    ni_1y = ttm_at("net income t-1y", "net income", tags.NET_INCOME, a1)
-    cfo_1y = ttm_at("cash from operations t-1y", "cash from operations", tags.CFO, a1)
-    capex_1y = ttm_at("capital expenditure t-1y", "capital expenditure", tags.CAPEX, a1)
-
-    # Operating expense lines the valuation path never resolves. Annual fallback
-    # is off: a filer that reports research spend only once a year would put a
-    # full-year figure over a trailing-twelve-month revenue, and the ratio would
-    # be wrong by whatever the year grew.
-    rnd, p_rnd = facts.resolve_ttm(
-        "research and development expense", RND_EXPENSE, fin.as_of, required=False
-    )
-    row_prov["research and development expense"] = p_rnd
-    rnd = None if rnd is None else rnd / _MM
-
-    snm, p_snm = facts.resolve_ttm(
-        "selling and marketing expense", SNM_EXPENSE, fin.as_of, required=False
-    )
-    row_prov["selling and marketing expense"] = p_snm
-    snm = None if snm is None else snm / _MM
-
-    assets, p_assets = facts.resolve_instant(
-        "total assets", tags.TOTAL_ASSETS, fin.as_of, required=False
-    )
-    row_prov["total assets"] = p_assets
-    assets = None if assets is None else assets / _MM
-
-    equity, p_equity = facts.resolve_instant(
-        "book equity", tags.EQUITY, fin.as_of, required=False
-    )
-    row_prov["book equity"] = p_equity
-    equity = None if equity is None else equity / _MM
-
-    # Deferred revenue a year back, summed current and non-current exactly as
-    # ``build_financials`` sums the current one, so the growth rate compares like
-    # with like. Both halves default to zero when no tag reports them, which is
-    # the engine's own convention and is recorded in the provenance as a default
-    # rather than as a reading. Where nothing at all is on file the sum is zero,
-    # and growth from a zero base is reported as unavailable rather than as
-    # infinite.
-    dr_1y: float | None = None
-    if a1 is not None:
-        cur, p_cur = facts.resolve_instant(
-            "deferred revenue, current t-1y",
-            tags.DEFERRED_REVENUE_CURRENT,
-            a1,
-            default_when_absent=0.0,
-        )
-        nc, p_nc = facts.resolve_instant(
-            "deferred revenue, non-current t-1y",
-            tags.DEFERRED_REVENUE_NONCURRENT,
-            a1,
-            default_when_absent=0.0,
-        )
-        row_prov["deferred revenue, current t-1y"] = p_cur
-        row_prov["deferred revenue, non-current t-1y"] = p_nc
-        dr_1y = (cur or 0.0) / _MM + (nc or 0.0) / _MM
-
-    # -- market ------------------------------------------------------------- #
-    price: float | None = None
-    series: PriceSeries | None = None
-    market_cap: float | None = None
-    enterprise_value: float | None = None
-    net_debt: float | None = None
-
-    if market is None:
-        notes.append(
-            "no market feed was supplied, so the seven market features and every "
-            "ratio taken over market capitalisation or enterprise value are missing"
-        )
-    else:
-        if market.today > as_of:
-            raise LookaheadError(
-                f"{tk}: the market feed for features dated {as_of} is built with "
-                f"today={market.today}. Build MarketData with today set to the "
-                "row date."
-            )
-        try:
-            series = market.prices(tk)
-            price = series.last
-            # A series capped correctly but ending weeks early is not a leak and
-            # will not trip the assertion, so it is reported instead. The
-            # momentum windows are measured back from the last close, which means
-            # a stale feed silently dates every market feature to whenever it
-            # stopped.
-            stale_days = (as_of - series.last_date).days
-            if stale_days > _STALE_PRICE_DAYS:
-                notes.append(
-                    f"the price series ends {series.last_date}, {stale_days} days "
-                    f"before the row date; the market features are measured back "
-                    "from that close, not from the row date"
-                )
-        except TechvalError as exc:
-            notes.append(f"price history unavailable: {exc}")
-
-    if price is not None and price > 0:
-        # Trailing diluted weighted-average shares unless a treasury-stock count
-        # has been built onto the statements, which is the engine's own
-        # convention. A weighted average lags the count outstanding at the
-        # balance-sheet date, so for a company issuing heavily the capitalisation
-        # here is a little low. The alternative is a cover-page share count that
-        # is dated differently from every other figure on the row, and a feature
-        # store gains more from one consistent date than from a closer number.
-        market_cap = price * fin.shares_for_valuation
-        try:
-            bridge = build_ev_bridge(fin, price, assumptions)
-            enterprise_value = bridge.enterprise_value
-            net_debt = bridge.net_debt
-        except TechvalError as exc:
-            notes.append(f"enterprise value bridge unavailable: {exc}")
-
-    # -- scale --------------------------------------------------------------- #
-    computed["scale_log_revenue"] = _log_size(fin.revenue)
-    computed["scale_log_market_cap"] = _log_size(market_cap)
-    computed["scale_log_enterprise_value"] = _log_size(enterprise_value)
-    computed["scale_log_total_assets"] = _log_size(assets)
-    if enterprise_value is not None and enterprise_value <= 0:
-        notes.append(
-            "scale_log_enterprise_value: NM, the bridge gives a negative "
-            f"enterprise value of {enterprise_value:,.0f}mm because net cash "
-            "exceeds the equity value, and a log has no real value there"
-        )
-
-    # -- growth -------------------------------------------------------------- #
-    g1 = _growth(fin.revenue, rev_1y)
-    g2 = _cagr(fin.revenue, rev_2y, 2.0)
-    computed["growth_revenue_1y"] = g1
-    computed["growth_revenue_cagr_2y"] = g2
-    computed["growth_revenue_cagr_3y"] = _cagr(fin.revenue, rev_3y, 3.0)
-    # Acceleration against the two-year rate rather than against last year's
-    # one-year rate, because the two-year rate needs one fewer historical anchor
-    # and is available on filers with a shorter record.
-    computed["growth_acceleration"] = _diff(g1, g2)
-    computed["growth_gross_profit_1y"] = _growth(fin.gross_profit, gp_1y)
-    computed["growth_deferred_revenue_1y"] = _growth(fin.deferred_revenue, dr_1y)
-
-    # -- margin -------------------------------------------------------------- #
-    fcf = _add(fin.cfo, None if fin.capex is None else -abs(fin.capex))
-    fcf_1y = _add(cfo_1y, None if capex_1y is None else -abs(capex_1y))
-    ebitda_1y = _add(ebit_1y, da_1y)
-
-    m_gross = _ratio(fin.gross_profit, fin.revenue)
-    m_ebitda = _ratio(fin.ebitda, fin.revenue)
-    m_ebit = _ratio(fin.ebit, fin.revenue)
-    m_net = _ratio(fin.net_income, fin.revenue)
-    m_fcf = _ratio(fcf, fin.revenue)
-
-    computed["margin_gross"] = m_gross
-    computed["margin_ebitda"] = m_ebitda
-    computed["margin_ebit"] = m_ebit
-    computed["margin_net"] = m_net
-    computed["margin_fcf"] = m_fcf
-    computed["margin_gross_chg_1y"] = _diff(m_gross, _ratio(gp_1y, rev_1y))
-    computed["margin_ebitda_chg_1y"] = _diff(m_ebitda, _ratio(ebitda_1y, rev_1y))
-    computed["margin_ebit_chg_1y"] = _diff(m_ebit, _ratio(ebit_1y, rev_1y))
-    computed["margin_net_chg_1y"] = _diff(m_net, _ratio(ni_1y, rev_1y))
-    computed["margin_fcf_chg_1y"] = _diff(m_fcf, _ratio(fcf_1y, rev_1y))
-
-    # -- efficiency ---------------------------------------------------------- #
-    computed["efficiency_sbc_to_revenue"] = _ratio(fin.sbc, fin.revenue)
-    computed["efficiency_rnd_to_revenue"] = _ratio(rnd, fin.revenue)
-    computed["efficiency_snm_to_revenue"] = _ratio(snm, fin.revenue)
-    # Capital expenditure is filed as a positive outflow under
-    # ``PaymentsToAcquirePropertyPlantAndEquipment`` and as a negative under some
-    # combined tags. The absolute value is taken so the intensity is a spend rate
-    # either way rather than a sign convention.
-    computed["efficiency_capex_to_revenue"] = _ratio(
-        None if fin.capex is None else abs(fin.capex), fin.revenue
-    )
-    computed["efficiency_da_to_revenue"] = _ratio(fin.da, fin.revenue)
-    computed["efficiency_opex_to_revenue"] = _ratio(
-        _add(fin.gross_profit, -fin.ebit), fin.revenue
-    )
-    computed["efficiency_sbc_to_gross_profit"] = _ratio(fin.sbc, fin.gross_profit)
-
-    # -- capital ------------------------------------------------------------- #
-    # Net debt over EBITDA is suppressed rather than winsorized where EBITDA is
-    # not positive. Winsorization is the answer to a denominator that is small:
-    # a company with 1mm of EBITDA and 400mm of net debt belongs at the leveraged
-    # end of the column, pulled to the 99th percentile. A negative EBITDA gives a
-    # negative multiple that sorts to the conservative end, which is the opposite
-    # of the truth, and no percentile bound repairs a sign.
-    if fin.ebitda is not None and fin.ebitda <= 0 and net_debt is not None:
-        computed["capital_net_debt_to_ebitda"] = None
-        notes.append(
-            "capital_net_debt_to_ebitda: NM, trailing EBITDA of "
-            f"{fin.ebitda:,.1f}mm is not positive, so the multiple would read as "
-            "conservative leverage when the opposite is true"
-        )
-    else:
-        computed["capital_net_debt_to_ebitda"] = _ratio(net_debt, fin.ebitda)
-
-    computed["capital_net_debt_to_market_cap"] = _ratio(net_debt, market_cap)
-    computed["capital_net_debt_to_ev"] = _ratio(net_debt, enterprise_value)
-    computed["capital_cash_to_market_cap"] = _ratio(
-        fin.cash + fin.short_term_investments, market_cap
-    )
-    computed["capital_current_ratio"] = _ratio(
-        fin.current_assets, fin.current_liabilities
-    )
-    total_debt = fin.total_debt_ex_leases + fin.finance_lease_liability
-    computed["capital_debt_to_capital"] = _ratio(
-        total_debt, None if market_cap is None else total_debt + market_cap
-    )
-
-    # -- returns -------------------------------------------------------------- #
-    # ROIC on book invested capital: debt plus book equity less the cash and
-    # securities that are not funding operations. A proxy and named one, because
-    # the acquired goodwill inside book equity makes it a measure of what was
-    # paid as much as of what is earned, and because the tax rate follows the
-    # engine's convention of the configured marginal rate rather than the filed
-    # effective one, which for a loss-making software filer is a reporting
-    # artefact rather than the burden on an incremental dollar.
-    tax_rate = assumptions.tax.marginal_tax_rate
-    if assumptions.tax.use_effective_rate:
-        if fin.effective_tax_rate is not None:
-            tax_rate = fin.effective_tax_rate
-        else:
-            notes.append(
-                "returns_roic_proxy: tax.use_effective_rate is set but the filed "
-                "effective rate is not meaningful for this filer, so the "
-                f"configured marginal rate of {tax_rate:.1%} is used"
-            )
-    invested = (
-        None
-        if equity is None
-        else total_debt + equity - fin.cash - fin.short_term_investments
-    )
-    if invested is not None and invested <= 0:
-        computed["returns_roic_proxy"] = None
-        notes.append(
-            "returns_roic_proxy: NM, cash and securities of "
-            f"{fin.cash + fin.short_term_investments:,.0f}mm exceed debt plus book "
-            "equity, so invested capital is negative and the return on it has no "
-            "readable sign"
-        )
-    else:
-        computed["returns_roic_proxy"] = _ratio(fin.ebit * (1.0 - tax_rate), invested)
-
-    computed["returns_roe"] = _ratio(fin.net_income, equity)
-    computed["returns_asset_turnover"] = _ratio(fin.revenue, assets)
-    computed["returns_deferred_revenue_to_revenue"] = _ratio(
-        fin.deferred_revenue, fin.revenue
-    )
-    if fin.ebitda is not None and fin.ebitda <= 0:
-        computed["returns_cash_conversion"] = None
-        notes.append(
-            "returns_cash_conversion: NM, trailing EBITDA of "
-            f"{fin.ebitda:,.1f}mm is not positive, so cash conversion against it "
-            "would carry the sign of the denominator rather than of the cash"
-        )
-    else:
-        computed["returns_cash_conversion"] = _ratio(fin.cfo, fin.ebitda)
+    computed = {
+        **_scale_features(fin, filed, marked, notes),
+        **_growth_features(fin, filed),
+        **_margin_features(fin, filed),
+        **_efficiency_features(fin, filed),
+        **_capital_features(fin, marked, notes),
+        **_returns_features(fin, filed, assumptions, notes),
+        **_market_features(marked.series, market, assumptions, notes),
+        **_quality_features(fin, filed, facts),
+    }
     # The rule of forty: revenue growth plus free cash flow margin. The single
     # number the software cross-section is actually traded on, and a genuine
     # interaction rather than a restatement of its two parts, since the market
     # prices 40% growth at breakeven and 10% growth at a 30% margin alike.
-    computed["returns_rule_of_40"] = _add(g1, m_fcf)
-
-    # -- market --------------------------------------------------------------- #
-    if series is None:
-        for name in FEATURE_GROUPS["market"]:
-            computed[name] = None
-    else:
-        r12 = _price_return(series, 12)
-        computed["market_momentum_12m"] = r12
-        computed["market_momentum_6m"] = _price_return(series, 6)
-        computed["market_momentum_3m"] = _price_return(series, 3)
-
-        index_symbol = assumptions.market.market_index
-        index_series: PriceSeries | None = None
-        try:
-            index_series = market.prices(index_symbol)
-        except TechvalError as exc:
-            notes.append(f"{index_symbol} history unavailable: {exc}")
-
-        if index_series is None:
-            computed["market_relative_momentum_12m"] = None
-            computed["market_beta"] = None
-        else:
-            computed["market_relative_momentum_12m"] = _diff(
-                r12, _price_return(index_series, 12)
-            )
-            try:
-                beta = estimate_beta(
-                    series,
-                    index_series,
-                    adjustment=assumptions.market.beta_adjustment,
-                    lookback_years=assumptions.market.beta_lookback_years,
-                )
-                computed["market_beta"] = beta.adjusted_beta
-            except MissingDataError as exc:
-                computed["market_beta"] = None
-                notes.append(f"market_beta: {exc}")
-
-        computed["market_realised_volatility_1y"] = _realised_volatility(series)
-        computed["market_52w_range_position"] = _range_position(series)
-
-    # -- quality --------------------------------------------------------------- #
-    # Accruals as net income less cash from operations, over total assets. The
-    # gap between the two is what accrual accounting added, and a persistently
-    # large positive gap is the classic marker of earnings that are being
-    # recognised faster than they are being collected.
-    accrual = None if fin.cfo is None else fin.net_income - fin.cfo
-    computed["quality_accruals"] = _ratio(accrual, assets)
-
-    rev_q = _quarterly_series(facts, tags.REVENUE, fin.as_of, 4.0)
-    growths = [
-        g for _, new, old in _yoy_pairs(rev_q) if (g := _growth(new, old)) is not None
-    ]
-    computed["quality_revenue_volatility_3y"] = (
-        float(np.std(growths, ddof=1)) if len(growths) >= 4 else None
+    computed["returns_rule_of_40"] = _add(
+        computed["growth_revenue_1y"], computed["margin_fcf"]
     )
-
-    ebit_q = _quarterly_series(facts, tags.EBIT, fin.as_of, 3.0)
-    margins = [
-        m
-        for end, value in sorted(ebit_q.items())
-        if (m := _ratio(value, rev_q.get(end))) is not None
-    ]
-    computed["quality_margin_volatility_3y"] = (
-        float(np.std(margins, ddof=1)) if len(margins) >= 4 else None
-    )
-
-    computed["quality_sbc_to_cfo"] = _ratio(fin.sbc, fin.cfo)
 
     # The contract, enforced rather than trusted. A feature added to the
     # computation and not to FEATURE_GROUPS would silently change the width of
@@ -1328,12 +1359,12 @@ def build_features(
         missing=[n for n in FEATURE_NAMES if values[n] is None],
         notes=notes,
         statement_date=fin.as_of,
-        provenance=row_prov,
+        provenance=provenance,
     )
 
     # Proven before the row leaves this function, so a leaked row never reaches a
     # panel, a matrix or a fit.
-    assert_point_in_time(row, fin, prices=series)
+    assert_point_in_time(row, fin, prices=marked.series)
     return row
 
 

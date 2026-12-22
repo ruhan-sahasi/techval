@@ -53,17 +53,18 @@ close the model's own orderings sit to it, so a model that beat the baseline by
 imitating it is visible rather than merely suspected.
 
 **2. Pair leakage runs through symmetry, through transitivity, and through
-time, and the third is the one that costs the most.** ``peer_pairs`` emits both
-(A, B) and (B, A), so a random split puts one fact on each side of it. Worse,
-the groups are near-cliques: a proxy that names twenty companies asserts one
-relationship, and splitting the hundreds of pairs it generates at random leaves
-the test set a paraphrase of the training set. The split here is therefore by
-DATE, on the proxy's filing date, with a 365-day embargo. The embargo is not
-the usual forward-label embargo, because a compensation peer group is known on
-the day it is filed and there is nothing in the future to overlap. It is there
-for a different reason: a filer's next proxy repeats most of its previous one,
-so without a year of separation the test question is whether the model can
-recall a list it was shown eleven months earlier.
+time, and the third is the one that costs the most.** Where two filers both
+disclose a group, 61% of the namings run both ways, so a random split would put
+(A, B) on one side of it and (B, A) on the other. Worse, the groups are
+near-cliques: a proxy that names twenty companies asserts one relationship, and
+splitting its twenty pairs at random leaves the test set a paraphrase of the
+training set. The split here is therefore by DATE, on the proxy's filing date,
+with a 365-day embargo. The embargo is not the usual forward-label embargo,
+because a compensation peer group is known on the day it is filed and there is
+nothing in the future to overlap. It is there for a different reason: a filer
+names 91% of one year's peers again the next, so without a year of separation
+the test question is whether the model can recall a list it was shown eleven
+months earlier.
 
 That still leaves the filer itself. ``evaluate_peer_encoder`` therefore reports
 two numbers and names them, because they answer two different questions a bank
@@ -283,18 +284,6 @@ class PeerDataset:
             if (g.ticker, g.fiscal_year) == key:
                 return g
         raise MissingDataError("peer group", ticker=key[0], hint=f"fiscal year {key[1]}")
-
-    def rows(self) -> list[tuple[str, Any]]:
-        filed = [e.filed for e in self.examples]
-        return [
-            ("Disclosed pairs", len(self.examples)),
-            ("Distinct queries", len(self.queries)),
-            ("Candidate universe", len(self.universe)),
-            ("Panel dates", len(self.panel_dates)),
-            ("Earliest proxy", min(filed) if filed else None),
-            ("Latest proxy", max(filed) if filed else None),
-            ("Pairs dropped", sum(self.dropped.values())),
-        ]
 
 
 def build_dataset(
@@ -1164,39 +1153,6 @@ class PeerEncoder:
                 break
         return out
 
-    def to_frame(self) -> pd.DataFrame:
-        return pd.DataFrame(
-            self.embeddings,
-            index=pd.Index(self.tickers, name="ticker"),
-            columns=[f"peer_{i:03d}" for i in range(self.embeddings.shape[1])],
-        )
-
-    def rows(self) -> list[tuple[str, Any]]:
-        out: list[tuple[str, Any]] = [
-            ("Companies", len(self.tickers)),
-            ("Embedding width", int(self.embeddings.shape[1])),
-            ("Text weight", self.text_weight),
-            ("Universe embedded at", str(self.fit_date)),
-            (
-                "Trained on filings through",
-                "not recorded" if self.trained_through is None else str(self.trained_through),
-            ),
-            (
-                "Filers that were a training query",
-                len(self.trained_filers) if self.trained_filers else "not recorded",
-            ),
-            ("Parameters", self.encoder.n_parameters if self.encoder else 0),
-        ]
-        if self.warm is not None and self.cold is not None:
-            out.append(
-                (
-                    "Warm against cold NDCG",
-                    f"{self.warm.score:.4f} on {self.warm.n_observations:,} against "
-                    f"{self.cold.score:.4f} on {self.cold.n_observations:,}",
-                )
-            )
-        return out
-
     # -- persistence ------------------------------------------------------- #
 
     def save(self, path: str | Path) -> Path:
@@ -1429,10 +1385,6 @@ def fit_peer_encoder(
     headline = whole.headline if whole is not None else evaluation
     card = ModelCard(
         name="peer encoder (two-tower contrastive, InfoNCE)",
-        task=(
-            "rank a candidate universe by comparability to a target company, "
-            "trained on compensation peer groups the filers disclosed themselves"
-        ),
         trained_through=cut,
         n_train=len(train_pairs),
         features=(list(MATRIX_COLUMNS) if weight < 1.0 else [])
@@ -1772,24 +1724,6 @@ class PeerEvaluation:
     relevance: dict[tuple[str, int], dict[str, float]] = field(default_factory=dict)
     rankings: dict[str, dict[tuple[str, int], list[str]]] = field(default_factory=dict)
     warm_queries: frozenset[tuple[str, int]] = frozenset()
-
-    def rows(self) -> list[tuple[str, Any]]:
-        return [
-            ("Queries scored", self.n_queries),
-            ("Folds", len(self.folds)),
-            ("k", self.k),
-            ("Encoder NDCG@%d" % self.k, self.headline.score),
-            ("Popularity prior NDCG@%d" % self.k, self.headline.baseline_score),
-            ("Beats the popularity prior", self.headline.beat_baseline),
-            ("Correlation with the popularity order", self.collapse),
-            ("Recall ceiling from universe coverage", self.coverage.get("in_universe")),
-        ]
-
-    def verdict(self) -> str:
-        lines = [self.headline.verdict()]
-        for name, result in self.against.items():
-            lines.append(f"against {name}: {result.verdict()}")
-        return "\n".join(lines)
 
 
 def evaluate_peer_encoder(

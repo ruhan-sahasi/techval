@@ -45,6 +45,7 @@ from .terminal import (
     format_money,
     format_pct,
     make_console,
+    plain_table,
     print_notes,
     print_refusal,
     print_rule,
@@ -105,54 +106,41 @@ def _dollars(v: float | None, dp: int = 2) -> str:
     return f"$({abs(v):,.{dp}f})" if v < 0 else f"${v:,.{dp}f}"
 
 
-
 # --------------------------------------------------------------------------- #
 # segment tables
 # --------------------------------------------------------------------------- #
 
 
-def _segment_table(rows, *, title: str, residual_label: str, consolidated: float,
-                   residual: float, geography: bool) -> Table:
-    t = Table(title=title, title_justify="left", box=None, pad_edge=False)
-    t.add_column("Segment" if not geography else "Geography", overflow="fold")
+def _segment_table(report) -> Table:
+    t = plain_table("As reported")
+    t.add_column("Segment", overflow="fold")
     t.add_column("Revenue", justify="right")
     # Each share is of consolidated revenue, as segments.py strikes it, so with
     # intersegment revenue eliminated the column sums past 100%. "% of total"
     # left the reader to guess which total, against a flag that gives a share
     # of the segments' own revenue.
     t.add_column("% of consolidated", justify="right")
-    if not geography:
-        t.add_column("Operating income", justify="right")
-        t.add_column("Margin", justify="right")
-        t.add_column("D&A", justify="right")
-        t.add_column("Capex", justify="right")
-    t.add_column("Assets" if not geography else "Long-lived assets", justify="right")
-    for s in rows:
-        cells = [s.name, format_money(s.revenue), format_pct(s.revenue_share)]
-        if not geography:
-            cells += [
-                format_money(s.operating_income),
-                format_pct(s.margin),
-                format_money(s.da),
-                format_money(s.capex),
-            ]
-        cells.append(format_money(s.assets))
-        t.add_row(*cells)
-    blanks = [""] * (4 if not geography else 0)
-    t.add_row(
-        Text(residual_label, style="yellow"),
-        Text(format_money(residual), style="yellow"),
-        "",
-        *blanks,
-        "",
-    )
-    t.add_row(
-        Text("Consolidated revenue", style="bold"),
-        Text(format_money(consolidated), style="bold"),
-        "",
-        *blanks,
-        "",
-    )
+    t.add_column("Operating income", justify="right")
+    t.add_column("Margin", justify="right")
+    t.add_column("D&A", justify="right")
+    t.add_column("Capex", justify="right")
+    t.add_column("Assets", justify="right")
+    for s in report.segments:
+        t.add_row(
+            s.name,
+            format_money(s.revenue),
+            format_pct(s.revenue_share),
+            format_money(s.operating_income),
+            format_pct(s.margin),
+            format_money(s.da),
+            format_money(s.capex),
+            format_money(s.assets),
+        )
+    for label, value, style in (
+        ("Unallocated / eliminations", report.unallocated, "yellow"),
+        ("Consolidated revenue", report.consolidated_revenue, "bold"),
+    ):
+        t.add_row(Text(label, style=style), Text(format_money(value), style=style))
     return t
 
 
@@ -167,7 +155,7 @@ def _render_reconciliation(report) -> None:
     """
     total = sum(s.revenue for s in report.segments if s.revenue is not None)
     print_rule(console, "Reconciliation")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     t.add_column("", style="dim", overflow="fold")
@@ -452,7 +440,7 @@ def _gap_reading(gap: float) -> str:
 
 def _render_sotp(result, fin, report) -> None:
     print_rule(console, "The parts")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("Segment", overflow="fold")
     t.add_column("Metric", no_wrap=True)
     t.add_column("Value", justify="right")
@@ -473,7 +461,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(t)
 
     print_rule(console, "Where each multiple came from")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("Segment", no_wrap=True)
     t.add_column("Applied", justify="right", no_wrap=True)
     t.add_column("Source", overflow="fold", style="dim")
@@ -488,7 +476,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(t)
 
     print_rule(console, "The holding company")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     t.add_column("", style="dim", overflow="fold")
@@ -528,7 +516,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(t)
 
     print_rule(console, "Bridge to equity value per share")
-    t = Table(box=None, pad_edge=False)
+    t = plain_table()
     t.add_column("")
     t.add_column("", justify="right")
     for label, value in result.rows():
@@ -669,16 +657,7 @@ def sotp(
             f"{report.as_of}. Consolidated figures are the trailing twelve months "
             f"to {fin.as_of} at {dollars(price)} a share.[/dim]\n"
         )
-        console.print(
-            _segment_table(
-                report.segments,
-                title="As reported",
-                residual_label="Unallocated / eliminations",
-                consolidated=report.consolidated_revenue,
-                residual=report.unallocated,
-                geography=False,
-            )
-        )
+        console.print(_segment_table(report))
         _render_reconciliation(report)
 
         # The parts and the whole are read over two different windows whenever a
@@ -693,7 +672,6 @@ def sotp(
             bridge,
             report.segments,
             loaded["multiples"],
-            assumptions,
             corporate_cost=loaded["corporate_cost"],
             corporate_multiple=loaded["corporate_multiple"],
             corporate_multiple_source=loaded["corporate_multiple_source"],

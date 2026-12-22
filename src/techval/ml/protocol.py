@@ -191,20 +191,6 @@ class EvalResult:
             + " the fold-to-fold noise."
         )
 
-    def rows(self) -> list[tuple[str, Any]]:
-        return [
-            ("Metric", self.metric),
-            ("Model score", self.score),
-            (f"Baseline ({self.baseline_name})", self.baseline_score),
-            ("Lift", self.lift),
-            ("Observations", self.n_observations),
-            (
-                "Per-query scores" if self.fold_unit == "query" else "Folds",
-                len(self.folds),
-            ),
-            ("Beats baseline", self.beat_baseline),
-        ]
-
 
 @dataclass
 class ModelCard:
@@ -216,7 +202,6 @@ class ModelCard:
     """
 
     name: str
-    task: str
     trained_through: date
     n_train: int
     features: list[str]
@@ -224,27 +209,6 @@ class ModelCard:
     evaluation: EvalResult | None = None
     limitations: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
-
-    def rows(self) -> list[tuple[str, Any]]:
-        out: list[tuple[str, Any]] = [
-            ("Model", self.name),
-            ("Task", self.task),
-            ("Trained through", str(self.trained_through)),
-            ("Training observations", self.n_train),
-            ("Features", len(self.features)),
-        ]
-        if self.evaluation is not None:
-            out.extend(self.evaluation.rows())
-        return out
-
-    def summary(self) -> str:
-        head = (
-            f"{self.name}: {self.task}, fitted on {self.n_train:,} observations "
-            f"through {self.trained_through} across {len(self.features):,} features."
-        )
-        if self.evaluation is None:
-            return head + " Not evaluated."
-        return head + " " + sentence_case(self.evaluation.verdict())
 
 
 def spearman(x: np.ndarray, y: np.ndarray) -> float | None:

@@ -69,7 +69,6 @@ class EVBridge:
     convertible_debt: float
     convertible_in_debt: float
     finance_lease: float
-    operating_lease: float
     operating_lease_in_debt: float
     preferred: float
     nci: float
@@ -383,7 +382,6 @@ def build_ev_bridge(
         convertible_debt=fin.convertible_debt,
         convertible_in_debt=convertible_in_debt,
         finance_lease=finance_lease,
-        operating_lease=fin.operating_lease_liability,
         operating_lease_in_debt=operating_lease_in_debt,
         preferred=fin.preferred,
         nci=fin.nci,

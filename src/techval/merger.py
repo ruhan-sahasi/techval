@@ -172,8 +172,6 @@ class Consideration:
     # Convertible notes the offer converts: the bridge at the offer price carries
     # them as equity, so the price buys their shares and no liability survives.
     convertible_converted: float = 0.0
-    # Their shares the price buys on top of diluted WASO, which left them out.
-    conversion_shares_bought: float = 0.0
 
     @property
     def target_net_debt(self) -> float:
@@ -391,34 +389,6 @@ class PurchaseAccounting:
     accretion_by_year: list[tuple[int, float, float | None]]
     notes: list[str] = field(default_factory=list)
     checks: list[str] = field(default_factory=list)
-
-    def to_frame(self) -> pd.DataFrame:
-        return pd.DataFrame(
-            [
-                {
-                    "Year": y.year,
-                    "Revenue": y.revenue,
-                    "EBITDA": y.ebitda,
-                    "Cost to achieve, inside EBITDA": y.cost_to_achieve,
-                    "Intangible amortisation": y.intangible_amortisation,
-                    "EBIT": y.ebit,
-                    "Interest on acquisition debt": y.interest,
-                    "Pre-tax income": y.pretax_income,
-                    "Taxes": y.taxes,
-                    "Cash taxes": y.cash_taxes,
-                    "Net income": y.net_income,
-                    "Diluted shares (mm)": y.shares,
-                    "Pro forma EPS": y.eps,
-                    "Acquisition debt, closing": y.debt_balance,
-                    "Change in working capital": y.change_in_working_capital,
-                    "Free cash flow": y.cash_flow,
-                    "Debt repaid": y.debt_repaid,
-                    "Loss carried forward": y.carryforward,
-                    "Of which the target's, under its cap": y.capped_carryforward,
-                }
-                for y in self.years
-            ]
-        )
 
 
 @dataclass
@@ -753,7 +723,6 @@ def build_consideration(
         target_debt_repaid=repaid,
         refinancing_premium_paid=premium_paid,
         convertible_converted=converted,
-        conversion_shares_bought=bought,
     )
 
 
