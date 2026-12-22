@@ -19756,7 +19756,7 @@ window.TECHVAL = {
     34596.1
    ],
    [
-    "+ Target net debt assumed",
+    "- Target net cash acquired",
     -1777.8
    ],
    [

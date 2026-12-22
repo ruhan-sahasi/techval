@@ -178,11 +178,16 @@ class Consideration:
         return self.enterprise_purchase_price - self.equity_purchase_price
 
     def rows(self) -> list[tuple[str, float]]:
+        assumed = (
+            "- Target net cash acquired"
+            if self.target_net_debt < 0
+            else "+ Target net debt assumed"
+        )
         return [
             ("Offer price per share", self.offer_price),
             ("Premium to unaffected price", self.premium),
             ("Equity purchase price", self.equity_purchase_price),
-            ("+ Target net debt assumed", self.target_net_debt),
+            (assumed, self.target_net_debt),
         ] + (
             [("  of which borrowings repaid at close", self.target_debt_repaid)]
             if self.target_debt_repaid
@@ -597,6 +602,42 @@ def _net_position(net_debt: float) -> str:
     if net_debt >= 0:
         return f"net debt of {net_debt:,.0f}mm"
     return f"net cash of {-net_debt:,.0f}mm"
+
+
+def _leverage_path(
+    at_close: float,
+    at_horizon: float,
+    earnings: tuple[float, float],
+    label: str,
+    year: int,
+) -> str:
+    """Net debt at close and at the horizon, each over its own year's ``earnings``.
+
+    Only net debt is divided. A multiple of net cash grows as earnings shrink
+    and measures no leverage: DDOG buying MDB in stock read "-75.6x".
+    """
+    first, last = earnings
+    opening = f"Pro forma {_net_position(at_close)} at close"
+    ending = _net_position(at_horizon)
+    if at_close < 0 and at_horizon < 0:
+        verb = "rises" if at_horizon < at_close else "falls"
+        return f"{opening} {verb} to {-at_horizon:,.0f}mm by year {year}."
+    if at_close < 0:
+        return (
+            f"{opening} turns to {ending} by year {year}, "
+            f"{at_horizon / last:,.1f}x {label}."
+        )
+    # The headline check divides the same net debt by trailing pro forma
+    # EBITDA. This one divides by year one, after the deferred revenue haircut,
+    # so it names the year: DDOG for MDB gave 145.4x and 149.3x.
+    opening += f" is {at_close / first:,.1f}x year-one {label}, "
+    if at_horizon < 0:
+        return f"{opening}turning to {ending} by year {year}."
+    direction = "falling" if at_horizon < at_close else "rising"
+    return (
+        f"{opening}{direction} to {ending} and {at_horizon / last:,.1f}x by "
+        f"year {year}."
+    )
 
 
 def build_consideration(
@@ -2339,21 +2380,25 @@ def _purchase_accounting_checks(
     horizon_den = horizon.ebitda + horizon.cost_to_achieve + rent
     if years[0].cost_to_achieve or horizon.cost_to_achieve:
         label += " before the cost to achieve"
-    if not quotable:
+    # Net debt is quoted on earnings, and net cash needs none.
+    divisors = [
+        den
+        for net_debt, den in (
+            (net_debt_close, open_den),
+            (net_debt_horizon, horizon_den),
+        )
+        if net_debt >= 0
+    ]
+    if divisors and not quotable:
         checks.append(
             "Pro forma leverage is not shown: operating leases are counted as debt, so "
             "the denominator has to be taken before rent, and one of the two filers "
             "does not report an operating lease cost for EBITDAR to be formed."
         )
-    elif open_den > 0 and horizon_den > 0:
-        # The direction is read off the figures rather than assumed. A combined
-        # company that burns cash levers up over the horizon, and a check that
-        # says "falling" on the way to a worse number is worse than no check. A
-        # negative balance is quoted as net cash, on the headline check's wording.
-        direction = "falling" if net_debt_horizon < net_debt_close else "rising"
+    elif all(den > 0 for den in divisors):
         cash = (
             "cash retained on the balance sheet"
-            if direction == "falling"
+            if net_debt_horizon < net_debt_close
             else "cash drawn down from the balance sheet"
         )
         # A facility nothing reached "ran from" one figure to the same one, and
@@ -2379,15 +2424,14 @@ def _purchase_accounting_checks(
                 f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained "
                 "on the balance sheet, or drawn down to fund losses."
             )
-        # The headline check divides the same net debt by trailing pro forma
-        # EBITDA. This one divides by year one, after the deferred revenue
-        # haircut, so it names the year: DDOG for MDB gave 145.4x and 149.3x.
-        checks.append(
-            f"Pro forma {_net_position(net_debt_close)} at close is "
-            f"{net_debt_close / open_den:,.1f}x year-one {label}, {direction} to "
-            f"{_net_position(net_debt_horizon)} and "
-            f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. {facility}"
+        path = _leverage_path(
+            net_debt_close,
+            net_debt_horizon,
+            (open_den, horizon_den),
+            label,
+            horizon.year,
         )
+        checks.append(f"{path} {facility}")
     else:
         checks.append(
             f"Pro forma leverage is not shown: combined {label} is not positive in "
@@ -2510,7 +2554,16 @@ def run_merger(
     # permits. The bridge owns that decision, so it is asked rather than assumed.
     acq_den, den_label = acq_bridge.multiple_denominator(acq_fin)
     tgt_den, _ = tgt_bridge.multiple_denominator(tgt_fin)
-    if acq_den is not None and tgt_den is not None:
+    # Cash spent on the deal leaves the balance sheet, so it RAISES net debt; the
+    # purchase-accounting leverage check reads the same figure.
+    pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
+    standalone = _net_debt(acq_bridge)
+    if pf_net_debt < 0:
+        checks.append(
+            f"Pro forma {_net_position(pf_net_debt)} leaves no leverage to quote, "
+            f"against {_net_position(standalone)} standalone."
+        )
+    elif acq_den is not None and tgt_den is not None:
         syn = assumptions.merger.synergies
         pf_earnings = (
             acq_den
@@ -2518,17 +2571,11 @@ def run_merger(
             + (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
             * syn.phase_in_year_one
         )
-        # Cash spent on the deal leaves the balance sheet, so it RAISES net
-        # debt; the purchase-accounting leverage check reads the same figure.
-        pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
         if pf_earnings > 0:
             line = (
-                f"Pro forma {_net_position(pf_net_debt)} is {pf_net_debt / pf_earnings:,.1f}x pro forma "
-                f"{den_label}"
+                f"Pro forma {_net_position(pf_net_debt)} is "
+                f"{pf_net_debt / pf_earnings:,.1f}x pro forma {den_label}"
             )
-            # A multiple of net cash grows as earnings shrink and measures no
-            # leverage: DDOG read "-51.1x standalone". It is said in words.
-            standalone = _net_debt(acq_bridge)
             if standalone < 0:
                 line += f", against {_net_position(standalone)} standalone"
             elif acq_den > 0:

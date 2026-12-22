@@ -744,7 +744,7 @@ def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
     consideration and to one place in the accretion."""
     text = _datadog_buys_zscaler(tmp_path)
     assert " Offer price per share $215.93 Premium " in text
-    assert " Equity purchase price 34,596 + Target net debt assumed " in text
+    assert " Equity purchase price 34,596 - Target net cash acquired (1,778) " in text
     assert re.search(
         r" Exchange ratio \(acquirer shares per target share\) \d\.\d\d "
         r"New acquirer shares issued \(mm\) [\d,]+\.\d New debt raised [\d,]+ "
