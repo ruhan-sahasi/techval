@@ -1083,12 +1083,11 @@ ARTIFACT_UNIVERSE = ("DDOG", "CRWD", "MDB", "ZS")
 def test_the_build_writes_the_three_files_the_commands_read(tmp_path):
     """Nothing in the repository could write these before, which is the finding.
 
-    ``techval peers`` and the value report's peer section both read
-    peer_groups.json, peer_panel.json and peer_item1.json off disk, and the
-    three functions that produce them, ``collect_peer_groups`` here,
-    ``features.build_panel`` and ``text.build_corpus``, were reachable only from
-    their own tests. The committed fixtures could be read forever and never
-    refreshed.
+    ``techval peers`` reads peer_groups.json, peer_panel.json and
+    peer_item1.json off disk, and the three functions that produce them,
+    ``collect_peer_groups`` here, ``features.build_panel`` and
+    ``text.build_corpus``, were reachable only from their own tests. The
+    committed fixtures could be read forever and never refreshed.
 
     The contract under test is that the writer and the production readers agree,
     so the files are read back through ``commands_peers``' own loaders rather

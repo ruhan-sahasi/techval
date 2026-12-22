@@ -1927,15 +1927,15 @@ def _unreadable(
 # --------------------------------------------------------------------------- #
 # Building the three artifacts the peer model reads
 #
-# The models in this package consume recorded artifacts: `techval peers` and the
-# value report's peer section both read peer_groups.json, peer_panel.json and
-# peer_item1.json off disk. Until this section existed, nothing in the
-# repository could write them. ``collect_peer_groups`` here,
-# ``features.build_panel`` and ``text.build_corpus`` were each reachable only
-# from their own tests, so the committed fixtures could be read forever and
-# never refreshed, and a reader who wanted to run the model over a different
-# universe had no way in. That is a worse failure than a wrong number: a number
-# can be checked, and a pipeline nobody can run cannot be checked at all.
+# The models in this package consume recorded artifacts: `techval peers` reads
+# peer_groups.json, peer_panel.json and peer_item1.json off disk. Until this
+# section existed, nothing in the repository could write them.
+# ``collect_peer_groups`` here, ``features.build_panel`` and
+# ``text.build_corpus`` were each reachable only from their own tests, so the
+# committed fixtures could be read forever and never refreshed, and a reader who
+# wanted to run the model over a different universe had no way in. That is a
+# worse failure than a wrong number: a number can be checked, and a pipeline
+# nobody can run cannot be checked at all.
 #
 #     TECHVAL_SEC_EMAIL=you@example.com python -m techval.ml.peer_labels out/peers
 #
@@ -2261,8 +2261,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         prog="python -m techval.ml.peer_labels",
         description=(
             "Build peer_groups.json, peer_panel.json and peer_item1.json from "
-            "live SEC filings. These are the three artifacts `techval peers` and "
-            "the value report's peer section read."
+            "live SEC filings. These are the three artifacts `techval peers` "
+            "reads."
         ),
     )
     parser.add_argument("out_dir", help="directory to write the three files into")

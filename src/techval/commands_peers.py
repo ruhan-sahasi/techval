@@ -1089,7 +1089,7 @@ def peers(
     every query, and a model that beat it by imitating it would otherwise be
     invisible.
 
-    ``--ablate`` adds the fourth, at the cost of about a minute: the model
+    ``--ablate`` adds a fifth, at the cost of about a minute: the model
     refitted without each tower in turn, with the fold-to-fold standard deviation
     each tower's damage has to clear before it counts as help. It is off by
     default only because of what it costs, and the run that leaves it off says so
