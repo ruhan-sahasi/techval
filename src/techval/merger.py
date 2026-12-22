@@ -2106,12 +2106,57 @@ def _accretion_path(
     return path
 
 
+def _idle_cash_note(years: list[ProFormaYear]) -> str | None:
+    """Which way holding interest income flat errs, and on how much cash."""
+    kept = sum(y.cash_flow - y.debt_repaid for y in years)
+    if round(kept) == 0:
+        return None
+    if kept > 0:
+        return (
+            f"The sweep leaves {kept:,.0f}mm of free cash flow in the bank over the "
+            "horizon, earning nothing in this model. That understates later years by "
+            "the interest it would earn. Kept or swept, it lowers net debt by as much."
+        )
+    return (
+        f"The horizon spends {-kept:,.0f}mm more cash than it brings in, sweep "
+        "included, and drawing it down costs nothing in this model. That overstates "
+        "later years by the interest that cash was earning, or by the cost of "
+        "borrowing it."
+    )
+
+
+def _unit_note(
+    accretion_by_year: list[tuple[int, float, float | None]], standalone_eps: float
+) -> str:
+    """The units the yearly accretion is quoted in, and the years that have only one."""
+    if standalone_eps < _MIN_EPS_FOR_PERCENT:
+        return (
+            "Accretion by year is quoted in dollars per share only. Standalone EPS of "
+            f"{dollars(standalone_eps)} is not a base worth dividing by, on the same "
+            "test the headline figure applies, so no percentage is shown for any year."
+        )
+    blank = [str(year) for year, _, pct in accretion_by_year if pct is None]
+    return (
+        "Accretion by year is quoted in both dollars per share and percent of "
+        "standalone EPS"
+        + (
+            f", except in year{'s' if len(blank) > 1 else ''} {listed(blank)}, where "
+            f"standalone EPS is below the {dollars(_MIN_EPS_FOR_PERCENT)} a percentage "
+            "needs"
+            if blank
+            else ""
+        )
+        + "."
+    )
+
+
 def _roll_forward_notes(
     basis: _Basis,
     opening: OpeningBalanceSheet,
+    years: list[ProFormaYear],
+    accretion_by_year: list[tuple[int, float, float | None]],
     assumptions: Assumptions,
     standalone_eps: float,
-    in_percent: bool,
 ) -> list[str]:
     """What the projected years assume, and what each assumption leaves out."""
     m = assumptions.merger
@@ -2150,30 +2195,16 @@ def _roll_forward_notes(
             + " the sweep. It is struck on revenue before the deferred revenue "
             "haircut, which moves no cash."
         )
-    notes.append(
-        f"Cash not swept to the facility, {1.0 - pa.debt_repayment_pct_of_fcf:.0%} of "
-        "free cash flow, piles up earning nothing in this model. That understates "
-        "later years by the interest it would earn, and it leaves the sweep "
-        "percentage moving interest expense rather than net debt."
-    )
+    idle = _idle_cash_note(years)
+    if idle is not None:
+        notes.append(idle)
     notes.append(
         "The combined pre-tax result is taxed at one rate throughout, so year one "
         "here will not tie exactly to the headline walk unless both filers' reported "
         "effective rates equal that rate. The walk starts from reported net income; "
         "this starts from revenue."
     )
-    notes.append(
-        "Accretion by year is quoted in "
-        + (
-            "both dollars per share and percent of standalone EPS"
-            if in_percent
-            else "dollars per share only. Standalone EPS of "
-            f"{dollars(standalone_eps)} is not a base worth dividing by, on the "
-            "same test the headline figure applies, so no percentage is shown for any "
-            "year"
-        )
-        + "."
-    )
+    notes.append(_unit_note(accretion_by_year, standalone_eps))
     if m.include_intangible_amortization:
         notes.append(
             f"merger.intangible_step_up of {m.intangible_step_up:,.0f}mm is the "
@@ -2223,7 +2254,7 @@ def build_purchase_accounting(
     growth = assumptions.dcf.revenue_growth_start
     accretion_by_year = _accretion_path(acq_fin, years, growth, tax_rate, in_percent)
     notes += _roll_forward_notes(
-        basis, opening, assumptions, standalone_eps, in_percent
+        basis, opening, years, accretion_by_year, assumptions, standalone_eps
     )
 
     # The questions a reader asks of an opening balance sheet, those that apply.

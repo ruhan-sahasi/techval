@@ -1493,6 +1493,60 @@ def test_the_checks_say_when_the_synergies_pay_back_their_cost(pa_case):
     assert "spent with no synergies configured to pay it back" in line
 
 
+@pytest.mark.parametrize(
+    ("setting", "said"),
+    [
+        # The hand case: 1,499.9 of free cash flow and half of it swept.
+        ({}, "The sweep leaves 750mm of free cash flow in the bank over the horizon"),
+        # No facility, so no 74.1 of after-tax interest and nothing to repay.
+        ({"pct_cash": 0.0}, "The sweep leaves 1,574mm of free cash flow in the bank"),
+        # 1,499.9 against a facility of 1,625: every dollar goes to it.
+        ({"sweep": 1.0}, None),
+        ({"capex": 3000.0}, "The horizon spends 1,500mm more cash than it brings in"),
+    ],
+)
+def test_the_cash_after_the_sweep_is_counted_rather_than_read_off_the_setting(
+    pa_case, setting, said
+):
+    """The note read "Cash not swept to the facility, 50% of free cash flow, piles
+    up earning nothing" of a deal with no facility, where all of it does, and of a
+    company burning cash, where none does and the error runs the other way.
+    """
+    _, a, acq, tgt = pa_case
+    pa = a.merger.purchase_accounting
+    pa.projection_years = 1
+    pa.debt_repayment_pct_of_fcf = setting.get("sweep", 0.5)
+    a.merger.pct_cash = setting.get("pct_cash", 0.5)
+    acq = replace(acq, capex=setting.get("capex", acq.capex))
+    notes = _rerun(acq, tgt, a).purchase_accounting.notes
+    about = [n for n in notes if "in this model" in n]
+    if said is None:
+        assert about == []
+        return
+    assert len(about) == 1 and about[0].startswith(said), about
+    errs = "overstates" if "more cash than" in said else "understates"
+    assert f"That {errs} later years by the interest" in about[0]
+
+
+def test_a_year_with_no_percentage_is_named_in_the_note(pa_case):
+    """The table prints NM in a year whose standalone EPS is under ten cents, and
+    the note beside it said accretion was quoted in both units, by year."""
+    _, a, acq, tgt = pa_case
+    a.dcf.revenue_growth_start = -0.45
+    a.merger.purchase_accounting.projection_years = 5
+    pa = _rerun(acq, tgt, a).purchase_accounting
+    blank = [year for year, _, pct in pa.accretion_by_year if pct is None]
+    # EBIT of 1,400 less 84.2 below the line, on 500 shares at 76%: $2.00, then
+    # $1.04 and $0.52, $0.23, $0.07.
+    assert blank == [5]
+    unit = next(n for n in pa.notes if n.startswith("Accretion by year"))
+    assert unit == (
+        "Accretion by year is quoted in both dollars per share and percent of "
+        "standalone EPS, except in year 5, where standalone EPS is below the $0.10 a "
+        "percentage needs."
+    )
+
+
 def test_a_cost_spread_past_the_horizon_says_how_much_is_not_charged(pa_case):
     _, a, acq, tgt = pa_case
     a.merger.synergies.cost_to_achieve = 500.0
