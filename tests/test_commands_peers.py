@@ -410,6 +410,9 @@ def test_the_method_table_is_headed_in_words(warm_run):
         warm_run,
     ), warm_run
     assert "ndcg_sd" not in warm_run and "n_queries" not in warm_run
+    # The headline table above it wrote the same dispersion "sd across queries".
+    assert re.search(r" Encoder \d\.\d{4} SD across queries \d\.\d{4} ", warm_run)
+    assert "sd across" not in warm_run
     assert re.search(r" Text LSA cosine \d\.\d{4} ", warm_run), warm_run
 
 
@@ -656,6 +659,27 @@ def test_the_hand_written_set_is_shown_with_where_the_model_put_each_name(warm_r
     assert "The model drops" in warm_run
 
 
+def test_a_name_outside_the_universe_is_not_counted_as_dropped(synthetic, warm_run):
+    """The disagreement read "The model drops S3C0, ZZZZ", though the table above
+    it says ZZZZ is not in the fitted universe: the model never had it to drop."""
+    assert re.search(r"The model drops (\S+, )*ZZZZ", warm_run) is None
+    assert (
+        " The model drops S3C0 The model cannot place ZZZZ, which is not in the "
+        "fitted universe "
+    ) in warm_run
+
+    config = _config(
+        synthetic["root"], "two_unseen.yaml", comps={"peers": ["S1C2", "ZZZZ", "QQQQ"]}
+    )
+    result = _peers({**synthetic, "config": config}, "S1C1", "--n", "6")
+    assert result.exit_code == 0, result.output
+    text = flat(result.output)
+    assert (
+        " The model drops nothing The model cannot place ZZZZ and QQQQ, which are "
+        "not in the fitted universe "
+    ) in text
+
+
 def test_a_hand_written_peer_the_model_never_saw_is_named_rather_than_dropped(warm_run):
     """ZZZZ is in comps.peers and in no panel row.
 
@@ -830,6 +854,10 @@ def test_a_run_without_the_ablation_says_the_tower_question_is_unanswered(warm_r
     """
     assert "The tower ablation was not run" in warm_run
     assert "does not say which trained tower" in warm_run
+    # It said the refit "answers that, at about a minute", a cost given as a place.
+    assert "--ablate refits without each one and answers that in about a minute." in (
+        warm_run
+    )
 
 
 def test_the_ablations_default_folds_now_clear_the_training_floor(real_dataset):

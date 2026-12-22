@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 import pytest
 
 from techval.errors import ConfigError
@@ -389,6 +391,38 @@ def test_a_net_cash_bridge_says_why_it_is_below_the_market_capitalisation(
     note = " ".join(ddog_bridge.notes)
     assert "below" in note and "market capitalisation" in note
     assert "a debt figure that failed to resolve looks exactly like this" in note
+
+
+def test_the_net_cash_note_names_only_the_claims_there_are(ddog, assumptions, market):
+    """Datadog, CrowdStrike, MongoDB and Zscaler each read that their cash
+    exceeded "the 986mm of debt, preferred and minority interest ahead of the
+    common", though none of the four has preferred stock or a minority
+    interest."""
+    price = market.spot("DDOG")
+
+    def note(fin):
+        bridge = build_ev_bridge(fin, price, assumptions)
+        (said,) = [n for n in bridge.notes if "market capitalisation" in n]
+        return bridge, said
+
+    plain, said = note(ddog)
+    debt = plain.convertible_in_debt
+    assert f" exceed the {debt:,.0f}mm of debt ahead of the common. " in said
+
+    _, said = note(replace(ddog, preferred=100.0, nci=50.0))
+    assert (
+        f" exceed the {debt + 150.0:,.0f}mm ahead of the common: {debt:,.0f}mm of "
+        "debt, 100mm of preferred stock and 50mm of minority interest. "
+    ) in said
+
+    bare, said = note(replace(ddog, convertible_debt=0.0))
+    liquid = bare.cash + bare.short_term_investments
+    assert said.startswith(
+        f"Enterprise value sits {liquid:,.0f}mm below the market capitalisation, "
+        f"the whole of its {liquid:,.0f}mm of cash and short-term investments, "
+        "because no debt, preferred stock or minority interest is ahead of the "
+        "common. "
+    )
 
 
 def test_a_bridge_with_net_debt_carries_no_net_cash_note(vz, assumptions):

@@ -38,11 +38,11 @@ a large cap.
 
 **The conglomerate discount is an assumption, and it defaults to zero.** The
 empirical literature going back to Lang and Stulz and to Berger and Ofek finds
-diversified firms trading at something like 5 to 15 percent below the sum of
-their imputed segment values. The counter-argument is that a discount assumed
-rather than observed is a fudge factor which can rescue any answer: pick 12
-percent and any sum of the parts can be made to agree with any market price, and
-the exercise stops being evidence. So it is zero unless the user sets it
+diversified firms trading at something like 5% to 15% below the sum of their
+imputed segment values. The counter-argument is that a discount assumed rather
+than observed is a fudge factor which can rescue any answer: pick 12% and any
+sum of the parts can be made to agree with any market price, and the exercise
+stops being evidence. So it is zero unless the user sets it
 deliberately, and when it is set it is applied to the enterprise value *after*
 the corporate deduction, not to the gross. That ordering matters and it is worth
 saying why it is still not clean: the measured discount in that literature is
@@ -732,17 +732,23 @@ def run_sotp(
         notes.append(
             f"{with_article(f'{rate:.1%}', start=True)} conglomerate discount takes "
             f"off {-discount:,.0f}mm. The "
-            "diversification literature supports something in the 5 to 15 percent "
+            "diversification literature supports something in the 5% to 15% "
             "range; against that, a discount assumed rather than observed can be "
             "tuned until the sum of the parts agrees with whatever answer was "
             "wanted, and it is applied here after the corporate deduction, which "
             "already charges part of what those studies were measuring."
         )
     else:
+        # The evidence and the setting travel with the statement, so the page,
+        # which shows this note and nothing else on the question, has them too.
         notes.append(
-            "No conglomerate discount applied. The parts are valued as if each "
+            "No conglomerate discount is applied. The parts are valued as if each "
             "would trade at its peers' multiple on its own, which is the break-up "
-            "case rather than the status quo."
+            "case rather than the status quo. Lang and Stulz, and Berger and Ofek, "
+            "find diversified firms trading 5% to 15% below the sum of imputed "
+            "segment values; against that, a discount assumed rather than observed "
+            "can be set to make any sum of the parts agree with any price. Set "
+            "conglomerate_discount in the plan to apply one deliberately."
         )
 
     # -- down to equity ------------------------------------------------------ #

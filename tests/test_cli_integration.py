@@ -759,6 +759,17 @@ def test_each_row_of_the_merger_tables_is_set_as_its_kind(tmp_path):
     ), text
 
 
+def test_a_sources_and_uses_total_is_named_once(tmp_path):
+    """The table set each row's kind beside its label, so a total read "Total
+    Total uses" and "Total Total sources"."""
+    text = _datadog_buys_zscaler(tmp_path)
+    assert "Total Total" not in text
+    assert re.search(
+        r" Use Financing fees [\d,]+ Total uses [\d,]+ Source New debt ", text
+    ), text
+    assert re.search(r" Source Acquirer stock issued [\d,]+ Total sources ", text)
+
+
 def test_each_side_of_a_merger_takes_the_strike_set_for_it(tmp_path):
     target = _datadog_buys_zscaler(tmp_path, merger="  target_conversion_price: 148.15\n")
     assert "Equity purchase price 37,069 " in target

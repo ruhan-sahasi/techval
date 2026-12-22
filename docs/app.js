@@ -213,11 +213,12 @@
   function cap(title, unit) {
     return h("h3", { class: "caption" }, title, unit ? h("span", { class: "unit" }, ", " + unit) : null);
   }
-  // A setting the engine names by its key in the assumptions file, such as
-  // dcf.nwc_pct_revenue, is set as code, so it reads as a name to look up.
+  // A setting the engine names by its key, in the assumptions file, such as
+  // dcf.nwc_pct_revenue, or in the sum of the parts plan, conglomerate_discount,
+  // is set as code, so it reads as a name to look up.
   // In a narrow table column a key may break after a dot or an underscore;
   // in a sentence it stays whole, since the line can break at a space.
-  const SETTING = /\b(?:market|tax|leases|convertibles|cost_of_debt|dcf|comps|merger|dilution|ml)\.[a-z_]+(?:\.[a-z_]+)*/g;
+  const SETTING = /\b(?:(?:market|tax|leases|convertibles|cost_of_debt|dcf|comps|merger|dilution|ml)\.[a-z_]+(?:\.[a-z_]+)*|conglomerate_discount(?![a-z_]))/g;
   function keyed(text, breakable) {
     const out = [];
     let at = 0;

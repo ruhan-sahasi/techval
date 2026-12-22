@@ -48,7 +48,7 @@ from . import tags
 from .config import Assumptions
 from .errors import ConfigError
 from .financials import Financials
-from .prose import dollars, with_article
+from .prose import dollars, listed, with_article
 
 # What the bridge tells a reader to do about convertibles carried as debt for
 # want of a strike. The comps put other words in its place on a peer, which
@@ -333,20 +333,45 @@ def build_ev_bridge(
     # capitalisation for a quarter of a trillion dollars of reasons, and the
     # table said nothing at all.
     if enterprise_value < equity_value:
-        total = (
+        debt = (
             fin.straight_debt
             + convertible_in_debt
             + finance_lease
             + operating_lease_in_debt
-            + fin.preferred
-            + fin.nci
         )
+        total = debt + fin.preferred + fin.nci
+        # Only the claims the company has are named, so a filer with debt alone
+        # is not said to have preferred stock and a minority interest as well.
+        held = [
+            (amount, claim)
+            for amount, claim in (
+                (debt, "debt"),
+                (fin.preferred, "preferred stock"),
+                (fin.nci, "minority interest"),
+            )
+            if round(amount)
+        ]
+        gap = f"Enterprise value sits {equity_value - enterprise_value:,.0f}mm below "
+        if not held:
+            why = (
+                f"{gap}the market capitalisation, the whole of its {liquid:,.0f}mm "
+                "of cash and short-term investments, because no debt, preferred "
+                "stock or minority interest is ahead of the common."
+            )
+        else:
+            named = [f"{amount:,.0f}mm of {claim}" for amount, claim in held]
+            exceeded = (
+                f"the {named[0]} ahead of the common."
+                if len(named) == 1
+                else f"the {total:,.0f}mm ahead of the common: {listed(named)}."
+            )
+            why = (
+                f"{gap}the market capitalisation because cash and short-term "
+                f"investments of {liquid:,.0f}mm exceed {exceeded}"
+            )
         notes.append(
-            f"Enterprise value sits {equity_value - enterprise_value:,.0f}mm below "
-            f"the market capitalisation because cash and short-term investments of "
-            f"{liquid:,.0f}mm exceed the {total:,.0f}mm of debt, preferred and "
-            "minority interest ahead of the common. Read it against the balance "
-            "sheet: a debt figure that failed to resolve looks exactly like this."
+            f"{why} Read it against the balance sheet: a debt figure that failed "
+            "to resolve looks exactly like this."
         )
 
     return EVBridge(

@@ -113,7 +113,7 @@ from .ml.peer_labels import PeerGroup
 from .ml.protocol import sentence_case
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
-from .prose import counted, readable_name
+from .prose import counted, listed, readable_name
 from .terminal import (
     make_console,
     print_notes,
@@ -803,7 +803,7 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
             # Per-query dispersion, and the label must say so: the headline's
             # folds are NDCG by target, not by period, and calling their spread
             # fold noise is the claim the verdict below no longer makes either.
-            f"sd across queries {_num(evaluation.headline.fold_sd, 4)}",
+            f"SD across queries {_num(evaluation.headline.fold_sd, 4)}",
         ),
         (
             "Popularity prior (query ignored)",
@@ -1100,8 +1100,16 @@ def peers(
 
         model_top = [p for p, _s in ranked]
         if hand:
+            universe = set(encoder.tickers)
             added = [p for p in model_top if p not in set(hand)]
-            dropped = [p for p in hand if p != target and p not in set(model_top)]
+            # A name with no feature row was never ranked, so it is not counted as
+            # dropped: the model had no view on it to disagree with.
+            unseen = [p for p in hand if p != target and p not in universe]
+            dropped = [
+                p
+                for p in hand
+                if p != target and p in universe and p not in set(model_top)
+            ]
             console.print("\n[bold]Disagreement[/bold]")
             console.print(
                 Text(
@@ -1115,6 +1123,14 @@ def peers(
                     style="dim" if not dropped else "",
                 )
             )
+            if unseen:
+                verb = "is" if len(unseen) == 1 else "are"
+                console.print(
+                    Text(
+                        f"  The model cannot place {listed(unseen)}, which {verb} "
+                        "not in the fitted universe"
+                    )
+                )
 
         if disclosed:
             found = [p for p in model_top if p in disclosed]
@@ -1143,7 +1159,7 @@ def peers(
                 "\n[dim]The tower ablation was not run. The method table above is "
                 "about the raw input spaces and does not say which trained tower is "
                 "carrying the ranking; --ablate refits without each one and answers "
-                "that, at about a minute.[/dim]"
+                "that in about a minute.[/dim]"
             )
 
         print_notes(console, list(encoder.card.limitations), heading="Limitations")

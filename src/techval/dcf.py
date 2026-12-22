@@ -40,7 +40,7 @@ does not believe, so the dilution charged here is the smallest defensible one.
 The per-share value divides by the share count at the END of the explicit
 period, not by the starting count and not by the average. Every share the
 addback pays for has been issued by then, and the terminal value belongs to the
-register as it stands at that date. Against the year one flows that is too many
+register as it stands at that date. Against the year-one flows that is too many
 shares. Against the terminal value it is far too few, for the reason below, and
 the second error is much the larger of the two.
 
@@ -113,7 +113,7 @@ exit-multiple fields keep their own meanings whatever it is set to.
 revenue, and for most subscription software that share is negative: customers
 are billed ahead of delivery and the deferred revenue balance funds the
 business. Growth therefore releases cash rather than consuming it, and the
-change in NWC is a source in every growing year. The year one change is measured
+change in NWC is a source in every growing year. The year-one change is measured
 against ``nwc_pct_revenue`` applied to TTM revenue, not against the reported
 balance-sheet NWC. Anchoring on the reported balance would put a one-time
 step, the gap between the filer's actual working capital and the assumed ratio,
@@ -789,17 +789,23 @@ def _working_capital_note(fin: Financials, ratio: float) -> str:
             "balance the company actually has."
         )
     against = (
-        f"the reported {reported:,.0f}mm, {reported / fin.revenue:.1%} of revenue "
-        "once current debt and leases are taken out"
+        f"the reported {reported:,.0f}mm, which is {reported / fin.revenue:.1%} of "
+        "revenue once current debt and leases are taken out"
         if reported is not None
         else "the reported balance, which could not be read"
     )
+    # The reported ratio is offered as a setting only when there is one to set.
+    instead = (
+        " Setting dcf.nwc_pct_revenue to the reported ratio starts the path from "
+        "the balance instead."
+        if reported is not None
+        else ""
+    )
     return (
-        f"Working capital is carried at {ratio:.1%} of revenue{flow}. The year one "
+        f"Working capital is carried at {ratio:.1%} of revenue{flow}. The year-one "
         "change is measured against that same ratio applied to TTM revenue, not "
-        f"against {against}, which keeps the path free of a one-time step that "
-        "was never an operating event; setting dcf.nwc_pct_revenue to the reported "
-        "ratio starts the path from the balance instead."
+        f"against {against}. Measuring from the ratio keeps the path free of a "
+        f"one-time step that was never an operating event.{instead}"
     )
 
 

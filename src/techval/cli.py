@@ -908,8 +908,10 @@ def merger(
         t.add_column("")
         t.add_column("USD mm", justify="right")
         for side, label, amount in r.sources_uses:
-            style = "bold" if side == "Total" else ""
-            t.add_row(Text(side, style=style), Text(label, style=style),
+            total = side == "Total"
+            style = "bold" if total else ""
+            # A total's label already names it, so its kind is not set beside it.
+            t.add_row(Text("" if total else side), Text(label, style=style),
                       Text(format_money(amount), style=style))
         console.print(t)
 

@@ -7,7 +7,7 @@ window.TECHVAL = {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
     "enterprise_value": 208305.0,
     "notes": [
-     "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -68,7 +68,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -84,7 +84,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
@@ -104,7 +104,7 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
@@ -325,7 +325,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -2,466mm, -45.7% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported -2,466mm, which is -45.7% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 11.25%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -1301,7 +1301,7 @@ window.TECHVAL = {
     "enterprise_value": 78659.4,
     "notes": [
      "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
-     "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -1358,7 +1358,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -1374,7 +1374,7 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
@@ -1394,7 +1394,7 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
@@ -1612,7 +1612,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -808mm, -20.4% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported -808mm, which is -20.4% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 12.97%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -3276,7 +3276,7 @@ window.TECHVAL = {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
     "enterprise_value": 26829.4,
     "notes": [
-     "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -3337,7 +3337,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -3353,7 +3353,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -3373,7 +3373,7 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
@@ -3593,7 +3593,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported 88mm, 3.2% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported 88mm, which is 3.2% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 11.26%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -4592,7 +4592,7 @@ window.TECHVAL = {
     "enterprise_value": 24834.6,
     "notes": [
      "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
-     "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -4653,7 +4653,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -4669,7 +4669,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -4685,7 +4685,7 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt, preferred and minority interest ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
@@ -4906,7 +4906,7 @@ window.TECHVAL = {
     "headline": "gordon",
     "notes": [
      "SBC is left inside EBIT, where the filer charged it. Nothing is added back, because nothing was taken out.",
-     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year one change is measured against that same ratio applied to TTM revenue, not against the reported -1,339mm, -40.0% of revenue once current debt and leases are taken out, which keeps the path free of a one-time step that was never an operating event; setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
+     "Working capital is carried at -5.0% of revenue, so growth releases cash: customers are billed ahead of delivery. The year-one change is measured against that same ratio applied to TTM revenue, not against the reported -1,339mm, which is -40.0% of revenue once current debt and leases are taken out. Measuring from the ratio keeps the path free of a one-time step that was never an operating event. Setting dcf.nwc_pct_revenue to the reported ratio starts the path from the balance instead.",
      "The exit method is omitted: dcf.exit_multiple is not set, and the comps supplied no peer median EV/EBITDA to use in its place. A multiple is not invented here.",
      "The value-driver terminal value uses a terminal ROIC of 12.85%, the WACC, because dcf.terminal.terminal_roic is null. That is the competitive-equilibrium assumption: growth in perpetuity creates no value, and the terminal value is NOPAT/WACC whatever g is set to."
     ],
@@ -19976,7 +19976,7 @@ window.TECHVAL = {
   "name": "WALT DISNEY CO/",
   "notes": [
    "Corporate cost of 1,100mm a year capitalised at 11.6x for 12,808mm. Multiple source: enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports.",
-   "No conglomerate discount applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo."
+   "No conglomerate discount is applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo. Lang and Stulz, and Berger and Ofek, find diversified firms trading 5% to 15% below the sum of imputed segment values; against that, a discount assumed rather than observed can be set to make any sum of the parts agree with any price. Set conglomerate_discount in the plan to apply one deliberately."
   ],
   "parts": [
    {
@@ -20107,7 +20107,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "2fa128482b4352fb",
+  "engine": "5a3e097dab9211cb",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
