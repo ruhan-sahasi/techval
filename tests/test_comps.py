@@ -16,7 +16,7 @@ from techval.comps import (
     run_comps,
 )
 from techval.edgar import CompanyFacts
-from techval.errors import ConfigError
+from techval.errors import ConfigError, MissingDataError
 from techval.ev_bridge import build_ev_bridge, equity_value_from_ev
 from techval.financials import Financials, build_financials
 
@@ -73,6 +73,70 @@ def test_the_note_on_a_trimmed_peer_list_names_what_was_trimmed(assumptions, mar
     assumptions.comps.peers = ["CRWD", "MDB", "MDB"]
     notes = run_comps("DDOG", assumptions, FixtureClient(), market).notes
     assert "MDB was listed more than once and is counted once." in notes
+
+
+def _with_second_classes(market, monkeypatch):
+    """DDOGA and CRWDB, a second share class each of DDOG and CRWD: the same
+    filer behind both tickers, and a price for each."""
+    one_filer = {"DDOGA": "DDOG", "CRWDB": "CRWD"}
+    spot = market.spot
+    monkeypatch.setattr(market, "spot", lambda t: spot(one_filer.get(t, t)))
+
+    class Client(FixtureClient):
+        def company_facts(self, ticker):
+            return super().company_facts(one_filer.get(ticker, ticker))
+
+    return Client()
+
+
+def test_two_share_classes_of_a_company_are_one_company(
+    assumptions, market, monkeypatch
+):
+    """Alphabet files once for GOOG and GOOGL. By ticker they were two: a class
+    of the target stayed in its own comp set, and a second class of a peer gave
+    that peer two votes in every median.
+    """
+    client = _with_second_classes(market, monkeypatch)
+    assumptions.comps.peers = ["DDOGA", "CRWD", "CRWDB", "MDB"]
+    result = run_comps("DDOG", assumptions, client, market)
+    assert [p.ticker for p in result.peers] == ["CRWD", "MDB"]
+    assert result.exclusions == []
+    assert (
+        "DDOGA was removed from the peer list: it is another share class of DDOG. A "
+        "company in its own comp set biases the median toward the answer being "
+        "tested."
+    ) in result.notes
+    assert (
+        "CRWDB is another share class of CRWD, which is already in the set, and is "
+        "not counted again."
+    ) in result.notes
+
+
+def test_a_class_with_no_price_leaves_its_place_to_the_other(
+    assumptions, market, monkeypatch
+):
+    client = _with_second_classes(market, monkeypatch)
+    spot = market.spot
+
+    def unlisted(ticker):
+        if ticker == "CRWD":
+            raise MissingDataError("price", ticker=ticker)
+        return spot(ticker)
+
+    monkeypatch.setattr(market, "spot", unlisted)
+    assumptions.comps.peers = ["CRWD", "CRWDB"]
+    result = run_comps("DDOG", assumptions, client, market)
+    assert [e.ticker for e in result.exclusions] == ["CRWD"]
+    assert [p.ticker for p in result.peers] == ["CRWDB"]
+
+
+def test_a_peer_list_of_only_the_targets_other_class_is_no_list(
+    assumptions, market, monkeypatch
+):
+    client = _with_second_classes(market, monkeypatch)
+    assumptions.comps.peers = ["DDOGA"]
+    with pytest.raises(ConfigError, match="no peers to compare against"):
+        run_comps("DDOG", assumptions, client, market)
 
 
 def test_every_requested_peer_is_accounted_for(result, assumptions):

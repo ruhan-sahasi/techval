@@ -1072,11 +1072,12 @@ def run_comps(
             f"{listed(repeated)} {'was' if one else 'were'} listed more than once "
             f"and {'is' if one else 'are each'} counted once."
         )
+    no_peers = ConfigError(
+        "no peers to compare against: set comps.peers in the assumptions file "
+        "to a list of tickers, or pass them on the command line"
+    )
     if not wanted:
-        raise ConfigError(
-            "no peers to compare against: set comps.peers in the assumptions file "
-            "to a list of tickers, or pass them on the command line"
-        )
+        raise no_peers
 
     target_facts = client.company_facts(target_ticker)
     target_fin = build_financials(target_ticker, facts=target_facts)
@@ -1089,15 +1090,34 @@ def run_comps(
 
     built: list[PeerMetrics] = []
     exclusions: list[PeerExclusion] = []
+    # Two share classes have two tickers and one filer, GOOG and GOOGL, so a
+    # company is told apart by the CIK it files under.
+    filed_by: dict[int, str] = {}
     for symbol in wanted:
         try:
             facts = client.company_facts(symbol)
+            if facts.cik == target_facts.cik:
+                notes.append(
+                    f"{symbol} was removed from the peer list: it is another share "
+                    f"class of {target.ticker}. A company in its own comp set biases "
+                    "the median toward the answer being tested."
+                )
+                continue
+            if facts.cik in filed_by:
+                notes.append(
+                    f"{symbol} is another share class of {filed_by[facts.cik]}, which "
+                    "is already in the set, and is not counted again."
+                )
+                continue
             fin = build_financials(symbol, facts=facts)
             built.append(
                 compute_peer_metrics(fin, facts, market_data.spot(symbol), assumptions)
             )
+            filed_by[facts.cik] = symbol
         except (MissingDataError, DataSourceError) as exc:
             exclusions.append(PeerExclusion(ticker=symbol, reason=str(exc)))
+    if not built and not exclusions:
+        raise no_peers
 
     stats = _stats_frame(built)
 
