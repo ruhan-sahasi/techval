@@ -738,37 +738,12 @@ def _implied_frame(
     return frame.set_index("Methodology")
 
 
-def _walk_to_equity(
-    enterprise_value: float,
-    target: PeerMetrics,
-    target_fin: Financials | None,
-    bridge: EVBridge | None,
-) -> float:
-    """Enterprise value to equity value, on the target's own bridge.
-
-    The percentile walk uses ``equity_value_from_ev``, so this one does too. A
-    warranted price and a p25 price are only comparable if they subtract the same
-    debt, and two walks written separately drift apart the first time a lease or
-    a convertible is reclassified.
-
-    Where the caller did not hand over the bridge, enterprise value less market
-    capitalisation is that identical walk in reduced form: the gap between the two
-    is by construction the sum of every item the bridge added, under either lease
-    convention and either convertible treatment.
-    """
-    if target_fin is not None and bridge is not None:
-        return equity_value_from_ev(enterprise_value, bridge)
-    return enterprise_value - (target.enterprise_value - target.market_cap)
-
-
 def fit_warranted_multiple(
     peers: list[PeerMetrics],
     target: PeerMetrics,
     assumptions: Assumptions,
     dependent: str = "ev_revenue",
     *,
-    target_fin: Financials | None = None,
-    bridge: EVBridge | None = None,
     notes: list[str] | None = None,
 ) -> RegressionFit | None:
     """Fit one multiple on peer fundamentals and read it at the target.
@@ -989,23 +964,15 @@ def fit_warranted_multiple(
         )
         return None
 
-    if dependent in _EQUITY_BASIS:
-        # An equity multiple lands on equity value directly. Net debt is added
-        # back only so the enterprise figure can be read beside the EV rows.
-        equity = warranted * metric
-        net_debt = (
-            bridge.net_debt
-            if bridge is not None
-            else target.enterprise_value - target.market_cap
-        )
-        implied_ev = equity + net_debt
-    else:
-        implied_ev = warranted * metric
-        equity = _walk_to_equity(implied_ev, target, target_fin, bridge)
-
-    shares = (
-        bridge.diluted_shares if bridge is not None else target.market_cap / target.price
-    )
+    # The gap between the target's enterprise value and its market capitalisation
+    # is every item its bridge added, so a warranted price and a percentile price
+    # subtract the same debt. An equity multiple lands on equity value directly,
+    # and the gap is added back only so its enterprise figure can be read beside
+    # the EV rows.
+    net_debt = target.enterprise_value - target.market_cap
+    value = warranted * metric
+    equity = value if dependent in _EQUITY_BASIS else value - net_debt
+    shares = target.market_cap / target.price
     actual = getattr(target, dependent)
     if actual is None:
         detail.append(
@@ -1026,7 +993,7 @@ def fit_warranted_multiple(
         warranted_multiple=warranted,
         actual_multiple=None if actual is None else float(actual),
         residual=None if actual is None else float(actual) - warranted,
-        implied_ev=implied_ev,
+        implied_ev=equity + net_debt,
         implied_price=equity / shares,
         notes=detail,
     )
@@ -1162,14 +1129,7 @@ def run_comps(
 
     regression = None
     if assumptions.comps.regression.enabled:
-        regression = fit_warranted_multiple(
-            built,
-            target,
-            assumptions,
-            target_fin=target_fin,
-            bridge=target_bridge,
-            notes=notes,
-        )
+        regression = fit_warranted_multiple(built, target, assumptions, notes=notes)
 
     return CompsResult(
         target=target,

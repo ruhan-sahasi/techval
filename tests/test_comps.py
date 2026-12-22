@@ -949,9 +949,7 @@ def test_the_target_outside_the_peer_range_is_flagged_not_refused(assumptions):
 def test_implied_value_uses_the_same_bridge_walk_as_the_percentile_range(assumptions):
     """A warranted price and a p25 price must subtract identical debt."""
     fin, bridge, target = _real_target(assumptions)
-    fit = fit_warranted_multiple(
-        _on_the_line(12), target, assumptions, target_fin=fin, bridge=bridge
-    )
+    fit = fit_warranted_multiple(_on_the_line(12), target, assumptions)
 
     assert fit is not None
     assert fit.implied_ev == pytest.approx(fit.warranted_multiple * fin.revenue)
@@ -960,19 +958,6 @@ def test_implied_value_uses_the_same_bridge_walk_as_the_percentile_range(assumpt
     # Same debt definition as the percentile walk, so the two prices sit on the
     # same scale and their difference is a view, not a convention mismatch.
     assert fit.implied_price < fit.implied_ev / fin.diluted_shares
-
-
-def test_the_walk_is_the_same_with_or_without_the_bridge(assumptions):
-    """EV less market capitalisation is the bridge walk in reduced form."""
-    fin, bridge, target = _real_target(assumptions)
-    peers = _on_the_line(12)
-
-    with_bridge = fit_warranted_multiple(
-        peers, target, assumptions, target_fin=fin, bridge=bridge
-    )
-    without = fit_warranted_multiple(peers, target, assumptions)
-
-    assert without.implied_price == pytest.approx(with_bridge.implied_price)
 
 
 def test_rows_render_without_a_none(assumptions):
