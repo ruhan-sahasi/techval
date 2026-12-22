@@ -144,6 +144,20 @@ def _segment_table(report) -> Table:
     return t
 
 
+def _residual_reading(residual: float, name: str | None) -> str:
+    """What the residual is: a line the filer tags, or what its sign usually means."""
+    if name is not None:
+        return "the residual is the filer's own line, so no reported segment is missing"
+    if round(residual) == 0:
+        return "the segments add up to the company"
+    if residual < 0:
+        return (
+            "a negative residual is usually intersegment revenue eliminated on "
+            "consolidation"
+        )
+    return "a positive residual is usually a corporate or unallocated bucket"
+
+
 def _render_reconciliation(report) -> None:
     """The control that decides whether anything above is worth reading.
 
@@ -166,23 +180,23 @@ def _render_reconciliation(report) -> None:
         if report.consolidated_revenue
         else None
     )
+    size = (
+        f"{format_pct(share, 2)} of consolidated revenue"
+        if share is not None
+        else "consolidated revenue is not positive"
+    )
+    if report.residual_is is not None:
+        size += f", which the filer tags as {report.residual_is}"
     t.add_row(
         Text("Residual", style="bold"),
         Text(format_money(report.unallocated), style="bold"),
-        (
-            f"{format_pct(share, 2)} of consolidated revenue"
-            if share is not None
-            else "consolidated revenue is not positive"
-        ),
+        size,
     )
     verdict = "foots" if report.reconciles else "DOES NOT FOOT"
     t.add_row(
         Text(f"Within {RECONCILIATION_TOLERANCE:.0%} tolerance", style="bold"),
         Text(verdict, style="bold" if report.reconciles else "bold yellow"),
-        (
-            "a negative residual is intersegment revenue eliminated on "
-            "consolidation, a positive one is a corporate or unallocated bucket"
-        ),
+        _residual_reading(report.unallocated, report.residual_is),
     )
     console.print(t)
 

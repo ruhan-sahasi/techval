@@ -295,6 +295,34 @@ def test_the_blank_figures_are_explained_under_the_table(tmp_path):
     assert "- Assets for every segment: none tagged. ASC 280" in reasons
 
 
+def _reconciliation(result) -> str:
+    return flat(result.stdout).partition("Reconciliation")[2].partition("The parts")[0]
+
+
+def test_the_reconciliation_names_what_the_filer_calls_the_residual(tmp_path):
+    """The table said what a residual of either sign usually is, and Disney tags
+    this one: Eliminations And Other, at the same 1,869. That it does is the
+    stronger control, and the report never gave it.
+    """
+    text = _reconciliation(sotp(tmp_path))
+    assert "which the filer tags as Eliminations And Other" in text
+    assert "so no reported segment is missing" in text
+    assert "usually" not in text
+
+
+@pytest.mark.parametrize(
+    "residual, said",
+    [
+        (25.0, "a positive residual is usually a corporate or unallocated bucket"),
+        (-25.0, "a negative residual is usually intersegment revenue"),
+        (0.0, "the segments add up to the company"),
+    ],
+)
+def test_a_residual_the_filer_does_not_tag_is_read_by_its_sign(residual, said):
+    """One sentence for both signs left the reader to pick the half that applied."""
+    assert C._residual_reading(residual, None).startswith(said)
+
+
 def test_a_plan_with_no_segments_is_refused(tmp_path):
     result = sotp(tmp_path, "corporate:\n  cost: 10\n")
     assert result.exit_code == 1

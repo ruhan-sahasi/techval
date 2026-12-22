@@ -158,8 +158,7 @@ def test_the_table_foots_and_the_residual_is_named(dis):
     assert dis.reconciles is True
     assert dis.flags == []
 
-    assert any("residual of -1,869 is 1.98%" in n for n in dis.notes)
-    assert any("the Eliminations And Other the filer tags" in n for n in dis.notes)
+    assert dis.residual_is == "Eliminations And Other"
 
 
 def test_revenue_shares_are_struck_on_consolidated_revenue(dis):
@@ -212,9 +211,6 @@ def test_product_lines_and_eliminations_are_not_segments(dis, names):
     assert names == ["Entertainment", "Experiences", "Sports"]
     assert not any("Advertising" in n or "Subscription" in n for n in names)
     assert not any("Elimination" in n for n in names)
-
-    assert any("Eliminations And Other is a reconciling item" in n for n in dis.notes)
-    assert any("Segment Eliminations is a reconciling item" in n for n in dis.notes)
 
 
 def test_a_sub_segment_is_not_read_as_another_segment(assumptions):
@@ -355,7 +351,7 @@ def test_the_knowledge_date_reads_the_year_that_was_current_then(assumptions):
 # --------------------------------------------------------------------------- #
 
 
-def test_a_single_segment_filer_returns_one_segment_and_a_note(assumptions):
+def test_a_single_segment_filer_returns_the_whole_company_as_one_row(assumptions):
     """Datadog reports one reportable segment, which is how most infrastructure
     software files. Nothing is raised, and the whole company is the segment.
     """
@@ -367,7 +363,7 @@ def test_a_single_segment_filer_returns_one_segment_and_a_note(assumptions):
     assert segment.revenue_share == 1.0
     assert report.reconciles is True
     assert report.unallocated == 0.0
-    assert any("single-reportable-segment filer" in n for n in report.notes)
+    assert segment.undimensioned is True
 
 
 def test_a_single_segment_filer_keeps_its_own_fiscal_year(assumptions):
@@ -445,14 +441,13 @@ def test_a_business_named_corporate_is_a_segment_not_a_reconciling_item(assumpti
     ]
     assert report.unallocated == pytest.approx(-10.0)
     assert report.flags == []
-    assert any(n.startswith("Corporate And Other is a reconciling item") for n in report.notes)
-    assert any("the Corporate And Other the filer tags" in n for n in report.notes)
+    assert report.residual_is == "Corporate And Other"
 
 
 def test_the_standard_non_segment_member_keeps_its_name(assumptions):
     """Stripping a trailing "Segment" off us-gaap:CorporateNonSegmentMember
-    left "Corporate Non", so the notes said "Corporate Non is a reconciling
-    item". It is a reconciling row, never a business, so no plan is keyed on it.
+    left "Corporate Non" as the name of the residual. It is a reconciling row,
+    never a business, so no plan is keyed on it.
     """
     facts = [
         fact(REVENUE, 1000.0),
@@ -461,9 +456,7 @@ def test_the_standard_non_segment_member_keeps_its_name(assumptions):
     ]
     report = build_segments("TEST", HandWritten(facts), assumptions)
 
-    assert any(
-        n.startswith("Corporate Non-Segment is a reconciling item") for n in report.notes
-    ), report.notes
+    assert report.residual_is == "Corporate Non-Segment"
 
 
 @pytest.mark.parametrize(
@@ -488,7 +481,7 @@ def test_a_corporate_bucket_is_still_a_reconciling_item(assumptions, member):
     report = build_segments("TEST", HandWritten(facts), assumptions)
 
     assert [s.name for s in report.segments] == ["One"]
-    assert any("is a reconciling item" in n for n in report.notes)
+    assert report.residual_is is not None
 
 
 @pytest.mark.parametrize("amount", [0.0, -1023.0])
@@ -502,18 +495,33 @@ def test_an_adjustment_with_no_result_of_its_own_is_not_a_segment(assumptions, a
     """
     adjustment = {SEGMENT_AXIS: "dis:ContentLicenseSegmentAdjustmentMember"}
     facts = [
-        fact(REVENUE, 1000.0 + amount),
-        fact(REVENUE, 1000.0, ONE),
+        fact(REVENUE, 82_000.0 + amount),
+        fact(REVENUE, 82_000.0, ONE),
         fact(REVENUE, amount, adjustment),
     ]
     report = build_segments("TEST", HandWritten(facts), assumptions)
 
     assert [s.name for s in report.segments] == ["One"]
-    assert any(
-        n.startswith("Content License Segment Adjustment is a reconciling item")
-        for n in report.notes
-    )
-    assert not any("matches none" in f for f in report.flags)
+    named = "Content License Segment Adjustment" if amount else None
+    assert report.residual_is == named
+    assert report.flags == []
+
+
+def test_a_cost_centre_with_no_revenue_explains_no_revenue(assumptions):
+    """A Corporate row usually carries an operating loss and nothing else. Beside
+    a residual it cannot account for, it raised a flag that the residual matched
+    none of the items the filer tags, where a filer with no such row drew none.
+    """
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 990.0, ONE),
+        fact("OperatingIncomeLoss", -30.0, {SEGMENT_AXIS: "x:CorporateMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == ["One"]
+    assert (report.unallocated, report.residual_is) == (pytest.approx(10.0), None)
+    assert report.flags == []
 
 
 def test_a_business_with_no_revenue_yet_but_a_result_is_still_a_segment(assumptions):
@@ -548,7 +556,7 @@ def test_eliminations_explain_the_residual_under_either_sign_convention(assumpti
 
     assert report.unallocated == pytest.approx(-10.0)
     assert report.flags == []
-    assert any("the Intersegment Revenue the filer tags" in n for n in report.notes)
+    assert report.residual_is == "Intersegment Revenue"
 
 
 def test_matrix_cells_never_join_a_single_axis_total(assumptions):
@@ -596,8 +604,7 @@ def test_an_aggregate_member_is_dropped_rather_than_reconciled(assumptions):
     report = build_segments("TEST", HandWritten(facts), assumptions)
 
     assert [s.name for s in report.segments] == ["One", "Two"]
-    assert report.unallocated == 0.0
-    assert any("aggregate of the other members" in n for n in report.notes)
+    assert (report.unallocated, report.residual_is) == (0.0, None)
 
 
 def test_the_total_of_segments_row_is_not_the_consolidated_total(assumptions):

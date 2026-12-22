@@ -54,8 +54,8 @@ reviews them (ASC 280-10-50-22), so a missing asset column is a disclosure fact
 about the filer, reported as ``None`` with the reason, never as a zero.
 
 Many software companies report one segment. That is a valid answer rather than a
-failure: the report comes back with a single segment covering the whole company,
-a Herfindahl of 1.0 and a note saying so.
+failure: the report comes back with one row covering the whole company, marked
+``undimensioned``, and a sum of the parts refuses it as nothing to break up.
 """
 
 from __future__ import annotations
@@ -79,6 +79,10 @@ _MM = 1e6
 # being a business somebody forgot to read.
 RECONCILIATION_TOLERANCE = 0.02
 
+# Two amounts this close, in USD millions, are one amount: a filing rounds the
+# same figure to the million in one place and not in another.
+_SAME = 0.5
+
 # Axis local names, lowercased. Filers bind taxonomies to different prefixes, so
 # only the local name is worth comparing.
 _SEGMENT_AXIS_SUFFIX = "segmentsaxis"
@@ -99,11 +103,10 @@ _AGGREGATE_MEMBERS = (
 )
 
 # Members that are reconciling items rather than businesses. They are held out of
-# the segment list and named in the notes, and the residual is what accounts for
-# them. Note that a filer can tag the same elimination twice under two different
-# member names (Disney uses both EliminationsAndOtherMember and
-# SegmentEliminationsMember for the same 1,869), so these values are reported as
-# disclosed and never summed.
+# the segment list, and the residual is checked against each. A filer can tag the
+# same elimination twice under two different member names (Disney uses both
+# EliminationsAndOtherMember and SegmentEliminationsMember for the same 1,869),
+# so the values are never summed.
 _RECONCILING_MEMBERS = (
     "elimination",
     "intersegment",
@@ -182,8 +185,9 @@ class SegmentReport:
     is eliminated on consolidation, which is the usual case for a group whose
     segments sell to each other, and positive when part of the company sits in a
     corporate or unallocated bucket the filer did not put in a segment. Either
-    way it is stated. ``reconciles`` is false when it exceeds
-    ``RECONCILIATION_TOLERANCE`` of consolidated revenue.
+    way it is stated, and ``residual_is`` names the reconciling item the filer
+    tags at the same amount, where there is one. ``reconciles`` is false when the
+    residual exceeds ``RECONCILIATION_TOLERANCE`` of consolidated revenue.
     """
 
     ticker: str
@@ -192,7 +196,7 @@ class SegmentReport:
     consolidated_revenue: float
     reconciles: bool
     unallocated: float
-    notes: list[str] = field(default_factory=list)
+    residual_is: str | None = None
     flags: list[str] = field(default_factory=list)
     accession: str | None = None
     revenue_tag: str | None = None
@@ -282,7 +286,7 @@ def _index(
         prior = out.get(key)
         if prior is None:
             out[key] = value
-        elif abs(prior - value) > 0.5:
+        elif abs(prior - value) > _SAME:
             second.setdefault(key, value)
     return out, crossed, second
 
@@ -519,21 +523,20 @@ def _rows(
     period: tuple[date | None, date],
     revenue_tag: str,
     consolidated: float,
-) -> tuple[list[Segment], list[str], list[str], list[tuple[str, float | None]]]:
-    """The segment rows, the notes the excluded members earn, and the
-    reconciling items the filer tags, which the residual is checked against."""
+) -> tuple[list[Segment], list[str], dict[str, float]]:
+    """The segment rows, their flags, and the reconciling items that carry
+    revenue, which the residual is checked against.
+
+    An aggregate of the other members is neither: reading one would count
+    everything under it twice.
+    """
     rows: list[Segment] = []
-    notes: list[str] = []
     flags: list[str] = []
-    reconcilers: list[tuple[str, float | None]] = []
+    reconcilers: dict[str, float] = {}
     start, end = period
     for member in _members(index, revenue_tag, period):
         value = index.get((revenue_tag, start, end, member))
         if _is(member, _AGGREGATE_MEMBERS):
-            notes.append(
-                f"{_label(member)} is an aggregate of the other members and is "
-                "excluded; reading it would count everything under it twice."
-            )
             continue
         # A member with no revenue to value and no operating result is a line in
         # the reconciliation whatever its name says. Disney's fiscal 2024 filing
@@ -542,13 +545,9 @@ def _rows(
         earns = any((tag, start, end, member) in index for tag in tags.EBIT)
         idle = value is not None and value <= 0 and not earns
         if _reconciling(member) or idle:
-            reconcilers.append((_label(member), value))
-            amount = f"{value:,.0f}" if value is not None else "no revenue"
-            notes.append(
-                f"{_label(member)} is a reconciling item rather than a business, "
-                f"tagged at {amount}, and is left out of the table. The residual "
-                "below is what accounts for it."
-            )
+            # A corporate row with a cost and no revenue explains no revenue.
+            if value:
+                reconcilers[_label(member)] = value
             continue
         row, read = _row(index, crossed, member, period, value, consolidated)
         revenue = (revenue_tag, start, end, member)
@@ -561,7 +560,7 @@ def _rows(
             )
         rows.append(row)
     rows.sort(key=lambda s: (s.revenue is None, -(s.revenue or 0.0)))
-    return rows, notes, flags, reconcilers
+    return rows, flags, reconcilers
 
 
 def _consolidated_from_facts(
@@ -598,7 +597,6 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
     index, crossed, second = _index(dimensioned, as_of)
     revenue_tag, period = _pick_revenue(index)
 
-    notes: list[str] = []
     flags: list[str] = []
     facts: CompanyFacts | None = None
     if revenue_tag is None or period is None:
@@ -642,22 +640,15 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
                 "from the filing, so the reconciliation crosses two sources."
             )
 
-    segments, segment_notes, segment_flags, reconcilers = _rows(
+    segments, segment_flags, reconcilers = _rows(
         index, crossed, second, period, revenue_tag, consolidated
     )
-    notes += segment_notes
     flags += segment_flags
 
     if not segments:
         whole, _ = _row(index, crossed, "", period, consolidated, consolidated)
         name = facts.entity_name if facts is not None else ticker.upper()
         segments = [replace(whole, name=name, undimensioned=True)]
-        notes.append(
-            f"{accession} tags no revenue on a business-segments axis. That is how a "
-            "single-reportable-segment filer reports under ASC 280, and it is an "
-            "answer rather than a gap: there is nothing to sum the parts of, and a "
-            "consolidated multiple is the right lens."
-        )
 
     allocated = sum(s.revenue for s in segments if s.revenue is not None)
     unallocated = consolidated - allocated
@@ -674,13 +665,6 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
             f"{RECONCILIATION_TOLERANCE:.0%} tolerance. Treat every share and margin "
             "below as approximate until the missing member is found."
         )
-    elif unallocated:
-        notes.append(
-            f"The segments sum to {allocated:,.0f} against consolidated revenue of "
-            f"{consolidated:,.0f}. The residual of {unallocated:,.0f} is "
-            f"{abs(unallocated) / consolidated:.2%} of revenue and is reported as "
-            "unallocated rather than pushed into a segment."
-        )
 
     # Whether the residual is explained is a stronger control than whether it is
     # small. A gap that equals the eliminations the filer tags is the table
@@ -691,22 +675,22 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
     # ways: Disney as a negative adjustment of -1,869, others as a positive
     # amount the reader is told to deduct. Failing the control on a presentation
     # convention would cry wolf on a table that is in fact complete.
-    explained = [
-        name
-        for name, value in reconcilers
-        if value is not None and abs(abs(value) - abs(unallocated)) <= 0.5
-    ]
-    if unallocated and explained:
-        notes.append(
-            f"The residual is the {explained[0]} the filer tags, to the dollar, so "
-            "no reportable segment is missing from the table."
+    residual_is = None
+    if abs(unallocated) > _SAME:
+        residual_is = next(
+            (
+                name
+                for name, value in reconcilers.items()
+                if abs(abs(value) - abs(unallocated)) <= _SAME
+            ),
+            None,
         )
-    elif unallocated and reconcilers:
-        flags.append(
-            f"The residual of {unallocated:,.0f} matches none of the reconciling "
-            f"items the filer tags ({', '.join(name for name, _ in reconcilers)}), "
-            "so something in the segment note has not been read."
-        )
+        if reconcilers and residual_is is None:
+            flags.append(
+                f"The residual of {unallocated:,.0f} matches none of the reconciling "
+                f"items the filer tags ({', '.join(reconcilers)}), so something in "
+                "the segment note has not been read."
+            )
 
     return SegmentReport(
         ticker=ticker.upper(),
@@ -715,7 +699,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
         consolidated_revenue=consolidated,
         reconciles=reconciles,
         unallocated=unallocated,
-        notes=notes,
+        residual_is=residual_is,
         flags=flags,
         accession=accession,
         revenue_tag=revenue_tag,
