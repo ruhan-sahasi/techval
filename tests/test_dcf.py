@@ -1378,7 +1378,6 @@ def test_per_share_divides_by_the_count_the_equity_was_bridged_on(
     assert walked / result.shares_for_value == pytest.approx(price)
 
 
-
 def test_a_filer_with_no_revenue_is_refused_before_any_ratio_is_formed(
     ddog, ddog_bridge, assumptions, wacc_result
 ):

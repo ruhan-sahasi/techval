@@ -50,4 +50,3 @@ def one_of(*choices: str):
         return value.lower()
 
     return check
-

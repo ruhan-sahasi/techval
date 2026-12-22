@@ -951,7 +951,6 @@ def merger(
         raise typer.Exit(1)
 
 
-
 @app.command(rich_help_panel="Filings")
 def fetch(
     ticker: str,

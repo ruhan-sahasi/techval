@@ -87,7 +87,6 @@ from datetime import date
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
-
 from techval.config import Assumptions, ml_cache_root
 from techval.errors import ConfigError, DataSourceError, MissingDataError
 from techval.prose import counted

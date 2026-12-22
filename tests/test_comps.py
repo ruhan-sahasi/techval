@@ -477,7 +477,6 @@ def test_ev_ebit_is_applied_to_the_ebit_it_was_struck_on(assumptions):
     assert frame.loc["EV/EBIT", "Implied price low"] == pytest.approx(20.0)
 
 
-
 def test_a_filer_with_no_lease_liability_read_stays_out_of_an_ebitdar_table(assumptions, market):
     """Disney tags its lease liabilities only at the fiscal year end.
 

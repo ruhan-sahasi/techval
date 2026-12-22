@@ -285,7 +285,6 @@ def test_embargoed_folds_never_train_on_an_open_label_window():
         assert fold.train_end + timedelta(days=365) <= fold.test_start
 
 
-
 # -------------------------------------------------------------------- ranking
 
 
