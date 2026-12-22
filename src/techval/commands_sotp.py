@@ -40,7 +40,7 @@ from .market import MarketData, make_price_source
 from .options import CONFIG, NO_CACHE, iso_date, one_of
 from .prose import counted, dollars, readable_name
 from .segments import RECONCILIATION_TOLERANCE, build_segments, missing_figures
-from .sotp import run_sotp
+from .sotp import require_parts, run_sotp
 from .terminal import (
     format_money,
     format_pct,
@@ -619,6 +619,8 @@ def sotp(
     try:
         assumptions, client, market = _setup(config, no_cache, as_of)
         report = build_segments(ticker, client, assumptions)
+        # Before a plan is asked for or written: no plan can value one segment.
+        require_parts(report.segments, ticker.upper())
 
         if emit_plan is not None:
             try:

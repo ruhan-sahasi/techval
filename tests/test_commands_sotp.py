@@ -178,6 +178,21 @@ def test_sotp_refuses_without_a_plan_and_names_the_segments_to_price():
     assert "--emit-plan" in result.stdout
 
 
+@pytest.mark.parametrize("asked", ["for no plan", "to write one"])
+def test_a_company_with_one_segment_is_refused_before_a_plan_is(tmp_path, asked):
+    """Zscaler tags nothing by segment. The command named the company as its own
+    one segment, wrote a skeleton for it, and refused the plan once filled in.
+    """
+    path = tmp_path / "skeleton.yaml"
+    options = ["--emit-plan", str(path)] if asked == "to write one" else []
+    result = run("sotp", "ZS", *options)
+    assert result.exit_code == 1
+    text = flat(result.stdout)
+    assert "nothing to break up" in text
+    assert "emit-plan" not in text
+    assert not path.exists()
+
+
 def test_the_skeleton_carries_the_filers_own_segment_names(tmp_path):
     path = tmp_path / "skeleton.yaml"
     result = run("sotp", "DIS", "--emit-plan", str(path))

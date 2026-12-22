@@ -360,6 +360,25 @@ def _multiple_for(
 # --------------------------------------------------------------------------- #
 
 
+def require_parts(segments: Sequence[Any], ticker: str | None = None) -> None:
+    """Refuse a filer with nothing to break up.
+
+    ``build_segments`` returns the whole company as one row where nothing is on
+    the segment axis, and that row is no part: valued alone, its operating income
+    already after corporate cost, it drew a flag saying corporate cost was missing.
+    """
+    if not segments or all(_read(s, "undimensioned") for s in segments):
+        raise MissingDataError(
+            "segment detail",
+            ticker=ticker,
+            hint=(
+                "a sum of the parts needs the segments. A single-segment filer has "
+                "nothing to break up and should be valued on the consolidated "
+                "multiple instead."
+            ),
+        )
+
+
 def value_segments(
     segments: Sequence[Any],
     multiples: Mapping[str, tuple[str, float, str]],
@@ -385,20 +404,7 @@ def value_segments(
     needs no special case: pass it a revenue multiple. ``run_sotp``'s checks name
     each loss-making segment and which of the two was done.
     """
-    # The whole-company row build_segments returns for a filer with nothing on
-    # the segment axis is no part: valued alone, its operating income already
-    # after corporate cost, it drew a flag saying corporate cost was missing.
-    if not segments or all(_read(s, "undimensioned") for s in segments):
-        raise MissingDataError(
-            "segment detail",
-            ticker=ticker,
-            hint=(
-                "a sum of the parts needs the segments. A single-segment filer has "
-                "nothing to break up and should be valued on the consolidated "
-                "multiple instead."
-            ),
-        )
-
+    require_parts(segments, ticker)
     names = [_name(s, i) for i, s in enumerate(segments)]
     duplicates = sorted({n for n in names if names.count(n) > 1})
     if duplicates:
