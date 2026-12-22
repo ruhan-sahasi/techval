@@ -19740,7 +19740,8 @@ window.TECHVAL = {
   "checks": [
    "Stock-funded rule: does not apply. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
    "Cash-funded rule: does not apply. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
-   "Sources and uses balance at 34,596mm: 17,298mm of new debt and 17,298mm of stock against 34,596mm of equity purchased."
+   "Sources and uses balance at 34,596mm: 17,298mm of new debt and 17,298mm of stock against 34,596mm of equity purchased.",
+   "Pro forma leverage is not shown: it is quoted on EBITDA, and the filings give no CRWD D&A."
   ],
   "consideration": [
    [

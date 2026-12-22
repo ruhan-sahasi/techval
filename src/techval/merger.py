@@ -604,6 +604,39 @@ def _net_position(net_debt: float) -> str:
     return f"net cash of {-net_debt:,.0f}mm"
 
 
+def _leverage_basis(
+    *sides: tuple[Financials, EVBridge]
+) -> tuple[float, str, str | None]:
+    """The rent to add back to EBITDA, what the sum is called, and any gap in it.
+
+    A side whose operating leases are counted as debt is taken before rent, or
+    the same obligation is counted twice. The gap is the line to print where a
+    filing does not give what the sum needs.
+    """
+    leased = [side for side in sides if side[1].operating_lease_in_debt > 0]
+    fin, bridge = (leased or sides)[0]
+    label = bridge.multiple_denominator(fin)[1]
+    rent = sum(fin.operating_lease_cost or 0.0 for fin, _ in leased)
+
+    missing = [f"no {fin.ticker} D&A" for fin, _ in sides if fin.da is None]
+    missing += [
+        f"no {fin.ticker} operating lease cost"
+        for fin, _ in leased
+        if fin.operating_lease_cost is None
+    ]
+    if not missing:
+        return rent, label, None
+    basis = (
+        "operating leases are counted as debt, so it is quoted on EBITDA before rent"
+        if leased
+        else "it is quoted on EBITDA"
+    )
+    return rent, label, (
+        f"Pro forma leverage is not shown: {basis}, and the filings give "
+        f"{listed(missing)}."
+    )
+
+
 def _leverage_path(
     at_close: float,
     at_horizon: float,
@@ -2355,18 +2388,9 @@ def _purchase_accounting_checks(
         )
 
     # Leverage is quoted on whichever earnings figure the lease convention allows,
-    # the same rule the headline check follows. Under the lease-inclusive
-    # convention net debt carries the lease liabilities, so the denominator has to
-    # be taken before rent or the same obligation is counted twice.
-    rent = 0.0
-    label = "EBITDA"
-    quotable = True
-    if acq_bridge.operating_lease_in_debt or tgt_bridge.operating_lease_in_debt:
-        label = "EBITDAR"
-        if acq_fin.operating_lease_cost is None or tgt_fin.operating_lease_cost is None:
-            quotable = False
-        else:
-            rent = acq_fin.operating_lease_cost + tgt_fin.operating_lease_cost
+    # the same rule the headline check follows, and named without its footnote.
+    rent, label, gap = _leverage_basis((acq_fin, acq_bridge), (tgt_fin, tgt_bridge))
+    label = label.split(" (")[0]
 
     net_debt_close = _pro_forma_net_debt(acq_bridge, cons)
     # Every dollar of free cash flow reduces net debt, whether it repays the
@@ -2389,12 +2413,8 @@ def _purchase_accounting_checks(
         )
         if net_debt >= 0
     ]
-    if divisors and not quotable:
-        checks.append(
-            "Pro forma leverage is not shown: operating leases are counted as debt, so "
-            "the denominator has to be taken before rent, and one of the two filers "
-            "does not report an operating lease cost for EBITDAR to be formed."
-        )
+    if divisors and gap is not None:
+        checks.append(gap)
     elif all(den > 0 for den in divisors):
         cash = (
             "cash retained on the balance sheet"
@@ -2550,24 +2570,27 @@ def run_merger(
         f"{listed(uses)}."
     )
 
-    # Leverage is quoted on whichever earnings figure the lease convention
-    # permits. The bridge owns that decision, so it is asked rather than assumed.
-    acq_den, den_label = acq_bridge.multiple_denominator(acq_fin)
-    tgt_den, _ = tgt_bridge.multiple_denominator(tgt_fin)
     # Cash spent on the deal leaves the balance sheet, so it RAISES net debt; the
     # purchase-accounting leverage check reads the same figure.
     pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
     standalone = _net_debt(acq_bridge)
+    rent, den_label, gap = _leverage_basis(
+        (acq_fin, acq_bridge), (tgt_fin, tgt_bridge)
+    )
     if pf_net_debt < 0:
         checks.append(
             f"Pro forma {_net_position(pf_net_debt)} leaves no leverage to quote, "
             f"against {_net_position(standalone)} standalone."
         )
-    elif acq_den is not None and tgt_den is not None:
+    elif gap is not None:
+        checks.append(gap)
+    else:
+        acq_den, _ = acq_bridge.multiple_denominator(acq_fin)
         syn = assumptions.merger.synergies
         pf_earnings = (
-            acq_den
-            + tgt_den
+            acq_fin.ebitda
+            + tgt_fin.ebitda
+            + rent
             + (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
             * syn.phase_in_year_one
         )
