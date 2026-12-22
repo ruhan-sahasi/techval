@@ -27,7 +27,7 @@ from datetime import date, timedelta
 from . import tags
 from .edgar import CompanyFacts, EdgarClient, Provenance
 from .errors import MissingDataError, StaleDataError
-from .prose import counted, dollars
+from .prose import counted, dollars, listed
 
 
 @dataclass
@@ -1013,6 +1013,25 @@ _DEBT_REFUSAL_MULTIPLE = 1.5
 _DEBT_LOOKBACK_DAYS = 400
 
 
+def _debt_made_of(fin: Financials, resolved: float, as_of: date) -> str:
+    """The debt figure under test and every line in it.
+
+    It adds the convertible notes and the finance leases to straight debt, whose
+    tags were all it named: Palo Alto's notes read as 963.9mm "from no us-gaap
+    debt concept", and T-Mobile's leases as short-term borrowings.
+    """
+    parts = []
+    if fin.debt_tags or fin.straight_debt:
+        parts.append(fin.debt_basis or "straight debt")
+    if fin.convertible_debt:
+        parts.append("convertible notes")
+    if fin.finance_lease_liability:
+        parts.append("finance leases")
+    if not parts:
+        return f"no debt total and no balance-sheet debt line is tagged at {as_of}"
+    return f"debt resolved to {resolved:,.1f}mm from {listed(parts)} at {as_of}"
+
+
 def _debt_control(
     fin: Financials, facts: CompanyFacts, as_of: date, warnings: list[str]
 ) -> None:
@@ -1093,13 +1112,12 @@ def _debt_control(
         tag, value, end = worst
         live = end >= as_of - timedelta(days=_INSTANT_TOLERANCE_DAYS)
         where = (
-            f"at the balance-sheet date of {as_of}"
+            "at the balance-sheet date"
             if live
             else f"at {end}, the newest instant it carries"
         )
         detail = (
-            f"debt resolved to {resolved:,.1f}mm from "
-            f"{fin.debt_basis or 'no concept at all'}, but {tag} reports "
+            f"{_debt_made_of(fin, resolved, as_of)}, but {tag} reports "
             f"{value:,.1f}mm {where}"
         )
         if resolved <= 0.0 or value > resolved * _DEBT_REFUSAL_MULTIPLE:
@@ -1110,11 +1128,10 @@ def _debt_control(
                 tags_tried=list(tags.DEBT_CROSSCHECK),
                 period=f"as of {as_of}",
                 hint=(
-                    detail
-                    + ". Enterprise value built on the resolved figure would be "
-                    f"understated by up to {value - resolved:,.0f}mm, so it is "
-                    "refused rather than printed. Read the debt off the balance "
-                    "sheet and supply it, or value the equity directly"
+                    f"{detail}. Enterprise value would be understated by up to "
+                    f"{value - resolved:,.0f}mm, so it is refused rather than "
+                    "printed. Read the debt off the balance sheet and supply it, or "
+                    "value the equity directly"
                 ),
             )
         warnings.append(

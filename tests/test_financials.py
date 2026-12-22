@@ -862,6 +862,46 @@ def test_debt_outside_every_ladder_refuses_rather_than_reading_zero():
     assert "16,014" in str(exc.value)
 
 
+@pytest.mark.parametrize(
+    ("balances", "said"),
+    [
+        (
+            {"SeniorNotes": [("2026-06-30", 16_014e6)]},
+            "no debt total and no balance-sheet debt line is tagged at 2026-06-30, but "
+            "SeniorNotes reports 16,014.0mm at the balance-sheet date. Enterprise "
+            "value would be understated by up to 16,014mm,",
+        ),
+        (
+            {
+                "ConvertibleNotesPayableCurrent": [("2026-06-30", 960e6)],
+                "FinanceLeaseLiabilityNoncurrent": [("2026-06-30", 40e6)],
+                "SeniorNotes": [("2026-06-30", 16_014e6)],
+            },
+            "debt resolved to 1,000.0mm from convertible notes and finance leases at "
+            "2026-06-30, but SeniorNotes",
+        ),
+        (
+            {
+                "ShortTermBorrowings": [("2026-06-30", 5_900e6)],
+                "FinanceLeaseLiabilityNoncurrent": [("2026-06-30", 100e6)],
+                "SeniorNotes": [("2026-06-30", 16_014e6)],
+            },
+            "debt resolved to 6,000.0mm from ShortTermBorrowings and finance leases at "
+            "2026-06-30, but SeniorNotes",
+        ),
+    ],
+)
+def test_a_refused_debt_figure_names_what_it_was_made_of(balances, said):
+    """Palo Alto's read "debt resolved to 963.9mm from no us-gaap debt concept
+    resolved at the balance-sheet date": they were its convertible notes. The
+    figure compared adds the notes and the finance leases to straight debt, and
+    only straight debt was named, so T-Mobile's leases read as borrowings.
+    """
+    with pytest.raises(MissingDataError) as exc:
+        build_financials("DDOG", facts=_facts_with_debt(balances))
+    assert said in exc.value.hint
+
+
 def test_a_debt_balance_that_vanishes_between_filings_refuses():
     """T-Mobile's shape, and the reason the refusal is StaleDataError.
 
