@@ -39,7 +39,7 @@ def _company(
     return hand_financials(
         ticker=ticker,
         entity_name=ticker,
-        cik=1,
+        cik={"ACQ": 1, "TGT": 2}[ticker],
         as_of=date(2026, 6, 30),
         revenue=revenue,
         gross_profit=revenue * 0.75,
@@ -415,6 +415,18 @@ def test_cash_spent_on_the_deal_raises_pro_forma_net_debt(hand_case):
 
     leverage = next(c for c in r.checks if "Pro forma" in c and "EBITDA" in c)
     assert "net cash of 2,000mm" in leverage
+
+
+@pytest.mark.parametrize("target", ["ACQ", "ACQB"])
+def test_a_company_cannot_buy_itself(hand_case, target):
+    """``merger DDOG DDOG`` printed a full report on a company twice Datadog's
+    size. Alphabet's two share classes would have too: GOOG and GOOGL are one
+    filer, so it is the filer that is compared and not the ticker.
+    """
+    _, a, acq, _ = hand_case
+    with pytest.raises(NotMeaningfulError) as exc:
+        _rerun(acq, replace(acq, ticker=target), a)
+    assert str(exc.value).startswith(f"ACQ buying {target} is ACQ buying itself")
 
 
 def test_zero_cost_cash_does_not_crash_the_run(hand_case):

@@ -2439,6 +2439,12 @@ def run_merger(
     debt assumed here and the enterprise values quoted elsewhere on one
     definition, and each side's convertibles on its own strike.
     """
+    if acq_fin.cik == tgt_fin.cik:
+        raise NotMeaningfulError(
+            f"{acq_fin.ticker} buying {tgt_fin.ticker} is {acq_fin.entity_name} "
+            f"buying itself: both file under CIK {acq_fin.cik}, so the combined "
+            "company would count every figure twice."
+        )
     notes: list[str] = []
     tax_rate = _tax_rate(acq_fin, assumptions, notes)
 
