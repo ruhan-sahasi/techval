@@ -90,20 +90,13 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 
-from .config import Assumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, equity_value_from_dcf_ev
 from .financials import Financials
 from .prose import with_article
 
-# Metric key -> (how it prints, whether it is an earnings figure). Only revenue
-# survives a loss-making segment, so the distinction is carried in one table
-# rather than re-derived at each call site.
-_METRICS: dict[str, tuple[str, bool]] = {
-    "revenue": ("Revenue", False),
-    "ebitda": ("EBITDA", True),
-    "ebit": ("EBIT", True),
-}
+# Metric key -> how it prints.
+_METRICS = {"revenue": "Revenue", "ebitda": "EBITDA", "ebit": "EBIT"}
 
 # Diagnostic thresholds, not valuation inputs. They move no number, only whether
 # a line in ``checks`` carries a FLAG, so they stay out of the assumptions file
@@ -138,7 +131,6 @@ class SegmentValuation:
     multiple_source: str
     enterprise_value: float
     share_of_total: float
-    notes: list[str] = field(default_factory=list)
 
     @property
     def multiple_label(self) -> str:
@@ -156,8 +148,7 @@ class BreakupGap:
     ``gap_pct`` is None for a company whose consolidated enterprise value is not
     positive, which happens to a net cash filer. Dividing by a denominator at or
     below zero would produce a percentage with the wrong sign or an arbitrary
-    magnitude, so the dollars and the per-share figure stand alone and the
-    reason is in ``notes``.
+    magnitude, so the dollars and the per-share figure stand alone.
     """
 
     sotp_enterprise_value: float
@@ -167,7 +158,6 @@ class BreakupGap:
     sotp_per_share: float
     market_price: float
     gap_per_share: float
-    notes: list[str] = field(default_factory=list)
 
 
 @dataclass
@@ -374,7 +364,6 @@ def _multiple_for(
 def value_segments(
     segments: Sequence[Any],
     multiples: Mapping[str, tuple[str, float, str]],
-    assumptions: Assumptions,
     *,
     ticker: str | None = None,
     on_negative: Literal["raise", "nil"] = "raise",
@@ -393,12 +382,9 @@ def value_segments(
     what happens. The default, ``raise``, refuses, because the caller asked for
     an earnings multiple on a business with no earnings and the honest answer is
     to go back and choose a revenue multiple. ``nil`` carries the segment at
-    zero, which is a deliberate assumption and is recorded as one on the row.
-    Valuing such a segment on revenue needs no special case: pass it a revenue
-    multiple and the note explains why.
-
-    ``assumptions`` supplies the lease convention. The multiples themselves are
-    deliberately not in it, for the reason given in the module docstring.
+    zero, which is a deliberate assumption. Valuing such a segment on revenue
+    needs no special case: pass it a revenue multiple. ``run_sotp``'s checks name
+    each loss-making segment and which of the two was done.
     """
     # The whole-company row build_segments returns for a filer with nothing on
     # the segment axis is no part: valued alone, its operating income already
@@ -430,15 +416,11 @@ def value_segments(
             "is missing from the sum, and both change the answer."
         )
 
-    lease_inclusive = assumptions.leases.capitalize_operating_leases
-
     valuations: list[SegmentValuation] = []
     for segment, name in zip(segments, names):
         metric, multiple, source = _multiple_for(name, multiples)
-        label, is_earnings = _METRICS[metric]
+        label = _METRICS[metric]
         value = _metric_value(segment, metric, name, ticker)
-        notes: list[str] = []
-
         if value <= 0:
             if on_negative == "raise":
                 raise NotMeaningfulError(
@@ -450,34 +432,8 @@ def value_segments(
                     "on_negative='nil' to carry it at zero deliberately."
                 )
             enterprise_value = 0.0
-            notes.append(
-                f"Carried at nil: {label} of {value:,.0f}mm is not positive, so the "
-                f"{multiple:,.1f}x supplied cannot be applied. Nil is a floor and an "
-                "assumption, not a measurement, and it ignores whatever the business "
-                "would fetch in a sale."
-            )
         else:
             enterprise_value = value * multiple
-
-        operating_income = _read(segment, "operating_income")
-        if (
-            metric == "revenue"
-            and operating_income is not None
-            and float(operating_income) <= 0
-        ):
-            notes.append(
-                f"Valued on revenue because segment operating income of "
-                f"{float(operating_income):,.0f}mm will not carry an earnings "
-                "multiple."
-            )
-
-        if is_earnings and lease_inclusive:
-            notes.append(
-                "Segment earnings are struck after rent under ASC 842 while the "
-                "engine is configured to count operating lease liabilities as debt. "
-                "No segment carries a lease liability, so this value is on the "
-                "post-rent convention and does not match the consolidated bridge."
-            )
 
         valuations.append(
             SegmentValuation(
@@ -488,7 +444,6 @@ def value_segments(
                 multiple_source=source,
                 enterprise_value=enterprise_value,
                 share_of_total=0.0,
-                notes=notes,
             )
         )
 
@@ -605,7 +560,6 @@ def run_sotp(
     bridge: EVBridge,
     segments: Sequence[Any],
     multiples: Mapping[str, tuple[str, float, str]],
-    assumptions: Assumptions,
     *,
     corporate_cost: float | None = None,
     corporate_multiple: float | None = None,
@@ -630,7 +584,7 @@ def run_sotp(
     """
     names = [_name(s, i) for i, s in enumerate(segments)] if segments else []
     valuations = value_segments(
-        segments, multiples, assumptions, ticker=fin.ticker, on_negative=on_negative
+        segments, multiples, ticker=fin.ticker, on_negative=on_negative
     )
     revenue_by_name, segment_revenue, coverage = _coverage(fin, segments, names)
     income_by_name = {
@@ -731,16 +685,8 @@ def run_sotp(
 
     consolidated_ev = bridge.ev_excluding_leases
     gap = net_ev - consolidated_ev
-    gap_notes: list[str] = []
-    if consolidated_ev > 0:
-        gap_pct: float | None = gap / consolidated_ev
-    else:
-        gap_pct = None
-        gap_notes.append(
-            f"Consolidated enterprise value of {consolidated_ev:,.0f}mm is not "
-            "positive, which happens to a filer holding more cash than debt, so the "
-            "gap is reported in dollars and per share only."
-        )
+    # None against an enterprise value at or below zero. See BreakupGap.
+    gap_pct = gap / consolidated_ev if consolidated_ev > 0 else None
     gap_per_share = per_share - bridge.price
     reconciliation = BreakupGap(
         sotp_enterprise_value=net_ev,
@@ -750,7 +696,6 @@ def run_sotp(
         sotp_per_share=per_share,
         market_price=bridge.price,
         gap_per_share=gap_per_share,
-        notes=gap_notes,
     )
 
     checks.extend(

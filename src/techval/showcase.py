@@ -326,7 +326,6 @@ def sotp_section(fixtures: Path, plan_path: Path = SOTP_PLAN) -> dict:
         bridge,
         report.segments,
         plan["multiples"],
-        a,
         corporate_cost=plan["corporate_cost"],
         corporate_multiple=plan["corporate_multiple"],
         corporate_multiple_source=plan["corporate_multiple_source"],

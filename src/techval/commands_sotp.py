@@ -672,7 +672,6 @@ def sotp(
             bridge,
             report.segments,
             loaded["multiples"],
-            assumptions,
             corporate_cost=loaded["corporate_cost"],
             corporate_multiple=loaded["corporate_multiple"],
             corporate_multiple_source=loaded["corporate_multiple_source"],
