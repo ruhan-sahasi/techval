@@ -738,6 +738,253 @@ def _implied_frame(
     return frame.set_index("Methodology")
 
 
+def _regression_drivers(drivers: list[str]) -> list[str]:
+    """The drivers set, once each is known to be a field of ``PeerMetrics``."""
+    known = set(PeerMetrics.__dataclass_fields__)
+    unknown = [d for d in drivers if d not in known]
+    if unknown:
+        raise ConfigError(
+            f"comps.regression.drivers names {', '.join(unknown)}, which are not "
+            "fields of PeerMetrics. The drivers this module knows the economics of "
+            "are " + ", ".join(_EXPECTED_SIGN) + "."
+        )
+    if not drivers:
+        raise ConfigError(
+            "comps.regression.drivers is empty, so there is nothing to explain the "
+            "multiple with. An intercept alone is the mean of the peer set, which "
+            "the statistics table already reports."
+        )
+    return list(drivers)
+
+
+def _usable_peers(
+    peers: list[PeerMetrics], dependent: str, drivers: list[str], notes: list[str]
+) -> tuple[np.ndarray, np.ndarray]:
+    """The multiple and the drivers of every peer that carries them all.
+
+    A peer short of one is named in ``notes`` with what it is missing.
+    """
+    label = _BY_ATTR[dependent][0]
+    rows: list[list[float]] = []
+    observed: list[float] = []
+    for peer in peers:
+        y = getattr(peer, dependent)
+        missing = [] if y is not None else [label]
+        missing += [d.replace("_", " ") for d in drivers if getattr(peer, d) is None]
+        if missing:
+            notes.append(
+                f"{peer.ticker} is out of the regression: no "
+                f"{', '.join(missing)}. Dropped rather than filled in, because a "
+                "peer given the sample mean sits on the fitted line by construction."
+            )
+            continue
+        rows.append([float(getattr(peer, d)) for d in drivers])
+        observed.append(float(y))
+    return np.array(observed, dtype=float), np.array(rows, dtype=float)
+
+
+@dataclass(frozen=True)
+class _Line:
+    """A least squares line with its diagnostics. The intercept leads each list."""
+
+    beta: list[float]
+    t_values: list[float]
+    r_squared: float
+    adj_r_squared: float
+    standard_error: float
+
+
+def _least_squares(y: np.ndarray, design: np.ndarray, label: str) -> _Line:
+    """The fitted line, or a refusal where the cross-section identifies none."""
+    n, k = design.shape
+    x_matrix = np.column_stack([np.ones(n), design])
+    sst = float(((y - y.mean()) ** 2).sum())
+    if sst <= 0.0:
+        raise NotMeaningfulError(
+            f"every peer trades on the same {label}, so there is nothing in the "
+            "cross-section for the drivers to explain."
+        )
+
+    beta, _, rank, _ = np.linalg.lstsq(x_matrix, y, rcond=None)
+    if rank < k + 1:
+        raise NotMeaningfulError(
+            "the design matrix is singular: two drivers move together across this "
+            "set, or one does not move at all, so their separate effects cannot be "
+            "identified. Drop one of them."
+        )
+    try:
+        xtx_inv = np.linalg.inv(x_matrix.T @ x_matrix)
+    except np.linalg.LinAlgError:
+        raise NotMeaningfulError(
+            "the design matrix could not be inverted, so no fit is reported."
+        ) from None
+
+    resid = y - x_matrix @ beta
+    sse = float(resid @ resid)
+    dof = n - k - 1
+    sigma_sq = sse / dof
+    r_squared = 1.0 - sse / sst
+    se_beta = np.sqrt(np.maximum(np.diag(xtx_inv) * sigma_sq, 0.0))
+    return _Line(
+        beta=[float(b) for b in beta],
+        # A standard error of exactly zero means the plane passes through every
+        # peer, so the coefficient carries no measurement error and the
+        # t-statistic diverges.
+        t_values=[
+            float(b / s) if s > 0 else float(np.sign(b) * np.inf)
+            for b, s in zip(beta, se_beta)
+        ],
+        r_squared=r_squared,
+        # The one to quote. Raw R-squared cannot fall when a regressor is added,
+        # so on a sample this size it rewards spending degrees of freedom whether
+        # or not the driver carries information.
+        adj_r_squared=1.0 - (1.0 - r_squared) * (n - 1) / dof,
+        standard_error=float(np.sqrt(sigma_sq)),
+    )
+
+
+def _fit_cautions(line: _Line, drivers: list[str], n: int) -> list[str]:
+    """What weakens the line itself, before it is read anywhere."""
+    out: list[str] = []
+    for driver, coef in zip(drivers, line.beta[1:]):
+        expected = _EXPECTED_SIGN.get(driver)
+        if expected is not None and coef * expected < 0:
+            out.append(
+                f"Sign check: the coefficient on {driver.replace('_', ' ')} is "
+                f"{coef:,.2f}, the wrong way round. Every driver here raises what a "
+                "dollar of revenue is worth, so a negative loading points at one "
+                "peer with an extreme multiple driving the fit rather than at "
+                "economics. Look at the set before using the warranted figure."
+            )
+    if n < 10:
+        out.append(
+            f"With {n:,} observations the t-statistics are indicative, not "
+            "inferential. They are shown so an unsupported coefficient is visible, "
+            "not so a confidence level can be quoted."
+        )
+    if line.adj_r_squared < 0.0:
+        out.append(
+            f"Adjusted R-squared is {line.adj_r_squared:,.2f}: after charging for the "
+            "degrees of freedom spent, these drivers explain less than the peer "
+            "mean does. The percentile band is the better read here."
+        )
+    return out
+
+
+def _read_at_target(
+    line: _Line,
+    target: PeerMetrics,
+    drivers: list[str],
+    design: np.ndarray,
+    notes: list[str],
+) -> float:
+    """The line at the target's own fundamentals.
+
+    A fundamental outside the range the peers span is noted, and one the target
+    does not have is a refusal.
+    """
+    values = [getattr(target, d) for d in drivers]
+    absent = [d.replace("_", " ") for d, v in zip(drivers, values) if v is None]
+    if absent:
+        raise NotMeaningfulError(
+            f"{target.ticker}'s own {', '.join(absent)} is not available, so the "
+            "fitted line cannot be read at its fundamentals. The coefficients above "
+            "stand; the warranted multiple does not exist."
+        )
+    for column, driver, value in zip(design.T, drivers, values):
+        lo, hi = float(column.min()), float(column.max())
+        if value < lo or value > hi:
+            notes.append(
+                f"{target.ticker}'s {driver.replace('_', ' ')} of {value:,.3f} sits "
+                f"outside the peer range {lo:,.3f} to {hi:,.3f}, so the warranted "
+                "multiple extrapolates the line rather than interpolating inside "
+                "the set. That is where a linear fit is least trustworthy."
+            )
+    return line.beta[0] + sum(b * float(v) for b, v in zip(line.beta[1:], values))
+
+
+def _warranted_fit(
+    peers: list[PeerMetrics],
+    target: PeerMetrics,
+    dependent: str,
+    drivers: list[str],
+    fewest: int,
+    notes: list[str],
+) -> RegressionFit:
+    """The fit read at the target, or the refusal that says why there is none."""
+    label, metric_attr, metric_text = _BY_ATTR[dependent]
+    y, design = _usable_peers(peers, dependent, drivers, notes)
+    n, k = len(y), len(drivers)
+    if n < fewest:
+        raise NotMeaningfulError(
+            f"{n:,} of {len(peers):,} peers carry {label} and every driver, against "
+            f"the {fewest} that comps.regression.min_observations "
+            f"requires. Fitting {k + 1} parameters to {n:,} points memorises the peer "
+            "set instead of measuring the cross-section. Widen comps.peers, or lower "
+            "that minimum and read what comes back as description, not as evidence."
+        )
+    if n < 3 * k:
+        raise NotMeaningfulError(
+            f"{n:,} observations against {k} regressors is under three points per "
+            "regressor, which is not a cross-section. Widen comps.peers or drop a "
+            "driver."
+        )
+
+    line = _least_squares(y, design, label)
+    notes += _fit_cautions(line, drivers, n)
+    warranted = _read_at_target(line, target, drivers, design, notes)
+    if warranted <= 0.0:
+        raise NotMeaningfulError(
+            f"the fitted line warrants {warranted:,.2f}x at {target.ticker}'s "
+            f"fundamentals. A negative multiple on positive {metric_text} is not a "
+            "valuation, and it means the target sits well outside the range this "
+            "peer set spans."
+        )
+    metric = getattr(target, metric_attr)
+    if metric is None or metric <= 0:
+        shown = (
+            "is not reported"
+            if metric is None
+            else f"of {metric:,.0f}mm is not positive"
+        )
+        raise NotMeaningfulError(
+            f"{target.ticker}'s own {metric_text} {shown}, so the warranted "
+            f"{label} of {warranted:,.2f}x has nothing meaningful to multiply."
+        )
+
+    # The gap between the target's enterprise value and its market capitalisation
+    # is every item its bridge added, so a warranted price and a percentile price
+    # subtract the same debt. An equity multiple lands on equity value directly,
+    # and the gap is added back only so its enterprise figure can be read beside
+    # the EV rows.
+    net_debt = target.enterprise_value - target.market_cap
+    value = warranted * metric
+    equity = value if dependent in _EQUITY_BASIS else value - net_debt
+    actual = getattr(target, dependent)
+    if actual is None:
+        notes.append(
+            f"{target.ticker}'s own {label} was suppressed as not meaningful, so "
+            "there is a warranted multiple here but no residual to read against it."
+        )
+    return RegressionFit(
+        dependent=dependent,
+        drivers=drivers,
+        coefficients=dict(zip(drivers, line.beta[1:])),
+        intercept=line.beta[0],
+        r_squared=line.r_squared,
+        adj_r_squared=line.adj_r_squared,
+        n_observations=n,
+        standard_error=line.standard_error,
+        t_stats=dict(zip(["intercept", *drivers], line.t_values)),
+        warranted_multiple=warranted,
+        actual_multiple=None if actual is None else float(actual),
+        residual=None if actual is None else float(actual) - warranted,
+        implied_ev=equity + net_debt,
+        implied_price=equity / (target.market_cap / target.price),
+        notes=notes,
+    )
+
+
 def fit_warranted_multiple(
     peers: list[PeerMetrics],
     target: PeerMetrics,
@@ -778,225 +1025,25 @@ def fit_warranted_multiple(
     name straight onto the fitted line and inflate the R-squared with a number
     nobody reported.
     """
-    cfg = assumptions.comps.regression
     if dependent not in _BY_ATTR:
         raise ConfigError(
             f"{dependent!r} is not a multiple this module computes; expected one of "
             + ", ".join(_BY_ATTR)
         )
-
-    drivers = list(cfg.drivers)
-    known = set(PeerMetrics.__dataclass_fields__)
-    unknown = [d for d in drivers if d not in known]
-    if unknown:
-        raise ConfigError(
-            f"comps.regression.drivers names {', '.join(unknown)}, which are not "
-            "fields of PeerMetrics. The drivers this module knows the economics of "
-            "are " + ", ".join(_EXPECTED_SIGN) + "."
-        )
-    if not drivers:
-        raise ConfigError(
-            "comps.regression.drivers is empty, so there is nothing to explain the "
-            "multiple with. An intercept alone is the mean of the peer set, which "
-            "the statistics table already reports."
-        )
-
-    label, metric_attr, metric_text = _BY_ATTR[dependent]
-    detail: list[str] = []
-
-    def refuse(reason: str) -> None:
-        detail.append(f"Warranted {label} regression is not available: {reason}")
-        if notes is not None:
-            notes.extend(detail)
-
-    # -- usable observations ------------------------------------------------ #
-    rows: list[list[float]] = []
-    observed: list[float] = []
-    for peer in peers:
-        y = getattr(peer, dependent)
-        missing = [] if y is not None else [label]
-        missing += [d.replace("_", " ") for d in drivers if getattr(peer, d) is None]
-        if missing:
-            detail.append(
-                f"{peer.ticker} is out of the regression: no "
-                f"{', '.join(missing)}. Dropped rather than filled in, because a "
-                "peer given the sample mean sits on the fitted line by construction."
-            )
-            continue
-        rows.append([float(getattr(peer, d)) for d in drivers])
-        observed.append(float(y))
-
-    n = len(rows)
-    k = len(drivers)
-    if n < cfg.min_observations:
-        refuse(
-            f"{n:,} of {len(peers):,} peers carry {label} and every driver, against "
-            f"the {cfg.min_observations} that comps.regression.min_observations "
-            f"requires. Fitting {k + 1} parameters to {n:,} points memorises the peer "
-            "set instead of measuring the cross-section. Widen comps.peers, or lower "
-            "that minimum and read what comes back as description, not as evidence."
-        )
-        return None
-    if n < 3 * k:
-        refuse(
-            f"{n:,} observations against {k} regressors is under three points per "
-            "regressor, which is not a cross-section. Widen comps.peers or drop a "
-            "driver."
-        )
-        return None
-
-    design = np.array(rows, dtype=float)
-    y_vec = np.array(observed, dtype=float)
-    x_matrix = np.column_stack([np.ones(n), design])
-
-    sst = float(((y_vec - y_vec.mean()) ** 2).sum())
-    if sst <= 0.0:
-        refuse(
-            f"every peer trades on the same {label}, so there is nothing in the "
-            "cross-section for the drivers to explain."
-        )
-        return None
-
-    beta, _, rank, _ = np.linalg.lstsq(x_matrix, y_vec, rcond=None)
-    if rank < k + 1:
-        refuse(
-            "the design matrix is singular: two drivers move together across this "
-            "set, or one does not move at all, so their separate effects cannot be "
-            "identified. Drop one of them."
-        )
-        return None
+    cfg = assumptions.comps.regression
+    drivers = _regression_drivers(cfg.drivers)
+    said: list[str] = []
     try:
-        xtx_inv = np.linalg.inv(x_matrix.T @ x_matrix)
-    except np.linalg.LinAlgError:
-        refuse("the design matrix could not be inverted, so no fit is reported.")
+        return _warranted_fit(
+            peers, target, dependent, drivers, cfg.min_observations, said
+        )
+    except NotMeaningfulError as refused:
+        said.append(
+            f"Warranted {_BY_ATTR[dependent][0]} regression is not available: {refused}"
+        )
+        if notes is not None:
+            notes.extend(said)
         return None
-
-    # -- fit and diagnostics ------------------------------------------------ #
-    resid = y_vec - x_matrix @ beta
-    sse = float(resid @ resid)
-    dof = n - k - 1
-    sigma_sq = sse / dof
-    standard_error = float(np.sqrt(sigma_sq))
-    r_squared = 1.0 - sse / sst
-    # The adjusted figure is the one to quote. Raw R-squared cannot fall when a
-    # regressor is added, so on a sample this size it rewards spending degrees of
-    # freedom whether or not the driver carries information.
-    adj_r_squared = 1.0 - (1.0 - r_squared) * (n - 1) / dof
-
-    se_beta = np.sqrt(np.maximum(np.diag(xtx_inv) * sigma_sq, 0.0))
-    # A standard error of exactly zero means the plane passes through every peer,
-    # so the coefficient carries no measurement error and the t-statistic diverges.
-    t_values = [
-        float(b / s) if s > 0 else float(np.sign(b) * np.inf)
-        for b, s in zip(beta, se_beta)
-    ]
-    intercept = float(beta[0])
-    coefficients = {d: float(b) for d, b in zip(drivers, beta[1:])}
-    t_stats = {d: t for d, t in zip(drivers, t_values[1:])}
-    t_stats["intercept"] = t_values[0]
-
-    for driver, coef in coefficients.items():
-        expected = _EXPECTED_SIGN.get(driver)
-        if expected is not None and coef * expected < 0:
-            detail.append(
-                f"Sign check: the coefficient on {driver.replace('_', ' ')} is "
-                f"{coef:,.2f}, the wrong way round. Every driver here raises what a "
-                "dollar of revenue is worth, so a negative loading points at one "
-                "peer with an extreme multiple driving the fit rather than at "
-                "economics. Look at the set before using the warranted figure."
-            )
-    if n < 10:
-        detail.append(
-            f"With {n:,} observations the t-statistics are indicative, not "
-            "inferential. They are shown so an unsupported coefficient is visible, "
-            "not so a confidence level can be quoted."
-        )
-    if adj_r_squared < 0.0:
-        detail.append(
-            f"Adjusted R-squared is {adj_r_squared:,.2f}: after charging for the "
-            "degrees of freedom spent, these drivers explain less than the peer "
-            "mean does. The percentile band is the better read here."
-        )
-
-    # -- read the line at the target ---------------------------------------- #
-    target_x = [getattr(target, d) for d in drivers]
-    absent = [d.replace("_", " ") for d, v in zip(drivers, target_x) if v is None]
-    if absent:
-        refuse(
-            f"{target.ticker}'s own {', '.join(absent)} is not available, so the "
-            "fitted line cannot be read at its fundamentals. The coefficients above "
-            "stand; the warranted multiple does not exist."
-        )
-        return None
-
-    for column, driver, value in zip(design.T, drivers, target_x):
-        lo, hi = float(column.min()), float(column.max())
-        if value < lo or value > hi:
-            detail.append(
-                f"{target.ticker}'s {driver.replace('_', ' ')} of {value:,.3f} sits "
-                f"outside the peer range {lo:,.3f} to {hi:,.3f}, so the warranted "
-                "multiple extrapolates the line rather than interpolating inside "
-                "the set. That is where a linear fit is least trustworthy."
-            )
-
-    warranted = intercept + sum(
-        coefficients[d] * float(v) for d, v in zip(drivers, target_x)
-    )
-    if warranted <= 0.0:
-        refuse(
-            f"the fitted line warrants {warranted:,.2f}x at {target.ticker}'s "
-            f"fundamentals. A negative multiple on positive {metric_text} is not a "
-            "valuation, and it means the target sits well outside the range this "
-            "peer set spans."
-        )
-        return None
-
-    metric = getattr(target, metric_attr)
-    if metric is None or metric <= 0:
-        shown = (
-            "is not reported"
-            if metric is None
-            else f"of {metric:,.0f}mm is not positive"
-        )
-        refuse(
-            f"{target.ticker}'s own {metric_text} {shown}, so the warranted "
-            f"{label} of {warranted:,.2f}x has nothing meaningful to multiply."
-        )
-        return None
-
-    # The gap between the target's enterprise value and its market capitalisation
-    # is every item its bridge added, so a warranted price and a percentile price
-    # subtract the same debt. An equity multiple lands on equity value directly,
-    # and the gap is added back only so its enterprise figure can be read beside
-    # the EV rows.
-    net_debt = target.enterprise_value - target.market_cap
-    value = warranted * metric
-    equity = value if dependent in _EQUITY_BASIS else value - net_debt
-    shares = target.market_cap / target.price
-    actual = getattr(target, dependent)
-    if actual is None:
-        detail.append(
-            f"{target.ticker}'s own {label} was suppressed as not meaningful, so "
-            "there is a warranted multiple here but no residual to read against it."
-        )
-
-    return RegressionFit(
-        dependent=dependent,
-        drivers=drivers,
-        coefficients=coefficients,
-        intercept=intercept,
-        r_squared=r_squared,
-        adj_r_squared=adj_r_squared,
-        n_observations=n,
-        standard_error=standard_error,
-        t_stats=t_stats,
-        warranted_multiple=warranted,
-        actual_multiple=None if actual is None else float(actual),
-        residual=None if actual is None else float(actual) - warranted,
-        implied_ev=equity + net_debt,
-        implied_price=equity / shares,
-        notes=detail,
-    )
 
 
 def run_comps(
