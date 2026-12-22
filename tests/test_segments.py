@@ -627,6 +627,41 @@ def test_two_values_under_one_key_are_flagged_not_chosen_between(assumptions):
     assert report.segments[0].revenue == 600.0
 
 
+def test_only_a_figure_the_table_shows_can_be_flagged_as_tagged_twice(assumptions):
+    """Nvidia's fiscal 2026 filing tags goodwill at 20,832 in one note and 20,800
+    in another, and ten more balances the same way, so its report opened with
+    eleven flags about figures no segment table holds. The same goes for a year
+    the table does not show.
+    """
+    before = (date(2024, 1, 1), date(2024, 12, 31))
+    year_end = date(2025, 12, 31)
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact("Goodwill", 20_832.0, instant=year_end),
+        fact("Goodwill", 20_800.0, instant=year_end),
+        fact(REVENUE, 900.0, ONE, period=before),
+        fact(REVENUE, 880.0, ONE, period=before),
+        fact("Assets", 500.0, ONE, instant=date(2024, 12, 31)),
+        fact("Assets", 510.0, ONE, instant=date(2024, 12, 31)),
+    ]
+    assert build_segments("TEST", HandWritten(facts), assumptions).flags == []
+
+
+def test_assets_tagged_twice_at_the_year_end_are_flagged(assumptions):
+    """The balance sheet column is read at an instant, so its ambiguity is one of
+    a date rather than a period."""
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact("Assets", 500.0, ONE, instant=date(2025, 12, 31)),
+        fact("Assets", 510.0, ONE, instant=date(2025, 12, 31)),
+    ]
+    (flag,) = build_segments("TEST", HandWritten(facts), assumptions).flags
+    assert flag.startswith("Assets is tagged twice for OneMember")
+    assert "500 and 510" in flag
+
+
 def test_a_segment_with_an_operating_result_and_no_revenue_is_flagged(assumptions):
     """It carries a margin that cannot be struck and it is missing from the
     reconciliation, so both are said rather than one being inferred.

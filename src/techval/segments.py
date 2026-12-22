@@ -239,7 +239,7 @@ def _whole_of(axes: dict[str, str]) -> str | None:
 
 def _index(
     facts: list[DimensionedFact], as_of: date | None
-) -> tuple[dict[_Key, float], set[_Key], list[str]]:
+) -> tuple[dict[_Key, float], set[_Key], dict[_Key, float]]:
     """Facts reduced to one value per tag, period and member, in millions.
 
     Also returns the segment facts that were excluded for carrying a second cut,
@@ -250,12 +250,13 @@ def _index(
 
     Inline XBRL renders the same fact once per table it appears in, so duplicates
     are the norm and are collapsed. Two *different* values under one key is a
-    different matter: it means the tag is ambiguous in this filing, and the first
-    is kept with both reported in a flag rather than one being chosen silently.
+    different matter: it means the tag is ambiguous in this filing. The first is
+    kept and the other returned beside it, for ``_tagged_twice`` to flag where
+    the table shows the figure.
     """
     out: dict[_Key, float] = {}
     crossed: set[_Key] = set()
-    flags: list[str] = []
+    second: dict[_Key, float] = {}
     for fact in facts:
         if fact.unit != "USD" or (as_of is not None and fact.end > as_of):
             continue
@@ -272,12 +273,27 @@ def _index(
         if prior is None:
             out[key] = value
         elif abs(prior - value) > 0.5:
-            flags.append(
-                f"{fact.tag} is tagged twice for {member or 'the consolidated total'} "
-                f"over the period ending {fact.end} with different values "
-                f"({prior:,.0f} and {value:,.0f}). The first is used."
-            )
-    return out, crossed, flags
+            second.setdefault(key, value)
+    return out, crossed, second
+
+
+def _tagged_twice(
+    index: dict[_Key, float], second: dict[_Key, float], read: list[_Key]
+) -> list[str]:
+    """A flag for each figure read that the filing gives a second value for.
+
+    Only the figures read. A whole filing tags hundreds of balances once in a
+    table and again, rounded, in a sentence: Nvidia's fiscal 2026 report drew
+    eleven of these flags on goodwill, warranties and deferred tax, none of which
+    a segment table holds.
+    """
+    return [
+        f"{key[0]} is tagged twice for {key[3] or 'the consolidated total'} over the "
+        f"period ending {key[2]} with different values ({index[key]:,.0f} and "
+        f"{second[key]:,.0f}). The first is used."
+        for key in read
+        if key in second
+    ]
 
 
 def _annual(key: _Key) -> bool:
@@ -314,8 +330,8 @@ def _value(
     ladder,
     period: tuple[date | None, date],
     member: str,
-) -> tuple[float | None, str | None]:
-    """First ladder entry carrying this member over this period, and its tag.
+) -> tuple[float | None, list[_Key]]:
+    """First ladder entry carrying this member over this period, and the facts read.
 
     Composite entries are summed only where every component is present for this
     member and period, the same all-or-nothing rule the company-facts ladders
@@ -325,15 +341,11 @@ def _value(
     """
     start, end = period
     for entry in ladder:
-        if isinstance(entry, tuple):
-            parts = [index.get((t, start, end, member)) for t in entry]
-            if all(p is not None for p in parts):
-                return sum(parts), " + ".join(entry)
-            continue
-        hit = index.get((entry, start, end, member))
-        if hit is not None:
-            return hit, entry
-    return None, None
+        parts = entry if isinstance(entry, tuple) else (entry,)
+        keys = [(tag, start, end, member) for tag in parts]
+        if all(key in index for key in keys):
+            return sum(index[key] for key in keys), keys
+    return None, []
 
 
 def _members(index: dict[_Key, float], revenue_tag: str, period) -> list[str]:
@@ -417,25 +429,27 @@ def _row(
     period: tuple[date | None, date],
     revenue_tag: str,
     consolidated: float,
-) -> Segment:
-    """One segment's row, with every figure's tag recorded."""
+) -> tuple[Segment, list[_Key]]:
+    """One segment's row, with every figure's tag recorded, and the facts read."""
     start, end = period
     notes = [f"Tagged as {member} on the segment axis."]
 
     revenue = index.get((revenue_tag, start, end, member))
-    operating_income, oi_tag = _value(index, tags.EBIT, period, member)
-    capex, capex_tag = _value(index, tags.CAPEX, period, member)
-    da, da_tag = _value(index, tags.DA, period, member)
-    assets, assets_tag = _value(index, tags.TOTAL_ASSETS, (None, end), member)
+    operating_income, oi_read = _value(index, tags.EBIT, period, member)
+    capex, capex_read = _value(index, tags.CAPEX, period, member)
+    da, da_read = _value(index, tags.DA, period, member)
+    assets, assets_read = _value(index, tags.TOTAL_ASSETS, (None, end), member)
+    read = [(revenue_tag, start, end, member)]
 
-    for label, tag in (
-        ("Operating income", oi_tag),
-        ("Capital expenditure", capex_tag),
-        ("D&A", da_tag),
-        ("Assets", assets_tag),
+    for label, keys in (
+        ("Operating income", oi_read),
+        ("Capital expenditure", capex_read),
+        ("D&A", da_read),
+        ("Assets", assets_read),
     ):
-        if tag is not None:
-            notes.append(f"{label} from {tag}.")
+        read += keys
+        if keys:
+            notes.append(f"{label} from {' + '.join(key[0] for key in keys)}.")
 
     for label, value, ladder, when in (
         ("Operating income", operating_income, tags.EBIT, period),
@@ -476,7 +490,7 @@ def _row(
     if margin is None and operating_income is not None:
         notes.append("Margin is not meaningful without positive segment revenue.")
 
-    return Segment(
+    row = Segment(
         name=_label(member),
         revenue=revenue,
         operating_income=operating_income,
@@ -491,11 +505,13 @@ def _row(
         period_end=end,
         notes=notes,
     )
+    return row, read
 
 
 def _rows(
     index: dict[_Key, float],
     crossed: set[_Key],
+    second: dict[_Key, float],
     period: tuple[date | None, date],
     revenue_tag: str,
     consolidated: float,
@@ -524,7 +540,8 @@ def _rows(
                 "below is what accounts for it."
             )
             continue
-        row = _row(index, crossed, member, period, revenue_tag, consolidated)
+        row, read = _row(index, crossed, member, period, revenue_tag, consolidated)
+        flags += _tagged_twice(index, second, read)
         if row.revenue is None:
             flags.append(
                 f"{row.name} is reported with an operating result and no revenue "
@@ -567,10 +584,11 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
     """
     as_of = assumptions.knowledge_date
     dimensioned, accession, _filed = client.instance_facts(ticker, forms=("10-K",))
-    index, crossed, flags = _index(dimensioned, as_of)
+    index, crossed, second = _index(dimensioned, as_of)
     revenue_tag, period = _pick_revenue(index)
 
     notes: list[str] = []
+    flags: list[str] = []
     facts: CompanyFacts | None = None
     if revenue_tag is None or period is None:
         facts = _company_facts(client, ticker)
@@ -588,7 +606,9 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
             f"for the year ended {period[1]} is taken from company facts instead."
         )
     else:
-        consolidated = index.get((revenue_tag, period[0], period[1], ""))
+        total = (revenue_tag, period[0], period[1], "")
+        consolidated = index.get(total)
+        flags += _tagged_twice(index, second, [total])
         if consolidated is None:
             facts = _company_facts(client, ticker)
             consolidated = (
@@ -612,7 +632,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
             )
 
     segments, segment_notes, segment_flags, reconcilers = _rows(
-        index, crossed, period, revenue_tag, consolidated
+        index, crossed, second, period, revenue_tag, consolidated
     )
     notes += segment_notes
     flags += segment_flags
