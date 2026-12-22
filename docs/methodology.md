@@ -1710,9 +1710,9 @@ as the consolidated figure understates corporate cost by the whole of it.
 
 ### 10.2 Sum of the parts
 
-`herfindahl` is struck on shares of segment revenue so the shares sum to one and
-the index keeps its meaning. Disney at 0.37 is three businesses on three
-multiples, and a sum of the parts values it better than any single multiple can.
+Disney is three businesses, Entertainment, Sports and Experiences, that trade on
+three different multiples, and a sum of the parts values it better than any single
+multiple can.
 
 **The multiple is an argument, not a number.** Each segment is valued on a
 `(metric, multiple, source)` triple supplied by the caller, and the source

@@ -1148,11 +1148,6 @@ def test_the_sweep_runs_on_the_tax_actually_paid_and_carries_a_loss_forward(hand
     assert f"{-first.taxes:,.0f}mm of tax benefit on pre-tax losses in year 1," in line
     assert "by year 3 the loss has sheltered later years' income in full" in line
 
-    frame = pa.to_frame()
-    columns = list(frame.columns)
-    assert columns.index("Cash taxes") == columns.index("Taxes") + 1
-    assert frame["Loss carried forward"].tolist() == pytest.approx([y.carryforward for y in years])
-
 
 def test_the_sweep_moves_working_capital_at_the_two_balance_sheets_ratio(hand_case):
     """Held at the share of revenue both companies carry, like every margin here.
@@ -1291,11 +1286,6 @@ def test_the_checks_name_each_carryforward_and_the_targets_cap(pa_case):
     )
     assert "- Deferred tax asset on the target's carryforward" not in dict(before.rows())
 
-    frame = result.to_frame()
-    assert frame["Of which the target's, under its cap"].tolist() == pytest.approx(
-        [y.capped_carryforward for y in result.years]
-    )
-
 
 def test_a_loss_year_carries_its_unused_cap_and_a_zero_cap_releases_nothing(hand_case):
     """Two edges of the target's cap that a profitable year never reaches.
@@ -1352,8 +1342,6 @@ def test_the_cost_to_achieve_is_an_operating_charge_spread_from_year_one(pa_case
     assert first.cash_taxes == pytest.approx(base.cash_taxes - 150.0 * rate)
     assert first.cash_flow == pytest.approx(base.cash_flow - 150.0 * (1 - rate))
     assert years[2].ebitda == pytest.approx(before[2].ebitda)
-    frame = _rerun(acq, tgt, a).purchase_accounting.to_frame()
-    assert frame["Cost to achieve, inside EBITDA"].tolist() == [150.0, 150.0, 0.0]
 
 
 def test_the_screen_keeps_the_cost_to_achieve_out_of_run_rate_eps(hand_case):

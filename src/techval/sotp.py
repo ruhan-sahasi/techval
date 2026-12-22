@@ -89,7 +89,6 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
-import pandas as pd
 
 from .config import Assumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
@@ -145,19 +144,6 @@ class SegmentValuation:
     def multiple_label(self) -> str:
         return f"EV/{self.metric_name}"
 
-    def row(self) -> dict[str, object]:
-        return {
-            "Segment": self.name,
-            "Metric": self.metric_name,
-            "Metric value": self.metric_value,
-            "Multiple": self.multiple,
-            "Basis": self.multiple_label,
-            "Enterprise value": self.enterprise_value,
-            "% of parts": self.share_of_total,
-            "Multiple source": self.multiple_source,
-            "Notes": "; ".join(self.notes),
-        }
-
 
 @dataclass
 class BreakupGap:
@@ -182,23 +168,6 @@ class BreakupGap:
     market_price: float
     gap_per_share: float
     notes: list[str] = field(default_factory=list)
-
-    def rows(self) -> list[tuple[str, float]]:
-        out = [
-            ("Enterprise value, sum of the parts", self.sotp_enterprise_value),
-            ("Enterprise value, market", self.consolidated_enterprise_value),
-            ("Gap, USD millions", self.gap),
-        ]
-        if self.gap_pct is not None:
-            out.append(("Gap, % of market EV", self.gap_pct))
-        out.extend(
-            [
-                ("Value per share, sum of the parts", self.sotp_per_share),
-                ("Share price", self.market_price),
-                ("Gap per share", self.gap_per_share),
-            ]
-        )
-        return out
 
 
 @dataclass
@@ -280,10 +249,6 @@ class SOTPResult:
         out.append(("Share price", gap.market_price))
         out.append(("Gap per share", gap.gap_per_share))
         return out
-
-    def to_frame(self) -> pd.DataFrame:
-        """The segment table as raw numbers. Formatting belongs to the renderer."""
-        return pd.DataFrame([s.row() for s in self.segments])
 
 
 # --------------------------------------------------------------------------- #

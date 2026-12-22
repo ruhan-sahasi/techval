@@ -66,7 +66,6 @@ import re
 from dataclasses import dataclass, field
 from datetime import date
 
-import pandas as pd
 
 from . import tags
 from .config import Assumptions
@@ -210,85 +209,6 @@ class SegmentReport:
     flags: list[str] = field(default_factory=list)
     accession: str | None = None
     revenue_tag: str | None = None
-
-    @property
-    def largest(self) -> Segment | None:
-        """The biggest segment by revenue, which is what the multiple follows."""
-        priced = [s for s in self.segments if s.revenue is not None]
-        return max(priced, key=lambda s: s.revenue) if priced else None
-
-    @property
-    def herfindahl(self) -> float | None:
-        """Revenue concentration: the sum of squared segment revenue shares.
-
-        Computed on shares of total segment revenue rather than of consolidated
-        revenue, so the shares sum to one and the index keeps its meaning;
-        eliminations are not a business and cannot hold a share of one.
-
-        Read it as the number of businesses the company really is. At 0.9 it is
-        one business with a rounding error attached and a consolidated multiple
-        is the right lens. At 0.25 it is a genuine conglomerate: four comparable
-        businesses on four different multiples, and a sum-of-the-parts values it
-        better than any single multiple can, because the blended multiple the
-        market applies is a weighted average nobody chose.
-        """
-        base = sum(s.revenue for s in self.segments if s.revenue and s.revenue > 0)
-        if base <= 0:
-            return None
-        return sum(
-            (s.revenue / base) ** 2
-            for s in self.segments
-            if s.revenue and s.revenue > 0
-        )
-
-    def to_frame(self) -> pd.DataFrame:
-        """The segment table as raw numbers, with the lines that make it foot.
-
-        The residual and the consolidated total are rows, not footnotes. A reader
-        adding the revenue column of a segment table and landing somewhere other
-        than the company's revenue has found a real problem, and the table should
-        show them where it went rather than leave them to discover it.
-        """
-        return _frame(self.segments, self.unallocated, self.consolidated_revenue)
-
-    def geography_frame(self) -> pd.DataFrame:
-        """The geography cut, with its own residual against consolidated revenue.
-
-        A different slice of the same revenue, so it foots to the same total and
-        must never be added to the segment table.
-        """
-        total = sum(g.revenue for g in self.geographies if g.revenue is not None)
-        return _frame(
-            self.geographies,
-            self.consolidated_revenue - total,
-            self.consolidated_revenue,
-            residual_label="Unallocated / other geographies",
-        )
-
-
-def _frame(
-    rows: list[Segment],
-    residual: float,
-    consolidated: float,
-    residual_label: str = "Unallocated / eliminations",
-) -> pd.DataFrame:
-    records = [
-        {
-            "Segment": s.name,
-            "Revenue": s.revenue,
-            "% of revenue": s.revenue_share,
-            "Operating income": s.operating_income,
-            "Margin": s.margin,
-            "D&A": s.da,
-            "Depreciation": s.depreciation,
-            "Capex": s.capex,
-            "Assets": s.assets,
-        }
-        for s in rows
-    ]
-    records.append({"Segment": residual_label, "Revenue": residual})
-    records.append({"Segment": "Consolidated revenue", "Revenue": consolidated})
-    return pd.DataFrame(records)
 
 
 # --------------------------------------------------------------------------- #

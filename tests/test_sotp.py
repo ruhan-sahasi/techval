@@ -171,9 +171,6 @@ def test_the_multiple_source_survives_to_the_output(assumptions):
     r = _run(assumptions, **CORP)
     assert "Charter" in r.segments[0].multiple_source
     assert r.corporate_multiple_source == CORP["corporate_multiple_source"]
-    frame = r.to_frame()
-    assert len(frame) == 2
-    assert "Multiple source" in frame.columns
 
 
 def test_value_segments_stands_alone(assumptions):

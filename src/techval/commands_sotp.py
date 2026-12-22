@@ -111,48 +111,36 @@ def _dollars(v: float | None, dp: int = 2) -> str:
 # --------------------------------------------------------------------------- #
 
 
-def _segment_table(rows, *, title: str, residual_label: str, consolidated: float,
-                   residual: float, geography: bool) -> Table:
-    t = Table(title=title, title_justify="left", box=None, pad_edge=False)
-    t.add_column("Segment" if not geography else "Geography", overflow="fold")
+def _segment_table(report) -> Table:
+    t = Table(title="As reported", title_justify="left", box=None, pad_edge=False)
+    t.add_column("Segment", overflow="fold")
     t.add_column("Revenue", justify="right")
     # Each share is of consolidated revenue, as segments.py strikes it, so with
     # intersegment revenue eliminated the column sums past 100%. "% of total"
     # left the reader to guess which total, against a flag that gives a share
     # of the segments' own revenue.
     t.add_column("% of consolidated", justify="right")
-    if not geography:
-        t.add_column("Operating income", justify="right")
-        t.add_column("Margin", justify="right")
-        t.add_column("D&A", justify="right")
-        t.add_column("Capex", justify="right")
-    t.add_column("Assets" if not geography else "Long-lived assets", justify="right")
-    for s in rows:
-        cells = [s.name, format_money(s.revenue), format_pct(s.revenue_share)]
-        if not geography:
-            cells += [
-                format_money(s.operating_income),
-                format_pct(s.margin),
-                format_money(s.da),
-                format_money(s.capex),
-            ]
-        cells.append(format_money(s.assets))
-        t.add_row(*cells)
-    blanks = [""] * (4 if not geography else 0)
-    t.add_row(
-        Text(residual_label, style="yellow"),
-        Text(format_money(residual), style="yellow"),
-        "",
-        *blanks,
-        "",
-    )
-    t.add_row(
-        Text("Consolidated revenue", style="bold"),
-        Text(format_money(consolidated), style="bold"),
-        "",
-        *blanks,
-        "",
-    )
+    t.add_column("Operating income", justify="right")
+    t.add_column("Margin", justify="right")
+    t.add_column("D&A", justify="right")
+    t.add_column("Capex", justify="right")
+    t.add_column("Assets", justify="right")
+    for s in report.segments:
+        t.add_row(
+            s.name,
+            format_money(s.revenue),
+            format_pct(s.revenue_share),
+            format_money(s.operating_income),
+            format_pct(s.margin),
+            format_money(s.da),
+            format_money(s.capex),
+            format_money(s.assets),
+        )
+    for label, value, style in (
+        ("Unallocated / eliminations", report.unallocated, "yellow"),
+        ("Consolidated revenue", report.consolidated_revenue, "bold"),
+    ):
+        t.add_row(Text(label, style=style), Text(format_money(value), style=style))
     return t
 
 
@@ -669,16 +657,7 @@ def sotp(
             f"{report.as_of}. Consolidated figures are the trailing twelve months "
             f"to {fin.as_of} at {dollars(price)} a share.[/dim]\n"
         )
-        console.print(
-            _segment_table(
-                report.segments,
-                title="As reported",
-                residual_label="Unallocated / eliminations",
-                consolidated=report.consolidated_revenue,
-                residual=report.unallocated,
-                geography=False,
-            )
-        )
+        console.print(_segment_table(report))
         _render_reconciliation(report)
 
         # The parts and the whole are read over two different windows whenever a
