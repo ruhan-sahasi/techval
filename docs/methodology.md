@@ -1199,6 +1199,14 @@ rather than leaving them to be noticed.
    this check is internally consistent; one that does not is arithmetic with a
    story attached.
 
+**A value that does not cover the debt is said ahead of all four.** Where the
+enterprise value is less than the debt and other claims ahead of the shares, net
+of cash, equity comes out below zero and a price with it. Shareholders cannot owe
+the difference, so that figure is not a price: the shares are worth nothing on
+those assumptions, and it is how far short the value falls. The first check gives
+the enterprise value, the claims and the shortfall. The sum of the parts and the
+comps say the same of theirs, and a bar on the football field stops at zero.
+
 ---
 
 ## 7. Trading comparables
@@ -1232,6 +1240,12 @@ in the example file, **not one** produces a meaningful GAAP EV/EBITDA, because
 GAAP EBITDA margins run between minus twenty and plus two percent. That is a real
 finding about the cohort, and the correct output is to say so and lean on
 EV/Revenue and EV/Gross Profit, not to print a 3,000x median.
+
+**One company is one peer.** Companies are told apart by the CIK they file
+under, not the ticker, because Alphabet files once for GOOG and GOOGL. Another
+class of the target is taken out of the set, since a company in its own comp set
+biases the median toward the answer being tested, and a second class of a peer is
+not counted twice. The notes name each.
 
 **Peers are never dropped silently.** A peer that fails to build appears in an
 exclusions list with the reason. A peer whose EBITDA cannot be formed keeps its
@@ -1683,8 +1697,11 @@ segments. Disney's three segments sum to 96,294 against consolidated revenue of
 eliminates. The stronger control is whether the residual is *explained*: it is
 matched against the reconciling items the filer actually tags, on magnitude
 rather than sign, because filers write intersegment revenue both ways. A gap
-that matches nothing disclosed means a member was missed, and that gets
-different words from a gap that is the eliminations working.
+the filer's own line explains closes the table at any size: Disney's fiscal 2022
+eliminations are 2.66% of revenue, and no segment is missing. A gap that matches
+nothing disclosed means a member was missed, and past 2% of revenue the table
+does not foot. Coverage is measured after the eliminations, so Disney's three
+segments are 100.0% of the company rather than 102.0%.
 
 Disney tags Entertainment revenue once whole at 42,466, again split across
 three geographies, and again third-party against intersegment on the product
