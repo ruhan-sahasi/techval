@@ -1563,12 +1563,18 @@ saves. The year-one screen leaves it out, as it leaves out the deal fees, becaus
 the screen quotes run-rate EPS and a cost spent once would understate what the
 deal leaves behind; a note says so. The checks state it as a multiple of a year
 of run-rate synergies and the year the synergies credited have paid it back, or
-how much is still ahead of them at the horizon. A crossover from dilution to
-accretion that comes after it names its running off, and leverage is quoted on
-EBITDA before it, as a credit agreement adds back one-time integration cost. On
+how much is still ahead of them at the horizon. Leverage is quoted on EBITDA
+before it, as a credit agreement adds back one-time integration cost. On
 the hand-computed deal, which is accretive from year one, a $1,000mm year-one
 cost turns year one dilutive and accretion returns in year two. A cost spread
 past the horizon is only partly charged, and the note gives the rest.
+
+A deal that crosses from dilution to accretion has the move broken into its
+parts, per share after tax: the charges that ended, the synergies that reached
+their run rate, the interest the sweep saved, and what growth is worth to the
+combined company beyond what it is worth to the acquirer alone. A deal still
+dilutive at the horizon is quoted with and without the intangible amortisation,
+and a crossover any later is left as an assumption.
 
 `Financials` carries the claims a valuation needs rather than a full balance
 sheet, so book equity acquired is assembled from working capital less
