@@ -269,9 +269,9 @@ def test_a_source_left_empty_is_refused_as_a_blank_one_is(tmp_path):
 def test_the_sum_of_the_parts_prints_the_segment_readers_flags(tmp_path, monkeypatch):
     """A figure tagged twice is resolved to the first, with a flag saying so.
 
-    The segments command printed that flag and the sum of the parts, which values
-    the figure, did not: Experiences' operating income tagged a second time at
-    8,995 ahead of the filed 9,995 went into the valuation without a word.
+    The sum of the parts, which values the figure, did not print it: Experiences'
+    operating income tagged a second time at 8,995 ahead of the filed 9,995 went
+    into the valuation without a word.
     """
     payload = json.loads((FIXTURES / "instance_facts_DIS.json").read_text())
     payload["facts"].insert(

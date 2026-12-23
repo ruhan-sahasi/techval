@@ -2104,7 +2104,7 @@ evaluation goes, which is the direction that flatters a result.
 ### 11.4 The fitting primitives, and why they are written out by hand
 
 Layers, losses, Adam and a training loop, in numpy, with analytic gradients and
-no framework underneath. Three reasons, in order of weight.
+no framework underneath. Two reasons, the weightier first.
 
 **A gradient a reader can check is worth more beside a valuation than one they
 cannot.** The engine's claim is that every number traces to a filing or to a
@@ -2119,12 +2119,9 @@ float64 throughout: in single precision the cancellation term of a central
 difference alone is about 1e-2 and no useful bar exists.
 
 **The models this dataset justifies are small.** A 462,080 parameter stack over
-20,000 rows trains at 0.75 seconds an epoch. Throughput was never the binding
-constraint, and buying it with a dependency nobody can audit would have been
-paying for the wrong thing.
-
-The third reason is that the framework does not fit on the machine, which
-decides nothing the first two had not already decided.
+20,000 rows trains at 0.75 seconds an epoch on an eight-core laptop. Throughput
+was never the binding constraint, and buying it with a framework's weight of
+dependency would have been paying for the wrong thing.
 
 The two details easiest to get wrong are pinned by tests rather than trusted:
 Adam's weight decay is **decoupled**, meaning L2 added into the gradient passes through the

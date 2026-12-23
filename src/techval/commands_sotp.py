@@ -566,8 +566,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(f"\n[dim]{_windows(report, fin)}[/dim]")
     print_notes(console, result.checks, heading="Cross-checks")
     # The segment reader's flags first: a figure tagged twice, or a residual no
-    # reconciling item explains, is a doubt about the inputs every part rests on,
-    # and the segments command prints them for the same reason.
+    # reconciling item explains, is a doubt about the inputs every part rests on.
     print_notes(console, [*report.flags, *result.flags], heading="Flags")
     print_notes(console, result.notes)
 

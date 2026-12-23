@@ -4,8 +4,8 @@ The two-tower peer encoder is fitted with the code in this file, and there is
 no framework underneath it: every layer's forward pass, its analytic backward
 pass, the InfoNCE loss and the Adam optimiser are written out here in numpy.
 Only the filing-text TF-IDF and SVD that feed the text tower come from
-scikit-learn. That is a deliberate choice resting on three facts about this
-problem, in descending order of how interesting they are.
+scikit-learn. That is a deliberate choice resting on two facts about this
+problem, the more interesting first.
 
 **A gradient a reader can check is worth more beside a valuation than one they
 cannot.** The engine's claim is that every number traces to a filing or to a
@@ -23,14 +23,10 @@ and the fundamental panel behind them is a few thousand company-quarters deep.
 A few hundred thousand parameters is already at the edge of what that supports,
 and this file fits one of that size at a speed nobody needs to work around: a
 462,080 parameter stack of three hidden layers, over 20,000 rows in batches of
-256, trains at 0.75 seconds an epoch on the eight cores of this machine, so a
-hundred epochs is 1.3 minutes. Training throughput was never the binding
-constraint, and buying it with a dependency nobody can audit would have been
-paying for the wrong thing.
-
-**PyTorch installs at roughly 2.5GB and this machine has 1.9GB free.** It does
-not fit. This reason comes last because it decides nothing the first two had not
-already decided.
+256, trains at 0.75 seconds an epoch on an eight-core laptop, so a hundred
+epochs is 1.3 minutes. Training throughput was never the binding constraint, and
+buying it with a framework's weight of dependency would have been paying for the
+wrong thing.
 
 **Conventions.** Arrays are float64 everywhere. float32 would halve the memory,
 which here buys nothing, and it would push the cancellation error of a central
