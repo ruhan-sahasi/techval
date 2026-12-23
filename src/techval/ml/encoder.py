@@ -2201,6 +2201,9 @@ def _subset_result(
 ) -> EvalResult | None:
     """The encoder against the popularity prior on one slice of the queries.
 
+    The queries keep the order of ``relevance``: ``keys`` is a set, and the order
+    of a set changes from run to run.
+
     Returns None rather than raising where the slice is below the floor
     ``evaluate_ranking`` enforces. A cold-start sample of four targets is not a
     weak result, it is not a result, and the caller is told it is absent rather
@@ -2208,19 +2211,12 @@ def _subset_result(
     """
     if not keys:
         return None
-    sub_rel = {key: relevance[key] for key in keys if key in relevance}
-    model = {key: rankings["encoder"][key] for key in keys if key in rankings["encoder"]}
-    base = {
-        key: rankings["popularity prior"][key]
-        for key in keys
-        if key in rankings["popularity prior"]
-    }
     try:
         return evaluate_ranking(
-            sub_rel,
-            model,
+            {key: named for key, named in relevance.items() if key in keys},
+            rankings["encoder"],
             k,
-            baseline=base,
+            baseline=rankings["popularity prior"],
             baseline_name=_POPULARITY_BASELINE,
         )
     except NotMeaningfulError:
@@ -2565,5 +2561,7 @@ def survivorship_report(
     if frame.empty:
         return frame
     return frame.sort_values(
-        ["in_universe", "times_named"], ascending=[True, False], ignore_index=True
+        ["in_universe", "times_named", "peer"],
+        ascending=[True, False, True],
+        ignore_index=True,
     )
