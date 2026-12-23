@@ -1055,7 +1055,6 @@ class CompanyFacts:
         kind: str = "flow",
         required: bool = True,
         allow_annual_fallback: bool = False,
-        default_when_absent: float | None = None,
         component_guard: float | None = None,
         magnitude: Collection[str] = (),
     ) -> tuple[float | None, Provenance]:
@@ -1183,14 +1182,6 @@ class CompanyFacts:
                     ),
                 )
 
-        if default_when_absent is not None:
-            return default_when_absent, Provenance(
-                concept=concept,
-                tag=None,
-                method="absent, defaulted",
-                note="no tag reports this; read as zero",
-                tags_tried=names,
-            )
         if not required:
             return None, Provenance(
                 concept=concept, tag=None, method="unavailable", tags_tried=names

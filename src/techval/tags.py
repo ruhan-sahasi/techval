@@ -56,12 +56,6 @@ REVENUE = [
 # come from the same tag. See CompanyFacts.resolve_ttm.
 REVENUE_COMPONENT_GUARD = 10.0
 
-COST_OF_REVENUE = [
-    "CostOfRevenue",
-    "CostOfGoodsAndServicesSold",
-    "CostOfServices",
-]
-
 GROSS_PROFIT = ["GrossProfit"]
 
 EBIT = ["OperatingIncomeLoss"]
@@ -444,10 +438,6 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "SalesRevenueServicesNet": (
         "the pre-ASC-606 services top line, same 2018 cutover, and the tag a "
         "software filer of that era used in place of SalesRevenueNet"
-    ),
-    "CostOfServices": (
-        "the pre-ASC-606 cost line that pairs with SalesRevenueServicesNet. "
-        "Gross profit for a 2018 run needs the pair or it needs neither"
     ),
     "OperatingLeasesRentExpenseNet": (
         "rent expense as it was disclosed before ASC 842 put the liability on "
