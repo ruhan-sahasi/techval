@@ -1199,6 +1199,14 @@ rather than leaving them to be noticed.
    this check is internally consistent; one that does not is arithmetic with a
    story attached.
 
+**A value that does not cover the debt is said ahead of all four.** Where the
+enterprise value is less than the debt and other claims ahead of the shares, net
+of cash, equity comes out below zero and a price with it. Shareholders cannot owe
+the difference, so that figure is not a price: the shares are worth nothing on
+those assumptions, and it is how far short the value falls. The first check gives
+the enterprise value, the claims and the shortfall. The sum of the parts and the
+comps say the same of theirs, and a bar on the football field stops at zero.
+
 ---
 
 ## 7. Trading comparables
@@ -1232,6 +1240,12 @@ in the example file, **not one** produces a meaningful GAAP EV/EBITDA, because
 GAAP EBITDA margins run between minus twenty and plus two percent. That is a real
 finding about the cohort, and the correct output is to say so and lean on
 EV/Revenue and EV/Gross Profit, not to print a 3,000x median.
+
+**One company is one peer.** Companies are told apart by the CIK they file
+under, not the ticker, because Alphabet files once for GOOG and GOOGL. Another
+class of the target is taken out of the set, since a company in its own comp set
+biases the median toward the answer being tested, and a second class of a peer is
+not counted twice. The notes name each.
 
 **Peers are never dropped silently.** A peer that fails to build appears in an
 exclusions list with the reason. A peer whose EBITDA cannot be formed keeps its
@@ -1563,12 +1577,18 @@ saves. The year-one screen leaves it out, as it leaves out the deal fees, becaus
 the screen quotes run-rate EPS and a cost spent once would understate what the
 deal leaves behind; a note says so. The checks state it as a multiple of a year
 of run-rate synergies and the year the synergies credited have paid it back, or
-how much is still ahead of them at the horizon. A crossover from dilution to
-accretion that comes after it names its running off, and leverage is quoted on
-EBITDA before it, as a credit agreement adds back one-time integration cost. On
+how much is still ahead of them at the horizon. Leverage is quoted on EBITDA
+before it, as a credit agreement adds back one-time integration cost. On
 the hand-computed deal, which is accretive from year one, a $1,000mm year-one
 cost turns year one dilutive and accretion returns in year two. A cost spread
 past the horizon is only partly charged, and the note gives the rest.
+
+A deal that crosses from dilution to accretion has the move broken into its
+parts, per share after tax: the charges that ended, the synergies that reached
+their run rate, the interest the sweep saved, and what growth is worth to the
+combined company beyond what it is worth to the acquirer alone. A deal still
+dilutive at the horizon is quoted with and without the intangible amortisation,
+and a crossover any later is left as an assumption.
 
 `Financials` carries the claims a valuation needs rather than a full balance
 sheet, so book equity acquired is assembled from working capital less
@@ -1677,24 +1697,27 @@ segments. Disney's three segments sum to 96,294 against consolidated revenue of
 eliminates. The stronger control is whether the residual is *explained*: it is
 matched against the reconciling items the filer actually tags, on magnitude
 rather than sign, because filers write intersegment revenue both ways. A gap
-that matches nothing disclosed means a member was missed, and that gets
-different words from a gap that is the eliminations working.
+the filer's own line explains closes the table at any size: Disney's fiscal 2022
+eliminations are 2.66% of revenue, and no segment is missing. A gap that matches
+nothing disclosed means a member was missed, and past 2% of revenue the table
+does not foot. Coverage is measured after the eliminations, so Disney's three
+segments are 100.0% of the company rather than 102.0%.
 
 Disney tags Entertainment revenue once whole at 42,466, again split across
 three geographies, and again third-party against intersegment on the product
 axis: **filers tag the same dollar several times over, on different cuts**, and
 summing everything under the segment axis counts the same revenue three times.
-Any fact carrying more than one slicing axis is a cell of a matrix rather than a
-total, so it joins neither the segment table nor the geography table.
-`ConsolidationItemsAxis` is treated as a qualifier rather than a slice, which is
-what makes the geography table readable at all.
+Any segment fact carrying a second slicing axis is a cell of a matrix rather than
+the segment's total, so it is left out of the table. `ConsolidationItemsAxis` is
+treated as a qualifier rather than a slice, because Verizon and Nvidia set
+`OperatingSegmentsMember` on it beside each segment's own whole figure.
 
 The smaller rules were each written against a real failure in the same filing.
 Periods never mix: flows come from one annual duration and assets from the
 instant at that same period end. A figure tagged only across two axes is left
 blank with the reason rather than summed back up, which is how Experiences
-depreciation is handled. And segment assets absent is a disclosure fact rather
-than a zero, because ASC 280 requires them only where the chief operating
+capital expenditure is handled. And segment assets absent is a disclosure fact
+rather than a zero, because ASC 280 requires them only where the chief operating
 decision maker reviews them.
 
 The undimensioned `OperatingIncomeLoss` inside a segment note is often *total
@@ -2098,7 +2121,7 @@ evaluation goes, which is the direction that flatters a result.
 ### 11.4 The fitting primitives, and why they are written out by hand
 
 Layers, losses, Adam and a training loop, in numpy, with analytic gradients and
-no framework underneath. Three reasons, in order of weight.
+no framework underneath. Two reasons, the weightier first.
 
 **A gradient a reader can check is worth more beside a valuation than one they
 cannot.** The engine's claim is that every number traces to a filing or to a
@@ -2113,12 +2136,9 @@ float64 throughout: in single precision the cancellation term of a central
 difference alone is about 1e-2 and no useful bar exists.
 
 **The models this dataset justifies are small.** A 462,080 parameter stack over
-20,000 rows trains at 0.75 seconds an epoch. Throughput was never the binding
-constraint, and buying it with a dependency nobody can audit would have been
-paying for the wrong thing.
-
-The third reason is that the framework does not fit on the machine, which
-decides nothing the first two had not already decided.
+20,000 rows trains at 0.75 seconds an epoch on an eight-core laptop. Throughput
+was never the binding constraint, and buying it with a framework's weight of
+dependency would have been paying for the wrong thing.
 
 The two details easiest to get wrong are pinned by tests rather than trusted:
 Adam's weight decay is **decoupled**, meaning L2 added into the gradient passes through the
@@ -2464,7 +2484,9 @@ CrowdStrike, MongoDB and Zscaler is regressed on its recorded weekly returns and
 unlevered at its own leverage, exactly as it enters the others' cost of capital
 as a peer, and the median of the four is relevered at the uploaded company's
 debt to equity. That is the engine's ordinary peer path with these four as the
-peers, and the cost of capital table names them on its beta line. It is a
+peers, and the cost of capital table names them on its beta line. One of the
+four, uploaded, is valued on the other three, as it is on the page: the file's
+CIK says whose it is. It is a
 software beta, and it suits a software company; for anything else it is a
 placeholder the table makes visible rather than a measurement.
 

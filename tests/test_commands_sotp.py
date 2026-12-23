@@ -25,6 +25,7 @@ from techval import commands_sotp as C
 from techval.cli import app as cli_app
 from techval.edgar import CompanyFacts
 from techval.market import CsvSource
+from techval.segments import SegmentReport
 from techval.terminal import format_money
 from conftest import (
     FIXTURES,
@@ -177,6 +178,21 @@ def test_sotp_refuses_without_a_plan_and_names_the_segments_to_price():
     assert "--emit-plan" in result.stdout
 
 
+@pytest.mark.parametrize("asked", ["for no plan", "to write one"])
+def test_a_company_with_one_segment_is_refused_before_a_plan_is(tmp_path, asked):
+    """Zscaler tags nothing by segment. The command named the company as its own
+    one segment, wrote a skeleton for it, and refused the plan once filled in.
+    """
+    path = tmp_path / "skeleton.yaml"
+    options = ["--emit-plan", str(path)] if asked == "to write one" else []
+    result = run("sotp", "ZS", *options)
+    assert result.exit_code == 1
+    text = flat(result.stdout)
+    assert "nothing to break up" in text
+    assert "emit-plan" not in text
+    assert not path.exists()
+
+
 def test_the_skeleton_carries_the_filers_own_segment_names(tmp_path):
     path = tmp_path / "skeleton.yaml"
     result = run("sotp", "DIS", "--emit-plan", str(path))
@@ -253,9 +269,9 @@ def test_a_source_left_empty_is_refused_as_a_blank_one_is(tmp_path):
 def test_the_sum_of_the_parts_prints_the_segment_readers_flags(tmp_path, monkeypatch):
     """A figure tagged twice is resolved to the first, with a flag saying so.
 
-    The segments command printed that flag and the sum of the parts, which values
-    the figure, did not: Experiences' operating income tagged a second time at
-    8,995 ahead of the filed 9,995 went into the valuation without a word.
+    The sum of the parts, which values the figure, did not print it: Experiences'
+    operating income tagged a second time at 8,995 ahead of the filed 9,995 went
+    into the valuation without a word.
     """
     payload = json.loads((FIXTURES / "instance_facts_DIS.json").read_text())
     payload["facts"].insert(
@@ -283,6 +299,62 @@ def test_the_sum_of_the_parts_prints_the_segment_readers_flags(tmp_path, monkeyp
     assert "OperatingIncomeLoss is tagged twice for ExperiencesSegmentMember" in flat(
         result.stdout
     )
+
+
+def test_the_blank_figures_are_explained_under_the_table(tmp_path):
+    """Four cells of Disney's table read n/a, and the reasons were never printed."""
+    result = sotp(tmp_path)
+    table, _, rest = flat(result.stdout).partition("Figures the filing does not give")
+    assert table.count("n/a") == 4
+    reasons = rest.partition("Reconciliation")[0]
+    assert "- Capex for Experiences: tagged only split by a second axis" in reasons
+    assert "- Assets for every segment: none tagged. ASC 280" in reasons
+
+
+def _reconciliation(result) -> str:
+    return flat(result.stdout).partition("Reconciliation")[2].partition("The parts")[0]
+
+
+def test_the_reconciliation_names_what_the_filer_calls_the_residual(tmp_path):
+    """The table said what a residual of either sign usually is, and Disney tags
+    this one: Eliminations And Other, at the same 1,869. That it does is the
+    stronger control, and the report never gave it.
+    """
+    text = _reconciliation(sotp(tmp_path))
+    assert "which the filer tags as Eliminations And Other" in text
+    assert "so no reported segment is missing" in text
+    assert "usually" not in text
+
+
+def test_a_residual_past_the_tolerance_foots_when_the_filing_names_it(tmp_path):
+    """The row read "Within 2% tolerance", which 2.66% is not, and it foots."""
+    report = SegmentReport(
+        ticker="DIS",
+        as_of=date(2022, 10, 1),
+        segments=[],
+        consolidated_revenue=82_722.0,
+        reconciles=True,
+        unallocated=-2_202.0,
+        residual_is="Eliminations And Other",
+    )
+    with C.console.capture() as printed:
+        C._render_reconciliation(report)
+    text = flat(printed.get())
+    assert "Named in the filing foots" in text
+    assert "tolerance" not in text
+
+
+@pytest.mark.parametrize(
+    "residual, said",
+    [
+        (25.0, "a positive residual is usually a corporate or unallocated bucket"),
+        (-25.0, "a negative residual is usually intersegment revenue"),
+        (0.0, "the segments add up to the company"),
+    ],
+)
+def test_a_residual_the_filer_does_not_tag_is_read_by_its_sign(residual, said):
+    """One sentence for both signs left the reader to pick the half that applied."""
+    assert C._residual_reading(residual, None).startswith(said)
 
 
 def test_a_plan_with_no_segments_is_refused(tmp_path):
@@ -472,9 +544,10 @@ def test_the_period_mismatch_is_named_before_the_coverage_check_refuses(tmp_path
     """The parts are annual and the whole is trailing twelve months.
 
     Disney's segments cover the year to 2025-09-27 and its consolidated revenue
-    covers the twelve months to 2026-06-27, so the segments come to 97.4% of the
-    company and ``run_sotp`` refuses. That refusal is right: a sum of the parts
-    over segments that do not cover the company values the missing part at zero.
+    covers the twelve months to 2026-06-27, so the segments, less what they sell
+    each other, come to 95.5% of the company and ``run_sotp`` refuses. That
+    refusal is right: a sum of the parts over segments that do not cover the
+    company values the missing part at zero.
     What the command adds is saying which two periods are involved and how to
     pin them together, before the refusal lands.
     """
@@ -482,7 +555,7 @@ def test_the_period_mismatch_is_named_before_the_coverage_check_refuses(tmp_path
     assert result.exit_code == 1
     out = flat(result.stdout)
     assert "the segments cover the year ended 2025-09-27" in out
-    assert "97.4% of the company" in out
+    assert "95.5% of the company" in out
 
 
 def test_the_period_mismatch_names_a_pin_that_works_and_the_one_that_does_not(tmp_path):

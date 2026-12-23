@@ -1,4 +1,4 @@
-"""Segment and geography economics.
+"""Segment economics.
 
 Disney's fiscal 2025 10-K is committed as a pruned instance-fact fixture and
 carries every real case at once: three segments that do not sum to consolidated
@@ -25,6 +25,7 @@ from techval.segments import (
     RECONCILIATION_TOLERANCE,
     _annual_from_facts,
     build_segments,
+    missing_figures,
 )
 
 from conftest import facts_payload, load_facts, load_instance
@@ -38,6 +39,7 @@ OPERATING_SEGMENTS = "us-gaap:OperatingSegmentsMember"
 REVENUE = "RevenueFromContractWithCustomerExcludingAssessedTax"
 YEAR = (date(2025, 1, 1), date(2025, 12, 31))
 ONE = {SEGMENT_AXIS: "x:OneMember"}
+TWO = {SEGMENT_AXIS: "x:TwoMember"}
 
 
 # --------------------------------------------------------------------------- #
@@ -156,8 +158,7 @@ def test_the_table_foots_and_the_residual_is_named(dis):
     assert dis.reconciles is True
     assert dis.flags == []
 
-    assert any("residual of -1,869 is 1.98%" in n for n in dis.notes)
-    assert any("the Eliminations And Other the filer tags" in n for n in dis.notes)
+    assert dis.residual_is == "Eliminations And Other"
 
 
 def test_revenue_shares_are_struck_on_consolidated_revenue(dis):
@@ -185,9 +186,6 @@ def test_a_fact_on_two_axes_joins_neither_total(dis):
     assert entertainment.revenue == 42466.0
     assert entertainment.revenue != 42466.0 + 33815.0 + 2334.0 + 6317.0
 
-    geographies = sum(g.revenue for g in dis.geographies)
-    assert geographies == pytest.approx(dis.consolidated_revenue)
-
     # A cell colliding with the total it sits under would land here as an
     # ambiguity rather than a double count, so the empty flag list is part of
     # the assertion: the cells were excluded, not merely deduplicated.
@@ -195,17 +193,17 @@ def test_a_fact_on_two_axes_joins_neither_total(dis):
 
 
 def test_a_figure_tagged_only_across_two_axes_is_left_blank(dis):
-    """Experiences depreciation is 1,933 domestic plus 782 foreign, and nothing
-    else. Summing the cells back into a segment total is reconstruction rather
-    than disclosure, so the figure is absent and the row says why.
+    """Experiences capital expenditure is 5,271 domestic plus 1,158 foreign, and
+    nothing else. Summing the cells back into a segment total is reconstruction
+    rather than disclosure, so the figure is absent and the row says why.
     """
     experiences = next(s for s in dis.segments if s.name == "Experiences")
-    assert experiences.depreciation is None
     assert experiences.capex is None
-    assert any("only cut by a second axis" in n for n in experiences.notes)
+    assert "only split by a second axis" in experiences.blanks["Capex"]
+    assert "PaymentsToAcquirePropertyPlantAndEquipment" in experiences.blanks["Capex"]
 
     entertainment = next(s for s in dis.segments if s.name == "Entertainment")
-    assert (entertainment.depreciation, entertainment.capex) == (773.0, 1155.0)
+    assert (entertainment.da, entertainment.capex) == (825.0, 1155.0)
 
 
 def test_product_lines_and_eliminations_are_not_segments(dis, names):
@@ -213,9 +211,6 @@ def test_product_lines_and_eliminations_are_not_segments(dis, names):
     assert names == ["Entertainment", "Experiences", "Sports"]
     assert not any("Advertising" in n or "Subscription" in n for n in names)
     assert not any("Elimination" in n for n in names)
-
-    assert any("Eliminations And Other is a reconciling item" in n for n in dis.notes)
-    assert any("Segment Eliminations is a reconciling item" in n for n in dis.notes)
 
 
 def test_a_sub_segment_is_not_read_as_another_segment(assumptions):
@@ -238,47 +233,99 @@ def test_a_sub_segment_is_not_read_as_another_segment(assumptions):
     assert sorted(s.name for s in report.segments) == ["Media", "Parks"]
 
 
-def test_depreciation_and_combined_da_are_separate_lines(dis):
-    """825 of Entertainment D&A against 773 of depreciation.
-
-    The 52 between them is amortisation of acquired intangibles. Treating
-    combined D&A as depreciation overstates the maintenance spend the business
-    needs, which for a media company is the difference between a cash cost and
-    the run-off of a purchase price.
-    """
-    entertainment = next(s for s in dis.segments if s.name == "Entertainment")
-    assert entertainment.da == 825.0
-    assert entertainment.depreciation == 773.0
-    assert entertainment.da - entertainment.depreciation == 52.0
-
-
 def test_segment_assets_are_absent_and_say_so_rather_than_reading_zero(dis):
     """Disney tags total assets only for the group. ASC 280 requires them by
     segment only where the decision maker reviews them, so the column is a
     disclosure fact about the filer, not a gap to be filled with a zero.
     """
     assert all(s.assets is None for s in dis.segments)
-    assert any("ASC 280" in n for s in dis.segments for n in s.notes)
+    assert all("ASC 280" in s.blanks["Assets"] for s in dis.segments)
 
 
-def test_geography_is_read_through_the_operating_segments_qualifier(dis):
-    """ConsolidationItemsAxis says which part of the reconciliation a row is,
-    rather than cutting the company up, so a fact carrying it plus one geography
-    is still a single-axis fact. Without that, Disney has no readable geography
-    table at all.
-
-        Americas       76,430 revenue    61,888 long-lived assets
-        Europe         11,090            13,227
-        Asia Pacific    6,905            10,799
+def test_each_blank_in_the_table_is_explained_once(dis):
+    """The table printed n/a in four cells and the reasons were recorded where
+    nothing read them. One line to a reason, in the order of the columns, and a
+    reason every segment shares is given once.
     """
-    assert [(g.name, g.revenue, g.assets) for g in dis.geographies] == [
-        ("Americas", 76430.0, 61888.0),
-        ("Europe", 11090.0, 13227.0),
-        ("Asia Pacific", 6905.0, 10799.0),
+    capex, assets = missing_figures(dis.segments)
+    assert capex.startswith("Capex for Experiences: tagged only split by a second axis")
+    assert assets.startswith("Assets for every segment: none tagged.")
+
+
+def test_a_figure_the_filing_never_tags_says_so(assumptions):
+    """Nvidia tags revenue, operating income and D&A for its two segments, and no
+    capital expenditure or assets for either."""
+    def on(tag, one, two):
+        return [fact(tag, one, ONE), fact(tag, two, TWO)]
+
+    facts = [
+        fact(REVENUE, 1000.0),
+        *on(REVENUE, 900.0, 100.0),
+        *on("OperatingIncomeLoss", 600.0, 40.0),
+        *on("DepreciationDepletionAndAmortization", 16.0, 6.0),
     ]
-    assert sum(g.revenue for g in dis.geographies) == dis.consolidated_revenue
-    assert any("LongLivedAssets" in n for n in dis.geographies[0].notes)
-    assert any("second cut of the same revenue" in n for n in dis.notes)
+    segments = build_segments("TEST", HandWritten(facts), assumptions).segments
+    assert [line.split(".")[0] for line in missing_figures(segments)] == [
+        "Capex for every segment: none tagged",
+        "Assets for every segment: none tagged",
+    ]
+
+
+def test_a_table_with_no_blank_has_nothing_to_explain(assumptions):
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact("OperatingIncomeLoss", 100.0, ONE),
+        fact("DepreciationDepletionAndAmortization", 20.0, ONE),
+        fact("PaymentsToAcquirePropertyPlantAndEquipment", 30.0, ONE),
+        fact("Assets", 500.0, ONE, instant=date(2025, 12, 31)),
+    ]
+    segments = build_segments("TEST", HandWritten(facts), assumptions).segments
+    assert missing_figures(segments) == []
+
+
+def test_a_segment_is_read_through_the_operating_segments_qualifier(assumptions):
+    """ConsolidationItemsAxis says which part of the reconciliation a row is,
+    rather than cutting the company up, so a fact carrying it plus one segment
+    is still a single-axis fact, which is how Verizon and Nvidia tag theirs. Any
+    other member of that axis marks a reconciling row, which is no part of the
+    segment's own revenue.
+    """
+    def qualified(member, segment):
+        return {QUALIFIER_AXIS: f"us-gaap:{member}Member", SEGMENT_AXIS: segment}
+
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 600.0, qualified("OperatingSegments", "x:OneMember")),
+        fact(REVENUE, 420.0, qualified("OperatingSegments", "x:TwoMember")),
+        fact(REVENUE, -20.0, qualified("IntersegmentElimination", "x:TwoMember")),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [(s.name, s.revenue) for s in report.segments] == [
+        ("One", 600.0),
+        ("Two", 420.0),
+    ]
+    assert report.unallocated == pytest.approx(-20.0)
+    assert report.flags == []
+
+
+@pytest.mark.parametrize("axis", [GEOGRAPHY_AXIS, PRODUCT_AXIS])
+def test_a_name_another_axis_shares_is_not_a_split_of_the_segment(assumptions, axis):
+    """A company run by region can tag North America as a segment and again as a
+    geography. The second fact is not a cell of the segment, so the segment's
+    blank capital expenditure is not said to be cut by a second axis.
+    """
+    member = "x:NorthAmericaMember"
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, {SEGMENT_AXIS: member}),
+        fact("PaymentsToAcquirePropertyPlantAndEquipment", 50.0, {axis: member}),
+    ]
+    (segment,) = build_segments("TEST", HandWritten(facts), assumptions).segments
+
+    assert segment.capex is None
+    assert segment.blanks["Capex"] == "none tagged."
 
 
 def test_the_knowledge_date_reads_the_year_that_was_current_then(assumptions):
@@ -304,7 +351,7 @@ def test_the_knowledge_date_reads_the_year_that_was_current_then(assumptions):
 # --------------------------------------------------------------------------- #
 
 
-def test_a_single_segment_filer_returns_one_segment_and_a_note(assumptions):
+def test_a_single_segment_filer_returns_the_whole_company_as_one_row(assumptions):
     """Datadog reports one reportable segment, which is how most infrastructure
     software files. Nothing is raised, and the whole company is the segment.
     """
@@ -316,7 +363,7 @@ def test_a_single_segment_filer_returns_one_segment_and_a_note(assumptions):
     assert segment.revenue_share == 1.0
     assert report.reconciles is True
     assert report.unallocated == 0.0
-    assert any("single-reportable-segment filer" in n for n in report.notes)
+    assert segment.undimensioned is True
 
 
 def test_a_single_segment_filer_keeps_its_own_fiscal_year(assumptions):
@@ -349,6 +396,40 @@ def test_a_missed_member_fails_the_reconciliation(assumptions):
     assert report.unallocated == pytest.approx(200.0)
     assert report.reconciles is False
     assert any("does not reconcile" in f and "20.00%" in f for f in report.flags)
+
+
+def test_a_residual_the_filer_tags_foots_at_any_size(assumptions):
+    """Disney's fiscal 2022, as its 2024 filing restates it: 84,924 of segments
+    against 82,722, and Eliminations And Other tagged at the 2,202 between them.
+    At 2.66% of the company it was past the tolerance, so the report asked for a
+    missing member the filing had named to the dollar.
+    """
+    facts = [
+        fact(REVENUE, 82_722.0),
+        fact(REVENUE, 67_654.0, ONE),
+        fact(REVENUE, 17_270.0, TWO),
+        fact(REVENUE, -2_202.0, {SEGMENT_AXIS: "dis:EliminationsAndOtherMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert abs(report.unallocated) > RECONCILIATION_TOLERANCE * 82_722.0
+    assert report.reconciles is True
+    assert report.flags == []
+    assert report.eliminations == pytest.approx(2_202.0)
+
+
+def test_only_revenue_the_filer_takes_off_is_an_elimination(assumptions):
+    """A corporate bucket with revenue of its own is part of the company that no
+    segment carries, and an excess the filing names nowhere is not known to be
+    anything. Neither is revenue the segments are known to count twice.
+    """
+    corporate = {SEGMENT_AXIS: "x:CorporateAndOtherMember"}
+    bucket = [fact(REVENUE, 900.0, ONE), fact(REVENUE, 100.0, corporate)]
+    unnamed = [fact(REVENUE, 1010.0, ONE)]
+    for rows, residual in ((bucket, 100.0), (unnamed, -10.0)):
+        filing = HandWritten([fact(REVENUE, 1000.0), *rows])
+        report = build_segments("TEST", filing, assumptions)
+        assert (report.unallocated, report.eliminations) == (residual, 0.0)
 
 
 def test_a_residual_matching_nothing_disclosed_is_flagged(assumptions):
@@ -394,14 +475,13 @@ def test_a_business_named_corporate_is_a_segment_not_a_reconciling_item(assumpti
     ]
     assert report.unallocated == pytest.approx(-10.0)
     assert report.flags == []
-    assert any(n.startswith("Corporate And Other is a reconciling item") for n in report.notes)
-    assert any("the Corporate And Other the filer tags" in n for n in report.notes)
+    assert report.residual_is == "Corporate And Other"
 
 
 def test_the_standard_non_segment_member_keeps_its_name(assumptions):
     """Stripping a trailing "Segment" off us-gaap:CorporateNonSegmentMember
-    left "Corporate Non", so the notes said "Corporate Non is a reconciling
-    item". It is a reconciling row, never a business, so no plan is keyed on it.
+    left "Corporate Non" as the name of the residual. It is a reconciling row,
+    never a business, so no plan is keyed on it.
     """
     facts = [
         fact(REVENUE, 1000.0),
@@ -410,9 +490,7 @@ def test_the_standard_non_segment_member_keeps_its_name(assumptions):
     ]
     report = build_segments("TEST", HandWritten(facts), assumptions)
 
-    assert any(
-        n.startswith("Corporate Non-Segment is a reconciling item") for n in report.notes
-    ), report.notes
+    assert report.residual_is == "Corporate Non-Segment"
 
 
 @pytest.mark.parametrize(
@@ -437,7 +515,63 @@ def test_a_corporate_bucket_is_still_a_reconciling_item(assumptions, member):
     report = build_segments("TEST", HandWritten(facts), assumptions)
 
     assert [s.name for s in report.segments] == ["One"]
-    assert any("is a reconciling item" in n for n in report.notes)
+    assert report.residual_is is not None
+
+
+@pytest.mark.parametrize("amount", [0.0, -1023.0])
+def test_an_adjustment_with_no_result_of_its_own_is_not_a_segment(assumptions, amount):
+    """Disney's fiscal 2024 filing carries a Content License Segment Adjustment
+    member at zero revenue, a line left in from the year it gave up 1,023 of it.
+    Nothing in its name says reconciling, so it was read as a fourth business
+    that no plan could value: it has no EBITDA, and a multiple of no revenue is
+    refused. A member with no revenue to value and no operating result of its own
+    is a line, not a business.
+    """
+    adjustment = {SEGMENT_AXIS: "dis:ContentLicenseSegmentAdjustmentMember"}
+    facts = [
+        fact(REVENUE, 82_000.0 + amount),
+        fact(REVENUE, 82_000.0, ONE),
+        fact(REVENUE, amount, adjustment),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == ["One"]
+    named = "Content License Segment Adjustment" if amount else None
+    assert report.residual_is == named
+    assert report.flags == []
+
+
+def test_a_cost_centre_with_no_revenue_explains_no_revenue(assumptions):
+    """A Corporate row usually carries an operating loss and nothing else. Beside
+    a residual it cannot account for, it raised a flag that the residual matched
+    none of the items the filer tags, where a filer with no such row drew none.
+    """
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 990.0, ONE),
+        fact("OperatingIncomeLoss", -30.0, {SEGMENT_AXIS: "x:CorporateMember"}),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+
+    assert [s.name for s in report.segments] == ["One"]
+    assert (report.unallocated, report.residual_is) == (pytest.approx(10.0), None)
+    assert report.flags == []
+
+
+def test_a_business_with_no_revenue_yet_but_a_result_is_still_a_segment(assumptions):
+    """A unit spending ahead of its first sale reports zero revenue and a loss,
+    and that loss is somebody's to value."""
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact(REVENUE, 0.0, TWO),
+        fact("OperatingIncomeLoss", -80.0, TWO),
+    ]
+    report = build_segments("TEST", HandWritten(facts), assumptions)
+    assert [(s.name, s.operating_income) for s in report.segments] == [
+        ("One", None),
+        ("Two", -80.0),
+    ]
 
 
 def test_eliminations_explain_the_residual_under_either_sign_convention(assumptions):
@@ -456,7 +590,7 @@ def test_eliminations_explain_the_residual_under_either_sign_convention(assumpti
 
     assert report.unallocated == pytest.approx(-10.0)
     assert report.flags == []
-    assert any("the Intersegment Revenue the filer tags" in n for n in report.notes)
+    assert report.residual_is == "Intersegment Revenue"
 
 
 def test_matrix_cells_never_join_a_single_axis_total(assumptions):
@@ -486,7 +620,6 @@ def test_matrix_cells_never_join_a_single_axis_total(assumptions):
         ("One", 600.0),
         ("Two", 400.0),
     ]
-    assert report.geographies == []
     assert report.reconciles is True
     assert report.unallocated == 0.0
     assert report.flags == []
@@ -505,8 +638,7 @@ def test_an_aggregate_member_is_dropped_rather_than_reconciled(assumptions):
     report = build_segments("TEST", HandWritten(facts), assumptions)
 
     assert [s.name for s in report.segments] == ["One", "Two"]
-    assert report.unallocated == 0.0
-    assert any("aggregate of the other members" in n for n in report.notes)
+    assert (report.unallocated, report.residual_is) == (0.0, None)
 
 
 def test_the_total_of_segments_row_is_not_the_consolidated_total(assumptions):
@@ -596,9 +728,11 @@ def test_composite_da_fires_only_where_every_component_is_present(assumptions):
 
     one, two = report.segments
     assert one.da == 55.0
-    assert one.depreciation == 40.0
     assert two.da is None
-    assert two.depreciation is None
+    assert two.blanks["D&A"] == (
+        "AmortizationOfIntangibleAssets is tagged without the Depreciation that "
+        "completes the total."
+    )
 
 
 # --------------------------------------------------------------------------- #
@@ -624,6 +758,41 @@ def test_two_values_under_one_key_are_flagged_not_chosen_between(assumptions):
     assert report.segments[0].revenue == 600.0
 
 
+def test_only_a_figure_the_table_shows_can_be_flagged_as_tagged_twice(assumptions):
+    """Nvidia's fiscal 2026 filing tags goodwill at 20,832 in one note and 20,800
+    in another, and ten more balances the same way, so its report opened with
+    eleven flags about figures no segment table holds. The same goes for a year
+    the table does not show.
+    """
+    before = (date(2024, 1, 1), date(2024, 12, 31))
+    year_end = date(2025, 12, 31)
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact("Goodwill", 20_832.0, instant=year_end),
+        fact("Goodwill", 20_800.0, instant=year_end),
+        fact(REVENUE, 900.0, ONE, period=before),
+        fact(REVENUE, 880.0, ONE, period=before),
+        fact("Assets", 500.0, ONE, instant=date(2024, 12, 31)),
+        fact("Assets", 510.0, ONE, instant=date(2024, 12, 31)),
+    ]
+    assert build_segments("TEST", HandWritten(facts), assumptions).flags == []
+
+
+def test_assets_tagged_twice_at_the_year_end_are_flagged(assumptions):
+    """The balance sheet column is read at an instant, so its ambiguity is one of
+    a date rather than a period."""
+    facts = [
+        fact(REVENUE, 1000.0),
+        fact(REVENUE, 1000.0, ONE),
+        fact("Assets", 500.0, ONE, instant=date(2025, 12, 31)),
+        fact("Assets", 510.0, ONE, instant=date(2025, 12, 31)),
+    ]
+    (flag,) = build_segments("TEST", HandWritten(facts), assumptions).flags
+    assert flag.startswith("Assets is tagged twice for OneMember")
+    assert "500 and 510" in flag
+
+
 def test_a_segment_with_an_operating_result_and_no_revenue_is_flagged(assumptions):
     """It carries a margin that cannot be struck and it is missing from the
     reconciliation, so both are said rather than one being inferred.
@@ -640,7 +809,6 @@ def test_a_segment_with_an_operating_result_and_no_revenue_is_flagged(assumption
     assert ventures.margin is None
     assert ventures.operating_income == 40.0
     assert any("no revenue" in f and "Ventures" in f for f in report.flags)
-    assert any("outside the revenue reconciliation" in n for n in ventures.notes)
 
 
 class WithCompanyFacts(HandWritten):
@@ -653,8 +821,6 @@ class WithCompanyFacts(HandWritten):
         total = {REVENUE: [("2025-01-01", "2025-12-31", 1000e6)]}
         return CompanyFacts(facts_payload(total), ticker)
 
-
-TWO = {SEGMENT_AXIS: "x:TwoMember"}
 
 # One filing per flag the segment report can raise, keyed by words the flag says.
 FLAGGED = {
@@ -679,10 +845,6 @@ FLAGGED = {
         fact(REVENUE, 1000.0), fact(REVENUE, 600.0, ONE), fact(REVENUE, 390.0, TWO),
         fact(REVENUE, -5.0, {SEGMENT_AXIS: "x:IntersegmentEliminationMember"}),
     ]),
-    "leaves 400 against consolidated revenue": lambda: HandWritten([
-        fact(REVENUE, 1000.0), fact(REVENUE, 1000.0, ONE),
-        fact(REVENUE, 600.0, {GEOGRAPHY_AXIS: "country:USMember"}),
-    ]),
 }
 
 
@@ -696,6 +858,25 @@ def test_each_flag_is_a_sentence(assumptions, said):
     assert flags, report.flags
     for f in flags:
         assert (f[0].isupper() or f[0].isdigit()) and f.endswith("."), f
+
+
+def test_a_company_with_no_revenue_yet_is_read_without_dividing_by_it(assumptions):
+    """A drug developer tags revenue of zero. The size of the residual was put as
+    a share of that, so the report was a ZeroDivisionError.
+    """
+    loss = fact("OperatingIncomeLoss", -90.0)
+    report = build_segments("BIO", HandWritten([fact(REVENUE, 0.0), loss]), assumptions)
+    (company,) = report.segments
+    assert (company.revenue, company.operating_income) == (0.0, -90.0)
+    assert (report.reconciles, report.flags) == (True, [])
+
+
+def test_segments_that_add_to_a_company_with_no_revenue_are_flagged(assumptions):
+    filing = HandWritten([fact(REVENUE, 0.0), fact(REVENUE, 30.0, ONE)])
+    report = build_segments("TEST", filing, assumptions)
+    (flag,) = report.flags
+    assert flag.startswith("Segment revenue of 30 does not reconcile")
+    assert report.reconciles is False
 
 
 def test_a_filing_with_no_annual_revenue_raises_rather_than_guessing(assumptions):

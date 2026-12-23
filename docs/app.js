@@ -42,6 +42,11 @@
   function cash(v, dp = 2) {
     return isNum(v) ? (v < 0 ? MINUS : "") + "$" + nf(dp).format(Math.abs(v)) : "NM";
   }
+  // A share is worth nothing at worst: a price below zero is debt the enterprise
+  // value does not cover, and the engine's first check gives the shortfall.
+  function dcfPuts(name, perShare) {
+    return "The DCF puts " + (perShare < 0 ? "a share of " + name + " at nothing" : name + " at " + cash(perShare) + " a share");
+  }
   function pct(v, dp = 1) {
     return isNum(v) ? signed(nf(dp).format(v * 100)) + "%" : "NM";
   }
@@ -783,7 +788,8 @@
       const point = opts.point && opts.point.label === r.label && isNum(opts.point.value) ? opts.point.value : null;
       if (point !== null) {
         const by = y + (rowH - barH) / 2;
-        g.append(s("line", { class: "point", x1: x(point), x2: x(point), y1: by - 4, y2: by + barH + 4 }));
+        const at = x(Math.max(point, 0));
+        g.append(s("line", { class: "point", x1: at, x2: at, y1: by - 4, y2: by + barH + 4 }));
       }
       kids.push(g);
       items.push({
@@ -906,13 +912,15 @@
         : null,
     ].filter(Boolean).join(", and ");
     const drawn = c.football && c.football.rows.some((r) => isNum(r.low) && isNum(r.high));
+    const stopped = drawn && c.football.rows.some((r) => r.low === 0);
     box.append(h("div", { class: "block" }, chart({
       title: formed
-        ? "The DCF puts " + name + " at " + cash(ps[dcf.headline]) + " a share, against " +
+        ? dcfPuts(name, ps[dcf.headline]) + ", against " +
           (upload ? "the " + cash(c.price.close) + " you entered." : "a close of " + cash(c.price.close) + ".")
         : "No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + "."),
       sub: "Value per share by method, in dollars, on the twelve months to " + day(c.statements.ttm_end) + "." +
-        (how ? " " + capital(how) + "." : ""),
+        (how ? " " + capital(how) + "." : "") +
+        (stopped ? " A bar stops at zero, since a share is worth nothing at worst." : ""),
       svg: drawn ? football(c.football, {
         width: widthOf("valuation-body"),
         priceLabel: upload ? "Price" : "Close",
@@ -1738,7 +1746,7 @@
         const ps = c.dcf && c.dcf.per_share;
         const per = ps && isNum(ps[c.dcf.headline]);
         tell(h("strong", null, "Done. "),
-          per ? "The DCF puts " + c.statements.short_name + " at " + cash(ps[c.dcf.headline]) + " a share. " : "",
+          per ? dcfPuts(c.statements.short_name, ps[c.dcf.headline]) + ". " : "",
           "It is now in the ", h("a", { href: "#statements" }, "statements"), " and the ", h("a", { href: "#valuation" }, "valuation"), " above.");
       } catch (err) {
         tell(h("strong", null, "It couldn’t be valued. "), reason(err));

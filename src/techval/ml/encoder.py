@@ -1726,6 +1726,97 @@ class PeerEvaluation:
     warm_queries: frozenset[tuple[str, int]] = frozenset()
 
 
+def _rank_every_way(
+    space: _Space,
+    embedded: np.ndarray,
+    train_groups: Sequence[PeerGroup],
+    query: tuple[str, date],
+    universe: list[str],
+    seed: int,
+) -> dict[str, list[str]]:
+    """One query's candidates in the order each of ``METHOD_NAMES`` puts them."""
+    candidates = [(t, query[1]) for t in universe]
+
+    def by_cosine(matrix) -> list[str]:
+        target = space.rows_of(matrix, [query])[0]
+        return _cosine_ranking(target, space.rows_of(matrix, candidates), universe)
+
+    return {
+        "encoder": by_cosine(embedded),
+        "popularity prior": popularity_ranking(
+            train_groups, universe, np.random.default_rng(seed)
+        ),
+        "size and growth": _distance_ranking(
+            _size_growth_block(space, [query])[0],
+            _size_growth_block(space, candidates),
+            universe,
+        ),
+        "fundamentals cosine": by_cosine(space.fundamentals),
+        "text cosine": by_cosine(space.tfidf),
+        # The same projection the text tower is built on, with no learning on top
+        # of it. This is the baseline that separates what the SVD did from what the
+        # contrastive fit did, and without it a lift over raw TF-IDF could be
+        # entirely the dimensionality reduction.
+        "text lsa cosine": by_cosine(space.lsa),
+    }
+
+
+def _skipped_note(fold: Fold, n_folds: int, n_train: int, n_queries: int) -> str:
+    """Why a fold was not scored. Folds are numbered from one, as a person counts."""
+    why = (
+        "no disclosed group was filed inside its test window"
+        if not n_queries
+        else f"its {n_train:,} training pairs are fewer than the "
+        f"{MIN_TRAIN_PAIRS:,} a fit needs, so its {n_queries:,} test "
+        "queries were not scored"
+    )
+    return (
+        f"Fold {fold.index + 1} of {n_folds:,} ({fold.test_start} to "
+        f"{fold.test_end}) was skipped: {why}."
+    )
+
+
+def _gate_note(
+    relevance: dict[tuple[str, int], dict[str, float]],
+    gated: dict[tuple[str, int], list[str]],
+    k: int,
+    headline: EvalResult,
+) -> str:
+    """What the product's size gate does to the encoder's score.
+
+    NDCG is defined only where a ranked candidate is relevant, so the gated mean is
+    taken over the queries the gate left a disclosed peer to rank, and the note says
+    how many those are when it is not all of them.
+    """
+    opening = (
+        "With the size gate from assumptions.ml.peers applied to the encoder's "
+        "candidate list, "
+    )
+    kept = sum(
+        1
+        for key, ranking in gated.items()
+        if any(relevance[key].get(t, 0.0) > 0 for t in ranking)
+    )
+    if not kept:
+        return (
+            f"{opening}no query kept a disclosed peer inside the gate, so "
+            f"there is no gated NDCG@{k} to set against the {headline.score:.4f} "
+            "ungated. The gate is in the product and not in the measurement."
+        )
+    return (
+        f"{opening}NDCG@{k} is {_mean_ndcg(relevance, gated, k):.4f} against "
+        f"{headline.score:.4f} ungated"
+        + (
+            ""
+            if kept >= headline.n_observations
+            else f", over the {kept:,} of {headline.n_observations:,} queries "
+            "that kept a disclosed peer inside the gate"
+        )
+        + ". The gate is in the product and not in the measurement, and this "
+        "is the size of the difference."
+    )
+
+
 def evaluate_peer_encoder(
     dataset: PeerDataset,
     assumptions: Assumptions,
@@ -1795,8 +1886,8 @@ def evaluate_peer_encoder(
     gated: dict[tuple[str, int], list[str]] = {}
     floor = float(assumptions.ml.peers.min_market_cap)
     ratio = float(assumptions.ml.peers.max_size_ratio)
+    sizes_by_date = {d: _log_sizes(dataset.panel, d) for d in dataset.panel_dates}
     warm_keys: set[tuple[str, int]] = set()
-    cold_keys: set[tuple[str, int]] = set()
     notes: list[str] = []
 
     for fold in folds:
@@ -1808,17 +1899,8 @@ def evaluate_peer_encoder(
             if fold.test_start <= items[0].filed <= fold.test_end
         ]
         if not test_keys or len(train_examples) < MIN_TRAIN_PAIRS:
-            # Numbered from one, as a person counts them.
-            why = (
-                "no disclosed group was filed inside its test window"
-                if not test_keys
-                else f"its {len(train_examples):,} training pairs are fewer than the "
-                f"{MIN_TRAIN_PAIRS:,} a fit needs, so its {len(test_keys):,} test "
-                "queries were not scored"
-            )
             notes.append(
-                f"Fold {fold.index + 1} of {len(folds):,} ({fold.test_start} to "
-                f"{fold.test_end}) was skipped: {why}."
+                _skipped_note(fold, len(folds), len(train_examples), len(test_keys))
             )
             continue
 
@@ -1861,62 +1943,32 @@ def evaluate_peer_encoder(
         # a fold, so a forward per query would be the same arithmetic repeated a
         # hundred times over.
         embedded = encoder.forward(X)
-        sizes_by_date = {
-            d: _log_sizes(dataset.panel, d) for d in dataset.panel_dates
-        }
 
         for key in test_keys:
-            items = by_key[key]
-            target, as_of = key[0], items[0].as_of
+            target, as_of = key[0], by_key[key][0].as_of
             universe = [
                 t for t in dataset.universe if t != target and space.has(t, as_of)
             ]
             if len(universe) < k:
                 continue
-            keys_at_date = [(t, as_of) for t in universe]
-
-            group = dataset.group_of(key)
-            relevance[key] = {p: 1.0 for p in group.peers if p != target}
-            (warm_keys if target in trained_filers else cold_keys).add(key)
-
-            embeddings = space.rows_of(embedded, keys_at_date)
-            query = space.rows_of(embedded, [(target, as_of)])[0]
-            rankings["encoder"][key] = _cosine_ranking(query, embeddings, universe)
-
-            rankings["popularity prior"][key] = popularity_ranking(
-                train_groups, universe, np.random.default_rng(seed + fold.index)
+            relevance[key] = {
+                p: 1.0 for p in dataset.group_of(key).peers if p != target
+            }
+            if target in trained_filers:
+                warm_keys.add(key)
+            ranked = _rank_every_way(
+                space,
+                embedded,
+                train_groups,
+                query=(target, as_of),
+                universe=universe,
+                seed=seed + fold.index,
             )
-
-            size_growth = _size_growth_block(space, keys_at_date)
-            size_growth_q = _size_growth_block(space, [(target, as_of)])[0]
-            rankings["size and growth"][key] = _distance_ranking(
-                size_growth_q, size_growth, universe
-            )
-
-            fundamentals = space.rows_of(space.fundamentals, keys_at_date)
-            rankings["fundamentals cosine"][key] = _cosine_ranking(
-                space.rows_of(space.fundamentals, [(target, as_of)])[0],
-                fundamentals,
-                universe,
-            )
-
-            terms = space.rows_of(space.tfidf, keys_at_date)
-            rankings["text cosine"][key] = _cosine_ranking(
-                space.rows_of(space.tfidf, [(target, as_of)])[0], terms, universe
-            )
-
-            # The same projection the text tower is built on, with no learning
-            # on top of it. This is the baseline that separates what the SVD did
-            # from what the contrastive fit did, and without it a lift over raw
-            # TF-IDF could be entirely the dimensionality reduction.
-            lsa = space.rows_of(space.lsa, keys_at_date)
-            rankings["text lsa cosine"][key] = _cosine_ranking(
-                space.rows_of(space.lsa, [(target, as_of)])[0], lsa, universe
-            )
-
+            for method, ranking in ranked.items():
+                rankings[method][key] = ranking
             gated[key] = [
                 t
-                for t in rankings["encoder"][key]
+                for t in ranked["encoder"]
                 if _within_band(sizes_by_date[as_of], target, t, floor=floor, ratio=ratio)
             ]
 
@@ -1954,12 +2006,11 @@ def evaluate_peer_encoder(
     )
 
     warm = _subset_result(relevance, rankings, k, warm_keys)
-    cold = _subset_result(relevance, rankings, k, cold_keys)
+    cold = _subset_result(relevance, rankings, k, set(relevance) - warm_keys)
 
+    known = set(dataset.universe)
     named = sum(len(r) for r in relevance.values())
-    in_universe = sum(
-        1 for r in relevance.values() for p in r if p in set(dataset.universe)
-    )
+    in_universe = sum(1 for r in relevance.values() for p in r if p in known)
     coverage = {
         "named peers": float(named),
         "in_universe": in_universe / named if named else float("nan"),
@@ -1973,37 +2024,7 @@ def evaluate_peer_encoder(
         "k is capped by that share, and the shortfall is a property of the "
         "universe rather than of any ranker."
     )
-    if gated:
-        # NDCG is defined only where a ranked candidate is relevant, so the gated
-        # mean is taken over the queries the gate left a disclosed peer to rank,
-        # and the note says how many those are when it is not all of them.
-        kept = sum(
-            1
-            for key, ranking in gated.items()
-            if any(relevance.get(key, {}).get(t, 0.0) > 0 for t in ranking)
-        )
-        if kept:
-            gated_ndcg = _mean_ndcg(relevance, gated, k)
-            notes.append(
-                "With the size gate from assumptions.ml.peers applied to the encoder's "
-                f"candidate list, NDCG@{k} is {gated_ndcg:.4f} against "
-                f"{headline.score:.4f} ungated"
-                + (
-                    ""
-                    if kept >= headline.n_observations
-                    else f", over the {kept:,} of {headline.n_observations:,} queries "
-                    "that kept a disclosed peer inside the gate"
-                )
-                + ". The gate is in the product and not in the measurement, and this "
-                "is the size of the difference."
-            )
-        else:
-            notes.append(
-                "With the size gate from assumptions.ml.peers applied to the encoder's "
-                "candidate list, no query kept a disclosed peer inside the gate, so "
-                f"there is no gated NDCG@{k} to set against the {headline.score:.4f} "
-                "ungated. The gate is in the product and not in the measurement."
-            )
+    notes.append(_gate_note(relevance, gated, k, headline))
     notes.append(
         "The correlation between the encoder's orderings and the popularity order "
         f"is {collapse:.3f}. At 1.0 the model returns the same list for every query "
@@ -2201,6 +2222,9 @@ def _subset_result(
 ) -> EvalResult | None:
     """The encoder against the popularity prior on one slice of the queries.
 
+    The queries keep the order of ``relevance``: ``keys`` is a set, and the order
+    of a set changes from run to run.
+
     Returns None rather than raising where the slice is below the floor
     ``evaluate_ranking`` enforces. A cold-start sample of four targets is not a
     weak result, it is not a result, and the caller is told it is absent rather
@@ -2208,19 +2232,12 @@ def _subset_result(
     """
     if not keys:
         return None
-    sub_rel = {key: relevance[key] for key in keys if key in relevance}
-    model = {key: rankings["encoder"][key] for key in keys if key in rankings["encoder"]}
-    base = {
-        key: rankings["popularity prior"][key]
-        for key in keys
-        if key in rankings["popularity prior"]
-    }
     try:
         return evaluate_ranking(
-            sub_rel,
-            model,
+            {key: named for key, named in relevance.items() if key in keys},
+            rankings["encoder"],
             k,
-            baseline=base,
+            baseline=rankings["popularity prior"],
             baseline_name=_POPULARITY_BASELINE,
         )
     except NotMeaningfulError:
@@ -2565,5 +2582,7 @@ def survivorship_report(
     if frame.empty:
         return frame
     return frame.sort_values(
-        ["in_universe", "times_named"], ascending=[True, False], ignore_index=True
+        ["in_universe", "times_named", "peer"],
+        ascending=[True, False, True],
+        ignore_index=True,
     )

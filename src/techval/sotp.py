@@ -90,7 +90,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, equity_value_from_dcf_ev
+from .ev_bridge import EVBridge, equity_value_from_dcf_ev, shortfall
 from .financials import Financials
 from .prose import with_article
 
@@ -360,6 +360,25 @@ def _multiple_for(
 # --------------------------------------------------------------------------- #
 
 
+def require_parts(segments: Sequence[Any], ticker: str | None = None) -> None:
+    """Refuse a filer with nothing to break up.
+
+    ``build_segments`` returns the whole company as one row where nothing is on
+    the segment axis, and that row is no part: valued alone, its operating income
+    already after corporate cost, it drew a flag saying corporate cost was missing.
+    """
+    if not segments or all(_read(s, "undimensioned") for s in segments):
+        raise MissingDataError(
+            "segment detail",
+            ticker=ticker,
+            hint=(
+                "a sum of the parts needs the segments. A single-segment filer has "
+                "nothing to break up and should be valued on the consolidated "
+                "multiple instead."
+            ),
+        )
+
+
 def value_segments(
     segments: Sequence[Any],
     multiples: Mapping[str, tuple[str, float, str]],
@@ -385,20 +404,7 @@ def value_segments(
     needs no special case: pass it a revenue multiple. ``run_sotp``'s checks name
     each loss-making segment and which of the two was done.
     """
-    # The whole-company row build_segments returns for a filer with nothing on
-    # the segment axis is no part: valued alone, its operating income already
-    # after corporate cost, it drew a flag saying corporate cost was missing.
-    if not segments or all(_read(s, "undimensioned") for s in segments):
-        raise MissingDataError(
-            "segment detail",
-            ticker=ticker,
-            hint=(
-                "a sum of the parts needs the segments. A single-segment filer has "
-                "nothing to break up and should be valued on the consolidated "
-                "multiple instead."
-            ),
-        )
-
+    require_parts(segments, ticker)
     names = [_name(s, i) for i, s in enumerate(segments)]
     duplicates = sorted({n for n in names if names.count(n) > 1})
     if duplicates:
@@ -511,7 +517,7 @@ def _corporate_multiple(
 
 
 def _coverage(
-    fin: Financials, segments: Sequence[Any], names: Sequence[str]
+    fin: Financials, segments: Sequence[Any], names: Sequence[str], eliminations: float
 ) -> tuple[dict[str, float], float, float]:
     """Segment revenue against consolidated revenue, or a refusal.
 
@@ -521,6 +527,10 @@ def _coverage(
     that has been dropped, most often intersegment revenue which is real revenue
     for the segment and not revenue for the group. Either way the total is not a
     valuation of this company, so it raises rather than printing.
+
+    ``eliminations`` the filer tags come off first. Left in, 2% of them hid a
+    part of the same size that was missing, and more than 2% had a complete set
+    of segments refused.
     """
     by_name = {
         name: _required(segment, "revenue", name, fin.ticker)
@@ -532,14 +542,16 @@ def _coverage(
             f"consolidated revenue of {fin.revenue:,.0f}mm is not positive, so the "
             "segments cannot be reconciled against it."
         )
-    coverage = total / fin.revenue
+    net = total - eliminations
+    coverage = net / fin.revenue
     if abs(coverage - 1.0) > _COVERAGE_TOLERANCE:
+        after = f", {net:,.0f}mm after eliminations," if eliminations else ""
         raise MissingDataError(
             "segment revenue reconciling to consolidated revenue",
             ticker=fin.ticker,
             hint=(
-                f"the {len(names):,} segments supplied add to {total:,.0f}mm against "
-                f"consolidated revenue of {fin.revenue:,.0f}mm, which is "
+                f"the {len(names):,} segments supplied add to {total:,.0f}mm{after} "
+                f"against consolidated revenue of {fin.revenue:,.0f}mm, which is "
                 f"{coverage:.1%} of the company. A sum of the parts over segments "
                 "that do not cover the company values the missing part at zero. "
                 "Add the missing segment, or the eliminations line if the segments "
@@ -560,6 +572,7 @@ def run_sotp(
     segments: Sequence[Any],
     multiples: Mapping[str, tuple[str, float, str]],
     *,
+    eliminations: float = 0.0,
     corporate_cost: float | None = None,
     corporate_multiple: float | None = None,
     corporate_multiple_source: str | None = None,
@@ -567,6 +580,10 @@ def run_sotp(
     on_negative: Literal["raise", "nil"] = "raise",
 ) -> SOTPResult:
     """Value the segments separately, net off the holding company, reconcile.
+
+    ``eliminations`` is the revenue the segments count and the company does not,
+    in USD millions and **positive**, where the filer tags it. It decides only
+    whether the segments cover the company: each is valued on its own figures.
 
     ``corporate_cost`` is the annual unallocated corporate expense in USD
     millions, passed as a **positive** number. Segment footnotes report it as
@@ -585,7 +602,14 @@ def run_sotp(
     valuations = value_segments(
         segments, multiples, ticker=fin.ticker, on_negative=on_negative
     )
-    revenue_by_name, segment_revenue, coverage = _coverage(fin, segments, names)
+    if eliminations < 0:
+        raise ConfigError(
+            f"eliminations is {eliminations:,.0f}. It is the revenue taken off the "
+            "segments, passed as a positive amount."
+        )
+    revenue_by_name, segment_revenue, coverage = _coverage(
+        fin, segments, names, eliminations
+    )
     income_by_name = {
         name: _required(s, "operating_income", name, fin.ticker)
         for s, name in zip(segments, names)
@@ -697,6 +721,9 @@ def run_sotp(
         gap_per_share=gap_per_share,
     )
 
+    short = shortfall(net_ev, equity, shares)
+    if short is not None:
+        checks.insert(0, f"FLAG: {short}")
     checks.extend(
         _checks(
             fin=fin,
@@ -705,6 +732,7 @@ def run_sotp(
             revenue_by_name=revenue_by_name,
             income_by_name=income_by_name,
             segment_revenue=segment_revenue,
+            eliminations=eliminations,
             coverage=coverage,
             gross=gross,
             unallocated=unallocated,
@@ -742,6 +770,7 @@ def _checks(
     revenue_by_name: Mapping[str, float],
     income_by_name: Mapping[str, float],
     segment_revenue: float,
+    eliminations: float,
     coverage: float,
     gross: float,
     unallocated: float,
@@ -757,10 +786,18 @@ def _checks(
     """
     out: list[str] = []
 
-    out.append(
-        f"Segments add to {segment_revenue:,.0f}mm of revenue against consolidated "
-        f"{fin.revenue:,.0f}mm, {coverage:.1%} of the company."
-    )
+    if eliminations:
+        out.append(
+            f"Segments add to {segment_revenue:,.0f}mm of revenue, "
+            f"{segment_revenue - eliminations:,.0f}mm after the {eliminations:,.0f}mm "
+            f"the filer eliminates, against consolidated {fin.revenue:,.0f}mm: "
+            f"{coverage:.1%} of the company."
+        )
+    else:
+        out.append(
+            f"Segments add to {segment_revenue:,.0f}mm of revenue against "
+            f"consolidated {fin.revenue:,.0f}mm, {coverage:.1%} of the company."
+        )
 
     # Concentration. A segment that is a third of revenue and two thirds of value
     # is the story of the company, and it is also where the whole answer sits: if

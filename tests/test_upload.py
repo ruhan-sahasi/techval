@@ -14,7 +14,9 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
 from techval import showcase, upload
@@ -60,14 +62,32 @@ def test_an_upload_rebuilds_the_statements_the_page_shows(ddog, committed):
     assert ddog["statements"]["ttm_end"] == committed["companies"]["DDOG"]["statements"]["ttm_end"]
 
 
-def test_an_upload_is_valued_on_the_four_software_betas(ddog, committed):
+def _beta_source(company: dict) -> str:
+    rows = company["wacc"]["rows"]
+    return next(r["source"] for r in rows if r["label"] == "Levered beta")
+
+
+@pytest.mark.parametrize("typed", [{"ticker": "DDOG", "name": "Datadog"}, {}])
+def test_a_company_the_page_values_is_not_its_own_peer(ddog_payload, committed, typed):
+    """Datadog, uploaded at the page's own price, was worth $34.06 a share at a
+    12.1% cost of capital under a page that had it at $31.89 and 13.0%: its own
+    beta was one of the four pooled for it. The file says whose it is, whether
+    or not the reader types a ticker.
+    """
+    upload_of, page = _value(ddog_payload, committed, **typed), committed["companies"]
+    assert "median of 3 peer unlevered betas (CRWD, MDB, ZS)" in _beta_source(upload_of)
+    assert upload_of["wacc"]["wacc"] == page["DDOG"]["wacc"]["wacc"]
+    assert upload_of["dcf"]["per_share"] == page["DDOG"]["dcf"]["per_share"]
+
+
+def test_an_upload_is_valued_on_the_four_software_betas(committed):
     """No price history comes with an upload, so its beta is the page's four
     software companies' unlevered betas, relevered at its own leverage."""
-    rows = {r["label"]: r for r in ddog["wacc"]["rows"]}
-    source = rows["Levered beta"]["source"]
-    assert "median of 4 peer unlevered betas (" in source
-    for t in showcase.SOFTWARE:
-        assert t in source
+    file = showcase.FIXTURES / "companyfacts_DIS.json"
+    disney = _value(json.loads(file.read_text(encoding="utf-8")), committed, 105.80)
+    rows = {r["label"]: r for r in disney["wacc"]["rows"]}
+    four = ", ".join(showcase.SOFTWARE)
+    assert f"median of 4 peer unlevered betas ({four})" in _beta_source(disney)
     # The source names the slope each peer was unlevered from, in one clause.
     assert rows["Unlevered beta"]["source"].startswith("Hamada on each peer's raw OLS slope at its own D/E")
     assert rows["Risk-free rate"]["value"] == pytest.approx(committed["meta"]["risk_free"])
@@ -98,6 +118,31 @@ def test_the_football_field_leaves_out_a_trading_range_it_was_not_given(ddog, dd
 def test_valuation_rows_start_at_the_comps_without_a_trading_range():
     rows, how = valuation_rows(None)
     assert rows == [] and how == ""
+
+
+def test_a_bar_stops_at_zero_and_says_so():
+    """SBA Communications' grid runs from -$37.23 to $8.91, and its bar ran from
+    $2.11, the lowest cell above zero, under "DCF bands span the sensitivity
+    grids". A comps bar with one end below zero was not drawn at all.
+    """
+    dcf = SimpleNamespace(per_share_gordon=-20.82, per_share_exit=None)
+    grid = pd.DataFrame([[-37.23, 2.11], [-20.82, 8.91]])
+    implied = pd.DataFrame(
+        {"Implied price low": [-17.50, -9.0], "Implied price high": [13.50, -2.0]},
+        index=["EV/Revenue", "EV/EBITDA"],
+    )
+    comps = SimpleNamespace(implied=implied)
+    rows, how = valuation_rows(None, dcf, comps, growth_grid=grid)
+    assert [(r.label, r.low, r.high) for r in rows] == [
+        ("Comps: EV/Revenue", 0.0, 13.50),
+        ("DCF: Gordon growth", 0.0, 8.91),
+    ]
+    assert how == (
+        " DCF bands span the sensitivity grids. A bar stops at zero, since a share is "
+        "worth nothing at worst."
+    )
+    _, how = valuation_rows(None, dcf, growth_grid=grid.abs())
+    assert how == " DCF bands span the sensitivity grids."
 
 
 def test_a_file_that_is_not_companyfacts_is_refused_with_a_reason(committed):

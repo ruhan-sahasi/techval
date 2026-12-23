@@ -261,7 +261,8 @@ companyfacts JSON from `data.sec.gov` and type a share price, and the page runs
 `techval.upload` on it in their browser under Pyodide, with the engine modules
 `docs/engine.zip` carries; the file never leaves their machine. With no price
 history to regress, the upload's beta is the median of the four software
-companies' unlevered betas, relevered at its own leverage. Section 14 of the
+companies' unlevered betas, itself left out if it is one of them, relevered at its
+own leverage. Section 14 of the
 [methodology](docs/methodology.md) sets out what else an upload changes.
 
 ## Reading XBRL is most of the work

@@ -22,6 +22,8 @@ import pytest
 
 from techval import showcase
 
+from conftest import load_facts
+
 DOCS = Path(__file__).resolve().parents[1] / "docs"
 README = Path(__file__).resolve().parents[1] / "README.md"
 
@@ -283,6 +285,8 @@ def test_an_upload_is_valued_on_all_four_software_betas(committed):
     assert [b["ticker"] for b in betas] == list(showcase.SOFTWARE)
     for b in betas:
         assert b["unlevered_beta"] > 0 and b["n_observations"] >= 52
+        # Each says whose it is, so an upload of one is not its own peer.
+        assert b["cik"] == load_facts(b["ticker"]).cik
 
 
 def test_the_page_loads_only_files_that_are_committed():

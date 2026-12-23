@@ -132,12 +132,16 @@ from typing import Literal
 
 import pandas as pd
 
-from .config import Assumptions
+from .config import (
+    Assumptions,
+    PurchaseAccountingAssumptions,
+    SynergyAssumptions,
+)
 from .dcf import _shelter
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, build_ev_bridge
 from .financials import Financials
-from .prose import dollars, listed, with_article
+from .prose import counted, dollars, listed, with_article
 
 # Sources and uses is an identity, not an estimate. Anything above rounding noise
 # on figures of this size is a construction error.
@@ -178,11 +182,16 @@ class Consideration:
         return self.enterprise_purchase_price - self.equity_purchase_price
 
     def rows(self) -> list[tuple[str, float]]:
+        assumed = (
+            "- Target net cash acquired"
+            if self.target_net_debt < 0
+            else "+ Target net debt assumed"
+        )
         return [
             ("Offer price per share", self.offer_price),
             ("Premium to unaffected price", self.premium),
             ("Equity purchase price", self.equity_purchase_price),
-            ("+ Target net debt assumed", self.target_net_debt),
+            (assumed, self.target_net_debt),
         ] + (
             [("  of which borrowings repaid at close", self.target_debt_repaid)]
             if self.target_debt_repaid
@@ -597,6 +606,75 @@ def _net_position(net_debt: float) -> str:
     if net_debt >= 0:
         return f"net debt of {net_debt:,.0f}mm"
     return f"net cash of {-net_debt:,.0f}mm"
+
+
+def _leverage_basis(
+    *sides: tuple[Financials, EVBridge]
+) -> tuple[float, str, str | None]:
+    """The rent to add back to EBITDA, what the sum is called, and any gap in it.
+
+    A side whose operating leases are counted as debt is taken before rent, or
+    the same obligation is counted twice. The gap is the line to print where a
+    filing does not give what the sum needs.
+    """
+    leased = [side for side in sides if side[1].operating_lease_in_debt > 0]
+    fin, bridge = (leased or sides)[0]
+    label = bridge.multiple_denominator(fin)[1]
+    rent = sum(fin.operating_lease_cost or 0.0 for fin, _ in leased)
+
+    missing = [f"no {fin.ticker} D&A" for fin, _ in sides if fin.da is None]
+    missing += [
+        f"no {fin.ticker} operating lease cost"
+        for fin, _ in leased
+        if fin.operating_lease_cost is None
+    ]
+    if not missing:
+        return rent, label, None
+    basis = (
+        "operating leases are counted as debt, so it is quoted on EBITDA before rent"
+        if leased
+        else "it is quoted on EBITDA"
+    )
+    return rent, label, (
+        f"Pro forma leverage is not shown: {basis}, and the filings give "
+        f"{listed(missing)}."
+    )
+
+
+def _leverage_path(
+    at_close: float,
+    at_horizon: float,
+    earnings: tuple[float, float],
+    label: str,
+    year: int,
+) -> str:
+    """Net debt at close and at the horizon, each over its own year's ``earnings``.
+
+    Only net debt is divided. A multiple of net cash grows as earnings shrink
+    and measures no leverage: DDOG buying MDB in stock read "-75.6x".
+    """
+    first, last = earnings
+    opening = f"Pro forma {_net_position(at_close)} at close"
+    ending = _net_position(at_horizon)
+    if at_close < 0 and at_horizon < 0:
+        verb = "rises" if at_horizon < at_close else "falls"
+        return f"{opening} {verb} to {-at_horizon:,.0f}mm by year {year}."
+    if at_close < 0:
+        return (
+            f"{opening} turns to {ending} by year {year}, "
+            f"{at_horizon / last:,.1f}x {label}."
+        )
+    # The headline check divides the same net debt by trailing pro forma
+    # EBITDA. This one divides by year one, after the deferred revenue haircut,
+    # so it names the year: DDOG for MDB gave 145.4x and 149.3x.
+    opening += f" is {at_close / first:,.1f}x year-one {label}, "
+    if at_horizon < 0:
+        return f"{opening}turning to {ending} by year {year}."
+    direction = "falling" if at_horizon < at_close else "rising"
+    return (
+        f"{opening}{direction} to {ending} and {at_horizon / last:,.1f}x by "
+        f"year {year}."
+    )
 
 
 def build_consideration(
@@ -1763,19 +1841,40 @@ def _opening_balance_sheet(
     return opening
 
 
-def _pro_forma_basis(
-    acq_fin: Financials, tgt_fin: Financials
-) -> tuple[float, float, float, float, float]:
-    """Combined revenue, margins and the non-operating line, from TTM figures.
+@dataclass(frozen=True)
+class _Basis:
+    """What the roll-forward starts from and holds flat: USD millions, and shares
+    of revenue where the name ends in ``pct``.
 
-    The non-operating line is combined pre-tax income less combined EBIT, which
-    is net interest expense, interest income on the cash both companies hold, and
-    anything else below the operating line. It is carried as one flat dollar
-    figure rather than grown with revenue, because none of it scales with sales:
-    a coupon is fixed by the indenture and interest income is fixed by the cash
-    balance. For a software company with several billion earning five percent it
-    is a large positive number, and dropping it would understate pro forma EPS
-    badly enough to change the answer.
+    ``nonoperating`` is combined pre-tax income less combined EBIT, which is net
+    interest expense, interest income on the cash both companies hold, and
+    anything else below the operating line, less the interest the deal stops. It
+    is carried as one flat dollar figure rather than grown with revenue, because
+    none of it scales with sales: a coupon is fixed by the indenture and interest
+    income is fixed by the cash balance. For a software company with several
+    billion earning five percent it is a large positive number, and dropping it
+    would understate pro forma EPS badly enough to change the answer.
+
+    ``nwc_pct`` is None where ``unread`` names a company whose balance sheet does
+    not give its working capital.
+    """
+
+    revenue: float
+    ebitda_margin: float
+    da_pct: float
+    capex_pct: float
+    nonoperating: float
+    nwc_pct: float | None
+    unread: list[str]
+
+
+def _pro_forma_basis(
+    acq_fin: Financials, tgt_fin: Financials, cons: Consideration, coupon: float | None
+) -> _Basis:
+    """The two companies' trailing twelve months added up, as the deal leaves them.
+
+    ``coupon`` is the rate on the target's convertible notes, for the interest
+    that stops where the offer converts them.
     """
     missing = [
         label
@@ -1811,29 +1910,36 @@ def _pro_forma_basis(
         )
     ebitda = (acq_fin.ebit + acq_fin.da) + (tgt_fin.ebit + tgt_fin.da)
     ebit = acq_fin.ebit + tgt_fin.ebit
-    capex = acq_fin.capex + tgt_fin.capex
     nonoperating = (acq_fin.pretax_income - acq_fin.ebit) + (
         tgt_fin.pretax_income - tgt_fin.ebit
     )
-    return revenue, ebitda / revenue, ebit / revenue, capex / revenue, nonoperating
+    # The target's interest on borrowings repaid at close, and on notes the offer
+    # converts, is inside that line. The acquisition facility charges for the
+    # borrowings instead, and the notes are gone.
+    nonoperating += _interest_stopped(tgt_fin, cons, coupon)
+    nonoperating += _converted_interest(tgt_fin, cons, coupon)[0]
+    held = [f.operating_working_capital for f in (acq_fin, tgt_fin)]
+    unread = [f.ticker for f, nwc in zip((acq_fin, tgt_fin), held) if nwc is None]
+    return _Basis(
+        revenue=revenue,
+        ebitda_margin=ebitda / revenue,
+        da_pct=ebitda / revenue - ebit / revenue,
+        capex_pct=(acq_fin.capex + tgt_fin.capex) / revenue,
+        nonoperating=nonoperating,
+        nwc_pct=None if unread else sum(held) / revenue,
+        unread=unread,
+    )
 
 
-def build_purchase_accounting(
-    acq_fin: Financials,
-    tgt_fin: Financials,
-    acq_bridge: EVBridge,
-    tgt_bridge: EVBridge,
+def _roll_forward(
+    basis: _Basis,
+    opening: OpeningBalanceSheet,
     cons: Consideration,
+    shares: float,
     assumptions: Assumptions,
     tax_rate: float,
-) -> PurchaseAccounting:
-    """Open the balance sheet, then run the combined company forward.
-
-    **Year one is the trailing twelve months.** Growth starts in year two, so
-    year one of this projection covers the same period as the year-one screen
-    above and the two are directly comparable. The gap between them is exactly
-    the purchase accounting: the intangible amortisation, the deferred revenue
-    haircut, and a combined tax charge struck at one rate.
+) -> list[ProFormaYear]:
+    """The combined company year by year, each sweep lowering the next year's interest.
 
     **Revenue grows, margins do not.** The top line compounds at
     ``dcf.revenue_growth_start`` and the EBITDA and EBIT margins, the capital
@@ -1875,30 +1981,8 @@ def build_purchase_accounting(
     m = assumptions.merger
     pa = m.purchase_accounting
     syn = m.synergies
-    notes: list[str] = []
-    checks: list[str] = []
-    after_tax = 1.0 - tax_rate
-
-    opening = _opening_balance_sheet(
-        tgt_fin,
-        cons,
-        assumptions,
-        tax_rate,
-        notes,
-        tgt_bridge.finance_lease + tgt_bridge.operating_lease_in_debt,
-    )
-    basis = _pro_forma_basis(acq_fin, tgt_fin)
-    base_revenue, ebitda_margin, ebit_margin, capex_pct, nonoperating = basis
-    # The target's interest on borrowings repaid at close, and on notes the offer
-    # converts, is inside the combined non-operating line. The facility below
-    # charges for the borrowings instead, and the notes are gone.
-    rate = m.target_convertible_interest_rate
-    nonoperating += _interest_stopped(tgt_fin, cons, rate)
-    nonoperating += _converted_interest(tgt_fin, cons, rate)[0]
-    da_pct = ebitda_margin - ebit_margin
-
     growth = assumptions.dcf.revenue_growth_start
-    shares = acq_fin.diluted_shares + cons.new_shares_issued
+    limit = assumptions.dcf.nol.annual_limitation_pct
     synergy_pretax = syn.pretax_cost_synergies + syn.pretax_revenue_synergies
     annual_amortisation = opening.intangibles_created / pa.intangible_life_years
     # The yield given up on cash spent at close is permanent: the cash is gone,
@@ -1907,30 +1991,20 @@ def build_purchase_accounting(
     fee_amortisation = (
         m.financing_fees / m.financing_fee_amort_years if m.financing_fees else 0.0
     )
+    nwc_pct = basis.nwc_pct or 0.0
 
     years: list[ProFormaYear] = []
     debt = cons.new_debt
-    limit = assumptions.dcf.nol.annual_limitation_pct
     # The deal is the target's ownership change and not the acquirer's, so only
     # the target's balance is capped, at the price paid times the IRS rate.
     carryforward = pa.acquirer_carryforward or 0.0
     capped = pa.target_carryforward or 0.0
     cap = opening.equity_purchase_price * (pa.long_term_tax_exempt_rate or 0.0)
     cap_unused = 0.0
-    unread = [
-        f.ticker for f in (acq_fin, tgt_fin) if f.operating_working_capital is None
-    ]
-    nwc_pct = (
-        None
-        if unread
-        else (acq_fin.operating_working_capital + tgt_fin.operating_working_capital)
-        / base_revenue
-    )
-    working_before = base_revenue * (nwc_pct or 0.0)
+    working_before = basis.revenue * nwc_pct
     for y in range(1, pa.projection_years + 1):
-        compounding = (1.0 + growth) ** (y - 1)
-        haircut = opening.deferred_revenue_haircut if y == 1 else 0.0
-        revenue = base_revenue * compounding - haircut
+        undisturbed = basis.revenue * (1.0 + growth) ** (y - 1)
+        revenue = undisturbed - (opening.deferred_revenue_haircut if y == 1 else 0.0)
         synergy = synergy_pretax * (syn.phase_in_year_one if y == 1 else 1.0)
         amortisation = annual_amortisation if y <= pa.intangible_life_years else 0.0
         # An operating expense under GAAP, so it comes out of EBITDA, and a
@@ -1946,16 +2020,15 @@ def build_purchase_accounting(
         # margin is the mild version of that charge: deferred revenue is written
         # down to cost plus a normal margin, so what the haircut actually removes
         # is close to a full-margin dollar of the target's revenue.
-        ebitda = revenue * ebitda_margin + synergy - achieve
-        da = revenue * da_pct
+        ebitda = revenue * basis.ebitda_margin + synergy - achieve
+        da = revenue * basis.da_pct
         ebit = ebitda - da - amortisation
         interest = debt * m.cost_of_new_debt
         fee = fee_amortisation if y <= m.financing_fee_amort_years else 0.0
 
-        pretax = ebit + nonoperating - foregone - fee - interest
+        pretax = ebit + basis.nonoperating - foregone - fee - interest
         taxes = pretax * tax_rate
         net_income = pretax - taxes
-        eps = net_income / shares
 
         taxable = pretax + amortisation
         used, carryforward, capped, cap_unused = (
@@ -1963,7 +2036,7 @@ def build_purchase_accounting(
             for x in _shelter(taxable, carryforward, capped, cap_unused, limit, cap)
         )
         cash_taxes = tax_rate * max(taxable - used, 0.0)
-        working = base_revenue * compounding * (nwc_pct or 0.0)
+        working = undisturbed * nwc_pct
         change_in_working_capital = working - working_before
         working_before = working
         # The financing fees were paid at close, out of the sources and uses, so
@@ -1975,7 +2048,7 @@ def build_purchase_accounting(
             + amortisation
             + fee
             + da
-            - revenue * capex_pct
+            - revenue * basis.capex_pct
             - change_in_working_capital
         )
         repaid = min(max(cash_flow, 0.0) * pa.debt_repayment_pct_of_fcf, debt)
@@ -1993,7 +2066,7 @@ def build_purchase_accounting(
                 taxes=taxes,
                 net_income=net_income,
                 shares=shares,
-                eps=eps,
+                eps=net_income / shares,
                 debt_balance=debt,
                 cash_flow=cash_flow,
                 debt_repaid=repaid,
@@ -2004,41 +2077,99 @@ def build_purchase_accounting(
                 cost_to_achieve=achieve,
             )
         )
+    return years
 
-    # The acquirer standalone, on identical conventions: same growth, same flat
-    # margins, same single tax rate. Only that way is the difference between the
-    # two paths the deal rather than the bookkeeping. At year one it reproduces
-    # reported EPS whenever the filed effective rate equals the rate in use.
-    acq_nonoperating = acq_fin.pretax_income - acq_fin.ebit
-    standalone_ttm_eps = acq_fin.net_income / acq_fin.diluted_shares
-    in_percent = standalone_ttm_eps >= _MIN_EPS_FOR_PERCENT
 
-    accretion_by_year: list[tuple[int, float, float | None]] = []
-    standalone_eps_path: list[float] = []
-    for year in years:
-        compounding = (1.0 + growth) ** (year.year - 1)
-        standalone_pretax = (
-            acq_fin.revenue * compounding * acq_fin.ebit_margin + acq_nonoperating
+def _accretion_path(
+    acq_fin: Financials,
+    years: list[ProFormaYear],
+    growth: float,
+    tax_rate: float,
+    in_percent: bool,
+) -> list[tuple[int, float, float | None]]:
+    """Pro forma EPS less the acquirer's own, in dollars and in percent, by year.
+
+    The acquirer standalone runs on identical conventions: same growth, same flat
+    margins, same single tax rate. Only that way is the difference between the two
+    paths the deal rather than the bookkeeping. At year one it reproduces reported
+    EPS whenever the filed effective rate equals the rate in use.
+    """
+    nonoperating = acq_fin.pretax_income - acq_fin.ebit
+    path: list[tuple[int, float, float | None]] = []
+    for y in years:
+        revenue = acq_fin.revenue * (1.0 + growth) ** (y.year - 1)
+        pretax = revenue * acq_fin.ebit_margin + nonoperating
+        standalone = pretax * (1.0 - tax_rate) / acq_fin.diluted_shares
+        amount = y.eps - standalone
+        divides = in_percent and standalone >= _MIN_EPS_FOR_PERCENT
+        path.append((y.year, amount, amount / standalone if divides else None))
+    return path
+
+
+def _idle_cash_note(years: list[ProFormaYear]) -> str | None:
+    """Which way holding interest income flat errs, and on how much cash."""
+    kept = sum(y.cash_flow - y.debt_repaid for y in years)
+    if round(kept) == 0:
+        return None
+    if kept > 0:
+        return (
+            f"The sweep leaves {kept:,.0f}mm of free cash flow in the bank over the "
+            "horizon, earning nothing in this model. That understates later years by "
+            "the interest it would earn. Kept or swept, it lowers net debt by as much."
         )
-        standalone_eps = standalone_pretax * after_tax / acq_fin.diluted_shares
-        standalone_eps_path.append(standalone_eps)
-        amount = year.eps - standalone_eps
-        pct: float | None = None
-        if in_percent:
-            try:
-                pct = _accretion_percent(amount, standalone_eps)
-            except NotMeaningfulError:
-                pct = None
-        accretion_by_year.append((year.year, amount, pct))
-
-    notes.append(
-        f"Revenue compounds at {growth:.1%}, the DCF's year-one growth rate, with "
-        "every margin, the capital intensity and the non-operating line held where "
-        "the trailing twelve months put them. Year one carries no growth, so it "
-        "covers the same period as the year-one screen and the two are comparable. "
-        "No fade and no buyback: the only capital action modelled after close is "
-        "the debt sweep."
+    return (
+        f"The horizon spends {-kept:,.0f}mm more cash than it brings in, sweep "
+        "included, and drawing it down costs nothing in this model. That overstates "
+        "later years by the interest that cash was earning, or by the cost of "
+        "borrowing it."
     )
+
+
+def _unit_note(
+    accretion_by_year: list[tuple[int, float, float | None]], standalone_eps: float
+) -> str:
+    """The units the yearly accretion is quoted in, and the years that have only one."""
+    if standalone_eps < _MIN_EPS_FOR_PERCENT:
+        return (
+            "Accretion by year is quoted in dollars per share only. Standalone EPS of "
+            f"{dollars(standalone_eps)} is not a base worth dividing by, on the same "
+            "test the headline figure applies, so no percentage is shown for any year."
+        )
+    blank = [str(year) for year, _, pct in accretion_by_year if pct is None]
+    return (
+        "Accretion by year is quoted in both dollars per share and percent of "
+        "standalone EPS"
+        + (
+            f", except in year{'s' if len(blank) > 1 else ''} {listed(blank)}, where "
+            f"standalone EPS is below the {dollars(_MIN_EPS_FOR_PERCENT)} a percentage "
+            "needs"
+            if blank
+            else ""
+        )
+        + "."
+    )
+
+
+def _roll_forward_notes(
+    basis: _Basis,
+    opening: OpeningBalanceSheet,
+    years: list[ProFormaYear],
+    accretion_by_year: list[tuple[int, float, float | None]],
+    assumptions: Assumptions,
+    standalone_eps: float,
+) -> list[str]:
+    """What the projected years assume, and what each assumption leaves out."""
+    m = assumptions.merger
+    pa = m.purchase_accounting
+    syn = m.synergies
+    notes = [
+        f"Revenue compounds at {assumptions.dcf.revenue_growth_start:.1%}, the DCF's "
+        "year-one growth rate, with every margin, the capital intensity and the "
+        "non-operating line held where the trailing twelve months put them. Year one "
+        "carries no growth, so it covers the same period as the year-one screen and "
+        "the two are comparable. No fade and no buyback: the only capital action "
+        "modelled after close is the debt sweep."
+    ]
     beyond = syn.cost_to_achieve_years - pa.projection_years
     if syn.cost_to_achieve and beyond > 0:
         notes.append(
@@ -2047,47 +2178,33 @@ def build_purchase_accounting(
             f"{syn.cost_to_achieve * beyond / syn.cost_to_achieve_years:,.0f}mm of it "
             "falls after the horizon and is not charged here."
         )
-    if nwc_pct is None:
+    if basis.nwc_pct is None:
         notes.append(
             "Working capital does not move in the sweep, because "
-            + " and ".join(unread)
+            + " and ".join(basis.unread)
             + "'s cannot be read: current assets or liabilities are not tagged, or "
             "debt resolves only as a total and its current part cannot be taken "
             "out."
         )
     else:
         notes.append(
-            f"Working capital is held at {nwc_pct:.1%} of revenue, what the two "
+            f"Working capital is held at {basis.nwc_pct:.1%} of revenue, what the two "
             "balance sheets carry together with current debt and leases taken out, "
             "so growth "
-            + ("releases cash into" if nwc_pct < 0 else "takes cash out of")
+            + ("releases cash into" if basis.nwc_pct < 0 else "takes cash out of")
             + " the sweep. It is struck on revenue before the deferred revenue "
             "haircut, which moves no cash."
         )
-    notes.append(
-        f"Cash not swept to the facility, {1.0 - pa.debt_repayment_pct_of_fcf:.0%} of "
-        "free cash flow, piles up earning nothing in this model. That understates "
-        "later years by the interest it would earn, and it leaves the sweep "
-        "percentage moving interest expense rather than net debt."
-    )
+    idle = _idle_cash_note(years)
+    if idle is not None:
+        notes.append(idle)
     notes.append(
         "The combined pre-tax result is taxed at one rate throughout, so year one "
         "here will not tie exactly to the headline walk unless both filers' reported "
         "effective rates equal that rate. The walk starts from reported net income; "
         "this starts from revenue."
     )
-    notes.append(
-        "Accretion by year is quoted in "
-        + (
-            "both dollars per share and percent of standalone EPS"
-            if in_percent
-            else "dollars per share only. Standalone EPS of "
-            f"{dollars(standalone_ttm_eps)} is not a base worth dividing by, on the "
-            "same test the headline figure applies, so no percentage is shown for any "
-            "year"
-        )
-        + "."
-    )
+    notes.append(_unit_note(accretion_by_year, standalone_eps))
     if m.include_intangible_amortization:
         notes.append(
             f"merger.intangible_step_up of {m.intangible_step_up:,.0f}mm is the "
@@ -2096,28 +2213,74 @@ def build_purchase_accounting(
             "derived from the price actually paid. Where the two differ, the derived "
             "figure is the one the opening balance sheet supports."
         )
+    return notes
 
-    checks.extend(
-        _purchase_accounting_checks(
-            acq_fin,
-            tgt_fin,
-            acq_bridge,
-            tgt_bridge,
+
+def build_purchase_accounting(
+    acq_fin: Financials,
+    tgt_fin: Financials,
+    acq_bridge: EVBridge,
+    tgt_bridge: EVBridge,
+    cons: Consideration,
+    assumptions: Assumptions,
+    tax_rate: float,
+) -> PurchaseAccounting:
+    """Open the balance sheet, then run the combined company forward.
+
+    **Year one is the trailing twelve months.** Growth starts in year two, so
+    year one of this projection covers the same period as the year-one screen
+    above and the two are directly comparable. The gap between them is exactly
+    the purchase accounting: the intangible amortisation, the deferred revenue
+    haircut, and a combined tax charge struck at one rate.
+    """
+    m = assumptions.merger
+    pa = m.purchase_accounting
+    notes: list[str] = []
+    opening = _opening_balance_sheet(
+        tgt_fin,
+        cons,
+        assumptions,
+        tax_rate,
+        notes,
+        tgt_bridge.finance_lease + tgt_bridge.operating_lease_in_debt,
+    )
+    basis = _pro_forma_basis(acq_fin, tgt_fin, cons, m.target_convertible_interest_rate)
+    shares = acq_fin.diluted_shares + cons.new_shares_issued
+    years = _roll_forward(basis, opening, cons, shares, assumptions, tax_rate)
+
+    # The test the headline figure uses, so the two never disagree about the unit.
+    standalone_eps = acq_fin.net_income / acq_fin.diluted_shares
+    in_percent = standalone_eps >= _MIN_EPS_FOR_PERCENT
+    growth = assumptions.dcf.revenue_growth_start
+    accretion_by_year = _accretion_path(acq_fin, years, growth, tax_rate, in_percent)
+    notes += _roll_forward_notes(
+        basis, opening, years, accretion_by_year, assumptions, standalone_eps
+    )
+
+    # The questions a reader asks of an opening balance sheet, those that apply.
+    asked = (
+        _goodwill_check(opening),
+        _crossover_check(
+            accretion_by_year, years, basis, opening, assumptions, tax_rate
+        ),
+        _payback_check(years, m.synergies),
+        _carryforward_check(opening, years[-1], pa),
+        _tax_benefit_check(years),
+        _leverage_check(
+            (acq_fin, acq_bridge),
+            (tgt_fin, tgt_bridge),
             cons,
-            opening,
             years,
-            accretion_by_year,
-            standalone_eps_path,
-            assumptions,
-            tax_rate,
-        )
+            pa.debt_repayment_pct_of_fcf,
+        ),
+        _cash_eps_check(years[0], accretion_by_year[0][1], tax_rate),
     )
     return PurchaseAccounting(
         opening=opening,
         years=years,
         accretion_by_year=accretion_by_year,
         notes=notes,
-        checks=checks,
+        checks=[check for check in asked if check is not None],
     )
 
 
@@ -2166,261 +2329,340 @@ def _goodwill_check(opening: OpeningBalanceSheet) -> str | None:
     )
 
 
-def _purchase_accounting_checks(
-    acq_fin: Financials,
-    tgt_fin: Financials,
-    acq_bridge: EVBridge,
-    tgt_bridge: EVBridge,
-    cons: Consideration,
-    opening: OpeningBalanceSheet,
-    years: list[ProFormaYear],
+def _still_dilutive(
     accretion_by_year: list[tuple[int, float, float | None]],
-    standalone_eps_path: list[float],
-    assumptions: Assumptions,
+    horizon: ProFormaYear,
+    life: int,
     tax_rate: float,
-) -> list[str]:
-    """The questions a reader asks of an opening balance sheet."""
-    checks: list[str] = []
-    pa = assumptions.merger.purchase_accounting
-    horizon = years[-1]
+) -> str:
+    """A deal dilutive to the last year: which way it is going, and what is left.
 
-    price = opening.equity_purchase_price
-    goodwill = _goodwill_check(opening)
-    if goodwill:
-        checks.append(goodwill)
-
-    turns = next((y for y, amount, _ in accretion_by_year if amount > 0), None)
-    if turns == 1:
-        checks.append(
-            "Accretive from year one, at "
-            f"{dollars(accretion_by_year[0][1], 3)} per share after the intangible "
-            "amortisation and the deferred revenue haircut."
+    Both are read off the path. A dilution that narrows each year can close with
+    years of amortisation to go, and a horizon can outlast the amortisation.
+    """
+    first, last = accretion_by_year[0][1], accretion_by_year[-1][1]
+    line = (
+        f"The deal does not turn accretive inside the {horizon.year}-year horizon: "
+        f"year {horizon.year} is still {dollars(-last, 3)} per share dilutive"
+    )
+    if dollars(-first, 3) != dollars(-last, 3):
+        way = "down" if last > first else "up"
+        line += f", {way} from {dollars(-first, 3)} in year one"
+    charge = horizon.intangible_amortisation * (1.0 - tax_rate) / horizon.shares
+    if charge:
+        without = last + charge
+        outcome = (
+            f"be {dollars(without, 3)} per share accretive"
+            if without > 0
+            else f"still be {dollars(-without, 3)} per share dilutive"
         )
-    elif turns is not None:
-        checks.append(
-            f"Dilutive in year one at {dollars(-accretion_by_year[0][1], 3)} per share "
-            f"and crossing into accretion in year {turns} at "
-            f"{dollars(accretion_by_year[turns - 1][1], 3)} per share. The crossover "
-            "is driven by the debt sweep taking interest down and by synergies "
-            "reaching their run rate"
-            + (
-                ", and by the cost to achieve them running off,"
-                if any(y.cost_to_achieve for y in years[: turns - 1])
-                else ","
-            )
-            + " not by the amortisation, which is flat until the asset is written off."
+        line += (
+            f". Without the intangible amortisation, which runs to year {life}, it "
+            f"would {outcome}."
         )
     else:
-        checks.append(
-            f"The deal does not turn accretive inside the {pa.projection_years}-year "
-            f"horizon: year {horizon.year} is still "
-            f"{dollars(-accretion_by_year[-1][1], 3)} per share dilutive. Extending "
-            "the horizon only helps once the amortisation runs off in year "
-            f"{pa.intangible_life_years + 1}, and a crossover that far out is a "
-            "synergy assumption, not a result."
+        line += (
+            ". None of that is intangible amortisation: the price, the funding mix or "
+            "the synergies have to move."
         )
+    return line + (
+        " A crossover beyond the horizon would be an assumption about growth and "
+        "synergies, not a result."
+    )
 
-    syn = assumptions.merger.synergies
-    if syn.cost_to_achieve:
-        run_rate = syn.pretax_cost_synergies + syn.pretax_revenue_synergies
-        # Paid back once the synergies credited cover the whole cost, not just the
-        # part spent so far, so a cost spread past the horizon is not paid back early.
-        credited = 0.0
-        paid_back = None
-        for y in years:
-            credited += run_rate * (syn.phase_in_year_one if y.year == 1 else 1.0)
-            if paid_back is None and run_rate and credited >= syn.cost_to_achieve:
-                paid_back = y.year
-        still_ahead = syn.cost_to_achieve - credited
-        line = f"The {syn.cost_to_achieve:,.0f}mm cost to achieve "
-        if not run_rate:
-            line += "is spent with no synergies configured to pay it back."
-        else:
-            line += (
-                f"is {syn.cost_to_achieve / run_rate:.1f} times a year of run-rate "
-                f"synergies, spent over {syn.cost_to_achieve_years} year"
-                f"{'s' if syn.cost_to_achieve_years > 1 else ''}. "
-                + (
-                    f"The synergies credited have paid it back by year {paid_back}."
-                    if paid_back is not None
-                    else f"The synergies credited have not paid it back inside the "
-                    f"{len(years):,}-year horizon: {still_ahead:,.0f}mm of it is still "
-                    "ahead of them."
-                )
-            )
-        checks.append(line)
 
+def _what_moved(
+    basis: _Basis,
+    opening: OpeningBalanceSheet,
+    first: ProFormaYear,
+    then: ProFormaYear,
+    move: float,
+    assumptions: Assumptions,
+    tax_rate: float,
+) -> str:
+    """The parts of a move in accretion between two years, what helped it first.
+
+    Per share after tax. Each charge that fell and each benefit that arrived is
+    worked out on its own, and growth is what is left of ``move``: it lifts the two
+    companies' earnings and, taken off them, the acquirer's own.
+    """
+    m = assumptions.merger
+    pa, syn = m.purchase_accounting, m.synergies
+    fees = m.financing_fees if then.year > m.financing_fee_amort_years else 0.0
+    pretax = {
+        "the intangible amortisation, written off after year "
+        f"{pa.intangible_life_years}": (
+            first.intangible_amortisation - then.intangible_amortisation
+        ),
+        "the cost to achieve the synergies running off": (
+            first.cost_to_achieve - then.cost_to_achieve
+        ),
+        "synergies reaching their run rate": (
+            (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
+            * (1.0 - syn.phase_in_year_one)
+        ),
+        "the interest the sweep saves": first.interest - then.interest,
+        "the deferred revenue haircut, which falls on year one alone": (
+            opening.deferred_revenue_haircut * (basis.ebitda_margin - basis.da_pct)
+        ),
+        f"the financing fees, amortised by year {m.financing_fee_amort_years}": (
+            fees / m.financing_fee_amort_years
+        ),
+    }
+    parts = {
+        name: amount * (1.0 - tax_rate) / then.shares for name, amount in pretax.items()
+    }
+    rate = assumptions.dcf.revenue_growth_start
+    growth = move - sum(parts.values())
+    parts[
+        f"revenue growth of {rate:.1%} a year, which is worth "
+        f"{'more' if growth > 0 else 'less'} to the combined company than to the "
+        "acquirer alone"
+    ] = growth
+    said = []
+    for name, amount in sorted(
+        parts.items(), key=lambda part: (part[1] < 0, -abs(part[1]))
+    ):
+        if round(amount, 3):
+            unit = "" if said else " per share"
+            less = "less " if amount < 0 else ""
+            said.append(f"{less}{dollars(abs(amount), 3)}{unit} from {name}")
+    return "; ".join(said)
+
+
+def _crossover_check(
+    accretion_by_year: list[tuple[int, float, float | None]],
+    years: list[ProFormaYear],
+    basis: _Basis,
+    opening: OpeningBalanceSheet,
+    assumptions: Assumptions,
+    tax_rate: float,
+) -> str:
+    """The first year the deal adds to EPS, or how far off it still is."""
+    first = accretion_by_year[0][1]
+    turns = next((y for y, amount, _ in accretion_by_year if amount > 0), None)
+    if turns is None:
+        life = assumptions.merger.purchase_accounting.intangible_life_years
+        return _still_dilutive(accretion_by_year, years[-1], life, tax_rate)
+    if turns == 1:
+        return (
+            f"Accretive from year one, at {dollars(first, 3)} per share after the "
+            "intangible amortisation and the deferred revenue haircut."
+        )
+    then = accretion_by_year[turns - 1][1]
+    moved = _what_moved(
+        basis, opening, years[0], years[turns - 1], then - first, assumptions, tax_rate
+    )
+    return (
+        f"Dilutive in year one at {dollars(-first, 3)} per share and crossing into "
+        f"accretion in year {turns} at {dollars(then, 3)} per share."
+        + (f" The move, after tax: {moved}." if moved else "")
+    )
+
+
+def _payback_check(years: list[ProFormaYear], syn: SynergyAssumptions) -> str | None:
+    """Whether the synergies credited have paid for the cost of reaching them.
+
+    Paid back once they cover the whole cost, not just the part spent so far, so
+    a cost spread past the horizon is not paid back early.
+    """
+    if not syn.cost_to_achieve:
+        return None
+    line = f"The {syn.cost_to_achieve:,.0f}mm cost to achieve "
+    run_rate = syn.pretax_cost_synergies + syn.pretax_revenue_synergies
+    if not run_rate:
+        return line + "is spent with no synergies configured to pay it back."
+    credited = 0.0
+    paid_back = None
+    for y in years:
+        credited += run_rate * (syn.phase_in_year_one if y.year == 1 else 1.0)
+        if paid_back is None and credited >= syn.cost_to_achieve:
+            paid_back = y.year
+    line += (
+        f"is {syn.cost_to_achieve / run_rate:.1f} times a year of run-rate synergies, "
+        f"spent over {counted(syn.cost_to_achieve_years, 'year')}. The synergies "
+        "credited have "
+    )
+    if paid_back is not None:
+        return line + f"paid it back by year {paid_back}."
+    return line + (
+        f"not paid it back inside the {len(years):,}-year horizon: "
+        f"{syn.cost_to_achieve - credited:,.0f}mm of it is still ahead of them."
+    )
+
+
+def _carryforward_check(
+    opening: OpeningBalanceSheet,
+    horizon: ProFormaYear,
+    pa: PurchaseAccountingAssumptions,
+) -> str | None:
+    """What each side's own carryforward shelters, and how fast."""
+    cap = opening.equity_purchase_price * (pa.long_term_tax_exempt_rate or 0.0)
     held: list[str] = []
     if pa.acquirer_carryforward:
         held.append(f"the acquirer's {pa.acquirer_carryforward:,.0f}mm, uncapped")
     if pa.target_carryforward:
-        cap = price * (pa.long_term_tax_exempt_rate or 0.0)
         held.append(
             f"the target's {pa.target_carryforward:,.0f}mm, no faster than "
             f"{cap:,.0f}mm a year under section 382, the price paid times "
             f"{pa.long_term_tax_exempt_rate:.2%}"
         )
-    if held:
-        line = (
-            "Carryforwards at close shelter the sweep's cash taxes: "
-            + ", and ".join(held)
-            + "."
-        )
-        if pa.target_carryforward and horizon.capped_carryforward > 0:
-            line += (
-                f" {horizon.capped_carryforward:,.0f}mm of the target's is still under "
-                f"the cap at the end of year {horizon.year}, "
-                + (
-                    f"about {horizon.capped_carryforward / cap:,.0f} more years of it."
-                    if cap > 0
-                    else "and a zero cap never releases it."
-                )
-            )
-        if pa.target_carryforward:
-            line += (
-                " The target's is booked as "
-                f"{with_article(f'{opening.deferred_tax_asset:,.0f}mm')} "
-                "deferred tax asset in the opening balance sheet, which takes goodwill "
-                "down by as much."
-                if opening.deferred_tax_asset
-                else " A zero cap means it is never used, so no deferred tax asset "
-                "is booked for it."
-            )
-        checks.append(line)
-
-    losing = [y for y in years if y.taxes < 0]
-    if losing:
-        booked = -sum(y.taxes for y in losing)
-        which = listed([str(y.year) for y in losing])
-        checks.append(
-            f"Pro forma EPS books {booked:,.0f}mm of tax benefit on pre-tax losses "
-            f"in year{'s' if len(losing) > 1 else ''} {which}, as GAAP does where "
-            "the deferred tax asset is expected to be realised. None of it is "
-            "cash: the sweep pays tax on taxable income only, and "
+    if not held:
+        return None
+    line = (
+        "Carryforwards at close shelter the sweep's cash taxes: "
+        + ", and ".join(held)
+        + "."
+    )
+    if not pa.target_carryforward:
+        return line
+    if horizon.capped_carryforward > 0:
+        line += (
+            f" {horizon.capped_carryforward:,.0f}mm of the target's is still under the "
+            f"cap at the end of year {horizon.year}, "
             + (
-                f"{horizon.carryforward:,.0f}mm of loss is still carried forward at "
-                f"the end of year {horizon.year}"
-                if horizon.carryforward > 0
-                else f"by year {horizon.year} the loss has sheltered later years' "
-                "income in full"
-                if any(y.pretax_income + y.intangible_amortisation < 0 for y in years)
-                # A book loss smaller than the step-up amortisation is taxable
-                # income all the same, so there is no loss to carry.
-                else "taxable income, with the step-up amortisation added back, is "
-                "never a loss, so tax is paid in those years all the same"
+                f"about {horizon.capped_carryforward / cap:,.0f} more years of it."
+                if cap > 0
+                else "and a zero cap never releases it."
             )
-            + ". If that asset is not realisable, a valuation allowance takes the "
-            "benefit out of EPS as well."
         )
+    if not opening.deferred_tax_asset:
+        return line + (
+            " A zero cap means it is never used, so no deferred tax asset is booked "
+            "for it."
+        )
+    booked = with_article(f"{opening.deferred_tax_asset:,.0f}mm")
+    return line + (
+        f" The target's is booked as {booked} deferred tax asset in the opening "
+        "balance sheet, which takes goodwill down by as much."
+    )
 
-    # Leverage is quoted on whichever earnings figure the lease convention allows,
-    # the same rule the headline check follows. Under the lease-inclusive
-    # convention net debt carries the lease liabilities, so the denominator has to
-    # be taken before rent or the same obligation is counted twice.
-    rent = 0.0
-    label = "EBITDA"
-    quotable = True
-    if acq_bridge.operating_lease_in_debt or tgt_bridge.operating_lease_in_debt:
-        label = "EBITDAR"
-        if acq_fin.operating_lease_cost is None or tgt_fin.operating_lease_cost is None:
-            quotable = False
-        else:
-            rent = acq_fin.operating_lease_cost + tgt_fin.operating_lease_cost
 
-    net_debt_close = _pro_forma_net_debt(acq_bridge, cons)
-    # Every dollar of free cash flow reduces net debt, whether it repays the
-    # facility or sits in the bank. The sweep decides how much interest is saved,
-    # not how levered the company is.
-    net_debt_horizon = net_debt_close - sum(y.cash_flow for y in years)
-    # The cost to achieve is added back, as a credit agreement adds back one-time
-    # integration cost: a year depressed by it is not the earnings the debt is
-    # serviced from.
-    open_den = years[0].ebitda + years[0].cost_to_achieve + rent
-    horizon_den = horizon.ebitda + horizon.cost_to_achieve + rent
-    if years[0].cost_to_achieve or horizon.cost_to_achieve:
-        label += " before the cost to achieve"
-    if not quotable:
-        checks.append(
-            "Pro forma leverage is not shown: operating leases are counted as debt, so "
-            "the denominator has to be taken before rent, and one of the two filers "
-            "does not report an operating lease cost for EBITDAR to be formed."
+def _tax_benefit_check(years: list[ProFormaYear]) -> str | None:
+    """The tax benefit EPS books on a loss, which is not cash."""
+    losing = [y for y in years if y.taxes < 0]
+    if not losing:
+        return None
+    horizon = years[-1]
+    if horizon.carryforward > 0:
+        fate = (
+            f"{horizon.carryforward:,.0f}mm of loss is still carried forward at the "
+            f"end of year {horizon.year}"
         )
-    elif open_den > 0 and horizon_den > 0:
-        # The direction is read off the figures rather than assumed. A combined
-        # company that burns cash levers up over the horizon, and a check that
-        # says "falling" on the way to a worse number is worse than no check. A
-        # negative balance is quoted as net cash, on the headline check's wording.
-        direction = "falling" if net_debt_horizon < net_debt_close else "rising"
-        cash = (
-            "cash retained on the balance sheet"
-            if direction == "falling"
-            else "cash drawn down from the balance sheet"
-        )
-        # A facility nothing reached "ran from" one figure to the same one, and
-        # one never drawn ran from 0mm to 0mm. Either way the whole move is cash.
-        if round(cons.new_debt) == 0:
-            facility = f"No acquisition debt is raised, so the whole move is {cash}."
-        elif not any(y.debt_repaid > 0 for y in years):
-            # The sweep repays out of positive free cash flow only, so with it on
-            # and nothing repaid, every year's free cash flow was negative.
-            why = (
-                "the sweep sends it none of the free cash flow, so"
-                if pa.debt_repayment_pct_of_fcf == 0
-                else "free cash flow is negative in every year, so the sweep has "
-                "none to send it, and"
-            )
-            facility = (
-                f"The acquisition facility stays at {cons.new_debt:,.0f}mm: {why} the "
-                f"whole move is {cash}."
-            )
-        else:
-            facility = (
-                f"The acquisition facility itself runs from {cons.new_debt:,.0f}mm to "
-                f"{horizon.debt_balance:,.0f}mm; the rest of the move is cash retained "
-                "on the balance sheet, or drawn down to fund losses."
-            )
-        # The headline check divides the same net debt by trailing pro forma
-        # EBITDA. This one divides by year one, after the deferred revenue
-        # haircut, so it names the year: DDOG for MDB gave 145.4x and 149.3x.
-        checks.append(
-            f"Pro forma {_net_position(net_debt_close)} at close is "
-            f"{net_debt_close / open_den:,.1f}x year-one {label}, {direction} to "
-            f"{_net_position(net_debt_horizon)} and "
-            f"{net_debt_horizon / horizon_den:,.1f}x by year {horizon.year}. {facility}"
+    elif any(y.pretax_income + y.intangible_amortisation < 0 for y in years):
+        fate = (
+            f"by year {horizon.year} the loss has sheltered later years' income in full"
         )
     else:
-        checks.append(
+        # A book loss smaller than the step-up amortisation is taxable income
+        # all the same, so there is no loss to carry.
+        fate = (
+            "taxable income, with the step-up amortisation added back, is never a "
+            "loss, so tax is paid in those years all the same"
+        )
+    return (
+        f"Pro forma EPS books {-sum(y.taxes for y in losing):,.0f}mm of tax benefit on "
+        f"pre-tax losses in year{'s' if len(losing) > 1 else ''} "
+        f"{listed([str(y.year) for y in losing])}, as GAAP does where the deferred tax "
+        "asset is expected to be realised. None of it is cash: the sweep pays tax on "
+        f"taxable income only, and {fate}. If that asset is not realisable, a "
+        "valuation allowance takes the benefit out of EPS as well."
+    )
+
+
+def _leverage_check(
+    acq: tuple[Financials, EVBridge],
+    tgt: tuple[Financials, EVBridge],
+    cons: Consideration,
+    years: list[ProFormaYear],
+    swept: float,
+) -> str:
+    """Net debt at close and at the horizon, and where the move between them went.
+
+    Every dollar of free cash flow reduces net debt, whether it repays the
+    facility or sits in the bank. The sweep, ``swept`` of the cash flow, decides
+    how much interest is saved, not how levered the company is.
+    """
+    first, last = years[0], years[-1]
+    at_close = _pro_forma_net_debt(acq[1], cons)
+    at_horizon = at_close - sum(y.cash_flow for y in years)
+
+    # The earnings the lease convention allows, the same rule the headline check
+    # follows, and named without its footnote. The cost to achieve is added back,
+    # as a credit agreement adds back one-time integration cost: a year depressed
+    # by it is not the earnings the debt is serviced from.
+    rent, label, gap = _leverage_basis(acq, tgt)
+    label = label.split(" (")[0]
+    earnings = [y.ebitda + y.cost_to_achieve + rent for y in (first, last)]
+    if first.cost_to_achieve or last.cost_to_achieve:
+        label += " before the cost to achieve"
+    # Net debt is quoted on earnings, and net cash needs none.
+    divisors = [e for n, e in zip((at_close, at_horizon), earnings) if n >= 0]
+    if divisors and gap is not None:
+        return gap
+    if any(e <= 0 for e in divisors):
+        return (
             f"Pro forma leverage is not shown: combined {label} is not positive in "
             "every year of the horizon, and a debt multiple of a negative number is "
             "not a leverage ratio."
         )
 
-    first = years[0]
-    if accretion_by_year[0][1] < 0 and first.intangible_amortisation > 0:
-        per_share_charge = (
-            first.intangible_amortisation * (1.0 - tax_rate) / first.shares
+    cash = (
+        "cash retained on the balance sheet"
+        if at_horizon < at_close
+        else "cash drawn down from the balance sheet"
+    )
+    # A facility nothing reached "ran from" one figure to the same one, and one
+    # never drawn ran from 0mm to 0mm. Either way the whole move is cash.
+    if round(cons.new_debt) == 0:
+        facility = f"No acquisition debt is raised, so the whole move is {cash}."
+    elif not any(y.debt_repaid > 0 for y in years):
+        # The sweep repays out of positive free cash flow only, so with it on and
+        # nothing repaid, every year's free cash flow was negative.
+        why = (
+            "the sweep sends it none of the free cash flow, so"
+            if swept == 0
+            else "free cash flow is negative in every year, so the sweep has none to "
+            "send it, and"
         )
-        cash_accretion = first.eps + per_share_charge - standalone_eps_path[0]
-        if cash_accretion > 0:
-            checks.append(
-                "The whole of the year-one dilution is the intangible amortisation. "
-                f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
-                f"{dollars(per_share_charge, 3)} per share after tax, the deal is "
-                f"{dollars(cash_accretion, 3)} per share accretive. That is the case "
-                "for quoting cash EPS: the charge is non-cash, it has no tax deduction "
-                "behind it in a stock deal, and it runs off on a schedule set at close "
-                "rather than by how the business performs."
-            )
-        else:
-            checks.append(
-                "Year-one dilution of "
-                f"{dollars(-accretion_by_year[0][1], 3)} per share is not explained "
-                "by the intangible amortisation. Excluding that charge the deal is "
-                f"still {dollars(-cash_accretion, 3)} per share dilutive, so cash EPS "
-                "does not rescue it and the price, the funding mix or the synergies "
-                "have to move."
-            )
-    return checks
+        facility = (
+            f"The acquisition facility stays at {cons.new_debt:,.0f}mm: {why} the "
+            f"whole move is {cash}."
+        )
+    else:
+        facility = (
+            f"The acquisition facility itself runs from {cons.new_debt:,.0f}mm to "
+            f"{last.debt_balance:,.0f}mm; the rest of the move is cash retained on the "
+            "balance sheet, or drawn down to fund losses."
+        )
+    path = _leverage_path(at_close, at_horizon, tuple(earnings), label, last.year)
+    return f"{path} {facility}"
+
+
+def _cash_eps_check(
+    first: ProFormaYear, accretion: float, tax_rate: float
+) -> str | None:
+    """How much of a dilutive year one is the intangible amortisation."""
+    if accretion >= 0 or first.intangible_amortisation <= 0:
+        return None
+    charge = first.intangible_amortisation * (1.0 - tax_rate) / first.shares
+    without = accretion + charge
+    if without > 0:
+        return (
+            "The whole of the year-one dilution is the intangible amortisation. "
+            f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
+            f"{dollars(charge, 3)} per share after tax, the deal is "
+            f"{dollars(without, 3)} per share accretive. That is the case for quoting "
+            "cash EPS: the charge is non-cash, it has no tax deduction behind it in a "
+            "stock deal, and it runs off on a schedule set at close rather than by how "
+            "the business performs."
+        )
+    return (
+        f"Year-one dilution of {dollars(-accretion, 3)} per share is not explained by "
+        "the intangible amortisation. Excluding that charge the deal is still "
+        f"{dollars(-without, 3)} per share dilutive, so cash EPS does not rescue it "
+        "and the price, the funding mix or the synergies have to move."
+    )
 
 
 def run_merger(
@@ -2439,6 +2681,12 @@ def run_merger(
     debt assumed here and the enterprise values quoted elsewhere on one
     definition, and each side's convertibles on its own strike.
     """
+    if acq_fin.cik == tgt_fin.cik:
+        raise NotMeaningfulError(
+            f"{acq_fin.ticker} buying {tgt_fin.ticker} is {acq_fin.entity_name} "
+            f"buying itself: both file under CIK {acq_fin.cik}, so the combined "
+            "company would count every figure twice."
+        )
     notes: list[str] = []
     tax_rate = _tax_rate(acq_fin, assumptions, notes)
 
@@ -2500,29 +2748,35 @@ def run_merger(
         f"{listed(uses)}."
     )
 
-    # Leverage is quoted on whichever earnings figure the lease convention
-    # permits. The bridge owns that decision, so it is asked rather than assumed.
-    acq_den, den_label = acq_bridge.multiple_denominator(acq_fin)
-    tgt_den, _ = tgt_bridge.multiple_denominator(tgt_fin)
-    if acq_den is not None and tgt_den is not None:
+    # Cash spent on the deal leaves the balance sheet, so it RAISES net debt; the
+    # purchase-accounting leverage check reads the same figure.
+    pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
+    standalone = _net_debt(acq_bridge)
+    rent, den_label, gap = _leverage_basis(
+        (acq_fin, acq_bridge), (tgt_fin, tgt_bridge)
+    )
+    if pf_net_debt < 0:
+        checks.append(
+            f"Pro forma {_net_position(pf_net_debt)} leaves no leverage to quote, "
+            f"against {_net_position(standalone)} standalone."
+        )
+    elif gap is not None:
+        checks.append(gap)
+    else:
+        acq_den, _ = acq_bridge.multiple_denominator(acq_fin)
         syn = assumptions.merger.synergies
         pf_earnings = (
-            acq_den
-            + tgt_den
+            acq_fin.ebitda
+            + tgt_fin.ebitda
+            + rent
             + (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
             * syn.phase_in_year_one
         )
-        # Cash spent on the deal leaves the balance sheet, so it RAISES net
-        # debt; the purchase-accounting leverage check reads the same figure.
-        pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
         if pf_earnings > 0:
             line = (
-                f"Pro forma {_net_position(pf_net_debt)} is {pf_net_debt / pf_earnings:,.1f}x pro forma "
-                f"{den_label}"
+                f"Pro forma {_net_position(pf_net_debt)} is "
+                f"{pf_net_debt / pf_earnings:,.1f}x pro forma {den_label}"
             )
-            # A multiple of net cash grows as earnings shrink and measures no
-            # leverage: DDOG read "-51.1x standalone". It is said in words.
-            standalone = _net_debt(acq_bridge)
             if standalone < 0:
                 line += f", against {_net_position(standalone)} standalone"
             elif acq_den > 0:

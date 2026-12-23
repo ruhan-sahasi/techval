@@ -39,8 +39,8 @@ from .inputs import read_yaml
 from .market import MarketData, make_price_source
 from .options import CONFIG, NO_CACHE, iso_date, one_of
 from .prose import counted, dollars, readable_name
-from .segments import RECONCILIATION_TOLERANCE, build_segments
-from .sotp import run_sotp
+from .segments import RECONCILIATION_TOLERANCE, build_segments, missing_figures
+from .sotp import require_parts, run_sotp
 from .terminal import (
     format_money,
     format_pct,
@@ -144,6 +144,20 @@ def _segment_table(report) -> Table:
     return t
 
 
+def _residual_reading(residual: float, name: str | None) -> str:
+    """What the residual is: a line the filer tags, or what its sign usually means."""
+    if name is not None:
+        return "the residual is the filer's own line, so no reported segment is missing"
+    if round(residual) == 0:
+        return "the segments add up to the company"
+    if residual < 0:
+        return (
+            "a negative residual is usually intersegment revenue eliminated on "
+            "consolidation"
+        )
+    return "a positive residual is usually a corporate or unallocated bucket"
+
+
 def _render_reconciliation(report) -> None:
     """The control that decides whether anything above is worth reading.
 
@@ -166,23 +180,28 @@ def _render_reconciliation(report) -> None:
         if report.consolidated_revenue
         else None
     )
+    size = (
+        f"{format_pct(share, 2)} of consolidated revenue"
+        if share is not None
+        else "consolidated revenue is not positive"
+    )
+    if report.residual_is is not None:
+        size += f", which the filer tags as {report.residual_is}"
     t.add_row(
         Text("Residual", style="bold"),
         Text(format_money(report.unallocated), style="bold"),
-        (
-            f"{format_pct(share, 2)} of consolidated revenue"
-            if share is not None
-            else "consolidated revenue is not positive"
-        ),
+        size,
     )
     verdict = "foots" if report.reconciles else "DOES NOT FOOT"
+    control = (
+        f"Within {RECONCILIATION_TOLERANCE:.0%} tolerance"
+        if report.residual_is is None
+        else "Named in the filing"
+    )
     t.add_row(
-        Text(f"Within {RECONCILIATION_TOLERANCE:.0%} tolerance", style="bold"),
+        Text(control, style="bold"),
         Text(verdict, style="bold" if report.reconciles else "bold yellow"),
-        (
-            "a negative residual is intersegment revenue eliminated on "
-            "consolidation, a positive one is a corporate or unallocated bucket"
-        ),
+        _residual_reading(report.unallocated, report.residual_is),
     )
     console.print(t)
 
@@ -547,8 +566,7 @@ def _render_sotp(result, fin, report) -> None:
     console.print(f"\n[dim]{_windows(report, fin)}[/dim]")
     print_notes(console, result.checks, heading="Cross-checks")
     # The segment reader's flags first: a figure tagged twice, or a residual no
-    # reconciling item explains, is a doubt about the inputs every part rests on,
-    # and the segments command prints them for the same reason.
+    # reconciling item explains, is a doubt about the inputs every part rests on.
     print_notes(console, [*report.flags, *result.flags], heading="Flags")
     print_notes(console, result.notes)
 
@@ -600,6 +618,8 @@ def sotp(
     try:
         assumptions, client, market = _setup(config, no_cache, as_of)
         report = build_segments(ticker, client, assumptions)
+        # Before a plan is asked for or written: no plan can value one segment.
+        require_parts(report.segments, ticker.upper())
 
         if emit_plan is not None:
             try:
@@ -658,6 +678,11 @@ def sotp(
             f"to {fin.as_of} at {dollars(price)} a share.[/dim]\n"
         )
         console.print(_segment_table(report))
+        print_notes(
+            console,
+            missing_figures(report.segments),
+            heading="Figures the filing does not give",
+        )
         _render_reconciliation(report)
 
         # The parts and the whole are read over two different windows whenever a
@@ -672,6 +697,7 @@ def sotp(
             bridge,
             report.segments,
             loaded["multiples"],
+            eliminations=report.eliminations,
             corporate_cost=loaded["corporate_cost"],
             corporate_multiple=loaded["corporate_multiple"],
             corporate_multiple_source=loaded["corporate_multiple_source"],

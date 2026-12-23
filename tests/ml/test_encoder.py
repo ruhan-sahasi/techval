@@ -49,7 +49,7 @@ from techval.ml.encoder import (
     popularity_ranking,
     survivorship_report,
 )
-from techval.ml.evaluation import walk_forward_folds
+from techval.ml.evaluation import ndcg_at_k, walk_forward_folds
 from techval.ml.features import FEATURE_NAMES, MATRIX_COLUMNS, FeaturePanel, FeatureRow
 from techval.ml.nn import gradient_check
 from techval.ml.peer_labels import PeerGroup
@@ -807,6 +807,19 @@ def test_the_headline_is_the_encoder_against_the_popularity_prior(evaluated):
     assert isinstance(evaluated.headline.beat_baseline, bool)
 
 
+def test_a_slice_lists_its_queries_in_the_order_they_were_asked(evaluated):
+    """The warm and cold slices were read off a set of keys, whose order changes
+    with every run, so the same seed gave a different list of query scores each
+    time and a mean that differed in its last digit."""
+    warm = [key for key in evaluated.relevance if key in evaluated.warm_queries]
+    cold = [key for key in evaluated.relevance if key not in evaluated.warm_queries]
+    for part, asked in ((evaluated.warm, warm), (evaluated.cold, cold)):
+        assert part.folds == [
+            ndcg_at_k(evaluated.relevance[key], evaluated.rankings["encoder"][key], 5)
+            for key in asked
+        ]
+
+
 def test_the_verdict_reads_as_a_sentence_either_way(evaluated):
     text = evaluated.headline.verdict()
     assert "ndcg@5" in text
@@ -1065,6 +1078,22 @@ def test_survivorship_lists_the_named_peers_the_universe_never_held():
     assert list(absent["peer"]) == ["GONE"]
     assert absent.iloc[0]["merger_announced"] == date(2023, 6, 1)
     assert bool(absent.iloc[0]["merger_completed"]) is True
+
+
+def test_companies_named_equally_often_are_listed_by_ticker():
+    """peer_survivorship.csv listed them as a set gave them up, so two builds of
+    the same labels wrote two different files."""
+    names = [f"P{i:02d}" for i in range(20)]
+    group = PeerGroup(
+        ticker="AAA",
+        cik=1,
+        accession="x",
+        filed=date(2024, 4, 1),
+        fiscal_year=2023,
+        peers=names[::-1],
+        confidence=1.0,
+    )
+    assert list(survivorship_report([group], ["AAA"])["peer"]) == names
 
 
 # --------------------------------------------------------------------------- #

@@ -413,6 +413,36 @@ def test_rounding_in_the_segment_footnote_is_tolerated():
     assert any("101.0% of the company" in c for c in r.checks)
 
 
+def test_revenue_the_filer_eliminates_is_not_a_part_left_out():
+    """10,400 of segments on a 10,000 company is 104%, and refused, until the 400
+    they sold each other comes off: the segments are then the whole company.
+    """
+    overlapping = [CABLE, {**STUDIOS, "revenue": 4_400.0}]
+    with pytest.raises(MissingDataError, match="104.0% of the company"):
+        _run(segments=overlapping)
+
+    r = _run(segments=overlapping, eliminations=400.0)
+    assert r.checks[0] == (
+        "Segments add to 10,400mm of revenue, 10,000mm after the 400mm the filer "
+        "eliminates, against consolidated 10,000mm: 100.0% of the company."
+    )
+
+
+def test_eliminations_do_not_hide_a_part_that_is_missing():
+    """9,900 of segments looked like 99% of the company. With 400 of it sold
+    between them they cover 95%, and the other 5% would be valued at zero."""
+    short = [CABLE, {**STUDIOS, "revenue": 3_900.0}]
+    with pytest.raises(MissingDataError, match="95.0% of the company") as exc:
+        _run(segments=short, eliminations=400.0)
+    assert "9,500mm after eliminations" in str(exc.value)
+
+
+def test_eliminations_are_passed_as_a_positive_amount():
+    """Filers tag them negative, and a negative one would be added to the parts."""
+    with pytest.raises(ConfigError, match="positive amount"):
+        _run(eliminations=-400.0)
+
+
 def test_repeated_segment_names_are_refused():
     """Multiples are matched by name, so a duplicate is valued without being asked."""
     twin = {**STUDIOS, "name": "Cable"}
@@ -664,3 +694,13 @@ def test_a_net_cash_filer_reports_the_gap_without_a_percentage():
         "Sum of the parts is 20,400mm against a market enterprise value of "
         "-3,000mm, 23,400mm above it."
     )
+
+
+def test_parts_that_do_not_cover_the_debt_leave_the_shares_nothing():
+    """The parts come to less than the debt, and the price a share prints below zero."""
+    assert not any("does not cover" in c for c in _run().checks)
+    owing = replace(_bridge(), straight_debt=90_000.0)
+    r = run_sotp(_fin(), owing, [CABLE, STUDIOS], MULTIPLES)
+    assert r.per_share < 0
+    assert "does not cover the 89,000mm of debt and other claims" in r.checks[0]
+    assert r.checks[0].startswith("FLAG: The enterprise value of ")

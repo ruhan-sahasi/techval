@@ -8,7 +8,8 @@ share price. It is the engine the page's own companies run on, given less:
   a beta. The page's four software companies' unlevered betas, measured on
   their recorded prices when the page was built, are pooled and relevered at
   the uploaded company's own leverage: the engine's peer path, with those four
-  as the peers. The cost of capital table says so on its beta line.
+  as the peers, or the other three where the upload is one of them. The cost of
+  capital table names them on its beta line.
 - There are no peers' filings, so there are no trading comps and no exit
   multiple. The DCF stands on its Gordon growth and value-driver terminal
   values, and the football field on the DCF alone, with a 52-week range only
@@ -110,9 +111,10 @@ class TypedPrice:
 # --------------------------------------------------------------------------- #
 
 
-def beta_record(e: BetaEstimate) -> dict:
-    """One regression as JSON, to six significant figures like the rest of data.js."""
-    out: dict[str, Any] = {}
+def beta_record(e: BetaEstimate, cik: int) -> dict:
+    """One company's regression as JSON, to six significant figures like the rest
+    of data.js, with the CIK an upload of the same company is told by."""
+    out: dict[str, Any] = {"cik": cik}
     for f in dataclasses.fields(e):
         v = getattr(e, f.name)
         if isinstance(v, date):
@@ -124,10 +126,13 @@ def beta_record(e: BetaEstimate) -> dict:
     return out
 
 
-def beta_estimates(rows: Sequence[Mapping[str, Any]]) -> list[BetaEstimate]:
+def beta_estimates(rows: Sequence[Mapping[str, Any]], cik: int) -> list[BetaEstimate]:
+    """The recorded regressions of every company but ``cik``, the one being valued."""
     out = []
     for row in rows:
         r = dict(row)
+        if r.pop("cik") == cik:
+            continue
         for k in ("first_week", "last_week"):
             if r.get(k):
                 r[k] = date.fromisoformat(r[k])
@@ -274,7 +279,13 @@ def value(
         ) from exc
     _dollar_figures(gaap, fin)
     bridge = build_ev_bridge(fin, price, a)
-    w = compute_wacc(fin, bridge, TypedPrice(label, price), a, peer_betas=beta_estimates(peer_betas))
+    w = compute_wacc(
+        fin,
+        bridge,
+        TypedPrice(label, price),
+        a,
+        peer_betas=beta_estimates(peer_betas, cik),
+    )
 
     out: dict[str, Any] = {
         "valued": True,

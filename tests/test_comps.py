@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import pandas as pd
 import pytest
 
+from techval.cli import _render_regression, console
 from techval.comps import (
     PeerMetrics,
     _implied_frame,
@@ -16,7 +17,7 @@ from techval.comps import (
     run_comps,
 )
 from techval.edgar import CompanyFacts
-from techval.errors import ConfigError
+from techval.errors import ConfigError, MissingDataError
 from techval.ev_bridge import build_ev_bridge, equity_value_from_ev
 from techval.financials import Financials, build_financials
 
@@ -73,6 +74,70 @@ def test_the_note_on_a_trimmed_peer_list_names_what_was_trimmed(assumptions, mar
     assumptions.comps.peers = ["CRWD", "MDB", "MDB"]
     notes = run_comps("DDOG", assumptions, FixtureClient(), market).notes
     assert "MDB was listed more than once and is counted once." in notes
+
+
+def _with_second_classes(market, monkeypatch):
+    """DDOGA and CRWDB, a second share class each of DDOG and CRWD: the same
+    filer behind both tickers, and a price for each."""
+    one_filer = {"DDOGA": "DDOG", "CRWDB": "CRWD"}
+    spot = market.spot
+    monkeypatch.setattr(market, "spot", lambda t: spot(one_filer.get(t, t)))
+
+    class Client(FixtureClient):
+        def company_facts(self, ticker):
+            return super().company_facts(one_filer.get(ticker, ticker))
+
+    return Client()
+
+
+def test_two_share_classes_of_a_company_are_one_company(
+    assumptions, market, monkeypatch
+):
+    """Alphabet files once for GOOG and GOOGL. By ticker they were two: a class
+    of the target stayed in its own comp set, and a second class of a peer gave
+    that peer two votes in every median.
+    """
+    client = _with_second_classes(market, monkeypatch)
+    assumptions.comps.peers = ["DDOGA", "CRWD", "CRWDB", "MDB"]
+    result = run_comps("DDOG", assumptions, client, market)
+    assert [p.ticker for p in result.peers] == ["CRWD", "MDB"]
+    assert result.exclusions == []
+    assert (
+        "DDOGA was removed from the peer list: it is another share class of DDOG. A "
+        "company in its own comp set biases the median toward the answer being "
+        "tested."
+    ) in result.notes
+    assert (
+        "CRWDB is another share class of CRWD, which is already in the set, and is "
+        "not counted again."
+    ) in result.notes
+
+
+def test_a_class_with_no_price_leaves_its_place_to_the_other(
+    assumptions, market, monkeypatch
+):
+    client = _with_second_classes(market, monkeypatch)
+    spot = market.spot
+
+    def unlisted(ticker):
+        if ticker == "CRWD":
+            raise MissingDataError("price", ticker=ticker)
+        return spot(ticker)
+
+    monkeypatch.setattr(market, "spot", unlisted)
+    assumptions.comps.peers = ["CRWD", "CRWDB"]
+    result = run_comps("DDOG", assumptions, client, market)
+    assert [e.ticker for e in result.exclusions] == ["CRWD"]
+    assert [p.ticker for p in result.peers] == ["CRWDB"]
+
+
+def test_a_peer_list_of_only_the_targets_other_class_is_no_list(
+    assumptions, market, monkeypatch
+):
+    client = _with_second_classes(market, monkeypatch)
+    assumptions.comps.peers = ["DDOGA"]
+    with pytest.raises(ConfigError, match="no peers to compare against"):
+        run_comps("DDOG", assumptions, client, market)
 
 
 def test_every_requested_peer_is_accounted_for(result, assumptions):
@@ -829,7 +894,7 @@ def test_a_peer_missing_a_driver_is_dropped_and_named(assumptions):
 
     assert fit is not None
     assert fit.n_observations == 10
-    assert any(peers[3].ticker in n and "ebitda margin" in n for n in fit.notes)
+    assert any(peers[3].ticker in n and "EBITDA margin" in n for n in fit.notes)
     assert any(peers[7].ticker in n and "EV/Revenue" in n for n in fit.notes)
     # The ten survivors still sit on the original plane, so the fit is unchanged.
     assert fit.coefficients["revenue_growth"] == pytest.approx(_B1, abs=1e-9)
@@ -857,37 +922,82 @@ def test_a_backwards_coefficient_is_flagged(assumptions):
     assert any("Sign check" in n and "revenue growth" in n for n in fit.notes)
 
 
-def test_a_target_missing_a_driver_gets_no_warranted_multiple(assumptions):
+def test_a_coefficient_that_prints_as_zero_has_no_wrong_way_round(assumptions):
+    """Peers whose margin explains nothing read "the coefficient on ebitda margin
+    is -0.00, the wrong way round": the sign of a rounding error."""
+    peers = _on_the_line(12, noise=True)
+    fit = fit_warranted_multiple(peers, _synthetic_target(), assumptions)
+
+    assert round(fit.coefficients["ebitda_margin"], 2) == 0.0
+    assert not any("Sign check" in n for n in fit.notes)
+
+
+def test_a_refused_fit_says_only_why(assumptions):
+    """No table is printed for a refusal, and the notes explained one: that the
+    t-statistics "are shown", and that "the coefficients above stand"."""
     target = _synthetic_target()
     target.ebitda_margin = None
     notes: list[str] = []
+    peers = _on_the_line(9, a=12.0, b1=-20.0)
+    assert fit_warranted_multiple(peers, target, assumptions, notes=notes) is None
+    assert notes == [
+        "Warranted EV/Revenue regression is not available: TGT's own EBITDA margin is "
+        "not available, so the fitted line cannot be read at its fundamentals."
+    ]
 
-    assert fit_warranted_multiple(_on_the_line(12), target, assumptions, notes=notes) is None
-    assert any("TGT" in n and "ebitda margin" in n for n in notes)
 
-
-def test_a_negative_warranted_multiple_is_refused(assumptions):
-    """A positive multiple times positive revenue is a value; a negative one is not."""
+@pytest.mark.parametrize(
+    ("growth", "margin", "why"),
+    [
+        (
+            -1.0,
+            -1.0,
+            "TGT sits outside the peers' range, with revenue growth of -100.0% against "
+            "10.0% to 43.0% and EBITDA margin of -100.0% against 5.0% to 11.0%, and "
+            "the line has run below zero by there.",
+        ),
+        (
+            0.10,
+            0.08,
+            "TGT sits inside the peers' range, so it is the fit that fails: a straight "
+            "line through these multiples runs below zero among them.",
+        ),
+    ],
+)
+def test_a_negative_warranted_multiple_is_refused_for_what_made_it(
+    assumptions, growth, margin, why
+):
+    """Every one was put down to the target sitting "well outside the range this
+    peer set spans". Eleven peers at 1.0x and one at 40.0x bend the line below
+    zero in the middle of it."""
+    peers = _on_the_line(12)
+    if growth > 0:
+        for i, peer in enumerate(peers):
+            peer.ev_revenue = 40.0 if i == 11 else 1.0
     notes: list[str] = []
-    # Far below every peer on both drivers, so the fitted line runs below zero.
-    target = _synthetic_target(growth=-1.0, margin=-1.0)
-    assert fit_warranted_multiple(_on_the_line(12), target, assumptions, notes=notes) is None
-    assert any("is not a valuation" in n for n in notes)
+    target = _synthetic_target(growth=growth, margin=margin)
+    assert fit_warranted_multiple(peers, target, assumptions, notes=notes) is None
+    assert len(notes) == 1
+    assert "A negative multiple on positive revenue is not a valuation. " in notes[0]
+    assert notes[0].endswith(why), notes[0]
 
 
 def test_the_target_outside_the_peer_range_is_flagged_not_refused(assumptions):
     fit = fit_warranted_multiple(_on_the_line(12), _synthetic_target(growth=0.90), assumptions)
 
     assert fit is not None
-    assert any("extrapolates" in n for n in fit.notes)
+    note = next(n for n in fit.notes if "extrapolates" in n)
+    # Growth is a percentage everywhere else it is printed, and read "0.900" here.
+    assert note.startswith(
+        "TGT sits outside the peers' range, with revenue growth of 90.0% against "
+        "10.0% to 43.0%, so "
+    )
 
 
 def test_implied_value_uses_the_same_bridge_walk_as_the_percentile_range(assumptions):
     """A warranted price and a p25 price must subtract identical debt."""
     fin, bridge, target = _real_target(assumptions)
-    fit = fit_warranted_multiple(
-        _on_the_line(12), target, assumptions, target_fin=fin, bridge=bridge
-    )
+    fit = fit_warranted_multiple(_on_the_line(12), target, assumptions)
 
     assert fit is not None
     assert fit.implied_ev == pytest.approx(fit.warranted_multiple * fin.revenue)
@@ -898,17 +1008,29 @@ def test_implied_value_uses_the_same_bridge_walk_as_the_percentile_range(assumpt
     assert fit.implied_price < fit.implied_ev / fin.diluted_shares
 
 
-def test_the_walk_is_the_same_with_or_without_the_bridge(assumptions):
-    """EV less market capitalisation is the bridge walk in reduced form."""
-    fin, bridge, target = _real_target(assumptions)
-    peers = _on_the_line(12)
+def test_a_price_below_zero_is_explained_beside_the_table(assumptions):
+    """A target owing more than the peers' multiple is worth: its low end printed
+    "-17.50" with nothing said, and so did the warranted price."""
+    fin, _, _ = _real_target(assumptions)
+    fin.straight_debt = 9_000.0
+    bridge = build_ev_bridge(fin, 20.0, assumptions)
+    facts = CompanyFacts({"cik": 1, "entityName": "Warranted Inc", "facts": {}}, "TGT")
+    target = compute_peer_metrics(fin, facts, 20.0, assumptions, is_target=True)
+    peers = _on_the_line(12, noise=True)
+    notes: list[str] = []
+    frame = _implied_frame(target, bridge, peers, assumptions, notes)
+    assert frame.loc["EV/Revenue", "Implied price low"] < 0
+    assert (
+        "An implied price below zero, as EV/Revenue gives here, is an enterprise value "
+        "that does not cover the debt and other claims ahead of the shares. The shares "
+        "would be worth nothing there, and the figure is the shortfall a share."
+    ) in notes
 
-    with_bridge = fit_warranted_multiple(
-        peers, target, assumptions, target_fin=fin, bridge=bridge
-    )
-    without = fit_warranted_multiple(peers, target, assumptions)
-
-    assert without.implied_price == pytest.approx(with_bridge.implied_price)
+    target.revenue_growth, target.ebitda_margin = 0.25, 0.10
+    fit = fit_warranted_multiple(peers, target, assumptions)
+    assert fit.implied_price < 0
+    # 9,000 of debt, 40 of finance leases and 10 of minority interest, less 500 of cash.
+    assert any("does not cover the 8,550mm of debt" in n for n in fit.notes), fit.notes
 
 
 def test_rows_render_without_a_none(assumptions):
@@ -918,10 +1040,34 @@ def test_rows_render_without_a_none(assumptions):
 
     assert fit.actual_multiple is None and fit.residual is None
     rows = fit.rows()
-    assert all(isinstance(v, float) for _, v in rows)
-    assert any(label.startswith("Warranted") for label, _ in rows)
-    assert not any(label.startswith("Residual,") for label, _ in rows)
+    assert all(isinstance(v, (float, int)) for _, v, _ in rows)
+    assert any(label.startswith("Warranted") for label, _, _ in rows)
+    assert not any(label.startswith("Residual,") for label, _, _ in rows)
     assert any("suppressed" in n for n in fit.notes)
+
+
+def test_each_figure_of_the_fit_prints_as_its_kind(assumptions):
+    """The format was picked by words in the label that the labels do not hold, so
+    the warranted multiple read "7.800", its enterprise value "7,800.000", twelve
+    peers "12.000" and its price "76"."""
+    _, _, target = _real_target(assumptions)
+    fit = fit_warranted_multiple(_on_the_line(12, noise=True), target, assumptions)
+    with console.capture() as printed:
+        _render_regression(fit)
+    lines = [" ".join(line.split()) for line in printed.get().splitlines()]
+    price = (7_800.0 - (target.enterprise_value - target.market_cap)) / 100.0
+    for line in (
+        "Intercept 2.80x",
+        "Coefficient on revenue growth 20.00",
+        "Coefficient on EBITDA margin 0.00",
+        "R-squared 0.947",
+        "Residual standard error 0.57x",
+        "Observations 12",
+        "Warranted EV/Revenue 7.80x",
+        "Implied enterprise value 7,800",
+        f"Implied price per share ${price:.2f}",
+    ):
+        assert line in lines, (line, lines)
 
 
 def test_an_unknown_dependent_or_driver_is_a_config_error(assumptions):
@@ -930,9 +1076,16 @@ def test_an_unknown_dependent_or_driver_is_a_config_error(assumptions):
             _on_the_line(12), _synthetic_target(), assumptions, dependent="ev_sales"
         )
 
-    assumptions.comps.regression.drivers = ["net_retention"]
-    with pytest.raises(ConfigError):
-        fit_warranted_multiple(_on_the_line(12), _synthetic_target(), assumptions)
+    # A ticker is a field of a peer's row and no figure: it was let through to
+    # float("P00") and a raw ValueError.
+    for drivers, said in (
+        (["net_retention"], "names net_retention, which is not a figure"),
+        (["ticker"], "names ticker, which is not a figure"),
+        (["flags", "name"], "names flags and name, which are not figures"),
+    ):
+        assumptions.comps.regression.drivers = drivers
+        with pytest.raises(ConfigError, match=said):
+            fit_warranted_multiple(_on_the_line(12), _synthetic_target(), assumptions)
 
 
 def test_a_single_driver_still_fits(assumptions):

@@ -19740,7 +19740,8 @@ window.TECHVAL = {
   "checks": [
    "Stock-funded rule: does not apply. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
    "Cash-funded rule: does not apply. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
-   "Sources and uses balance at 34,596mm: 17,298mm of new debt and 17,298mm of stock against 34,596mm of equity purchased."
+   "Sources and uses balance at 34,596mm: 17,298mm of new debt and 17,298mm of stock against 34,596mm of equity purchased.",
+   "Pro forma leverage is not shown: it is quoted on EBITDA, and the filings give no CRWD D&A."
   ],
   "consideration": [
    [
@@ -19756,7 +19757,7 @@ window.TECHVAL = {
     34596.1
    ],
    [
-    "+ Target net debt assumed",
+    "- Target net cash acquired",
     -1777.8
    ],
    [
@@ -19953,7 +19954,7 @@ window.TECHVAL = {
  "sotp": {
   "as_of": "2025-11-14",
   "checks": [
-   "Segments add to 96,294mm of revenue against consolidated 94,425mm, 102.0% of the company.",
+   "Segments add to 96,294mm of revenue, 94,425mm after the 1,869mm the filer eliminates, against consolidated 94,425mm: 100.0% of the company.",
    "FLAG: The largest segment is Experiences: 70.4% of the value of the parts at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
    "EV/EBITDA multiples supplied span 7.0x to 13.0x, the highest 1.9 times the lowest.",
    "Capitalised corporate cost is 12,808mm, 5.4% of the gross value of the parts.",
@@ -20107,11 +20108,12 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "044da6cf68e33b06",
+  "engine": "117357c27fa6876b",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
     "adjustment": "raw",
+    "cik": 1561550,
     "debt_to_equity": 0.011923,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",
@@ -20129,6 +20131,7 @@ window.TECHVAL = {
    {
     "adjusted_beta": 1.62843,
     "adjustment": "raw",
+    "cik": 1535527,
     "debt_to_equity": 0.00351103,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",
@@ -20146,6 +20149,7 @@ window.TECHVAL = {
    {
     "adjusted_beta": 1.987,
     "adjustment": "raw",
+    "cik": 1441816,
     "debt_to_equity": 0.000904287,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",
@@ -20163,6 +20167,7 @@ window.TECHVAL = {
    {
     "adjusted_beta": 1.15543,
     "adjustment": "raw",
+    "cik": 1713683,
     "debt_to_equity": 0.0637431,
     "first_week": "2024-09-20",
     "last_week": "2026-09-09",

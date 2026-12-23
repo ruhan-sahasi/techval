@@ -20,13 +20,14 @@ decision, not a statement one.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from . import tags
 from .edgar import CompanyFacts, EdgarClient, Provenance
 from .errors import MissingDataError, StaleDataError
-from .prose import counted, dollars
+from .prose import counted, dollars, listed
 
 
 @dataclass
@@ -234,6 +235,91 @@ _MM = 1e6
 # same question of concepts the ladders never resolve from.
 _INSTANT_TOLERANCE_DAYS = 20
 
+# A filer whose last fact for a concept is older than this has stopped tagging
+# it: KLA's last OperatingIncomeLoss is from 2015, Take-Two's last diluted share
+# count from 2024.
+_LAPSED_DAYS = 730
+
+
+class _Reader:
+    """One filer's facts, read as of its balance-sheet date, in millions.
+
+    Each figure read leaves where it came from in ``provenance``, and anything a
+    reader of the statements should be told in ``warnings``.
+    """
+
+    def __init__(self, facts: CompanyFacts, as_of: date) -> None:
+        self.facts = facts
+        self.as_of = as_of
+        self.provenance: dict[str, Provenance] = {}
+        self.warnings: list[str] = []
+
+    def flow(
+        self,
+        concept: str,
+        ladder: Sequence[str],
+        *,
+        required: bool = True,
+        annual_ok: bool = False,
+        kind: str = "flow",
+        component_guard: float | None = None,
+        magnitude: Sequence[str] = (),
+    ) -> float | None:
+        """A figure over the trailing twelve months."""
+        value, source = self.facts.resolve_ttm(
+            concept,
+            ladder,
+            self.as_of,
+            kind=kind,
+            required=required,
+            allow_annual_fallback=annual_ok,
+            component_guard=component_guard,
+            magnitude=magnitude,
+        )
+        self.provenance[concept] = source
+        if source.method.startswith("latest filed fiscal year"):
+            self.warnings.append(
+                f"{concept[:1].upper()}{concept[1:]} is reported only annually, so "
+                "the figure shown covers "
+                f"{source.periods[0] if source.periods else 'the latest fiscal year'}, "
+                "not the trailing twelve months."
+            )
+        return None if value is None else value / _MM
+
+    def instant(
+        self,
+        concept: str,
+        ladder: Sequence[str],
+        *,
+        required: bool = True,
+        default: float | None = None,
+    ) -> float | None:
+        """A balance at the balance-sheet date."""
+        value, source = self.facts.resolve_instant(
+            concept, ladder, self.as_of, required=required, default_when_absent=default
+        )
+        self.provenance[concept] = source
+        return None if value is None else value / _MM
+
+    def balance(self, concept: str, ladder: Sequence[str]) -> float:
+        """A balance that is zero where no tag reports it."""
+        return self.instant(concept, ladder, default=0.0) or 0.0
+
+    def tag(self, concept: str) -> str | None:
+        """The tag a figure already read came from, None where nothing reports it."""
+        return self.provenance[concept].tag
+
+    def still_tags(self, ladder: Sequence[str]) -> bool:
+        """Whether the filer has reported any flow in the ladder in two years."""
+        recent = self.as_of - timedelta(days=_LAPSED_DAYS)
+        return any(
+            f.end >= recent
+            for tag in ladder
+            for f in self.facts.facts(tag)
+            if not f.is_instant
+        )
+
+
 @dataclass
 class _DebtLadder:
     """What the three debt ladders resolved, and out of which tags.
@@ -369,9 +455,7 @@ def _explicitly_zero(facts: CompanyFacts, as_of: date, tag: str) -> bool:
     return bool(at_date) and at_date[-1].val == 0
 
 
-def _straight_debt(
-    instant, prov: dict, facts: CompanyFacts, as_of: date
-) -> _DebtLadder:
+def _straight_debt(read: _Reader) -> _DebtLadder:
     """Borrowings, from the balance-sheet split, or a combined tag if that is all.
 
     The precedence is a judgment and not a lookup, because a combined tag
@@ -402,13 +486,9 @@ def _straight_debt(
     at all still resolves zero, which for Datadog is the truth; ``_debt_control``
     is what separates a true zero from a lost one.
     """
-
-    def pick(concept: str, ladder) -> tuple[float, str | None]:
-        value = instant(concept, ladder, default=0.0) or 0.0
-        return value, prov[concept].tag
-
-    noncurrent, nc_tag = pick("long-term debt", tags.DEBT_NONCURRENT)
-    current, cur_tag = pick("current debt", tags.DEBT_CURRENT)
+    noncurrent = read.balance("long-term debt", tags.DEBT_NONCURRENT)
+    current = read.balance("current debt", tags.DEBT_CURRENT)
+    nc_tag, cur_tag = read.tag("long-term debt"), read.tag("current debt")
     split = noncurrent + current
 
     # ``LongTermDebt`` is a non-current line for Adobe and Qualcomm and a total
@@ -417,7 +497,8 @@ def _straight_debt(
     # only be a total, and adding a current leg to it would report the debt
     # twice. See ``tags.DEBT_TOTAL_BY_DEFINITION``.
     if nc_tag in tags.DEBT_TOTAL_BY_DEFINITION and any(
-        _explicitly_zero(facts, as_of, tag) for tag in tags.DEBT_STRICTLY_NONCURRENT
+        _explicitly_zero(read.facts, read.as_of, tag)
+        for tag in tags.DEBT_STRICTLY_NONCURRENT
     ):
         return _DebtLadder(max(noncurrent, current), combined_tag=nc_tag)
 
@@ -425,14 +506,19 @@ def _straight_debt(
     if nc_tag and cur_tag:
         return legs
 
-    combined, comb_tag = pick("total debt", tags.DEBT_COMBINED)
+    combined = read.balance("total debt", tags.DEBT_COMBINED)
+    comb_tag = read.tag("total debt")
     if comb_tag and combined > split:
         return _DebtLadder(combined, combined_tag=comb_tag)
     return legs
 
 
 def _lease(
-    instant, prov: dict, label: str, noncurrent, current, combined
+    read: _Reader,
+    label: str,
+    noncurrent: Sequence[str],
+    current: Sequence[str],
+    combined: Sequence[str],
 ) -> tuple[float, float]:
     """A lease liability as (non-current, current), from its split or its total.
 
@@ -447,37 +533,143 @@ def _lease(
     and not the other, and attributing an unsplit lease to the long end is the
     conservative reading of a balance whose weighted average term runs to years.
     """
-    nc = instant(f"{label}, non-current", noncurrent, default=0.0) or 0.0
-    cur = instant(f"{label}, current", current, default=0.0) or 0.0
-    if prov[f"{label}, non-current"].tag and prov[f"{label}, current"].tag:
+    nc = read.balance(f"{label}, non-current", noncurrent)
+    cur = read.balance(f"{label}, current", current)
+    if read.tag(f"{label}, non-current") and read.tag(f"{label}, current"):
         return nc, cur
-    total = instant(f"{label}, total", combined, default=0.0) or 0.0
+    total = read.balance(f"{label}, total", combined)
     return (total, 0.0) if total > nc + cur else (nc, cur)
 
 
-# A filer whose last fact for a concept is older than this has stopped tagging
-# it: KLA's last OperatingIncomeLoss is from 2015, Take-Two's last diluted share
-# count from 2024.
-_LAPSED_DAYS = 730
+@dataclass
+class _Financing:
+    """Debt, convertible notes and leases, each borrowing counted once.
+
+    ``current`` holds the part of each falling due within the year, under the
+    concept it was read as. The debt's is None where only a total resolved.
+    """
+
+    straight: float
+    convertible: float
+    operating_lease: float
+    finance_lease: float
+    finance_lease_inside_debt: float
+    debt: _DebtLadder
+    current: dict[str, float | None]
+
+    @property
+    def due_within_a_year(self) -> float | None:
+        debt, notes, operating, finance = self.current.values()
+        return None if debt is None else debt + notes + operating + finance
 
 
-def _ebit_from_pretax(flow, prov, warnings, missing: MissingDataError) -> float:
+def _financing(read: _Reader) -> _Financing:
+    """What the filer owes, resolved together because the answers overlap.
+
+    A debt tag named "debt and capital lease obligations" already carries the
+    lease the lease ladder is about to resolve, and convertible notes can be
+    tagged on a straight-debt line as well as on their own.
+    """
+    debt = _straight_debt(read)
+    finance_nc, finance_cur = _lease(
+        read,
+        "finance lease liability",
+        tags.FINANCE_LEASE_NONCURRENT,
+        tags.FINANCE_LEASE_CURRENT,
+        tags.FINANCE_LEASE_COMBINED,
+    )
+    operating_nc, operating_cur = _lease(
+        read,
+        "operating lease liability",
+        tags.OPERATING_LEASE_NONCURRENT,
+        tags.OPERATING_LEASE_CURRENT,
+        tags.OPERATING_LEASE_COMBINED,
+    )
+
+    inside_debt = 0.0
+    if debt.swallows_noncurrent_lease and finance_nc:
+        inside_debt += finance_nc
+        finance_nc = 0.0
+    if debt.swallows_current_lease and finance_cur:
+        inside_debt += finance_cur
+        finance_cur = 0.0
+    if inside_debt:
+        read.warnings.append(
+            f"{inside_debt:,.1f}mm of finance lease liabilities is inside the "
+            f"debt figure, because the filer tags its debt line as "
+            f"{' and '.join(debt.source_tags)}. It is not added a second time "
+            "through the lease line."
+        )
+
+    # Zscaler's convertible notes are its LongTermDebt too, which the straight
+    # ladder reaches when nothing ranks above it. The same balance to the dollar
+    # at the same date is the notes read twice, not a second borrowing, so it is
+    # counted once, as convertible debt, where the bridge decides what it is. A
+    # total holding the notes AND other borrowings is not told apart this way.
+    convertible_nc = read.balance(
+        "convertible notes, non-current", tags.CONVERTIBLE_NONCURRENT
+    )
+    convertible_cur = read.balance(
+        "convertible notes, current", tags.CONVERTIBLE_CURRENT
+    )
+    convertible = convertible_nc + convertible_cur
+    straight = debt.total
+    if convertible > 0 and abs(straight - convertible) < 1e-6:
+        read.warnings.append(
+            f"Straight debt: {debt.describe()} reads {straight:,.1f}mm, the same "
+            f"balance as the convertible notes at {read.as_of}, so it is the notes "
+            "tagged twice and is counted once, as convertible debt."
+        )
+        straight = 0.0
+
+    return _Financing(
+        straight=straight,
+        convertible=convertible,
+        operating_lease=operating_nc + operating_cur,
+        finance_lease=finance_nc + finance_cur,
+        finance_lease_inside_debt=inside_debt,
+        debt=debt,
+        current={
+            "current debt": debt.current_or_none,
+            "convertible notes, current": convertible_cur,
+            "operating lease liability, current": operating_cur,
+            "finance lease liability, current": finance_cur,
+        },
+    )
+
+
+def _ebit(read: _Reader) -> float:
+    """Operating income as tagged, or derived for a filer that does not tag it.
+
+    Only a filer that has stopped tagging it, or never did, gets it derived. One
+    that tags it but too thinly to tile a trailing year is refused.
+    """
+    try:
+        return read.flow("EBIT", tags.EBIT)
+    except MissingDataError as missing:
+        if read.still_tags(tags.EBIT):
+            raise
+        return _ebit_from_pretax(read, missing)
+
+
+def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
     """EBIT as pre-tax income plus interest expense, for a filer that tags no operating income.
 
     IBM is the case: it files income before tax and interest expense, and no
-    OperatingIncomeLoss in any period. KLA filed it until 2015 and not since. Adding interest back to pre-tax income is
-    the textbook EBIT, and it carries whatever the filer books between the
-    operating line and tax, interest earned on cash included, so the warning
-    says so. A net interest tag is not added back, since its sign says nothing
-    about which way the net ran, and without both figures the refusal stands.
+    OperatingIncomeLoss in any period. KLA filed it until 2015 and not since.
+    Adding interest back to pre-tax income is the textbook EBIT, and it carries
+    whatever the filer books between the operating line and tax, interest earned
+    on cash included, so the warning says so. A net interest tag is not added
+    back, since its sign says nothing about which way the net ran, and without
+    both figures the refusal stands.
     """
-    pretax = flow("pre-tax income", tags.PRETAX_INCOME, required=False)
-    interest = flow("interest expense", tags.INTEREST_EXPENSE, required=False)
-    interest_tag = prov["interest expense"].tag
+    pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
+    interest = read.flow("interest expense", tags.INTEREST_EXPENSE, required=False)
+    interest_tag = read.tag("interest expense")
     if pretax is None or interest is None or interest_tag == "InterestIncomeExpenseNet":
         raise missing
-    source = prov["pre-tax income"]
-    prov["EBIT"] = Provenance(
+    source = read.provenance["pre-tax income"]
+    read.provenance["EBIT"] = Provenance(
         concept="EBIT",
         tag=f"{source.tag} + {interest_tag}",
         method="derived: pre-tax income plus interest expense",
@@ -487,7 +679,7 @@ def _ebit_from_pretax(flow, prov, warnings, missing: MissingDataError) -> float:
         note="no OperatingIncomeLoss is filed in the last two years",
         tags_tried=list(tags.EBIT),
     )
-    warnings.append(
+    read.warnings.append(
         "EBIT: the filer tags no recent operating income, so it is pre-tax income plus "
         "interest expense, which also carries any other income or expense booked "
         "below the operating line, interest earned on cash among it."
@@ -501,7 +693,7 @@ def _ebit_from_pretax(flow, prov, warnings, missing: MissingDataError) -> float:
 _DILUTION_SLACK = 0.001
 
 
-def _within_filed_dilution(diluted, warnings, prov, facts: CompanyFacts, as_of: date) -> float:
+def _within_filed_dilution(read: _Reader, diluted: float) -> float:
     """The trailing diluted count, rebuilt where tiling it made it impossible.
 
     Diluted averages of overlapping periods do not subtract the way basic ones
@@ -521,10 +713,11 @@ def _within_filed_dilution(diluted, warnings, prov, facts: CompanyFacts, as_of: 
     excess is not impossible in itself: Splunk filed diluted counts a fraction
     of a million below its basic ones.
     """
+    facts, as_of = read.facts, read.as_of
     basic, basic_prov = facts.resolve_ttm(
         "basic shares", tags.BASIC_SHARES, as_of, kind="average", required=False
     )
-    diluted_tag = prov["diluted shares"].tag
+    diluted_tag = read.tag("diluted shares")
     if basic is None or diluted_tag is None:
         return diluted
     basic /= _MM
@@ -545,8 +738,8 @@ def _within_filed_dilution(diluted, warnings, prov, facts: CompanyFacts, as_of: 
     latest, dilution = max(pairs, key=lambda pair: (pair[0].end, pair[0].days))
     period = f"{latest.start}..{latest.end}"
     rebuilt = basic + dilution
-    tiled = prov["diluted shares"]
-    prov["diluted shares"] = Provenance(
+    tiled = read.provenance["diluted shares"]
+    read.provenance["diluted shares"] = Provenance(
         concept="diluted shares",
         tag=f"{basic_prov.tag} + dilution from {diluted_tag}",
         method=f"basic weighted average ({basic_prov.method}) plus the dilution filed for {period}",
@@ -559,7 +752,7 @@ def _within_filed_dilution(diluted, warnings, prov, facts: CompanyFacts, as_of: 
         ),
         tags_tried=tiled.tags_tried,
     )
-    warnings.append(
+    read.warnings.append(
         f"Diluted shares: tiling the trailing year from filed diluted averages gave "
         f"{diluted:,.2f}mm, outside the {basic + low:,.2f}mm to {basic + high:,.2f}mm "
         f"that the {basic:,.2f}mm basic average and the dilution filed for the "
@@ -570,7 +763,7 @@ def _within_filed_dilution(diluted, warnings, prov, facts: CompanyFacts, as_of: 
     return rebuilt
 
 
-def _diluted_shares(flow, warnings, prov, facts: CompanyFacts, as_of: date) -> float:
+def _diluted_shares(read: _Reader) -> float:
     """The diluted weighted average count, or the basic count for a loss-maker that files no diluted one.
 
     Take-Two has filed a basic count and no diluted one for two years. With a
@@ -584,16 +777,15 @@ def _diluted_shares(flow, warnings, prov, facts: CompanyFacts, as_of: date) -> f
     ``_within_filed_dilution``.
     """
     try:
-        diluted = flow("diluted shares", tags.DILUTED_SHARES, kind="average")
+        diluted = read.flow("diluted shares", tags.DILUTED_SHARES, kind="average")
     except MissingDataError as missing:
-        recent = as_of - timedelta(days=_LAPSED_DAYS)
-        if any(f.end >= recent for tag in tags.DILUTED_SHARES for f in facts.facts(tag) if not f.is_instant):
+        if read.still_tags(tags.DILUTED_SHARES):
             raise
-        net_income = flow("net income", tags.NET_INCOME)
+        net_income = read.flow("net income", tags.NET_INCOME)
         if net_income is None or net_income >= 0:
             raise
         try:
-            basic = flow("diluted shares", tags.BASIC_SHARES, kind="average")
+            basic = read.flow("diluted shares", tags.BASIC_SHARES, kind="average")
         except MissingDataError as no_basic:
             # Both ladders were tried, so the refusal names both, not only
             # the basic one the fallback reached for last.
@@ -608,13 +800,70 @@ def _diluted_shares(flow, warnings, prov, facts: CompanyFacts, as_of: date) -> f
                     + (f": {no_basic.hint}" if no_basic.hint else "")
                 ),
             ) from no_basic
-        warnings.append(
+        read.warnings.append(
             f"Diluted shares: the filer reports no diluted count, and with a net loss "
             f"of {-net_income:,.1f}mm every potential share is anti-dilutive, so the "
             "basic weighted average is the diluted one."
         )
         return basic
-    return _within_filed_dilution(diluted, warnings, prov, facts, as_of)
+    return _within_filed_dilution(read, diluted)
+
+
+def _balance_sheet_date(facts: CompanyFacts, ticker: str) -> date:
+    """The end of the latest period any revenue tag reports.
+
+    Anchoring on revenue rather than on a balance keeps the income statement and
+    the balance sheet on the same filing. Every tag in the ladder counts, not
+    the first with any facts: a filer that migrated from one revenue tag to
+    another leaves the old one in place forever, and anchoring on it would date
+    the whole valuation to whenever that tag was retired, then pull a balance
+    sheet to match. The result looks entirely normal and is years stale.
+    """
+    ends = [f.end for tag in tags.REVENUE for f in facts.facts(tag) if not f.is_instant]
+    if not ends:
+        raise MissingDataError(
+            "revenue",
+            ticker=ticker,
+            tags_tried=list(tags.REVENUE),
+            hint="no revenue tag in the ladder is reported by this filer",
+        )
+    return max(ends)
+
+
+def _working_capital_source(
+    fin: Financials, read: _Reader, owed: _Financing
+) -> Provenance:
+    """What operating working capital was built from, as any reported line says."""
+    legs = [
+        read.tag(concept)
+        for concept, value in owed.current.items()
+        if value and read.tag(concept)
+    ]
+    # Cash and short-term investments come out of current assets, as the figure
+    # is computed; a concept no tag reports was read as zero and takes nothing
+    # out, so it is not named.
+    cash = [
+        read.tag(concept)
+        for concept in ("cash and equivalents", "short-term investments")
+        if read.tag(concept)
+    ]
+    source = read.provenance["current assets"]
+    return Provenance(
+        concept="operating working capital",
+        tag=" - ".join([source.tag, *cash, read.tag("current liabilities")])
+        + (f" + {' + '.join(legs)}" if legs else ""),
+        method=(
+            "derived: current assets less cash and short-term investments, less "
+            "current liabilities other than current debt and leases"
+        ),
+        periods=source.periods,
+        forms=source.forms,
+        filed=source.filed,
+        note=(
+            f"{fin.current_financing:,.1f}mm of current debt and leases taken back "
+            "out of current liabilities"
+        ),
+    )
 
 
 def build_financials(
@@ -629,71 +878,7 @@ def build_financials(
             client = EdgarClient()
         facts = client.company_facts(ticker)
 
-    prov: dict[str, Provenance] = {}
-    warnings: list[str] = []
-
-    def flow(
-        concept: str,
-        ladder,
-        *,
-        required=True,
-        default=None,
-        annual_ok=False,
-        kind="flow",
-        scale=_MM,
-        component_guard=None,
-        magnitude=(),
-    ):
-        val, p = facts.resolve_ttm(
-            concept,
-            ladder,
-            as_of,
-            kind=kind,
-            required=required,
-            default_when_absent=default,
-            allow_annual_fallback=annual_ok,
-            component_guard=component_guard,
-            magnitude=magnitude,
-        )
-        prov[concept] = p
-        if p.method.startswith("latest filed fiscal year"):
-            warnings.append(
-                f"{concept[:1].upper()}{concept[1:]} is reported only annually, so "
-                "the figure shown covers "
-                f"{p.periods[0] if p.periods else 'the latest fiscal year'}, not "
-                "the trailing twelve months."
-            )
-        return None if val is None else val / scale
-
-    def instant(concept: str, ladder, *, required=True, default=None, scale=_MM):
-        val, p = facts.resolve_instant(
-            concept, ladder, as_of, required=required, default_when_absent=default
-        )
-        prov[concept] = p
-        return None if val is None else val / scale
-
-    # The balance-sheet date is the end of the most recent period for which the
-    # filer reported revenue. Anchoring on revenue rather than on any balance
-    # item keeps the income statement and the balance sheet on the same filing.
-    # The latest period end across EVERY revenue tag in the ladder, not just the
-    # first one that has any facts at all. A filer that migrated from one revenue
-    # tag to another leaves the old tag in place forever, and anchoring on it
-    # would date the whole valuation to whenever that tag was retired, then pull
-    # a balance sheet to match. The result looks entirely normal and is years stale.
-    ends = [
-        f.end
-        for tag in tags.REVENUE
-        for f in facts.facts(tag)
-        if not f.is_instant
-    ]
-    if not ends:
-        raise MissingDataError(
-            "revenue",
-            ticker=ticker,
-            tags_tried=list(tags.REVENUE),
-            hint="no revenue tag in the ladder is reported by this filer",
-        )
-    as_of = max(ends)
+    read = _Reader(facts, _balance_sheet_date(facts, ticker))
 
     # Revenue takes the component guard. It is the only concept in this
     # statement that needs one and the only one where the test means anything:
@@ -705,202 +890,85 @@ def build_financials(
     # Nothing below the top line gets the guard: EBIT and net income pass
     # through zero, and a ratio test on a concept that passes through zero fires
     # at random.
-    revenue = flow(
+    revenue = read.flow(
         "revenue", tags.REVENUE, component_guard=tags.REVENUE_COMPONENT_GUARD
     )
-    try:
-        ebit = flow("EBIT", tags.EBIT)
-    except MissingDataError as missing:
-        # Only a filer that has stopped tagging operating income, or never did,
-        # gets it derived; one that tags it but too thinly to tile is refused.
-        recent = as_of - timedelta(days=_LAPSED_DAYS)
-        if any(f.end >= recent for tag in tags.EBIT for f in facts.facts(tag) if not f.is_instant):
-            raise
-        ebit = _ebit_from_pretax(flow, prov, warnings, missing)
-    assert revenue is not None and ebit is not None
-
-    # Debt and leases are resolved together because the answer to one changes the
-    # other: a debt tag named "debt and capital lease obligations" already carries
-    # the lease the lease ladder is about to resolve.
-    debt = _straight_debt(instant, prov, facts, as_of)
-    finance_lease_nc, finance_lease_cur = _lease(
-        instant,
-        prov,
-        "finance lease liability",
-        tags.FINANCE_LEASE_NONCURRENT,
-        tags.FINANCE_LEASE_CURRENT,
-        tags.FINANCE_LEASE_COMBINED,
-    )
-    operating_lease_nc, operating_lease_cur = _lease(
-        instant,
-        prov,
-        "operating lease liability",
-        tags.OPERATING_LEASE_NONCURRENT,
-        tags.OPERATING_LEASE_CURRENT,
-        tags.OPERATING_LEASE_COMBINED,
-    )
-
-    inside_debt = 0.0
-    if debt.swallows_noncurrent_lease and finance_lease_nc:
-        inside_debt += finance_lease_nc
-        finance_lease_nc = 0.0
-    if debt.swallows_current_lease and finance_lease_cur:
-        inside_debt += finance_lease_cur
-        finance_lease_cur = 0.0
-    if inside_debt:
-        warnings.append(
-            f"{inside_debt:,.1f}mm of finance lease liabilities is inside the "
-            f"debt figure, because the filer tags its debt line as "
-            f"{' and '.join(debt.source_tags)}. It is not added a second time "
-            "through the lease line."
-        )
-
-    convertible_nc = (
-        instant("convertible notes, non-current", tags.CONVERTIBLE_NONCURRENT, default=0.0)
-        or 0.0
-    )
-    convertible_cur = (
-        instant("convertible notes, current", tags.CONVERTIBLE_CURRENT, default=0.0) or 0.0
-    )
-
-    # A filer can tag its convertible notes on a straight-debt line as well as on
-    # the convertible ones: Zscaler's notes are its LongTermDebt too, which the
-    # straight ladder reaches when nothing ranks above it. The same balance to the
-    # dollar at the same date is the notes read twice, not a second borrowing,
-    # so it is counted once, as convertible debt, where the bridge decides what
-    # it is. A total holding the notes AND other borrowings is not told apart
-    # this way.
-    straight = debt.total
-    convertible = convertible_nc + convertible_cur
-    if convertible > 0 and abs(straight - convertible) < 1e-6:
-        warnings.append(
-            f"Straight debt: {debt.describe()} reads {straight:,.1f}mm, the same "
-            f"balance as the convertible notes at {as_of}, so it is the notes tagged "
-            "twice and is counted once, as convertible debt."
-        )
-        straight = 0.0
+    ebit = _ebit(read)
+    owed = _financing(read)
 
     fin = Financials(
         ticker=ticker.upper(),
         entity_name=facts.entity_name,
         cik=facts.cik,
-        as_of=as_of,
+        as_of=read.as_of,
         revenue=revenue,
-        gross_profit=flow("gross profit", tags.GROSS_PROFIT, required=False),
+        gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
         ebit=ebit,
-        da=flow("D&A", tags.DA, required=False, annual_ok=True),
-        sbc=flow("stock-based compensation", tags.SBC, required=False, annual_ok=True),
-        net_income=flow("net income", tags.NET_INCOME) or 0.0,
-        pretax_income=flow("pre-tax income", tags.PRETAX_INCOME, required=False),
-        tax_expense=flow("income tax expense", tags.TAX_EXPENSE, required=False),
+        da=read.flow("D&A", tags.DA, required=False, annual_ok=True),
+        sbc=read.flow(
+            "stock-based compensation", tags.SBC, required=False, annual_ok=True
+        ),
+        net_income=read.flow("net income", tags.NET_INCOME),
+        pretax_income=read.flow("pre-tax income", tags.PRETAX_INCOME, required=False),
+        tax_expense=read.flow("income tax expense", tags.TAX_EXPENSE, required=False),
         # An expense, and Disney signs its annual facts negative and its
         # quarterly ones positive: read each fact of the gross concepts as its
         # size, and a net interest figure as filed.
-        interest_expense=flow(
+        interest_expense=read.flow(
             "interest expense",
             tags.INTEREST_EXPENSE,
             required=False,
             magnitude=tags.INTEREST_EXPENSE_GROSS,
         ),
-        operating_lease_cost=flow(
+        operating_lease_cost=read.flow(
             "operating lease cost",
             tags.OPERATING_LEASE_COST,
             required=False,
             annual_ok=True,
         ),
-        capex=flow("capital expenditure", tags.CAPEX, required=False, annual_ok=True),
-        cfo=flow("cash from operations", tags.CFO, required=False, annual_ok=True),
-        diluted_shares=_diluted_shares(flow, warnings, prov, facts, as_of),
-        basic_shares=flow(
+        capex=read.flow(
+            "capital expenditure", tags.CAPEX, required=False, annual_ok=True
+        ),
+        cfo=read.flow("cash from operations", tags.CFO, required=False, annual_ok=True),
+        diluted_shares=_diluted_shares(read),
+        basic_shares=read.flow(
             "basic shares", tags.BASIC_SHARES, kind="average", required=False
         ),
-        cash=instant("cash and equivalents", tags.CASH),
-        short_term_investments=instant(
-            "short-term investments", tags.SHORT_TERM_INVESTMENTS, default=0.0
+        cash=read.instant("cash and equivalents", tags.CASH),
+        short_term_investments=read.balance(
+            "short-term investments", tags.SHORT_TERM_INVESTMENTS
         ),
-        straight_debt=straight,
-        convertible_debt=convertible,
-        operating_lease_liability=operating_lease_nc + operating_lease_cur,
-        finance_lease_liability=finance_lease_nc + finance_lease_cur,
-        finance_lease_inside_debt=inside_debt,
-        debt_tags=tuple(debt.source_tags),
-        debt_basis=debt.describe(),
-        nci=instant("non-controlling interest", tags.NCI, default=0.0) or 0.0,
-        preferred=instant("preferred stock", tags.PREFERRED, default=0.0) or 0.0,
-        current_assets=instant("current assets", tags.CURRENT_ASSETS, required=False),
-        current_liabilities=instant(
+        straight_debt=owed.straight,
+        convertible_debt=owed.convertible,
+        operating_lease_liability=owed.operating_lease,
+        finance_lease_liability=owed.finance_lease,
+        finance_lease_inside_debt=owed.finance_lease_inside_debt,
+        debt_tags=tuple(owed.debt.source_tags),
+        debt_basis=owed.debt.describe(),
+        nci=read.balance("non-controlling interest", tags.NCI),
+        preferred=read.balance("preferred stock", tags.PREFERRED),
+        current_assets=read.instant(
+            "current assets", tags.CURRENT_ASSETS, required=False
+        ),
+        current_liabilities=read.instant(
             "current liabilities", tags.CURRENT_LIABILITIES, required=False
         ),
-        current_financing=(
-            None
-            if debt.current_or_none is None
-            else debt.current_or_none
-            + convertible_cur
-            + operating_lease_cur
-            + finance_lease_cur
-        ),
+        current_financing=owed.due_within_a_year,
         deferred_revenue=(
-            (
-                instant(
-                    "deferred revenue, current",
-                    tags.DEFERRED_REVENUE_CURRENT,
-                    default=0.0,
-                )
-                or 0.0
-            )
-            + (
-                instant(
-                    "deferred revenue, non-current",
-                    tags.DEFERRED_REVENUE_NONCURRENT,
-                    default=0.0,
-                )
-                or 0.0
+            read.balance("deferred revenue, current", tags.DEFERRED_REVENUE_CURRENT)
+            + read.balance(
+                "deferred revenue, non-current", tags.DEFERRED_REVENUE_NONCURRENT
             )
         ),
-        provenance=prov,
-        warnings=warnings,
+        provenance=read.provenance,
+        warnings=read.warnings,
         facts=facts,
     )
-
     if fin.operating_working_capital is not None:
-        # Derived, so it names what it was built from like any reported line.
-        legs = [
-            prov[concept].tag
-            for concept, value in (
-                ("current debt", debt.current_or_none),
-                ("convertible notes, current", convertible_cur),
-                ("operating lease liability, current", operating_lease_cur),
-                ("finance lease liability, current", finance_lease_cur),
-            )
-            if value and prov[concept].tag
-        ]
-        source = prov["current assets"]
-        # Cash and short-term investments come out of current assets, as the
-        # figure is computed; a concept no tag reports was read as zero and
-        # takes nothing out, so it is not named.
-        cash = [
-            prov[concept].tag
-            for concept in ("cash and equivalents", "short-term investments")
-            if concept in prov and prov[concept].tag
-        ]
-        prov["operating working capital"] = Provenance(
-            concept="operating working capital",
-            tag=" - ".join([source.tag, *cash, prov["current liabilities"].tag])
-            + (f" + {' + '.join(legs)}" if legs else ""),
-            method=(
-                "derived: current assets less cash and short-term investments, less "
-                "current liabilities other than current debt and leases"
-            ),
-            periods=source.periods,
-            forms=source.forms,
-            filed=source.filed,
-            note=(
-                f"{fin.current_financing:,.1f}mm of current debt and leases taken back "
-                "out of current liabilities"
-            ),
+        read.provenance["operating working capital"] = _working_capital_source(
+            fin, read, owed
         )
-
-    _run_controls(fin, facts, as_of, warnings)
+    _run_controls(fin, facts, read.as_of, read.warnings)
     return fin
 
 
@@ -943,6 +1011,25 @@ _DEBT_REFUSAL_MULTIPLE = 1.5
 # balance sheet tags its long-term debt under a related-party axis the
 # companyfacts API does not return.
 _DEBT_LOOKBACK_DAYS = 400
+
+
+def _debt_made_of(fin: Financials, resolved: float, as_of: date) -> str:
+    """The debt figure under test and every line in it.
+
+    It adds the convertible notes and the finance leases to straight debt, whose
+    tags were all it named: Palo Alto's notes read as 963.9mm "from no us-gaap
+    debt concept", and T-Mobile's leases as short-term borrowings.
+    """
+    parts = []
+    if fin.debt_tags or fin.straight_debt:
+        parts.append(fin.debt_basis or "straight debt")
+    if fin.convertible_debt:
+        parts.append("convertible notes")
+    if fin.finance_lease_liability:
+        parts.append("finance leases")
+    if not parts:
+        return f"no debt total and no balance-sheet debt line is tagged at {as_of}"
+    return f"debt resolved to {resolved:,.1f}mm from {listed(parts)} at {as_of}"
 
 
 def _debt_control(
@@ -1025,13 +1112,12 @@ def _debt_control(
         tag, value, end = worst
         live = end >= as_of - timedelta(days=_INSTANT_TOLERANCE_DAYS)
         where = (
-            f"at the balance-sheet date of {as_of}"
+            "at the balance-sheet date"
             if live
             else f"at {end}, the newest instant it carries"
         )
         detail = (
-            f"debt resolved to {resolved:,.1f}mm from "
-            f"{fin.debt_basis or 'no concept at all'}, but {tag} reports "
+            f"{_debt_made_of(fin, resolved, as_of)}, but {tag} reports "
             f"{value:,.1f}mm {where}"
         )
         if resolved <= 0.0 or value > resolved * _DEBT_REFUSAL_MULTIPLE:
@@ -1042,11 +1128,10 @@ def _debt_control(
                 tags_tried=list(tags.DEBT_CROSSCHECK),
                 period=f"as of {as_of}",
                 hint=(
-                    detail
-                    + ". Enterprise value built on the resolved figure would be "
-                    f"understated by up to {value - resolved:,.0f}mm, so it is "
-                    "refused rather than printed. Read the debt off the balance "
-                    "sheet and supply it, or value the equity directly"
+                    f"{detail}. Enterprise value would be understated by up to "
+                    f"{value - resolved:,.0f}mm, so it is refused rather than "
+                    "printed. Read the debt off the balance sheet and supply it, or "
+                    "value the equity directly"
                 ),
             )
         warnings.append(
