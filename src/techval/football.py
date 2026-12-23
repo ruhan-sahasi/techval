@@ -34,17 +34,24 @@ class FootballRow:
     note: str = ""
 
 
-def grid_band(grid) -> tuple[float, float] | None:
-    """The span of a sensitivity grid, ignoring cells that were withheld."""
+def _grid_values(grid) -> list[float]:
+    """The cells of a sensitivity grid that were not withheld."""
     if grid is None:
-        return None
+        return []
     import pandas as pd
 
-    values = pd.to_numeric(grid.stack(), errors="coerce").dropna()
-    values = values[values > 0]
-    if values.empty:
+    return [float(v) for v in pd.to_numeric(grid.stack(), errors="coerce").dropna()]
+
+
+def _bar(label: str, values: list[float]) -> FootballRow | None:
+    """One method's range, from zero where part of it falls below.
+
+    A share is worth nothing at worst, whatever a method takes off its equity for
+    debt. None where no part of the range is above zero.
+    """
+    if not values or max(values) <= 0:
         return None
-    return float(values.min()), float(values.max())
+    return FootballRow(label, max(min(values), 0.0), max(values))
 
 
 def valuation_rows(
@@ -68,33 +75,37 @@ def valuation_rows(
     """
     import pandas as pd
 
-    rows: list[FootballRow] = []
-    if trading_range is not None:
-        rows.append(FootballRow("52-week trading range", *trading_range))
+    spans: list[tuple[str, list[float]]] = []
     if comps_result is not None:
         for label in ("EV/Revenue", "EV/Gross Profit", "EV/EBITDA"):
             if label not in comps_result.implied.index:
                 continue
             r = comps_result.implied.loc[label]
-            low, high = r.get("Implied price low"), r.get("Implied price high")
-            if pd.notna(low) and pd.notna(high) and low > 0:
-                rows.append(FootballRow(f"Comps: {label}", float(low), float(high)))
+            ends = [r.get("Implied price low"), r.get("Implied price high")]
+            if all(pd.notna(end) for end in ends):
+                spans.append((f"Comps: {label}", [float(end) for end in ends]))
 
     how = ""
     if dcf_result is not None:
-        for label, base, band in (
-            ("DCF: Gordon growth", dcf_result.per_share_gordon, grid_band(growth_grid)),
-            ("DCF: exit multiple", dcf_result.per_share_exit, grid_band(exit_grid)),
+        for label, base, grid in (
+            ("DCF: Gordon growth", dcf_result.per_share_gordon, growth_grid),
+            ("DCF: exit multiple", dcf_result.per_share_exit, exit_grid),
         ):
-            if band is not None:
-                rows.append(FootballRow(label, band[0], band[1]))
-            elif base and base > 0:
-                rows.append(FootballRow(label, base * 0.85, base * 1.15))
+            values = _grid_values(grid)
+            if not values and base:
+                values = [base * 0.85, base * 1.15]
+            spans.append((label, values))
         how = (
             " DCF bands span the sensitivity grids."
             if (growth_grid is not None or exit_grid is not None)
             else " DCF bands are the point estimate plus or minus 15%."
         )
+
+    rows = [bar for bar in (_bar(*span) for span in spans) if bar is not None]
+    if any(min(values) < 0 for _, values in spans if values):
+        how += " A bar stops at zero, since a share is worth nothing at worst."
+    if trading_range is not None:
+        rows.insert(0, FootballRow("52-week trading range", *trading_range))
     return rows, how
 
 

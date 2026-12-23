@@ -1390,3 +1390,24 @@ def test_a_filer_with_no_revenue_is_refused_before_any_ratio_is_formed(
 
     with pytest.raises(NotMeaningfulError, match="trailing revenue"):
         run_dcf(replace(ddog, revenue=0.0), ddog_bridge, wacc_result, assumptions)
+
+
+def test_a_dcf_that_does_not_cover_the_debt_says_so_first(
+    ddog, ddog_bridge, wacc_result, assumptions, market
+):
+    """The page put an indebted upload "at -$16.42 a share", with ten checks under
+    it on the terminal value and none on the debt."""
+    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
+    assert d.per_share > 0
+    assert not any("does not cover" in c for c in d.checks)
+
+    owing = replace(ddog, straight_debt=60_000.0)
+    bridge = build_ev_bridge(owing, market.spot("DDOG"), assumptions)
+    d = run_dcf(owing, bridge, wacc_result, assumptions)
+    assert d.per_share < 0
+    assert d.checks[0].startswith(
+        f"FLAG: The enterprise value of {d.enterprise_value:,.0f}mm does not cover the "
+    )
+    assert d.checks[0].endswith(
+        f"the shortfall: {-d.equity_value:,.0f}mm, or ${-d.per_share:,.2f} a share."
+    )

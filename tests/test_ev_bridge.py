@@ -7,7 +7,7 @@ from dataclasses import replace
 import pytest
 
 from techval.errors import ConfigError
-from techval.ev_bridge import build_ev_bridge, equity_value_from_ev
+from techval.ev_bridge import build_ev_bridge, equity_value_from_ev, shortfall
 
 
 def test_bridge_is_the_stated_identity(ddog_bridge):
@@ -453,3 +453,33 @@ def test_a_lease_inside_debt_is_never_added_on_the_lease_row(vz, assumptions):
             - b.cash
             - b.short_term_investments
         )
+
+
+@pytest.mark.parametrize(
+    ("enterprise_value", "equity", "said"),
+    [
+        (
+            4_777.0,
+            -5_261.0,
+            "The enterprise value of 4,777mm does not cover the 10,038mm of debt and "
+            "other claims ahead of the shares, net of cash. Shareholders cannot owe "
+            "the difference, so on these assumptions the shares are worth nothing, and "
+            "the price below zero is the shortfall: 5,261mm, or $16.42 a share.",
+        ),
+        (
+            -500.0,
+            -200.0,
+            "The enterprise value of -500mm is a loss greater than the 300mm of net "
+            "cash. Shareholders cannot owe the difference, so on these assumptions the "
+            "shares are worth nothing, and the price below zero is the shortfall: "
+            "200mm, or $0.62 a share.",
+        ),
+        (4_777.0, 0.0, None),
+        (4_777.0, 12.0, None),
+    ],
+)
+def test_a_value_below_the_claims_on_it_leaves_the_shares_nothing(
+    enterprise_value, equity, said
+):
+    """Uniti's DCF read -$16.42 a share, and nothing said what that means."""
+    assert shortfall(enterprise_value, equity, 320.453) == said

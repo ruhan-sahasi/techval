@@ -1008,6 +1008,31 @@ def test_implied_value_uses_the_same_bridge_walk_as_the_percentile_range(assumpt
     assert fit.implied_price < fit.implied_ev / fin.diluted_shares
 
 
+def test_a_price_below_zero_is_explained_beside_the_table(assumptions):
+    """A target owing more than the peers' multiple is worth: its low end printed
+    "-17.50" with nothing said, and so did the warranted price."""
+    fin, _, _ = _real_target(assumptions)
+    fin.straight_debt = 9_000.0
+    bridge = build_ev_bridge(fin, 20.0, assumptions)
+    facts = CompanyFacts({"cik": 1, "entityName": "Warranted Inc", "facts": {}}, "TGT")
+    target = compute_peer_metrics(fin, facts, 20.0, assumptions, is_target=True)
+    peers = _on_the_line(12, noise=True)
+    notes: list[str] = []
+    frame = _implied_frame(target, bridge, peers, assumptions, notes)
+    assert frame.loc["EV/Revenue", "Implied price low"] < 0
+    assert (
+        "An implied price below zero, as EV/Revenue gives here, is an enterprise value "
+        "that does not cover the debt and other claims ahead of the shares. The shares "
+        "would be worth nothing there, and the figure is the shortfall a share."
+    ) in notes
+
+    target.revenue_growth, target.ebitda_margin = 0.25, 0.10
+    fit = fit_warranted_multiple(peers, target, assumptions)
+    assert fit.implied_price < 0
+    # 9,000 of debt, 40 of finance leases and 10 of minority interest, less 500 of cash.
+    assert any("does not cover the 8,550mm of debt" in n for n in fit.notes), fit.notes
+
+
 def test_rows_render_without_a_none(assumptions):
     target = _synthetic_target()
     target.ev_revenue = None

@@ -452,3 +452,27 @@ def equity_value_from_ev(
         + bridge.cash
         + bridge.short_term_investments
     )
+
+
+def shortfall(enterprise_value: float, equity: float, shares: float) -> str | None:
+    """Said of a value that does not cover the claims ahead of the shares.
+
+    Equity comes out below zero there, and a price with it. Limited liability
+    stops the shares at nothing, so the figure is not a price: it is how far short
+    the enterprise value falls. None where equity is worth something.
+    """
+    if equity >= 0:
+        return None
+    claims = enterprise_value - equity
+    how = (
+        f"does not cover the {claims:,.0f}mm of debt and other claims ahead of the "
+        "shares, net of cash"
+        if claims > 0
+        else f"is a loss greater than the {-claims:,.0f}mm of net cash"
+    )
+    return (
+        f"The enterprise value of {enterprise_value:,.0f}mm {how}. Shareholders cannot "
+        "owe the difference, so on these assumptions the shares are worth nothing, and "
+        f"the price below zero is the shortfall: {-equity:,.0f}mm, or "
+        f"{dollars(-equity / shares)} a share."
+    )

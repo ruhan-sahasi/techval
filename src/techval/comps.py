@@ -77,7 +77,13 @@ from . import tags
 from .config import Assumptions
 from .edgar import CompanyFacts, EdgarClient
 from .errors import ConfigError, DataSourceError, MissingDataError, NotMeaningfulError
-from .ev_bridge import SET_THE_STRIKE, EVBridge, build_ev_bridge, equity_value_from_ev
+from .ev_bridge import (
+    SET_THE_STRIKE,
+    EVBridge,
+    build_ev_bridge,
+    equity_value_from_ev,
+    shortfall,
+)
 from .financials import Financials, build_financials
 from .market import MarketData
 from .prose import counted, listed
@@ -744,6 +750,16 @@ def _implied_frame(
             "them, so there is no percentile to apply.",
         )
 
+    below = [str(r["Methodology"]) for r in rows if r["Implied price low"] < 0]
+    if below:
+        notes.append(
+            f"An implied price below zero, as {listed(below)} "
+            f"{'gives' if len(below) == 1 else 'give'} here, is an enterprise value "
+            "that does not cover the debt and other claims ahead of the shares. The "
+            "shares would be worth nothing there, and the figure is the shortfall a "
+            "share."
+        )
+
     frame = pd.DataFrame(rows, columns=_IMPLIED_COLUMNS)
     frame = frame.rename(
         columns={
@@ -983,6 +999,10 @@ def _warranted_fit(
     net_debt = target.enterprise_value - target.market_cap
     value = warranted * metric
     equity = value if dependent in _EQUITY_BASIS else value - net_debt
+    shares = target.market_cap / target.price
+    short = shortfall(equity + net_debt, equity, shares)
+    if short is not None:
+        notes.append(short)
     actual = getattr(target, dependent)
     if actual is None:
         notes.append(
@@ -1003,7 +1023,7 @@ def _warranted_fit(
         actual_multiple=None if actual is None else float(actual),
         residual=None if actual is None else float(actual) - warranted,
         implied_ev=equity + net_debt,
-        implied_price=equity / (target.market_cap / target.price),
+        implied_price=equity / shares,
         notes=notes,
     )
 

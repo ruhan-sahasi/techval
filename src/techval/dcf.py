@@ -172,7 +172,7 @@ import pandas as pd
 
 from .config import Assumptions, DCFAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, equity_value_from_dcf_ev
+from .ev_bridge import EVBridge, equity_value_from_dcf_ev, shortfall
 from .financials import Financials
 from .prose import dollars, with_article
 
@@ -1232,6 +1232,10 @@ def run_dcf(
         terminal_vd if headline == "value_driver" else terminal_gordon
     )
 
+    # Ahead of every other check: it changes what the headline price means.
+    short = shortfall(ev_headline, equity_headline, shares)
+    if short is not None:
+        checks.insert(0, f"FLAG: {short}")
     checks.extend(
         _cross_checks(
             fin=fin,

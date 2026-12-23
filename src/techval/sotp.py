@@ -90,7 +90,7 @@ from dataclasses import dataclass, field
 from typing import Any, Literal
 
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, equity_value_from_dcf_ev
+from .ev_bridge import EVBridge, equity_value_from_dcf_ev, shortfall
 from .financials import Financials
 from .prose import with_article
 
@@ -721,6 +721,9 @@ def run_sotp(
         gap_per_share=gap_per_share,
     )
 
+    short = shortfall(net_ev, equity, shares)
+    if short is not None:
+        checks.insert(0, f"FLAG: {short}")
     checks.extend(
         _checks(
             fin=fin,

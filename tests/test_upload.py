@@ -14,7 +14,9 @@ import os
 import subprocess
 import sys
 from pathlib import Path
+from types import SimpleNamespace
 
+import pandas as pd
 import pytest
 
 from techval import showcase, upload
@@ -116,6 +118,31 @@ def test_the_football_field_leaves_out_a_trading_range_it_was_not_given(ddog, dd
 def test_valuation_rows_start_at_the_comps_without_a_trading_range():
     rows, how = valuation_rows(None)
     assert rows == [] and how == ""
+
+
+def test_a_bar_stops_at_zero_and_says_so():
+    """SBA Communications' grid runs from -$37.23 to $8.91, and its bar ran from
+    $2.11, the lowest cell above zero, under "DCF bands span the sensitivity
+    grids". A comps bar with one end below zero was not drawn at all.
+    """
+    dcf = SimpleNamespace(per_share_gordon=-20.82, per_share_exit=None)
+    grid = pd.DataFrame([[-37.23, 2.11], [-20.82, 8.91]])
+    implied = pd.DataFrame(
+        {"Implied price low": [-17.50, -9.0], "Implied price high": [13.50, -2.0]},
+        index=["EV/Revenue", "EV/EBITDA"],
+    )
+    comps = SimpleNamespace(implied=implied)
+    rows, how = valuation_rows(None, dcf, comps, growth_grid=grid)
+    assert [(r.label, r.low, r.high) for r in rows] == [
+        ("Comps: EV/Revenue", 0.0, 13.50),
+        ("DCF: Gordon growth", 0.0, 8.91),
+    ]
+    assert how == (
+        " DCF bands span the sensitivity grids. A bar stops at zero, since a share is "
+        "worth nothing at worst."
+    )
+    _, how = valuation_rows(None, dcf, growth_grid=grid.abs())
+    assert how == " DCF bands span the sensitivity grids."
 
 
 def test_a_file_that_is_not_companyfacts_is_refused_with_a_reason(committed):

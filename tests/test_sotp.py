@@ -694,3 +694,13 @@ def test_a_net_cash_filer_reports_the_gap_without_a_percentage():
         "Sum of the parts is 20,400mm against a market enterprise value of "
         "-3,000mm, 23,400mm above it."
     )
+
+
+def test_parts_that_do_not_cover_the_debt_leave_the_shares_nothing():
+    """The parts come to less than the debt, and the price a share prints below zero."""
+    assert not any("does not cover" in c for c in _run().checks)
+    owing = replace(_bridge(), straight_debt=90_000.0)
+    r = run_sotp(_fin(), owing, [CABLE, STUDIOS], MULTIPLES)
+    assert r.per_share < 0
+    assert "does not cover the 89,000mm of debt and other claims" in r.checks[0]
+    assert r.checks[0].startswith("FLAG: The enterprise value of ")
