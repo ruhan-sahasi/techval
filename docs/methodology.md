@@ -953,6 +953,15 @@ higher than on the expense alone, and the output says it is net. Where the cash
 earned more, nothing filed says what the debt cost, and the rating is pinned as
 above.
 
+Interest on money borrowed to build an asset is added to what the asset cost and
+never reaches interest expense. Both methods count it where the filer tags it.
+DISH expensed 14.6mm in the year to September 2018 and capitalised another
+1,024.8mm. On the expense alone its operating income covered interest 132 times
+over and its 15,157mm of debt rated AAA. On both it is covered 1.9 times. The
+output gives the two parts. Capitalised interest larger than the debt it was
+charged on is a misfiling and is left out: Verizon's 10-K for 2021 gave 1,841mm as
+1,841,000mm.
+
 Interest coverage is the wrong risk metric for a net-cash issuer, and the
 default method leans on it anyway. Datadog holds about $5bn of cash and securities
 against $986mm of zero-coupon converts, and its GAAP EBIT is thin enough that

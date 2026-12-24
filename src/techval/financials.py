@@ -89,6 +89,10 @@ class Financials:
     # together stays right without knowing about the case.
     finance_lease_inside_debt: float = 0.0
 
+    # Interest added to the cost of an asset under construction, which
+    # ``interest_expense`` leaves out. None where the filer tags none.
+    capitalised_interest: float | None = None
+
     # The us-gaap concepts ``straight_debt`` was built from: the tuple for code to
     # test, the clause for a report to print. A debt figure that cannot be traced
     # to a tag is the one number in this object most likely to be silently wrong,
@@ -165,6 +169,16 @@ class Financials:
             return None
         rate = self.tax_expense / self.pretax_income
         return rate if 0.0 <= rate <= 0.60 else None
+
+    @property
+    def interest_incurred(self) -> float | None:
+        """What the year's borrowing cost, expensed and capitalised together.
+
+        None without the expense, since the capitalised part is not the whole.
+        """
+        if self.interest_expense is None:
+            return None
+        return self.interest_expense + (self.capitalised_interest or 0.0)
 
     @property
     def interest_is_net(self) -> bool:
@@ -718,7 +732,8 @@ def _ebit(read: _Reader) -> float:
 def _interest_expense(read: _Reader, *, annual_ok: bool = False) -> float | None:
     """What borrowing cost over the trailing year, above zero where it cost anything.
 
-    A tag for the expense is read by its size, whichever sign the filer gave it.
+    A tag for the expense is read by its size, whichever sign the filer gave it:
+    Disney signs its annual facts negative and its quarterly ones positive.
     Charter and First Data tag only interest income less expense, which counts a
     cost as negative, so that figure is turned round, and is below zero where the
     filer's cash earned more than its debt cost. ``Financials.interest_is_net``
@@ -733,6 +748,33 @@ def _interest_expense(read: _Reader, *, annual_ok: bool = False) -> float | None
     )
     if value is not None and tags.is_net_interest(read.tag("interest expense")):
         return -value
+    return value
+
+
+def _capitalised_interest(read: _Reader, debt: float) -> float | None:
+    """Interest that went into the cost of an asset and not into the expense.
+
+    A year of it cannot be more than the debt it was charged on. Verizon's 10-K
+    for 2021 gave its 1,841mm as 1,841,000mm, against 147,907mm owed.
+    """
+    concept = "capitalised interest"
+    value = read.flow(
+        concept,
+        tags.CAPITALISED_INTEREST,
+        required=False,
+        annual_ok=True,
+        magnitude=tags.CAPITALISED_INTEREST,
+    )
+    if value is not None and 0 < debt < value:
+        read.warnings.append(
+            f"Capitalised interest is filed as {value:,.0f}mm, more than the "
+            f"{debt:,.0f}mm of debt it was charged on, so it is taken as misfiled "
+            "and left out."
+        )
+        value = None
+    if value is None:
+        # Most filers capitalise none, and need no line to say so.
+        del read.provenance[concept]
     return value
 
 
@@ -984,10 +1026,10 @@ def build_financials(
         net_income=read.flow("net income", tags.NET_INCOME),
         pretax_income=read.flow("pre-tax income", tags.PRETAX_INCOME, required=False),
         tax_expense=read.flow("income tax expense", tags.TAX_EXPENSE, required=False),
-        # An expense, and Disney signs its annual facts negative and its
-        # quarterly ones positive: read each fact of the gross concepts as its
-        # size, and a net interest figure as filed.
         interest_expense=_interest_expense(read, annual_ok=True),
+        capitalised_interest=_capitalised_interest(
+            read, owed.straight + owed.convertible + owed.finance_lease
+        ),
         operating_lease_cost=read.flow(
             "operating lease cost",
             tags.OPERATING_LEASE_COST,

@@ -241,6 +241,58 @@ def test_net_interest_income_is_not_read_as_a_borrowing_cost(ddog, method):
     assert not any("book yield from the filings" in n for n in notes)
 
 
+def _capitalising(
+    fin, *, expensed: float, capitalised: float, ebit: float, debt: float
+):
+    """``fin`` with another filer's borrowings and the two parts of their interest."""
+    return replace(
+        fin,
+        interest_expense=expensed,
+        capitalised_interest=capitalised,
+        ebit=ebit,
+        straight_debt=debt,
+        convertible_debt=0.0,
+        finance_lease_liability=0.0,
+    )
+
+
+def test_interest_capitalised_into_assets_counts_in_coverage(ddog):
+    """DISH expensed 14.6mm in the year to September 2018 and capitalised 1,024.8mm.
+
+    On the expense alone its operating income covered interest 132 times over,
+    which rated 15,157mm of debt AAA. It covered what the debt cost 1.9 times.
+    """
+    dish = _capitalising(
+        ddog, expensed=14.6, capitalised=1024.8, ebit=1924.2, debt=15157.2
+    )
+    rate, source, notes = _pretax_cost_of_debt(dish, 0.045, CostOfDebtAssumptions())
+    assert "EBIT/interest of 1.9x" in source
+    assert rate == pytest.approx(0.045 + synthetic_credit_spread(1924.2 / 1039.4)[1])
+    assert any("15mm expensed and 1,025mm capitalised" in n for n in notes)
+
+
+def test_a_book_yield_counts_the_interest_capitalised(ddog):
+    dish = _capitalising(
+        ddog, expensed=14.6, capitalised=1024.8, ebit=1924.2, debt=15157.2
+    )
+    config = CostOfDebtAssumptions(method="filings")
+    rate, source, _ = _pretax_cost_of_debt(dish, 0.045, config)
+    assert rate == pytest.approx(1039.4 / 15157.2)
+    assert source.startswith("filings: 1,039mm interest expensed and capitalised over")
+
+
+def test_capitalised_interest_can_outweigh_net_interest_income(ddog):
+    """Iridium's cash earned 3.6mm more than the interest it expensed in the year
+    to September 2017, and it capitalised another 106.4mm.
+    """
+    iridium = replace(
+        _tagging_only_net_interest(ddog, cost=-3.6, ebit=171.0, debt=1695.8),
+        capitalised_interest=106.4,
+    )
+    _, source, _ = _pretax_cost_of_debt(iridium, 0.045, CostOfDebtAssumptions())
+    assert "EBIT/net interest of 1.7x" in source
+
+
 def test_override_is_used_verbatim(ddog, ddog_bridge, market):
     a = pinned_assumptions()
     a.cost_of_debt.method = "override"

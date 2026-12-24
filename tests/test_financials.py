@@ -24,6 +24,7 @@ from techval.financials import (
     _DebtLadder,
     _Reader,
     _capital_expenditure,
+    _capitalised_interest,
     _depreciation,
     _diluted_shares,
     _ebit,
@@ -1758,6 +1759,40 @@ def test_a_derived_ebit_takes_no_interest_from_another_year():
     read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2013, 6, 30))
     with pytest.raises(MissingDataError, match="EBIT"):
         _ebit(read)
+
+
+@pytest.mark.parametrize(
+    "tag, year, filed, expected",
+    [
+        # Micron
+        ("InterestCostsCapitalized", ("2023-09-01", "2024-08-29"), 225e6, 225.0),
+        # AT&T, which signed it as a deduction
+        ("InterestCostsCapitalized", ("2010-01-01", "2010-12-31"), -772e6, 772.0),
+        # DISH
+        ("InterestPaidCapitalized", ("2024-01-01", "2024-12-31"), 954.8e6, 954.8),
+    ],
+)
+def test_capitalised_interest_is_read_by_its_size(tag, year, filed, expected):
+    facts = CompanyFacts(facts_payload({tag: [(*year, filed)]}), "X")
+    read = _Reader(facts, date.fromisoformat(year[1]))
+    assert _capitalised_interest(read, debt=10_000.0) == pytest.approx(expected)
+    assert read.tag("capitalised interest") == tag
+
+
+def test_capitalised_interest_larger_than_the_debt_is_misfiled():
+    """Verizon's 10-K for 2021 gave its 1,841mm as 1,841,000mm."""
+    facts = facts_payload(
+        {"InterestCostsCapitalized": [("2021-01-01", "2021-12-31", 1.841e12)]}
+    )
+    read = _Reader(CompanyFacts(facts, "VZ"), date(2022, 9, 30))
+    assert _capitalised_interest(read, debt=147_907.0) is None
+    assert "capitalised interest" not in read.provenance
+    assert any("1,841,000mm" in w and "147,907mm" in w for w in read.warnings)
+
+
+def test_a_filer_that_capitalises_no_interest_has_no_line_for_it(ddog):
+    assert ddog.capitalised_interest is None
+    assert "capitalised interest" not in ddog.provenance
 
 
 def test_revenue_is_the_total_where_a_part_of_it_ranks_first():

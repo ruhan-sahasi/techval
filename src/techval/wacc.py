@@ -699,11 +699,11 @@ def _synthetic_cost_of_debt(
     """Pre-tax cost of debt from a synthetic rating.
 
     Returns ``(pretax_rate, source, note)``. The note is populated only where
-    coverage could not be formed from the filings, or was formed on interest net
-    of what the filer's cash earned, because those are the cases a reader has to
-    be told about.
+    coverage could not be formed from the filings, or was formed on something
+    other than interest expense alone, because those are the cases a reader has
+    to be told about.
     """
-    interest = fin.interest_expense
+    interest = fin.interest_incurred
     cost = "net interest" if fin.interest_is_net else "interest"
     note: str | None = None
 
@@ -742,12 +742,20 @@ def _synthetic_cost_of_debt(
             )
     else:
         coverage = fin.ebit / interest
+        said = []
+        if fin.capitalised_interest:
+            said.append(
+                f"Coverage is formed on {interest:,.0f}mm of {cost}, "
+                f"{fin.interest_expense:,.0f}mm expensed and "
+                f"{fin.capitalised_interest:,.0f}mm capitalised into assets."
+            )
         if fin.interest_is_net:
-            note = (
+            said.append(
                 f"The {interest:,.0f}mm of interest that coverage is formed on is net "
                 "of what its cash earned, the only figure the filer tags, so the "
                 "coverage and the rating are higher than the expense alone would give."
             )
+        note = " ".join(said) or None
 
     rating, spread = synthetic_credit_spread(coverage)
     if math.isfinite(coverage):
@@ -958,8 +966,13 @@ def _pretax_cost_of_debt(
         interest_bearing = (
             fin.straight_debt + fin.convertible_debt + fin.finance_lease_liability
         )
-        interest = fin.interest_expense or 0.0
-        cost = "net interest expense" if fin.interest_is_net else "interest expense"
+        interest = fin.interest_incurred or 0.0
+        cost = "net interest" if fin.interest_is_net else "interest"
+        cost += (
+            " expensed and capitalised"
+            if interest > 0 and fin.capitalised_interest
+            else " expense"
+        )
         book_yield = (
             interest / interest_bearing
             if interest > 0 and interest_bearing > 0

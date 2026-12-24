@@ -27,8 +27,10 @@
    "2026-12-24": [
     "AdjustmentForAmortization",
     "InterestAndDebtExpense",
+    "InterestCostsCapitalized",
     "InterestExpenseOperating",
     "InterestIncomeExpenseNonoperatingNet",
+    "InterestPaidCapitalized",
     "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
     "OtherDepreciationAndAmortization",
     "PaymentsToAcquireOtherProductiveAssets",
@@ -1282,6 +1284,7 @@
    "FinanceLeaseLiabilityNoncurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestCostsCapitalized",
    "InterestExpenseNonoperating",
    "InterestIncomeOther",
    "LeaseCost",
@@ -1471,6 +1474,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestCostsCapitalized",
    "InterestExpenseNonoperating",
    "InvestmentIncomeInterest",
    "LiabilitiesCurrent",
@@ -3283,6 +3287,10 @@
   "CAPEX_OTHER": [
    "PaymentsToAcquireOtherProductiveAssets"
   ],
+  "CAPITALISED_INTEREST": [
+   "InterestCostsCapitalized",
+   "InterestPaidCapitalized"
+  ],
   "CASH": [
    "CashAndCashEquivalentsAtCarryingValue",
    "CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations",
@@ -3827,6 +3835,12 @@
    "newest_end": "2026-06-30",
    "newest_filer": "G"
   },
+  "InterestCostsCapitalized": {
+   "filers": 21,
+   "live_filers": 10,
+   "newest_end": "2026-07-03",
+   "newest_filer": "STX"
+  },
   "InterestExpense": {
    "filers": 90,
    "live_filers": 15,
@@ -3868,6 +3882,12 @@
    "live_filers": 7,
    "newest_end": "2026-07-31",
    "newest_filer": "PANW"
+  },
+  "InterestPaidCapitalized": {
+   "filers": 6,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "LUMN"
   },
   "InvestmentIncomeInterest": {
    "filers": 64,

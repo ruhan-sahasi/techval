@@ -137,6 +137,12 @@ INTEREST_EXPENSE = [
 INTEREST_EXPENSE_GROSS = frozenset(_INTEREST_EXPENSE_TAGS)
 
 
+# Interest on money borrowed to build an asset, which joins the asset's cost and
+# never reaches the expense. Equinix files the cash it paid in interest under the
+# second, beside the right figure on the first.
+CAPITALISED_INTEREST = ["InterestCostsCapitalized", "InterestPaidCapitalized"]
+
+
 def is_net_interest(tag: str | None) -> bool:
     """Whether interest read from ``tag`` is income less expense.
 
