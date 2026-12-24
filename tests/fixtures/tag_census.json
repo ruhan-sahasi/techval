@@ -6,7 +6,21 @@
   "universe": "techval.ml.peer_labels.SEED",
   "tolerance_days": 20,
   "material_usd": 100000000.0,
-  "what": "Two views of the same sweep. 'concepts': for each us-gaap concept named in a ladder in techval.tags, how many of the seed universe report it at all, how many report it within tolerance_days of their own balance-sheet date, and the newest period end anyone carries. 'live_by_filer': for each filer, the concepts it reports with a balance of at least material_usd at its own balance-sheet date. No figure is recorded and no test asserts one; this is a census of tags, not of companies."
+  "what": "Two views of the same sweep. 'concepts': for each us-gaap concept named in a ladder in techval.tags, how many of the seed universe report it at all, how many report it within tolerance_days of their own balance-sheet date, and the newest period end anyone carries. 'live_by_filer': for each filer, the concepts it reports with a balance of at least material_usd at its own balance-sheet date. 'live_beyond_universe': the same for the debt concepts of a few filers outside it. No figure is recorded and no test asserts one; this is a census of tags, not of companies.",
+  "added": {
+   "2026-12-23": [
+    "LoansPayableCurrent",
+    "LongTermLineOfCredit",
+    "LongTermLoansPayable",
+    "LongTermNotesAndLoans",
+    "OtherLongTermDebtCurrent",
+    "OtherLongTermDebtNoncurrent",
+    "SecuredLongTermDebt",
+    "SeniorLongTermNotes",
+    "SeniorNotesCurrent",
+    "UnsecuredLongTermDebt"
+   ]
+  }
  },
  "universe_size": 110,
  "covered": [
@@ -589,6 +603,7 @@
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
    "StockholdersEquity",
+   "UnsecuredLongTermDebt",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
@@ -1045,6 +1060,8 @@
    "OperatingLeaseLiabilityNoncurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "SeniorLongTermNotes",
+   "SeniorNotesCurrent",
    "ShareBasedCompensation",
    "ShortTermInvestments",
    "StockholdersEquity",
@@ -2149,6 +2166,7 @@
    "InterestExpense",
    "InvestmentIncomeInterest",
    "LiabilitiesCurrent",
+   "LongTermNotesAndLoans",
    "LongTermNotesPayable",
    "MinorityInterest",
    "NetCashProvidedByUsedInOperatingActivities",
@@ -3032,7 +3050,9 @@
    "NetIncomeLoss",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLongTermDebtNoncurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
+   "SecuredLongTermDebt",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
   ],
@@ -3112,6 +3132,11 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ]
  },
+ "live_beyond_universe": {
+  "TTEC": [
+   "LongTermLineOfCredit"
+  ]
+ },
  "ladders": {
   "BASIC_SHARES": [
    "WeightedAverageNumberOfSharesOutstandingBasic"
@@ -3185,11 +3210,25 @@
    "OtherShortTermBorrowings",
    "ShortTermBorrowings"
   ],
+  "DEBT_CURRENT_BY_KIND": [
+   "LoansPayableCurrent",
+   "OtherLongTermDebtCurrent",
+   "SeniorNotesCurrent"
+  ],
   "DEBT_NONCURRENT": [
    "LongTermDebt",
    "LongTermDebtAndCapitalLeaseObligations",
    "LongTermDebtNoncurrent",
    "LongTermNotesPayable"
+  ],
+  "DEBT_NONCURRENT_BY_KIND": [
+   "LongTermLineOfCredit",
+   "LongTermLoansPayable",
+   "LongTermNotesAndLoans",
+   "OtherLongTermDebtNoncurrent",
+   "SecuredLongTermDebt",
+   "SeniorLongTermNotes",
+   "UnsecuredLongTermDebt"
   ],
   "DEBT_STRICTLY_NONCURRENT": [
    "LongTermDebtAndCapitalLeaseObligations",
@@ -3667,6 +3706,12 @@
    "newest_end": "2026-06-30",
    "newest_filer": "GPN"
   },
+  "LoansPayableCurrent": {
+   "filers": 3,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
+  },
   "LongTermDebt": {
    "filers": 83,
    "live_filers": 43,
@@ -3708,6 +3753,24 @@
    "live_filers": 23,
    "newest_end": "2026-07-31",
    "newest_filer": "DELL"
+  },
+  "LongTermLineOfCredit": {
+   "filers": 9,
+   "live_filers": 0,
+   "newest_end": "2022-12-31",
+   "newest_filer": "TEAM"
+  },
+  "LongTermLoansPayable": {
+   "filers": 3,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
+  },
+  "LongTermNotesAndLoans": {
+   "filers": 2,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
   },
   "LongTermNotesPayable": {
    "filers": 6,
@@ -3805,6 +3868,18 @@
    "newest_end": "2021-03-31",
    "newest_filer": "RBLX"
   },
+  "OtherLongTermDebtCurrent": {
+   "filers": 6,
+   "live_filers": 1,
+   "newest_end": "2026-05-31",
+   "newest_filer": "ACN"
+  },
+  "OtherLongTermDebtNoncurrent": {
+   "filers": 7,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "WMG"
+  },
   "OtherShortTermBorrowings": {
    "filers": 11,
    "live_filers": 1,
@@ -3895,11 +3970,29 @@
    "newest_end": "2026-03-31",
    "newest_filer": "DLR"
   },
+  "SecuredLongTermDebt": {
+   "filers": 3,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "WMG"
+  },
+  "SeniorLongTermNotes": {
+   "filers": 6,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
+  },
   "SeniorNotes": {
    "filers": 8,
    "live_filers": 1,
    "newest_end": "2026-03-31",
    "newest_filer": "DLR"
+  },
+  "SeniorNotesCurrent": {
+   "filers": 4,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
   },
   "ShareBasedCompensation": {
    "filers": 101,
@@ -3936,6 +4029,12 @@
    "live_filers": 1,
    "newest_end": "2026-07-03",
    "newest_filer": "WDC"
+  },
+  "UnsecuredLongTermDebt": {
+   "filers": 5,
+   "live_filers": 1,
+   "newest_end": "2026-03-31",
+   "newest_filer": "CDNS"
   },
   "WeightedAverageNumberOfDilutedSharesOutstanding": {
    "filers": 104,

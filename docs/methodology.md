@@ -473,16 +473,29 @@ whenever *either* leg fails. That is the Verizon mechanism precisely: the curren
 portion resolved, the long-term portion did not, and the engine printed the
 current portion alone as though it were the whole balance sheet.
 
+Where neither a long-term line nor a total is tagged, the filer has put each kind
+of borrowing on its balance sheet by name, and the kinds are read and added.
+TTEC's long-term debt is `LongTermLineOfCredit`, 855mm at 30 June 2026, and TTEC
+read as debt-free. Cadence's is `UnsecuredLongTermDebt`, 2,481mm, and its 425mm of
+current borrowings passed for the whole. Oracle tags `LongTermNotesAndLoans` in
+the three quarters its 10-K does not cover, and was refused in each. Notes, a
+credit line and a term loan are different borrowings, so they add: where a filer
+tags a total beside them, as Iridium, Equinix and Warner Music have, they come to
+it. A kind that equals the rest together is their total and is read alone. A
+missing current leg is looked for the same way, except beside `LongTermDebt`,
+which may hold it already.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty publishes 16,014mm of
 `SeniorNotes` and 842mm of `SecuredDebt` and no total concept of any kind, so a
 single-tag ladder cannot add its stack up without assuming the pieces do not
-overlap. T-Mobile tags its long-term debt under a dimension the `companyfacts`
+overlap, and at the end of 2019 its `UnsecuredDebt` was its `SeniorNotes`, tagged
+twice. T-Mobile tags its long-term debt under a dimension the `companyfacts`
 API does not return (§2.6). Both stop rather than print a fragment.
 
-What that is worth across the committed census: 81 filers report a material
-long-term debt line or a debt total, and the ladders reach 80 of them. Counting
+What that is worth across the committed census: 82 filers report a material
+long-term debt line or a debt total, and the ladders reach 81 of them. Counting
 any material debt line, current borrowings included, they reach 82 of 83. The
 one they miss is Digital Realty, and it refuses. Microsoft's 66,594mm of finance
 leases, reported only under the combined concept, had been reading as zero. No

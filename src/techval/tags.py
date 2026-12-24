@@ -3,7 +3,8 @@
 Ordered by how specific and how trustworthy each tag is, most specific first.
 A tuple entry is a composite: its tags are summed over periods where all of them
 are present. A ``Renamed`` entry is one figure a filer moved from one tag to the
-next, read as a single series.
+next, read as a single series. A ``Kinds`` entry is a line filed as its parts,
+summed over whichever of them stand.
 
 The ladders are longer than the obvious ones because real filers do not use the
 obvious tags. Observed in the fixtures committed with this package: Datadog
@@ -35,6 +36,22 @@ class Renamed(tuple):
     @property
     def name(self) -> str:
         return " then ".join(self)
+
+
+class Kinds(tuple):
+    """The kinds of one balance a filer may hold, added where it holds them.
+
+    A composite's tags are parts every filer has, so a missing one means a
+    missing figure. These are not: a company with a credit line and no notes
+    outstanding tags the line alone, and the line is all of it. A kind equal to
+    the rest together is their total, and is read alone.
+    """
+
+    def __new__(cls, *names: str) -> "Kinds":
+        return super().__new__(cls, names)
+
+    def __getnewargs__(self) -> tuple[str, ...]:
+        return tuple(self)
 
 
 # --- income statement -------------------------------------------------------
@@ -233,6 +250,42 @@ DEBT_COMBINED = [
     # concept of any kind, because the 1,467mm current portion is tagged under a
     # dimension the companyfacts API does not return.
     "LongTermDebt",
+]
+
+# Consulted when neither a line nor a total above resolves. The filer has put
+# each kind of borrowing on its balance sheet under the kind's own name. TTEC's
+# long-term debt is LongTermLineOfCredit and nothing else, 855mm at 2026-06-30;
+# Cadence's is UnsecuredLongTermDebt, 2,481mm; and Oracle's is
+# LongTermNotesAndLoans in every quarter but its last, LongTermNotesPayable
+# arriving with the 10-K.
+#
+# Kinds are added, because notes are not a credit line and neither is a term
+# loan. Filers who tag a total beside them bear it out: Iridium's notes of 353mm
+# and credit line of 1,413mm at 2019-12-31 are its LongTermDebt of 1,765mm, and
+# Electronic Arts' two kinds of 1,485mm and 400mm at 2025-12-31 are its
+# SeniorNotes of 1,885mm. The one exception is a kind that is the rest of them
+# together, as Jack Henry's LongTermLoansPayable was at 2010-06-30, and it is then
+# read alone. The two below them each span several kinds, so one stands only where
+# no kind does: Equinix tags the same 686mm of loans at 2025-12-31 as
+# LongTermNotesAndLoans and again as LongTermLoansPayable.
+DEBT_NONCURRENT_BY_KIND = [
+    Kinds(
+        "SeniorLongTermNotes",  # 1 filer
+        "LongTermLineOfCredit",  # none of the 110, TTEC and Iridium outside them
+        "LongTermLoansPayable",  # 1 filer
+        "SecuredLongTermDebt",  # 1 filer
+        "OtherLongTermDebtNoncurrent",  # 1 filer
+    ),
+    "LongTermNotesAndLoans",  # 2 filers
+    "UnsecuredLongTermDebt",  # 1 filer
+]
+
+DEBT_CURRENT_BY_KIND = [
+    Kinds(
+        "SeniorNotesCurrent",  # 1 filer
+        "LoansPayableCurrent",  # 1 filer
+        "OtherLongTermDebtCurrent",  # 1 filer
+    ),
 ]
 
 # Concepts whose NAME says "debt and capital lease obligations". A figure read off

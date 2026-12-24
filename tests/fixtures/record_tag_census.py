@@ -49,13 +49,25 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
 from techval import tags  # noqa: E402
-from techval.edgar import EdgarClient  # noqa: E402
+from techval.edgar import CompanyFacts, EdgarClient  # noqa: E402
 from techval.ml.peer_labels import SEED  # noqa: E402
 
 # A balance-sheet fact this far from the filer's own balance-sheet date is the
 # same tolerance ``CompanyFacts.resolve_instant`` applies before it calls a tag
 # stale, so "live" here means exactly what "resolvable" means in the engine.
 TOLERANCE_DAYS = 20
+
+# Filers outside the seed universe who are the evidence for a debt concept nobody
+# inside it reports today. Kept under a key of their own, so the counts stay the
+# universe's.
+BEYOND = ("TTEC",)
+DEBT = (
+    "DEBT_NONCURRENT",
+    "DEBT_CURRENT",
+    "DEBT_COMBINED",
+    "DEBT_NONCURRENT_BY_KIND",
+    "DEBT_CURRENT_BY_KIND",
+)
 
 # A balance below this, in USD, is a rounding artefact rather than a line the
 # ladders need to reach. Matches ``financials._MATERIAL_DEBT``.
@@ -79,6 +91,36 @@ def ladders() -> dict[str, list[str]]:
                 concepts.extend(entry)
         if concepts:
             out[name] = sorted(set(concepts))
+    return out
+
+
+def balance_sheet_date(facts: CompanyFacts) -> date | None:
+    """The filer's own, on the anchor ``build_financials`` uses.
+
+    The end of the most recent period for which it reported revenue.
+    """
+    ends = [
+        f.end for tag in tags.REVENUE for f in facts.facts(tag) if not f.is_instant
+    ]
+    return max(ends) if ends else None
+
+
+def is_live(newest: date, as_of: date | None) -> bool:
+    return as_of is not None and 0 <= (as_of - newest).days <= TOLERANCE_DAYS
+
+
+def debt_beyond(client: EdgarClient) -> dict[str, list[str]]:
+    """The debt concepts the filers in ``BEYOND`` report at their own dates."""
+    out: dict[str, list[str]] = {}
+    debt = {c for name, group in ladders().items() if name in DEBT for c in group}
+    for ticker in BEYOND:
+        facts = client.company_facts(ticker)
+        as_of = balance_sheet_date(facts)
+        out[ticker] = sorted(
+            c
+            for c in debt
+            if (got := facts.facts(c)) and is_live(max(f.end for f in got), as_of)
+        )
     return out
 
 
@@ -114,16 +156,7 @@ def main(out_path: str) -> None:
             continue
         covered.append(ticker)
 
-        # The filer's own balance-sheet date, on the same anchor build_financials
-        # uses: the end of the most recent period for which it reported revenue.
-        ends = [
-            f.end
-            for tag in tags.REVENUE
-            for f in facts.facts(tag)
-            if not f.is_instant
-        ]
-        as_of = max(ends) if ends else None
-
+        as_of = balance_sheet_date(facts)
         live_here: set[str] = set()
         for concept in every:
             got = facts.facts(concept)
@@ -137,7 +170,7 @@ def main(out_path: str) -> None:
             ):
                 row["newest_end"] = str(newest)
                 row["newest_filer"] = ticker
-            if as_of is not None and 0 <= (as_of - newest).days <= TOLERANCE_DAYS:
+            if is_live(newest, as_of):
                 row["live_filers"] += 1
                 if max(abs(f.val) for f in got if f.end == newest) >= MATERIAL:
                     live_here.add(concept)
@@ -163,7 +196,9 @@ def main(out_path: str) -> None:
                 "tolerance_days of their own balance-sheet date, and the newest "
                 "period end anyone carries. 'live_by_filer': for each filer, the "
                 "concepts it reports with a balance of at least material_usd at "
-                "its own balance-sheet date. No figure is recorded and no test "
+                "its own balance-sheet date. 'live_beyond_universe': the same for "
+                "the debt concepts of a few filers outside it. No figure is "
+                "recorded and no test "
                 "asserts one; this is a census of tags, not of companies."
             ),
         },
@@ -171,6 +206,7 @@ def main(out_path: str) -> None:
         "covered": covered,
         "not_covered": missing,
         "live_by_filer": dict(sorted(live_by_filer.items())),
+        "live_beyond_universe": debt_beyond(client),
         "ladders": dict(sorted(by_ladder.items())),
         "concepts": dict(sorted(seen.items())),
     }

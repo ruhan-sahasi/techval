@@ -50,7 +50,7 @@ from typing import Any, Collection, Iterable, Iterator, NamedTuple, Sequence
 import requests
 
 from . import former_tickers
-from .tags import Renamed
+from .tags import Kinds, Renamed
 from .errors import DataSourceError, MissingDataError, StaleDataError
 from .prose import listed, with_article
 
@@ -848,7 +848,7 @@ class CompanyFacts:
     def resolve_instant(
         self,
         concept: str,
-        ladder: Iterable[str],
+        ladder: Iterable[str | Kinds],
         as_of: date,
         *,
         tolerance_days: int = 20,
@@ -867,20 +867,21 @@ class CompanyFacts:
         never legitimately absent, so its absence is an error. Only concepts of
         the first kind pass a default.
         """
-        ladder = list(ladder)
+        entries = list(ladder)
+        ladder = [t for e in entries for t in ((e,) if isinstance(e, str) else e)]
         stale: list[str] = []
         zero_hit: tuple[float, Provenance] | None = None
-        for tag in ladder:
-            facts = [f for f in self.facts(tag) if f.is_instant and f.end <= as_of]
+        for entry in entries:
+            facts = [f for f in self._instants(entry) if f.end <= as_of]
             if not facts:
                 continue
             newest = facts[-1]
             if (as_of - newest.end).days > tolerance_days:
-                stale.append(f"{tag} (last dated {newest.end})")
+                stale.append(f"{newest.tag} (last dated {newest.end})")
                 continue
             prov = Provenance(
                 concept=concept,
-                tag=tag,
+                tag=newest.tag,
                 method="balance sheet, latest instant",
                 periods=[str(newest.end)],
                 forms=[newest.form],
@@ -943,6 +944,30 @@ class CompanyFacts:
             period=f"as of {as_of}",
             hint=_NO_TAG_IN_FACTS,
         )
+
+    def _instants(self, entry: str | Kinds) -> list[Fact]:
+        """Balances filed under one tag, or the kinds of one added date by date."""
+        if isinstance(entry, str):
+            return [f for f in self.facts(entry) if f.is_instant]
+        held: dict[date, list[Fact]] = defaultdict(list)
+        for tag in entry:
+            for f in self._instants(tag):
+                held[f.end].append(f)
+        out = []
+        for end in sorted(held):
+            kinds = [f for f in held[end] if f.val] or held[end][:1]
+            most = max(kinds, key=lambda f: f.val)
+            rest = sum(f.val for f in kinds) - most.val
+            if abs(most.val - rest) <= 0.01 * most.val:
+                kinds = [most]
+            out.append(
+                replace(
+                    max(kinds, key=lambda f: f.filed),
+                    tag=" + ".join(f.tag for f in kinds),
+                    val=sum(f.val for f in kinds),
+                )
+            )
+        return out
 
     def resolve_duration_series(
         self, ladder: Iterable[str]

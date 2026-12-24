@@ -322,7 +322,7 @@ class _Reader:
 
 @dataclass
 class _DebtLadder:
-    """What the three debt ladders resolved, and out of which tags.
+    """What the debt ladders resolved, and out of which tags.
 
     Kept as a record rather than a bare float because two downstream decisions
     need the winning tag and not just its value: whether the figure already
@@ -482,6 +482,10 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     answer whenever it is larger, and it is taken INSTEAD of the split rather
     than added to it, so the overlap can never be counted twice.
 
+    *A leg still missing after that* is looked for by kind. TTEC tags its
+    borrowings as a line of credit and Cadence as unsecured debt, neither with a
+    total, and both read as though they had none.
+
     Nothing here fabricates the missing leg. A filer that reports no debt concept
     at all still resolves zero, which for Datadog is the truth; ``_debt_control``
     is what separates a true zero from a lost one.
@@ -502,15 +506,27 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     ):
         return _DebtLadder(max(noncurrent, current), combined_tag=nc_tag)
 
-    legs = _DebtLadder(split, current, noncurrent_tag=nc_tag, current_tag=cur_tag)
-    if nc_tag and cur_tag:
-        return legs
-
-    combined = read.balance("total debt", tags.DEBT_COMBINED)
-    comb_tag = read.tag("total debt")
-    if comb_tag and combined > split:
-        return _DebtLadder(combined, combined_tag=comb_tag)
-    return legs
+    if not (nc_tag and cur_tag):
+        combined = read.balance("total debt", tags.DEBT_COMBINED)
+        comb_tag = read.tag("total debt")
+        if comb_tag and combined > split:
+            return _DebtLadder(combined, combined_tag=comb_tag)
+    if not nc_tag:
+        noncurrent = read.balance(
+            "long-term debt", [*tags.DEBT_NONCURRENT, *tags.DEBT_NONCURRENT_BY_KIND]
+        )
+    # Equinix's LongTermDebt holds the notes it also tags as current, so beside
+    # a figure that may be the total a missing current leg is left missing.
+    if not cur_tag and nc_tag not in tags.DEBT_TOTAL_BY_DEFINITION:
+        current = read.balance(
+            "current debt", [*tags.DEBT_CURRENT, *tags.DEBT_CURRENT_BY_KIND]
+        )
+    return _DebtLadder(
+        noncurrent + current,
+        current,
+        noncurrent_tag=read.tag("long-term debt"),
+        current_tag=read.tag("current debt"),
+    )
 
 
 def _lease(
