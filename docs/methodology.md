@@ -150,11 +150,12 @@ nothing for either company.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.
-4. Where no tag covers the year, read revenue and interest expense across their
-   tags. A filer that changes tags leaves a year that begins under one and ends
-   under another. ASC 606 did this to most filers over 2018: that November, 93
-   of the 168 in the cache then reporting had no revenue tag that covered the
-   year. Electronic Arts and Fiserv did it to themselves in 2026.
+4. Where no tag covers the year, read revenue, interest expense, operating cash
+   flow, capital spending and the share counts across their tags. A filer that
+   changes tags leaves a year that begins under one and ends under another. ASC
+   606 did this to most filers over 2018: that November, 93 of the 168 in the
+   cache then reporting had no revenue tag that covered the year. Electronic Arts
+   and Fiserv did it to themselves in 2026.
 
    The reading starts from the tag that runs latest and takes in older ones,
    newest first, until the year is covered. A tag joins only if it is within 2%
@@ -170,11 +171,13 @@ quarter does not land on the calendar anniversary.
 When a concept still cannot be tiled, the engine either raises, or for
 non-critical items falls back to the most recent full fiscal year and says so in
 both the provenance record and a warning. Operating lease cost is the usual case:
-several filers disclose it only annually. The year has to reach into the trailing
-one. A tag its filer has dropped keeps its last annual figure forever: Workday's
-`DepreciationAndAmortization` stops at 198.1mm for the year to January 2019, which
-says nothing about the twelve months to July 2026. A line with only such a year
-behind it is left blank, and the provenance record gives the last year reported.
+several filers disclose it only annually. Interest expense is another, which
+Hewlett Packard Enterprise gives in its 10-K alone. The year has to reach into the
+trailing one. A tag its filer has dropped keeps its last annual figure forever:
+Workday's `DepreciationAndAmortization` stops at 198.1mm for the year to January
+2019, which says nothing about the twelve months to July 2026. A line with only
+such a year behind it is left blank, and the provenance record gives the last year
+reported.
 
 Some concepts are simply not there. Where a filer publishes no combined
 depreciation and amortisation line, the ladder tries summing the components, but

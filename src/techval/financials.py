@@ -174,7 +174,7 @@ class Financials:
         a cost above zero and income below it, and says what neither side was.
         """
         source = self.provenance.get("interest expense")
-        return source is not None and source.tag in tags.INTEREST_NET
+        return source is not None and tags.is_net_interest(source.tag)
 
     @property
     def total_debt_ex_leases(self) -> float:
@@ -285,7 +285,7 @@ class _Reader:
             magnitude=magnitude,
         )
         self.provenance[concept] = source
-        if source.method.startswith("latest filed fiscal year"):
+        if source.is_earlier_year:
             self.warnings.append(
                 f"{concept[:1].upper()}{concept[1:]} is reported only annually, so "
                 "the figure shown covers "
@@ -715,7 +715,7 @@ def _ebit(read: _Reader) -> float:
         return _ebit_from_pretax(read, missing)
 
 
-def _interest_expense(read: _Reader) -> float | None:
+def _interest_expense(read: _Reader, *, annual_ok: bool = False) -> float | None:
     """What borrowing cost over the trailing year, above zero where it cost anything.
 
     A tag for the expense is read by its size, whichever sign the filer gave it.
@@ -728,9 +728,10 @@ def _interest_expense(read: _Reader) -> float | None:
         "interest expense",
         tags.INTEREST_EXPENSE,
         required=False,
+        annual_ok=annual_ok,
         magnitude=tags.INTEREST_EXPENSE_GROSS,
     )
-    if value is not None and read.tag("interest expense") in tags.INTEREST_NET:
+    if value is not None and tags.is_net_interest(read.tag("interest expense")):
         return -value
     return value
 
@@ -748,7 +749,7 @@ def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
     pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
     interest = _interest_expense(read)
     interest_tag = read.tag("interest expense")
-    if pretax is None or interest is None or interest_tag in tags.INTEREST_NET:
+    if pretax is None or interest is None or tags.is_net_interest(interest_tag):
         raise missing
     source = read.provenance["pre-tax income"]
     read.provenance["EBIT"] = Provenance(
@@ -986,7 +987,7 @@ def build_financials(
         # An expense, and Disney signs its annual facts negative and its
         # quarterly ones positive: read each fact of the gross concepts as its
         # size, and a net interest figure as filed.
-        interest_expense=_interest_expense(read),
+        interest_expense=_interest_expense(read, annual_ok=True),
         operating_lease_cost=read.flow(
             "operating lease cost",
             tags.OPERATING_LEASE_COST,
@@ -1255,11 +1256,13 @@ def _run_controls(
     """
     _debt_control(fin, facts, as_of, warnings)
 
+    # Interest for an earlier year may be on debt repaid since.
     if (
         fin.total_debt_ex_leases == 0
         and fin.finance_lease_liability == 0
         and fin.interest_expense
         and fin.interest_expense > 1.0
+        and not fin.provenance["interest expense"].is_earlier_year
     ):
         warnings.append(
             f"No debt tag resolved, yet {fin.interest_expense:,.1f}mm of interest "

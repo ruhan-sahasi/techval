@@ -376,6 +376,11 @@ def _snap_index(ratio: float, products: Sequence[float], tolerance: float) -> in
     return None
 
 
+# The method of a figure its filer reports only annually, read for a year that
+# ended before the balance sheet date.
+_EARLIER_YEAR = "latest filed fiscal year, not trailing twelve months"
+
+
 @dataclass
 class Provenance:
     """Where a single reported figure came from.
@@ -393,6 +398,11 @@ class Provenance:
     note: str | None = None
     tags_tried: list[str] = field(default_factory=list)
     misfiled: frozenset[UnitSlip] = frozenset()
+
+    @property
+    def is_earlier_year(self) -> bool:
+        """Whether this is a fiscal year standing in for the trailing one."""
+        return self.method == _EARLIER_YEAR
 
     def as_row(self) -> dict[str, str]:
         return {
@@ -1355,10 +1365,11 @@ class CompanyFacts:
                     "twelve months began"
                 )
             else:
-                return fy.val, Provenance(
+                value = abs(fy.val) if fy.tag in magnitude else fy.val
+                return value, Provenance(
                     concept=concept,
                     tag=name,
-                    method="latest filed fiscal year, not trailing twelve months",
+                    method=_EARLIER_YEAR,
                     periods=[year],
                     forms=[fy.form],
                     filed=str(fy.filed),

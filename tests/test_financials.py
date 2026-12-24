@@ -26,6 +26,8 @@ from techval.financials import (
     _capital_expenditure,
     _depreciation,
     _diluted_shares,
+    _ebit,
+    _interest_expense,
     _run_controls,
     build_financials,
 )
@@ -1646,6 +1648,116 @@ def test_a_net_interest_figure_is_read_as_a_cost():
     assert fin.provenance["interest expense"].tag == "InterestIncomeExpenseNet"
     assert fin.interest_expense == pytest.approx((11.059 - 6.038) - 6.374)
     assert fin.interest_is_net
+
+
+def _read_interest(filed: dict, as_of: date, **options):
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return _interest_expense(read, **options), read
+
+
+@pytest.mark.parametrize(
+    "filed, expected",
+    [
+        # Texas Instruments, since 2011
+        ({"InterestAndDebtExpense": [("2025-01-01", "2025-12-31", 543e6)]}, 543.0),
+        # Nexstar's 10-K for 2025
+        ({"InterestExpenseOperating": [("2025-01-01", "2025-12-31", 379e6)]}, 379.0),
+        # Charter since 2025, income less expense
+        (
+            {
+                "InterestIncomeExpenseNonoperatingNet": [
+                    ("2025-01-01", "2025-12-31", -5042e6)
+                ]
+            },
+            5042.0,
+        ),
+    ],
+)
+def test_interest_is_read_under_each_name_it_is_filed_by(filed, expected):
+    value, read = _read_interest(filed, date(2025, 12, 31))
+    assert value == pytest.approx(expected)
+    assert read.tag("interest expense") in filed
+
+
+def test_interest_is_read_across_any_two_of_its_expense_tags():
+    """AppLovin's 10-K tags InterestAndDebtExpense and its 10-Qs another."""
+    value, read = _read_interest(
+        {
+            "InterestAndDebtExpense": [("2024-01-01", "2024-12-31", 317.2e6)],
+            "InterestExpenseNonoperating": [
+                ("2024-01-01", "2024-09-30", 223.3e6),
+                ("2025-01-01", "2025-09-30", 155.7e6),
+            ],
+        },
+        date(2025, 9, 30),
+    )
+    assert value == pytest.approx(317.2 - 223.3 + 155.7)
+
+
+def test_net_interest_read_across_two_tags_is_still_a_cost():
+    """Charter changed the tag of its net interest in the third quarter of 2024."""
+    value, read = _read_interest(
+        {
+            "InterestIncomeExpenseNet": [
+                ("2023-01-01", "2023-09-30", -3869e6),
+                ("2023-01-01", "2023-12-31", -5188e6),
+            ],
+            "InterestIncomeExpenseNonoperatingNet": [
+                ("2024-01-01", "2024-09-30", -3955e6)
+            ],
+        },
+        date(2024, 9, 30),
+    )
+    assert value == pytest.approx(5188 - 3869 + 3955)
+    assert tags.is_net_interest(read.tag("interest expense"))
+
+
+def test_interest_filed_only_once_a_year_is_read_for_that_year():
+    """HPE and Fidelity National file it in the 10-K alone, and Visa's was signed.
+
+    Without it their debt was reported as carrying no interest expense at all.
+    """
+    filed = {"InterestExpense": [("2011-10-01", "2012-09-30", -29e6)]}
+    value, read = _read_interest(filed, date(2013, 6, 30), annual_ok=True)
+    assert value == pytest.approx(29.0)
+    assert any("reported only annually" in w for w in read.warnings)
+
+
+@pytest.mark.parametrize(
+    "year, warned",
+    [(("2017-10-01", "2018-09-30"), True), (("2017-01-01", "2017-12-31"), False)],
+)
+def test_only_interest_of_the_trailing_year_points_to_a_missed_debt(
+    ddog, year, warned
+):
+    """The Trade Desk repaid its 27.0mm in early 2018, and 2017 is the last year
+    it filed interest expense for. That says nothing of its debt in September.
+    """
+    _, read = _read_interest(
+        {"InterestExpense": [(*year, 1.8e6)]}, date(2018, 9, 30), annual_ok=True
+    )
+    debt_free = replace(
+        ddog,
+        straight_debt=0.0,
+        convertible_debt=0.0,
+        finance_lease_liability=0.0,
+        interest_expense=1.8,
+        provenance={**ddog.provenance, **read.provenance},
+    )
+    warnings: list[str] = []
+    _run_controls(debt_free, load_facts("DDOG"), ddog.as_of, warnings)
+    assert any(w.startswith("No debt tag resolved") for w in warnings) is warned
+
+
+def test_a_derived_ebit_takes_no_interest_from_another_year():
+    """Trailing pre-tax income plus an earlier year's interest is no year's EBIT."""
+    filed = {
+        tags.PRETAX_INCOME[0]: [("2012-07-01", "2013-06-30", 7000e6)],
+        "InterestExpense": [("2011-10-01", "2012-09-30", 29e6)],
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2013, 6, 30))
+    with pytest.raises(MissingDataError, match="EBIT"):
+        _ebit(read)
 
 
 def test_revenue_is_the_total_where_a_part_of_it_ranks_first():

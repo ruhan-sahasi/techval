@@ -105,27 +105,46 @@ PRETAX_INCOME = [
 
 TAX_EXPENSE = ["IncomeTaxExpenseBenefit"]
 
-INTEREST_EXPENSE = [
+_INTEREST_EXPENSE_TAGS = (
     "InterestExpenseDebt",
     "InterestExpense",
     "InterestExpenseNonoperating",
-    # Filers moved from InterestExpense to InterestExpenseNonoperating through
-    # 2024, Datadog, CrowdStrike and Verizon among them, so a trailing year
-    # that straddles the move is read across both.
-    Renamed("InterestExpense", "InterestExpenseNonoperating"),
+    "InterestAndDebtExpense",  # Texas Instruments and Genpact
+    "InterestExpenseOperating",  # Nexstar's 10-K for 2025
+)
+_INTEREST_NET_TAGS = (
     "InterestIncomeExpenseNet",
-]
+    "InterestIncomeExpenseNonoperatingNet",  # Charter and T-Mobile
+)
 
-# Interest income less expense, so a filer whose debt costs more than its cash
-# earns files it below zero. ``financials._interest_expense`` turns it round.
-INTEREST_NET = frozenset({"InterestIncomeExpenseNet"})
+# An expense before a net figure. Filers moved from InterestExpense to
+# InterestExpenseNonoperating through 2024, Datadog, CrowdStrike and Verizon among
+# them, so a trailing year that straddles the move is read across both, and then
+# across any of the five.
+INTEREST_EXPENSE = [
+    *_INTEREST_EXPENSE_TAGS,
+    Renamed("InterestExpense", "InterestExpenseNonoperating"),
+    Renamed(*_INTEREST_EXPENSE_TAGS),
+    *_INTEREST_NET_TAGS,
+    Renamed(*_INTEREST_NET_TAGS),
+]
 
 # The rungs of that ladder that are expenses, positive debits in the taxonomy,
 # so a minus sign on one of their facts is the filer's sign convention and the
-# fact is read as its size. The net rung is not among them: interest income less
+# fact is read as its size. The net rungs are not among them: interest income less
 # expense runs either way, and a half year of net income set against a half
 # year of net expense nets off rather than adding up.
-INTEREST_EXPENSE_GROSS = frozenset(single(INTEREST_EXPENSE)) - INTEREST_NET
+INTEREST_EXPENSE_GROSS = frozenset(_INTEREST_EXPENSE_TAGS)
+
+
+def is_net_interest(tag: str | None) -> bool:
+    """Whether interest read from ``tag`` is income less expense.
+
+    A filer whose debt costs more than its cash earns files that below zero, and
+    ``financials._interest_expense`` turns it round.
+    """
+    return tag is not None and set(tag.split(" then ")) <= set(_INTEREST_NET_TAGS)
+
 
 # --- cash flow --------------------------------------------------------------
 

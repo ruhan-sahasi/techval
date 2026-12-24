@@ -26,6 +26,9 @@
    ],
    "2026-12-24": [
     "AdjustmentForAmortization",
+    "InterestAndDebtExpense",
+    "InterestExpenseOperating",
+    "InterestIncomeExpenseNonoperatingNet",
     "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
     "OtherDepreciationAndAmortization",
     "PaymentsToAcquireOtherProductiveAssets",
@@ -649,6 +652,7 @@
    "DepreciationAmortizationAndAccretionNet",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtCurrent",
@@ -928,6 +932,7 @@
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
    "InterestIncomeExpenseNet",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebtCurrent",
    "LongTermDebtNoncurrent",
@@ -1188,6 +1193,7 @@
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
+   "InterestIncomeExpenseNonoperatingNet",
    "InvestmentIncomeInterest",
    "LeaseCost",
    "LiabilitiesCurrent",
@@ -1858,6 +1864,7 @@
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
    "InterestExpenseNonoperating",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebtNoncurrent",
    "LongTermInvestments",
@@ -2110,6 +2117,7 @@
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "InterestExpenseOperating",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtCurrent",
@@ -2558,6 +2566,7 @@
    "CostOfGoodsAndServicesSold",
    "GrossProfit",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "MarketableSecuritiesCurrent",
    "MarketableSecuritiesNoncurrent",
@@ -2795,6 +2804,7 @@
    "FinanceLeaseLiabilityNoncurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
@@ -2888,6 +2898,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestAndDebtExpense",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtCurrent",
@@ -2950,6 +2961,7 @@
    "DepreciationAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "InterestExpenseNonoperating",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtNoncurrent",
@@ -3159,6 +3171,7 @@
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseDebt",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "NetCashProvidedByUsedInOperatingActivities",
@@ -3209,6 +3222,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermInvestments",
    "NetCashProvidedByUsedInOperatingActivities",
@@ -3415,15 +3429,20 @@
    "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities"
   ],
   "INTEREST_EXPENSE": [
+   "InterestAndDebtExpense",
    "InterestExpense",
    "InterestExpenseDebt",
    "InterestExpenseNonoperating",
-   "InterestIncomeExpenseNet"
+   "InterestExpenseOperating",
+   "InterestIncomeExpenseNet",
+   "InterestIncomeExpenseNonoperatingNet"
   ],
   "INTEREST_EXPENSE_GROSS": [
+   "InterestAndDebtExpense",
    "InterestExpense",
    "InterestExpenseDebt",
-   "InterestExpenseNonoperating"
+   "InterestExpenseNonoperating",
+   "InterestExpenseOperating"
   ],
   "INTEREST_INCOME": [
    "InterestIncomeOther",
@@ -3802,6 +3821,12 @@
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
+  "InterestAndDebtExpense": {
+   "filers": 7,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "G"
+  },
   "InterestExpense": {
    "filers": 90,
    "live_filers": 15,
@@ -3820,11 +3845,23 @@
    "newest_end": "2026-08-01",
    "newest_filer": "ADI"
   },
+  "InterestExpenseOperating": {
+   "filers": 3,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "JKHY"
+  },
   "InterestIncomeExpenseNet": {
    "filers": 18,
    "live_filers": 3,
    "newest_end": "2026-06-30",
    "newest_filer": "JKHY"
+  },
+  "InterestIncomeExpenseNonoperatingNet": {
+   "filers": 25,
+   "live_filers": 17,
+   "newest_end": "2026-07-31",
+   "newest_filer": "ADSK"
   },
   "InterestIncomeOther": {
    "filers": 14,
