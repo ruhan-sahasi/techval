@@ -144,9 +144,9 @@ DA = [
     "DepreciationNonproduction",
 ]
 
-# Read only where nothing above covers the year, since it is the whole charge at
-# some filers and at others what is left beside a separate line for the
-# amortisation of acquired intangibles. See ``financials._depreciation``.
+# Read only where nothing above covers the year: the whole charge at Workday, Veeva
+# and Starz, and at Marvell and Fiserv what is left beside a separate line for the
+# amortisation of acquired intangibles, as at AMD since 2025.
 DA_OTHER = ["OtherDepreciationAndAmortization"]
 
 SBC = [
@@ -154,11 +154,24 @@ SBC = [
     "AllocatedShareBasedCompensationExpense",
 ]
 
+# The second is all of Electronic Arts' and Equinix's capital spending. It comes
+# before the third because Microchip files both, its capital expenditures under the
+# second and a few million of other investments under the third. Arista and AT&T
+# file one tag in the 10-K and another in the 10-Q, so a trailing year takes both.
 CAPEX = [
     "PaymentsToAcquirePropertyPlantAndEquipment",
+    "PaymentsToAcquireOtherPropertyPlantAndEquipment",
     "PaymentsToAcquireProductiveAssets",
+    Renamed(
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+    ),
     "PaymentsForCapitalImprovements",
 ]
+
+# Read only where nothing above covers the year: the whole line at Verizon, Workday
+# and Twilio, and a small one beside property and equipment everywhere else.
+CAPEX_OTHER = ["PaymentsToAcquireOtherProductiveAssets"]
 
 _CFO_TAGS = (
     "NetCashProvidedByUsedInOperatingActivities",

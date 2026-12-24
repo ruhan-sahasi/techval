@@ -27,7 +27,9 @@
    "2026-12-24": [
     "AdjustmentForAmortization",
     "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
-    "OtherDepreciationAndAmortization"
+    "OtherDepreciationAndAmortization",
+    "PaymentsToAcquireOtherProductiveAssets",
+    "PaymentsToAcquireOtherPropertyPlantAndEquipment"
    ]
   }
  },
@@ -1102,6 +1104,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "SeniorLongTermNotes",
@@ -2956,6 +2959,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "ProfitLoss",
    "Revenues",
    "StockholdersEquity",
@@ -3036,6 +3040,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "PaymentsToAcquireOtherProductiveAssets",
    "ProfitLoss",
    "Revenues",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
@@ -3257,8 +3262,12 @@
   ],
   "CAPEX": [
    "PaymentsForCapitalImprovements",
+   "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "PaymentsToAcquireProductiveAssets",
    "PaymentsToAcquirePropertyPlantAndEquipment"
+  ],
+  "CAPEX_OTHER": [
+   "PaymentsToAcquireOtherProductiveAssets"
   ],
   "CASH": [
    "CashAndCashEquivalentsAtCarryingValue",
@@ -4062,6 +4071,18 @@
    "live_filers": 0,
    "newest_end": "2020-01-31",
    "newest_filer": "ADSK"
+  },
+  "PaymentsToAcquireOtherProductiveAssets": {
+   "filers": 8,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "MCHP"
+  },
+  "PaymentsToAcquireOtherPropertyPlantAndEquipment": {
+   "filers": 6,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
   },
   "PaymentsToAcquireProductiveAssets": {
    "filers": 35,

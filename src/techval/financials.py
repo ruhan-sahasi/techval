@@ -652,28 +652,43 @@ def _financing(read: _Reader) -> _Financing:
     )
 
 
-def _depreciation(read: _Reader) -> float | None:
-    """D&A, read from the one tag that may be a part of it only as a last resort.
+def _or_last_resort(
+    read: _Reader, concept: str, ladder: list, last: list, may_omit: str
+) -> float | None:
+    """A line, read from ``last`` only where nothing in ``ladder`` covers the year.
 
-    Workday, Veeva and Starz file their whole charge as
-    OtherDepreciationAndAmortization. Marvell and Fiserv file under it what is left
-    beside a separate line for the amortisation of acquired intangibles, and AMD has
-    since 2025. For them a fiscal year of the fuller tags beats a trailing one of this.
+    A tag in ``last`` is the whole line at some filers and a part of it at others,
+    and nothing filed says which. A fiscal year of a tag that is always the whole
+    beats a trailing one of a tag that may not be.
     """
-    fuller = read.flow("D&A", tags.DA, required=False, annual_ok=True)
+    fuller = read.flow(concept, ladder, required=False, annual_ok=True)
     if fuller is not None:
         return fuller
-    value = read.flow(
-        "D&A", [*tags.DA, *tags.DA_OTHER], required=False, annual_ok=True
-    )
+    value = read.flow(concept, [*ladder, *last], required=False, annual_ok=True)
     if value is not None:
-        source = read.provenance["D&A"]
+        source = read.provenance[concept]
         caution = (
-            "no other tag covers the year; some filers leave the amortisation of "
-            "acquired intangibles out of this one"
+            "no other tag covers the year, and some filers leave "
+            f"{may_omit} out of this one"
         )
         source.note = f"{source.note}; {caution}" if source.note else caution
     return value
+
+
+def _depreciation(read: _Reader) -> float | None:
+    return _or_last_resort(
+        read, "D&A", tags.DA, tags.DA_OTHER, "the amortisation of acquired intangibles"
+    )
+
+
+def _capital_expenditure(read: _Reader) -> float | None:
+    return _or_last_resort(
+        read,
+        "capital expenditure",
+        tags.CAPEX,
+        tags.CAPEX_OTHER,
+        "property and equipment",
+    )
 
 
 def _ebit(read: _Reader) -> float:
@@ -954,9 +969,7 @@ def build_financials(
             required=False,
             annual_ok=True,
         ),
-        capex=read.flow(
-            "capital expenditure", tags.CAPEX, required=False, annual_ok=True
-        ),
+        capex=_capital_expenditure(read),
         cfo=read.flow("cash from operations", tags.CFO, required=False, annual_ok=True),
         diluted_shares=_diluted_shares(read),
         basic_shares=read.flow(

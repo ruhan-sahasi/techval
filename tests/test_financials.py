@@ -23,6 +23,7 @@ from techval.financials import (
     Financials,
     _DebtLadder,
     _Reader,
+    _capital_expenditure,
     _depreciation,
     _run_controls,
     build_financials,
@@ -1370,6 +1371,11 @@ def _depreciation_and_amortisation(filed: dict, as_of: date):
     return _depreciation(read), read.provenance["D&A"]
 
 
+def _capital_spending(filed: dict, as_of: date):
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return _capital_expenditure(read), read.provenance["capital expenditure"]
+
+
 def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():
     """Jack Henry's cash flow statement has the two lines, and no EBITDA was built."""
     year = ("2025-07-01", "2026-06-30")
@@ -1420,6 +1426,80 @@ def test_other_depreciation_does_not_displace_a_fuller_figure():
     )
     assert value == pytest.approx(1163.7)
     assert source.tag == "Depreciation + AmortizationOfIntangibleAssets"
+
+
+def test_capital_spending_is_not_read_from_investments_in_other_assets():
+    """Microchip's cash flow statement has both lines, and the smaller one was read.
+
+    Its capital expenditures carry the tag for other property, plant and equipment,
+    and its investments in other assets the tag for productive assets.
+    """
+    year = ("2014-04-01", "2015-03-31")
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquireOtherPropertyPlantAndEquipment": [(*year, 149.472e6)],
+            "PaymentsToAcquireProductiveAssets": [(*year, 6.663e6)],
+        },
+        date(2015, 3, 31),
+    )
+    assert value == pytest.approx(149.472)
+    assert source.tag == "PaymentsToAcquireOtherPropertyPlantAndEquipment"
+
+
+def test_capital_spending_is_read_across_a_change_of_tag():
+    """Arista's 10-K carries one tag and its 10-Qs another.
+
+    The year to September 2021 is 2020's figure, less its first nine months, plus
+    2021's. Without the two read as one line it was 2020's 15.4mm.
+    """
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquireProductiveAssets": [
+                ("2020-01-01", "2020-12-31", 15.384e6)
+            ],
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2020-01-01", "2020-09-30", 7.701e6),
+                ("2021-01-01", "2021-09-30", 55.455e6),
+            ],
+        },
+        date(2021, 9, 30),
+    )
+    assert value == pytest.approx(63.138)
+    assert source.tag == (
+        "PaymentsToAcquireProductiveAssets then "
+        "PaymentsToAcquirePropertyPlantAndEquipment"
+    )
+
+
+def test_other_productive_assets_are_capital_spending_where_nothing_else_is_filed():
+    """Verizon has had its whole capital expenditure under this tag since 2019."""
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquireOtherProductiveAssets": [
+                ("2025-01-01", "2025-12-31", 17011e6)
+            ]
+        },
+        date(2025, 12, 31),
+    )
+    assert value == pytest.approx(17011.0)
+    assert "no other tag covers the year" in source.note
+
+
+def test_other_productive_assets_do_not_displace_a_fuller_figure():
+    """At Synopsys they are 3.0mm beside 99.0mm of property and equipment."""
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2017-11-01", "2018-10-31", 98.976e6)
+            ],
+            "PaymentsToAcquireOtherProductiveAssets": [
+                ("2018-02-01", "2019-01-31", 2.950e6)
+            ],
+        },
+        date(2019, 1, 31),
+    )
+    assert value == pytest.approx(98.976)
+    assert source.tag == "PaymentsToAcquirePropertyPlantAndEquipment"
 
 
 def test_a_profitable_filer_with_no_diluted_count_is_refused():
