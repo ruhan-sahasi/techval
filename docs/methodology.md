@@ -394,7 +394,9 @@ anti-dilutive, and many tag it once, as
 basic and the diluted count wherever the two are not filed apart. Of the 105
 filers in the census 31 have used it. Workday, Okta, Shopify and Palo Alto
 Networks are among them, and each was refused at a date in its loss years for
-want of a share count.
+want of a share count. Many moved from the one tag to the two during 2021, so a
+trailing year that straddles the move is read across both, where the counts agree
+on every period filed under each.
 
 ### 2.6 Dimensioned facts, and the instance document
 

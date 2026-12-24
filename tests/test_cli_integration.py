@@ -506,7 +506,7 @@ def test_an_excluded_peers_refusal_reads_as_a_sentence(tmp_path):
     args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
     result = runner.invoke(C.app, args)
     assert result.exit_code == 0, result.output
-    filed, single = tags.DILUTED_SHARES
+    filed, single = tags.single(tags.DILUTED_SHARES)
     assert (
         " - MDB: could not source 'diluted shares' for MDB over the twelve months "
         f"ended 2024-04-30 us-gaap tags tried (in order): {filed}, {single} hint: "

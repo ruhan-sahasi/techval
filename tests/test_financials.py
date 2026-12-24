@@ -25,6 +25,7 @@ from techval.financials import (
     _Reader,
     _capital_expenditure,
     _depreciation,
+    _diluted_shares,
     _run_controls,
     build_financials,
 )
@@ -1248,6 +1249,57 @@ def test_a_loss_makers_one_count_is_both_its_basic_and_its_diluted():
     assert not any(w.startswith("Diluted shares") for w in fin.warnings)
 
 
+def test_a_share_count_is_read_across_the_split_of_one_tag_into_two():
+    """Datadog's 10-K for 2020 has one count, and its 10-Qs of 2021 have two.
+
+    The year to September 2021 is 2020's count less its first nine months, plus
+    2021's nine, weighted by days. No one tag has all three, so it was refused,
+    along with CrowdStrike, Okta, Twilio and Snowflake at the same date.
+    """
+    one = "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
+    two = [
+        ("2020-01-01", "2020-09-30", 299.105e6),
+        ("2021-01-01", "2021-09-30", 308.115e6),
+    ]
+    filed = {
+        one: [
+            ("2020-01-01", "2020-09-30", 299.105e6),
+            ("2020-01-01", "2020-12-31", 300.0e6),
+        ],
+        "WeightedAverageNumberOfDilutedSharesOutstanding": two,
+        "WeightedAverageNumberOfSharesOutstandingBasic": two,
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "DDOG"), date(2021, 9, 30))
+    year = (300.0 * 366 - 299.105 * 274 + 308.115 * 273) / 365
+    assert _diluted_shares(read) == pytest.approx(year, abs=0.001)
+    assert read.provenance["diluted shares"].tag == (
+        f"{one} then WeightedAverageNumberOfDilutedSharesOutstanding"
+    )
+    assert not read.warnings
+
+
+def test_a_diluted_count_is_not_read_across_from_a_different_one():
+    """A year made from a diluted count and a count that is not it would be neither."""
+    filed = {
+        "WeightedAverageNumberOfShareOutstandingBasicAndDiluted": [
+            ("2020-01-01", "2020-09-30", 299.105e6),
+            ("2020-01-01", "2020-12-31", 300.0e6),
+        ],
+        "WeightedAverageNumberOfDilutedSharesOutstanding": [
+            ("2020-01-01", "2020-09-30", 330.0e6),
+            ("2021-01-01", "2021-09-30", 340.0e6),
+        ],
+        "NetIncomeLoss": [
+            ("2020-01-01", "2020-09-30", -8.4e6),
+            ("2020-01-01", "2020-12-31", -24.5e6),
+            ("2021-01-01", "2021-09-30", -27.9e6),
+        ],
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2021, 9, 30))
+    with pytest.raises(MissingDataError, match="diluted shares"):
+        _diluted_shares(read)
+
+
 def test_a_loss_maker_with_neither_count_is_refused_naming_both_ladders():
     """The refusal named only the basic ladder, the last one the fallback tried.
 
@@ -1260,7 +1312,10 @@ def test_a_loss_maker_with_neither_count_is_refused_naming_both_ladders():
     with pytest.raises(MissingDataError) as refused:
         build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
     assert refused.value.concept == "diluted shares"
-    assert refused.value.tags_tried == [*tags.DILUTED_SHARES, *tags.BASIC_SHARES]
+    assert refused.value.tags_tried == [
+        *tags.single(tags.DILUTED_SHARES),
+        *tags.single(tags.BASIC_SHARES),
+    ]
     assert "the basic weighted average would stand in" in str(refused.value)
 
 

@@ -322,7 +322,7 @@ class _Reader:
         recent = self.as_of - timedelta(days=_LAPSED_DAYS)
         return any(
             f.end >= recent
-            for tag in ladder
+            for tag in tags.single(ladder)
             for f in self.facts.facts(tag)
             if not f.is_instant
         )
@@ -804,11 +804,11 @@ def _within_filed_dilution(read: _Reader, diluted: float) -> float:
         return diluted
     basic /= _MM
     start = as_of - timedelta(days=364)
-    by_period = {(f.start, f.end): f for f in facts.facts(basic_prov.tag) if not f.is_instant}
+    by_period = {(f.start, f.end): f for f in facts.series(basic_prov.tag)}
     pairs = [
         (f, (f.val - by_period[(f.start, f.end)].val) / _MM)
-        for f in facts.facts(diluted_tag)
-        if not f.is_instant and (f.start, f.end) in by_period and start <= f.end <= as_of
+        for f in facts.series(diluted_tag)
+        if (f.start, f.end) in by_period and start <= f.end <= as_of
     ]
     if not pairs:
         return diluted

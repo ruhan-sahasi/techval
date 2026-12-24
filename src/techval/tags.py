@@ -188,17 +188,21 @@ CFO = [*_CFO_TAGS, Renamed(*_CFO_TAGS)]
 
 # --- shares -----------------------------------------------------------------
 
-# With a net loss every potential share is anti-dilutive, so the basic and the
-# diluted count are one number, and a filer may tag it once, as both. Its EPS too.
-DILUTED_SHARES = [
+_DILUTED_TAGS = (
     "WeightedAverageNumberOfDilutedSharesOutstanding",
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
-]
-
-BASIC_SHARES = [
+)
+_BASIC_TAGS = (
     "WeightedAverageNumberOfSharesOutstandingBasic",
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
-]
+)
+
+# With a net loss every potential share is anti-dilutive, so the basic and the
+# diluted count are one number, and a filer may tag it once, as both. Its EPS too.
+# Many moved from the one tag to the two during 2021, Datadog, Okta and Twilio
+# among them, and others go back and forth, so a year is read across the change.
+DILUTED_SHARES = [*_DILUTED_TAGS, Renamed(*_DILUTED_TAGS)]
+BASIC_SHARES = [*_BASIC_TAGS, Renamed(*_BASIC_TAGS)]
 
 EPS_DILUTED = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"]
 
