@@ -306,6 +306,23 @@ The control: net income divided by TTM diluted shares must reproduce diluted EPS
 summed from the filings. A gap above 10% is reported, because that is precisely
 what mixing units on either side of a corporate action looks like.
 
+Some filings state the count itself in the wrong unit. XBRL counts shares, and of
+the 229 filers checked 34 have at some time filed a weighted count in thousands or
+millions, or as many times over. Brightcove's last 10-Q gives 44,563 shares for
+the 44,563,000 it had, and BrightView's 10-Qs of early 2022 give a hundred
+trillion. A trailing average that meets one of these mixes units further apart
+than any split leaves them.
+
+**Treatment.** A filing checks itself, since the income and the earnings per share
+it reports for a period make the count. A count more than a factor of three from
+that figure, and within one of it at some power of a thousand, is put in shares,
+and a warning names the filing and how far out it was. The move must also bring
+the count nearer the ones that filer filed correctly, because the wrong unit can
+be the income's: Groupon's first 10-K tags its dollars in thousands and its shares
+as shares. A count with no earnings per share beside it goes the way of the rest
+of its filing. Where the filing gives none at all, as Brightcove's for June 2012,
+the count stays as filed and the control above reports it.
+
 ### 2.5 Averages are not sums
 
 Weighted-average shares outstanding is a duration fact, but it is an average over

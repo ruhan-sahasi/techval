@@ -20,12 +20,12 @@ decision, not a statement one.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from . import tags
-from .edgar import CompanyFacts, EdgarClient, Provenance
+from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip
 from .errors import MissingDataError, StaleDataError
 from .prose import counted, dollars, listed
 
@@ -767,6 +767,7 @@ def _within_filed_dilution(read: _Reader, diluted: float) -> float:
             f"{basic + low:,.2f}mm to {basic + high:,.2f}mm the filed counts allow"
         ),
         tags_tried=tiled.tags_tried,
+        misfiled=basic_prov.misfiled | tiled.misfiled,
     )
     read.warnings.append(
         f"Diluted shares: tiling the trailing year from filed diluted averages gave "
@@ -1170,6 +1171,23 @@ def _debt_control(
         )
 
 
+def _unit_note(slips: Collection[UnitSlip]) -> str:
+    """The filings whose share counts were put in shares, and how far out they were."""
+    said = []
+    for steps in sorted({slip.steps for slip in slips}):
+        filings = [
+            f"the {s.form} filed {s.filed}" for s in sorted(slips) if s.steps == steps
+        ]
+        said.append(
+            f"{listed(filings)} {'gives' if len(filings) == 1 else 'give'} them "
+            f"{1000 ** abs(steps):,} times too {'large' if steps > 0 else 'small'}"
+        )
+    return (
+        f"Share counts: {listed(said)}, going by the income and earnings per share "
+        "beside them. They were put in shares before any period was aggregated."
+    )
+
+
 def _run_controls(
     fin: Financials, facts: CompanyFacts, as_of: date, warnings: list[str]
 ) -> None:
@@ -1200,6 +1218,11 @@ def _run_controls(
             "expense was reported. The filer may tag borrowings under a concept "
             "outside the ladder in tags.py."
         )
+
+    counts = [fin.provenance[c] for c in ("diluted shares", "basic shares")]
+    slips = frozenset().union(*(source.misfiled for source in counts))
+    if slips:
+        warnings.append(_unit_note(slips))
 
     # A year ending here is read from filings made since it began, so a split
     # already in effect by then restated nothing in it.

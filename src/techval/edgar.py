@@ -44,13 +44,16 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from fractions import Fraction
+from itertools import chain
+from math import log10
 from pathlib import Path
+from statistics import median
 from typing import Any, Collection, Iterable, Iterator, NamedTuple, Sequence
 
 import requests
 
 from . import former_tickers
-from .tags import Kinds, Renamed
+from .tags import EPS_DILUTED, NET_INCOME, Kinds, Renamed
 from .errors import DataSourceError, MissingDataError, StaleDataError
 from .prose import listed, with_article
 
@@ -193,6 +196,16 @@ def http_get(
 # --------------------------------------------------------------------------- #
 
 
+class UnitSlip(NamedTuple):
+    """A filing that gave a share count in the wrong unit, put right on reading."""
+
+    filed: date
+    form: str
+    # Thousandfold steps the count as filed was too large by, below zero where
+    # it was too small.
+    steps: int
+
+
 @dataclass(frozen=True)
 class Fact:
     """One XBRL fact, already reduced to what a statement needs."""
@@ -205,6 +218,7 @@ class Fact:
     filed: date
     unit: str
     derived_from: str | None = None
+    misfiled: frozenset[UnitSlip] = frozenset()
 
     @property
     def is_instant(self) -> bool:
@@ -220,6 +234,36 @@ class Fact:
 def _d(s: str) -> date:
     y, m, dd = s.split("-")
     return date(int(y), int(m), int(dd))
+
+
+# How far a count may sit from its filing's income over earnings per share, in
+# powers of ten, and still be the same count. Half of one is a factor of three:
+# a loss of a cent a share is rounded by up to a half, and income to common can
+# differ from net income. A thousand is six times as far.
+_COUNT_SLACK = 0.5
+
+
+def _context(row: dict) -> tuple:
+    """The filing and the period a companyfacts row belongs to."""
+    return row.get("accn"), row.get("start"), row.get("end")
+
+
+def _steps_out(count: float | None, implied: list[float]) -> int | None:
+    """Thousandfold steps ``count`` is above the counts its filing implies.
+
+    None where there is nothing to compare. Zero where any of them supports the
+    count as filed, and where none does at any one step, which is some other
+    disagreement and not a wrong unit.
+    """
+    if not count or not implied:
+        return None
+    steps = set()
+    for figure in implied:
+        gap = log10(abs(count) / figure)
+        step = round(gap / 3)
+        if abs(gap - 3 * step) < _COUNT_SLACK:
+            steps.add(step)
+    return steps.pop() if len(steps) == 1 else 0
 
 
 def _cluster_sightings(
@@ -336,6 +380,7 @@ class Provenance:
     filed: str | None = None
     note: str | None = None
     tags_tried: list[str] = field(default_factory=list)
+    misfiled: frozenset[UnitSlip] = frozenset()
 
     def as_row(self) -> dict[str, str]:
         return {
@@ -384,6 +429,8 @@ class CompanyFacts:
         # Each tag's rows with their dates parsed, shared by every view as_of
         # hands out, since parsing is the same whatever the knowledge date.
         self._parsed: dict[str, tuple[str, list[tuple]] | None] = {}
+        # The share counts put in shares, by tag, shared for the same reason.
+        self._counts: dict[str, list[dict]] = {}
         self.knowledge_date = knowledge_date
 
     def as_of(self, knowledge_date: date | None) -> "CompanyFacts":
@@ -395,6 +442,7 @@ class CompanyFacts:
         """
         view = CompanyFacts(self.raw, self.ticker, knowledge_date=knowledge_date)
         view._parsed = self._parsed
+        view._counts = self._counts
         return view
 
     # -- raw tag access ---------------------------------------------------- #
@@ -409,11 +457,82 @@ class CompanyFacts:
         units = node.get("units", {})
         for preferred in ("USD", "shares", "USD/shares", "pure"):
             if preferred in units:
+                if preferred == "shares" and tag in self._SHARE_COUNT_TAGS:
+                    return preferred, self._share_counts()[tag]
                 return preferred, units[preferred]
         if not units:
             return None
         first = next(iter(units))
         return first, units[first]
+
+    # -- share counts in the wrong unit ------------------------------------ #
+
+    def _share_counts(self) -> dict[str, list[dict]]:
+        """Every weighted share count by tag, those in the wrong unit put in shares.
+
+        XBRL states a count in shares, and some filings state it in thousands or
+        millions, or as many times over. A filing shows that itself, since the
+        income and the earnings per share it reports for a period make the
+        count. One that misses them as filed and meets them at a power of a
+        thousand is moved there, provided that also brings it nearer the
+        filer's sound counts: the figure in the wrong unit can as well be the
+        income, as in Groupon's first 10-K. A count filed with nothing to check
+        it against goes the way of the rest of its filing.
+
+        A unit is not information, so like a split this is not knowledge dated.
+        """
+        if self._counts:
+            return self._counts
+        implied = self._implied_counts()
+        judged = {
+            tag: [
+                (row, _steps_out(row.get("val"), implied.get(_context(row), [])))
+                for row in self._gaap.get(tag, {}).get("units", {}).get("shares", [])
+            ]
+            for tag in self._SHARE_COUNT_TAGS
+        }
+        sound: list[float] = []
+        by_filing: dict[str | None, set[int]] = {}
+        for row, steps in chain.from_iterable(judged.values()):
+            if steps is not None:
+                by_filing.setdefault(row.get("accn"), set()).add(steps)
+            if steps == 0:
+                sound.append(log10(abs(row["val"])))
+        usual = median(sound) if sound else None
+
+        def in_shares(row: dict, steps: int | None) -> dict:
+            if steps is None:
+                rest = by_filing.get(row.get("accn"), set())
+                steps = min(rest) if len(rest) == 1 else 0
+            if not steps or not row.get("val") or usual is None:
+                return row
+            size = log10(abs(row["val"]))
+            if abs(size - 3 * steps - usual) >= abs(size - usual):
+                return row
+            return {**row, "val": row["val"] * 1000.0**-steps, "steps_out": steps}
+
+        for tag, rows in judged.items():
+            self._counts[tag] = [in_shares(row, steps) for row, steps in rows]
+        return self._counts
+
+    def _implied_counts(self) -> dict[tuple, list[float]]:
+        """Income over earnings per share, for each period of each filing."""
+
+        def by_context(ladder: Iterable[str], unit: str) -> dict[tuple, list[float]]:
+            found: dict[tuple, list[float]] = {}
+            for tag in ladder:
+                for row in self._gaap.get(tag, {}).get("units", {}).get(unit, []):
+                    if row.get("val"):
+                        found.setdefault(_context(row), []).append(abs(row["val"]))
+            return found
+
+        income = by_context(NET_INCOME, "USD")
+        per_share = by_context(EPS_DILUTED, "USD/shares")
+        return {
+            context: [i / e for i in income[context] for e in figures]
+            for context, figures in per_share.items()
+            if context in income
+        }
 
     # -- stock splits ------------------------------------------------------ #
 
@@ -780,8 +899,10 @@ class CompanyFacts:
         return list(self._facts[key])
 
     def _rows(self, tag: str) -> tuple[str, list[tuple]] | None:
-        """A tag's usable rows, dates parsed: (start, end, filed, form, choice key, value).
+        """A tag's usable rows, dates parsed.
 
+        Each is (period, start, end, filed, form, choice key, value, steps out),
+        the last being the unit slip put right in it, zero for nearly all.
         The choice key orders an audited periodic report first and, within a
         rank, the latest filing first; a row with no filing date sorts after
         every dated one.
@@ -808,6 +929,7 @@ class CompanyFacts:
                             r.get("form", "?"),
                             (self._rank(r.get("form", "")), -filed.toordinal() if filed else 0),
                             float(r["val"]),
+                            r.get("steps_out", 0),
                         )
                     )
                 self._parsed[tag] = (unit, rows)
@@ -823,7 +945,7 @@ class CompanyFacts:
 
         best: dict[tuple[str | None, str], tuple] = {}
         for row in rows:
-            period, _, _, filed, _, choice, _ = row
+            period, _, _, filed, _, choice, *_ = row
             # Filtered here as well as below: if a later filing won selection and
             # were only dropped afterwards, the period would vanish rather than
             # falling back to the version that was actually on file at the time.
@@ -834,13 +956,25 @@ class CompanyFacts:
                 best[period] = row
 
         out = []
-        for _, start, end, filed, form, _, val in best.values():
+        for _, start, end, filed, form, _, val, steps in best.values():
             filed = filed or end
             if known is not None and filed > known:
                 continue
             if adjust:
                 val = self._split_adjust(val, filed, unit)
-            out.append(Fact(tag=tag, val=val, end=end, start=start, form=form, filed=filed, unit=unit))
+            slip = frozenset({UnitSlip(filed, form, steps)} if steps else ())
+            out.append(
+                Fact(
+                    tag=tag,
+                    val=val,
+                    end=end,
+                    start=start,
+                    form=form,
+                    filed=filed,
+                    unit=unit,
+                    misfiled=slip,
+                )
+            )
         out.sort(key=lambda f: (f.end, f.days))
         return out
 
@@ -1198,6 +1332,7 @@ class CompanyFacts:
                     forms=[t.form for t in tiles],
                     filed=str(max(t.filed for t in tiles)),
                     tags_tried=names,
+                    misfiled=frozenset().union(*(t.misfiled for t in tiles)),
                     note=note,
                 )
             partial.append(name)
@@ -1265,20 +1400,7 @@ def _to_integral(facts: list[Fact]) -> list[Fact]:
     additive, and reduces back to an average by dividing through by total days at
     the end. Every period rule below then applies to averages unchanged.
     """
-    return [
-        Fact(
-            tag=f.tag,
-            val=f.val * f.days,
-            start=f.start,
-            end=f.end,
-            form=f.form,
-            filed=f.filed,
-            unit=f.unit,
-            derived_from=f.derived_from,
-        )
-        for f in facts
-        if f.start is not None
-    ]
+    return [replace(f, val=f.val * f.days) for f in facts if f.start is not None]
 
 
 def derive_periods(
@@ -1346,6 +1468,7 @@ def derive_periods(
                     derived_from=(
                         f"{big.start}..{big.end} less {small.start}..{small.end}"
                     ),
+                    misfiled=big.misfiled | small.misfiled,
                 )
                 added = True
         if not added:

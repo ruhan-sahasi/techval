@@ -106,7 +106,8 @@ def test_a_count_that_could_only_be_negative_is_refused():
     """BrightView's nine-month counts are filed a million times too large.
 
     Fiscal 2021 less its first nine months came out below zero, and so did the
-    twelve months to June 2022, at minus 2.2 trillion shares.
+    twelve months to June 2022, at minus 2.2 trillion shares. Its earnings per
+    share give the unit away; here there are none to go by.
     """
     payload = facts_payload(
         {
