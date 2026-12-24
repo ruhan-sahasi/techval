@@ -186,8 +186,10 @@
     return text;
   }
   // A twelve-month figure is itself a tagged fact only when one filed period
-  // covers the year. A sum of periods, or a day-weighted share count, is not.
-  const asFiled = (l) => l.source === "filing" && (l.periods || []).length === 1 && !l.periods[0].operands;
+  // covers the year. A sum of periods or of tags, or a day-weighted share count,
+  // is not.
+  const summed = (l) => (l.tag || "").includes(" + ");
+  const asFiled = (l) => l.source === "filing" && !summed(l) && (l.periods || []).length === 1 && !l.periods[0].operands;
   const lineFigure = (l) => isNum(l.value) ? mark(money(l.value), asFiled(l) ? "filing" : "worked") : mark("not reported", "default");
 
   // A positive figure in a column carries an invisible ")" so its digits line
@@ -499,7 +501,7 @@
       h("figcaption", null,
         "Highlighted figures are tagged facts, exactly as filed; techval works out the others from them. ",
         adds ? null : ROUNDING + " ",
-        h("a", { href: line.raw_url }, "See the raw facts on data.sec.gov"), "."),
+        h("a", { href: Object.values(line.raw_urls)[0] }, "See the raw facts on data.sec.gov"), "."),
     ]);
   }
 
@@ -676,7 +678,7 @@
     }
     if (l.source === "default" && !isNum(l.value)) {
       box.append(h("p", { class: "tag" }, "not reported"));
-      box.append(h("p", null, "No twelve-month figure could be built from what " + st.short_name + " tags for this line, so the statement leaves it empty and nothing downstream divides by it." + (l.note ? " " + l.note : "")));
+      box.append(h("p", null, "No twelve-month figure could be built from what " + st.short_name + " tags for this line, so the statement leaves it empty and nothing downstream divides by it." + (l.note ? " " + capital(l.note) + "." : "")));
       return;
     }
     box.append(h("p", { class: "tag" }, l.tag ? tagText("us-gaap:" + l.tag) : "no tag reports this concept"));
@@ -696,7 +698,7 @@
         } else {
           rows.push(h("tr", null,
             h("td", null, span(p.start, p.end), h("small", null, p.form + " filed " + day(p.filed))),
-            h("td", { class: "num" }, mark(money(p.value), "filing"))));
+            h("td", { class: "num" }, summed(l) ? money(p.value) : mark(money(p.value), "filing"))));
         }
       }
       if (l.periods.length > 1) {
@@ -708,9 +710,10 @@
     if (l.unit === "shares") {
       box.append(h("p", null, "A weighted-average share count can’t be added or subtracted across periods, so the engine combines the periods as share-days and divides by the days in the year."));
     }
-    if (l.note) box.append(h("p", null, l.note));
-    const links = [];
-    if (l.raw_url) links.push(h("a", { href: l.raw_url }, "Raw facts for this tag on data.sec.gov"));
+    if (l.note) box.append(h("p", null, capital(l.note) + "."));
+    const raw = Object.entries(l.raw_urls);
+    const links = raw.map(([tag, url]) =>
+      h("a", { href: url }, "Raw facts for ", raw.length > 1 ? tagText(tag) : "this tag", " on data.sec.gov"));
     links.push(h("a", { href: st.edgar_url }, registered(st) + " on EDGAR"));
     box.append(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
   }
@@ -721,6 +724,7 @@
     const whole = st.lines.find(asFiled);
     let fact = whole ? whole.value : null;
     for (const l of st.lines) {
+      if (summed(l)) continue;
       for (const p of l.periods || []) if (fact === null && !p.operands && isNum(p.value)) fact = p.value;
     }
     const worked = st.lines.find((l) => isNum(l.value) && !asFiled(l));

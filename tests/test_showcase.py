@@ -92,7 +92,8 @@ def test_the_hero_rebuilds_datadogs_revenue_from_three_filed_figures(committed):
     recovered, filed = line["periods"]
     assert [o["form"] for o in recovered["operands"]] == ["10-K", "10-Q"]
     assert filed["form"] == "10-Q" and "operands" not in filed
-    assert line["raw_url"].startswith("https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/")
+    served = "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/"
+    assert line["raw_urls"] == {line["tag"]: f"{served}{line['tag']}.json"}
 
 
 def test_a_line_built_from_balances_is_not_marked_as_read(committed):

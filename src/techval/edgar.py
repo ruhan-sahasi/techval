@@ -1220,6 +1220,21 @@ class CompanyFacts:
             if len(used) > 1:
                 yield " then ".join(used), list(joined.values())
 
+    def series(self, tag: str) -> list[Fact]:
+        """The duration facts behind a provenance's tag, which may name several.
+
+        Tags are added together or read one after another as ``_readings`` did
+        it, the second giving the older tag's figure where both report a period.
+        """
+        if " + " in tag:
+            return self._composite_series(tuple(tag.split(" + ")))
+        filed: dict[tuple[date | None, date], Fact] = {}
+        for name in tag.split(" then "):
+            for fact in self.facts(name):
+                if not fact.is_instant:
+                    filed.setdefault((fact.start, fact.end), fact)
+        return list(filed.values())
+
     def _readings(
         self, ladder: Iterable[str | tuple[str, ...]], as_of: date
     ) -> Iterator[tuple[str, list[Fact]]]:

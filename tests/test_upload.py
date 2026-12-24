@@ -9,8 +9,10 @@ wherever the inputs agree the figures have to agree too.
 
 from __future__ import annotations
 
+import copy
 import json
 import os
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -60,6 +62,64 @@ def test_an_upload_rebuilds_the_statements_the_page_shows(ddog, committed):
         assert mine[key].get("periods") == line.get("periods"), key
     assert ddog["statements"]["short_name"] == "Datadog"
     assert ddog["statements"]["ttm_end"] == committed["companies"]["DDOG"]["statements"]["ttm_end"]
+
+
+CONTRACT = "RevenueFromContractWithCustomerExcludingAssessedTax"
+
+
+def _revenue_under_a_new_tag(gaap: dict) -> None:
+    """The contract tag from the August 2026 10-Q, as Electronic Arts changed to it."""
+    rows = gaap[CONTRACT]["units"]["USD"]
+    for tag, late in (("Revenues", False), (CONTRACT, True)):
+        kept = [row for row in rows if (row["filed"] >= "2026-08-06") is late]
+        gaap[tag] = {"units": {"USD": kept}}
+
+
+def _depreciation_and_amortisation_apart(gaap: dict) -> None:
+    """No combined line, as IBM files them."""
+    gaap.pop("DepreciationAndAmortization")
+    rows = gaap.pop("DepreciationDepletionAndAmortization")["units"]["USD"]
+    shares = {"Depreciation": 0.75, "AmortizationOfIntangibleAssets": 0.25}
+    for tag, share in shares.items():
+        part = [{**row, "val": row["val"] * share} for row in rows]
+        gaap[tag] = {"units": {"USD": part}}
+
+
+@pytest.mark.parametrize(
+    "key, retag, tag",
+    [
+        ("revenue", _revenue_under_a_new_tag, f"Revenues then {CONTRACT}"),
+        (
+            "da",
+            _depreciation_and_amortisation_apart,
+            "Depreciation + AmortizationOfIntangibleAssets",
+        ),
+    ],
+)
+def test_a_line_read_from_two_tags_shows_its_sum_and_links_to_each(
+    ddog, ddog_payload, committed, key, retag, tag
+):
+    """The page gave the total and no sum under it, and its one link to the raw
+    facts ended in "Depreciation + AmortizationOfIntangibleAssets.json"."""
+    payload = copy.deepcopy(ddog_payload)
+    retag(payload["facts"]["us-gaap"])
+
+    def line(company: dict) -> dict:
+        return next(row for row in company["statements"]["lines"] if row["key"] == key)
+
+    def sums(row: dict) -> list:
+        return [
+            [p["start"], p["end"], p["value"]]
+            + [operand["value"] for operand in p.get("operands", [])]
+            for p in row["periods"]
+        ]
+
+    moved = line(_value(payload, committed))
+    assert moved["tag"] == tag
+    assert sums(moved) == sums(line(ddog)) != []
+    served = "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/"
+    names = re.split(r" \+ | then ", tag)
+    assert moved["raw_urls"] == {name: f"{served}{name}.json" for name in names}
 
 
 def _beta_source(company: dict) -> str:
