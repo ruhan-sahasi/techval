@@ -43,6 +43,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from fractions import Fraction
 from pathlib import Path
 from typing import Any, Collection, Iterable, Iterator, NamedTuple, Sequence
 
@@ -296,6 +297,13 @@ def _suffix_products(factors: Sequence[float]) -> list[float]:
     return products
 
 
+def _split_name(factor: float) -> str:
+    """A split in the words that declare it: 4-for-1, 3-for-2, 1-for-6 reverse."""
+    shares = Fraction(factor).limit_denominator(50)
+    way = "" if factor > 1 else "reverse "
+    return f"{shares.numerator}-for-{shares.denominator} {way}share split"
+
+
 def _snap_index(ratio: float, products: Sequence[float], tolerance: float) -> int | None:
     """Read a measured ratio as one of ``products``, or refuse it.
 
@@ -409,9 +417,18 @@ class CompanyFacts:
 
     # -- stock splits ------------------------------------------------------ #
 
-    # Ratios a board actually declares. A restatement moves a number by a few
-    # percent; a split moves it by exactly one of these.
-    _SPLIT_RATIOS = (2.0, 3.0, 4.0, 5.0, 10.0, 20.0, 1.5, 2.5, 0.5, 0.1, 0.05)
+    # Ratios a board actually declares: any whole number of shares for one, one
+    # for any whole number, and the two halves in use. A restatement moves a
+    # number by a few percent; a split moves it by exactly one of these. They
+    # stop at fifty, past which neighbours sit too close for the half per cent a
+    # match allows, and well short of the thousand that is a count refiled in
+    # the right unit.
+    _SPLIT_RATIOS = (
+        1.5,
+        2.5,
+        *(float(n) for n in range(2, 51)),
+        *(1.0 / n for n in range(2, 51)),
+    )
 
     # The weighted-average share tags, which are the only ones detection reads.
     # A share count is a large number restated by tenths of a percent at most, so
@@ -701,8 +718,7 @@ class CompanyFacts:
         if not splits:
             return None
         return "; ".join(
-            f"{with_article(f'{f:g}-for-1')} share split was in effect by the "
-            f"filing of {d}"
+            f"{with_article(_split_name(f))} was in effect by the filing of {d}"
             for d, f in splits
         )
 

@@ -167,11 +167,18 @@ roughly 4x flowing straight into equity value.
 
 Splits are detected from the filings themselves, with no external data. Where one
 period carries two filed values whose ratio is within 0.5% of a ratio a board
-would actually declare (2, 3, 4, 5, 10, 20 and the common reverse ratios), that
-is a split. Requiring at least two distinct periods to move by the identical
+would actually declare, that is a split: any whole number of shares for one up to
+fifty, one share for any whole number up to fifty, three for two and five for
+two. Requiring at least two distinct periods to move by the identical
 ratio separates a split from an ordinary restatement, which moves numbers by a
 few percent and not by exactly four. One period moving by exactly four could be a
 typo in one tagged fact. Two could not.
+
+Every whole number is read because boards use them. Booking Holdings split 25 for
+1 in 2026 and files its 2025 count as 32.6mm in one report and restates half of it
+as 821mm in the next. Unread, that is 13.3mm shares over the twelve months to June
+2026, where 796.6mm is the count. A factor of a thousand is left alone: it is a
+filer correcting its units, not a board splitting its shares.
 
 Facts filed before the split's effective date are then restated into current
 units: share counts multiplied by the factor, per-share figures divided by it.
