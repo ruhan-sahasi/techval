@@ -334,6 +334,14 @@ latest of those periods, and the provenance and a warning say so. Datadog's
 becomes 355.85mm. A count inside the range is kept as tiled, so the rebuild only
 touches figures no filed count supports.
 
+A company with a net loss has one count, because every potential share is
+anti-dilutive, and many tag it once, as
+`WeightedAverageNumberOfShareOutstandingBasicAndDiluted`. It is read as both the
+basic and the diluted count wherever the two are not filed apart. Of the 105
+filers in the census 31 have used it. Workday, Okta, Shopify and Palo Alto
+Networks are among them, and each was refused at a date in its loss years for
+want of a share count.
+
 ### 2.6 Dimensioned facts, and the instance document
 
 `companyfacts` publishes undimensioned facts only. Anything a filer reports along

@@ -144,11 +144,19 @@ CFO = ["NetCashProvidedByUsedInOperatingActivities"]
 
 # --- shares -----------------------------------------------------------------
 
-DILUTED_SHARES = ["WeightedAverageNumberOfDilutedSharesOutstanding"]
+# With a net loss every potential share is anti-dilutive, so the basic and the
+# diluted count are one number, and a filer may tag it once, as both. Its EPS too.
+DILUTED_SHARES = [
+    "WeightedAverageNumberOfDilutedSharesOutstanding",
+    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+]
 
-BASIC_SHARES = ["WeightedAverageNumberOfSharesOutstandingBasic"]
+BASIC_SHARES = [
+    "WeightedAverageNumberOfSharesOutstandingBasic",
+    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+]
 
-EPS_DILUTED = ["EarningsPerShareDiluted"]
+EPS_DILUTED = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"]
 
 # --- balance sheet ----------------------------------------------------------
 
@@ -503,6 +511,14 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     ),
     "CapitalLeaseObligationsCurrent": "the current half of the same 2019 rename",
     "CapitalLeaseObligationsNoncurrent": "the non-current half of the same rename",
+    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted": (
+        "the one share count of a filer with a net loss, for both basic and "
+        "diluted. 31 of the universe have used it, HubSpot last, in 2022, and 23 "
+        "of them have periods with no other count"
+    ),
+    "EarningsPerShareBasicAndDiluted": (
+        "the loss per share that goes with that one count, and the check on it"
+    ),
     "AvailableForSaleSecuritiesCurrent": (
         "the pre-2019 marketable securities concept, superseded by the "
         "DebtSecuritiesAvailableForSale family. Leaving it out would read a 2018 "

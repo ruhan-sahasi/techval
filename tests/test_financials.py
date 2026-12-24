@@ -1228,6 +1228,23 @@ def test_a_loss_maker_with_no_diluted_count_is_valued_on_its_basic_one():
     assert any("every potential share is anti-dilutive" in w for w in fin.warnings)
 
 
+def test_a_loss_makers_one_count_is_both_its_basic_and_its_diluted():
+    """Proofpoint and Rocket Fuel tag a single count for the two, and were refused.
+
+    With a net loss the two are the same number, and a filer may say so by
+    tagging it once.
+    """
+    payload = _without_diluted(loss=True)
+    gaap = payload["facts"]["us-gaap"]
+    count = gaap.pop("WeightedAverageNumberOfSharesOutstandingBasic")
+    gaap["WeightedAverageNumberOfShareOutstandingBasicAndDiluted"] = count
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.diluted_shares == fin.basic_shares
+    known = build_financials("DDOG", facts=load_facts("DDOG"))
+    assert fin.basic_shares == pytest.approx(known.basic_shares)
+    assert not any(w.startswith("Diluted shares") for w in fin.warnings)
+
+
 def test_a_loss_maker_with_neither_count_is_refused_naming_both_ladders():
     """The refusal named only the basic ladder, the last one the fallback tried.
 
@@ -1426,7 +1443,7 @@ def test_a_split_older_than_the_year_read_is_not_a_warning():
     was restated. Datadog is given a 2-for-1 split here, after its 2023 filings.
     """
     payload = copy.deepcopy(load_payload("DDOG"))
-    for tag in (*tags.DILUTED_SHARES, *tags.BASIC_SHARES):
+    for tag in (tags.DILUTED_SHARES[0], tags.BASIC_SHARES[0]):
         for row in payload["facts"]["us-gaap"][tag]["units"]["shares"]:
             if row["filed"] < "2024":
                 row["val"] /= 2

@@ -171,13 +171,15 @@ MARIN = [
 ]
 
 
-def _counts(rows: list[tuple[str, str, int, str]]) -> CompanyFacts:
-    """A filer whose only facts are the diluted counts given."""
+def _counts(
+    rows: list[tuple[str, str, int, str]], tag: str = tags.DILUTED_SHARES[0]
+) -> CompanyFacts:
+    """A filer whose only facts are the counts given, diluted unless named."""
     body = [
         {"start": start, "end": end, "val": count, "form": "10-Q", "filed": filed}
         for start, end, count, filed in rows
     ]
-    gaap = {tags.DILUTED_SHARES[0]: {"units": {"shares": body}}}
+    gaap = {tag: {"units": {"shares": body}}}
     return CompanyFacts({"cik": 1, "entityName": "X", "facts": {"us-gaap": gaap}}, "X")
 
 
@@ -203,6 +205,12 @@ def test_a_split_is_read_at_any_whole_ratio(rows, as_of, count, split, filed):
     assert facts.split_note() == (
         f"{split} share split was in effect by the filing of {filed}"
     )
+
+
+def test_a_split_is_read_from_a_count_tagged_for_both():
+    """A loss-maker may tag one count as basic and diluted, and it splits too."""
+    facts = _counts(MARIN, "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
+    assert "a 1-for-6 reverse share split" in (facts.split_note() or "")
 
 
 def test_a_count_refiled_in_the_right_unit_is_not_a_split():

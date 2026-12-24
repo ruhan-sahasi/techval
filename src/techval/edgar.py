@@ -441,6 +441,7 @@ class CompanyFacts:
         "WeightedAverageNumberOfDilutedSharesOutstanding",
         "WeightedAverageNumberOfSharesOutstandingBasic",
         "WeightedAverageNumberOfSharesOutstanding",
+        "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
     )
 
     # How far a measured ratio may sit from a declared split product and still be

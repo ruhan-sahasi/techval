@@ -9,6 +9,7 @@
   "what": "Two views of the same sweep. 'concepts': for each us-gaap concept named in a ladder in techval.tags, how many of the seed universe report it at all, how many report it within tolerance_days of their own balance-sheet date, and the newest period end anyone carries. 'live_by_filer': for each filer, the concepts it reports with a balance of at least material_usd at its own balance-sheet date. 'live_beyond_universe': the same for the debt concepts of a few filers outside it. No figure is recorded and no test asserts one; this is a census of tags, not of companies.",
   "added": {
    "2026-12-23": [
+    "EarningsPerShareBasicAndDiluted",
     "LoansPayableCurrent",
     "LongTermLineOfCredit",
     "LongTermLoansPayable",
@@ -18,7 +19,8 @@
     "SecuredLongTermDebt",
     "SeniorLongTermNotes",
     "SeniorNotesCurrent",
-    "UnsecuredLongTermDebt"
+    "UnsecuredLongTermDebt",
+    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
    ]
   }
  },
@@ -3592,6 +3594,12 @@
    "newest_end": "2025-12-31",
    "newest_filer": "BKNG"
   },
+  "EarningsPerShareBasicAndDiluted": {
+   "filers": 31,
+   "live_filers": 0,
+   "newest_end": "2022-03-31",
+   "newest_filer": "HUBS"
+  },
   "EarningsPerShareDiluted": {
    "filers": 103,
    "live_filers": 102,
@@ -4041,6 +4049,12 @@
    "live_filers": 102,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "WeightedAverageNumberOfShareOutstandingBasicAndDiluted": {
+   "filers": 31,
+   "live_filers": 0,
+   "newest_end": "2022-03-31",
+   "newest_filer": "HUBS"
   },
   "WeightedAverageNumberOfSharesOutstandingBasic": {
    "filers": 104,
