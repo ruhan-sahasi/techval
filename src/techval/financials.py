@@ -1185,7 +1185,9 @@ def _run_controls(
             "outside the ladder in tags.py."
         )
 
-    note = facts.split_note()
+    # A year ending here is read from filings made since it began, so a split
+    # already in effect by then restated nothing in it.
+    note = facts.split_note(since=as_of - timedelta(days=365))
     if note:
         warnings.append(
             f"{note[:1].upper()}{note[1:]}. Share counts and per-share figures from "

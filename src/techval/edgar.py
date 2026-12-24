@@ -706,15 +706,15 @@ class CompanyFacts:
         self._splits = sorted(out)
         return self._splits
 
-    def split_note(self) -> str | None:
-        """One line per split, for the provenance table.
+    def split_note(self, since: date = date.min) -> str | None:
+        """One line per split first seen in a filing after ``since``.
 
         The date is deliberately worded as a bound rather than an ex date,
         because that is what it is: the earliest filing this fact set can prove
         was already on the new basis. The true action is on or before it, and
         ``companyfacts`` alone cannot say where.
         """
-        splits = self._split_factors()
+        splits = [(d, f) for d, f in self._split_factors() if d > since]
         if not splits:
             return None
         return "; ".join(

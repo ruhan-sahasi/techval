@@ -1287,6 +1287,26 @@ def test_the_warnings_on_crowdstrikes_page_read_as_sentences():
     ]
 
 
+def test_a_split_older_than_the_year_read_is_not_a_warning():
+    """Motorola's 2011 reverse split was a data quality note on its 2026 statements.
+
+    Every filing the trailing year is read from came after it, so nothing in it
+    was restated. Datadog is given a 2-for-1 split here, after its 2023 filings.
+    """
+    payload = copy.deepcopy(load_payload("DDOG"))
+    for tag in (*tags.DILUTED_SHARES, *tags.BASIC_SHARES):
+        for row in payload["facts"]["us-gaap"][tag]["units"]["shares"]:
+            if row["filed"] < "2024":
+                row["val"] /= 2
+    facts = CompanyFacts(payload, "DDOG")
+    assert "2-for-1 share split" in facts.split_note()
+
+    now = build_financials("DDOG", facts=facts)
+    assert not any("share split" in w for w in now.warnings)
+    then = build_financials("DDOG", facts=facts.as_of(date(2024, 6, 1)))
+    assert any("A 2-for-1 share split" in w for w in then.warnings)
+
+
 def test_a_note_on_stale_tags_nests_no_parentheses():
     """Verizon's finance lease line read "only stale tags found
     (FinanceLeaseLiabilityNoncurrent (newest 2025-12-31);
