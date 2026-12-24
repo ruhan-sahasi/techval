@@ -129,11 +129,12 @@ _CORPORATE_COMPANIONS = frozenset(
 )
 
 # What is read for each segment beside its revenue, by the heading the table
-# prints it under and in the order of its columns.
+# prints it under and in the order of its columns. A year read across a change of
+# tag is no use inside one filing, and a tuple here is a sum of its parts.
 _FIGURES = {
     "Operating income": tags.EBIT,
     "D&A": tags.DA,
-    "Capex": tags.CAPEX,
+    "Capex": [rung for rung in tags.CAPEX if not isinstance(rung, tags.Renamed)],
     "Assets": tags.TOTAL_ASSETS,
 }
 

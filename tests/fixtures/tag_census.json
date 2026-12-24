@@ -23,6 +23,19 @@
     "SeniorNotesCurrent",
     "UnsecuredLongTermDebt",
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
+   ],
+   "2026-12-24": [
+    "AdjustmentForAmortization",
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
+    "InterestAndDebtExpense",
+    "InterestCostsCapitalized",
+    "InterestExpenseOperating",
+    "InterestIncomeExpenseNonoperatingNet",
+    "InterestPaidCapitalized",
+    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+    "OtherDepreciationAndAmortization",
+    "PaymentsToAcquireOtherProductiveAssets",
+    "PaymentsToAcquireOtherPropertyPlantAndEquipment"
    ]
   }
  },
@@ -375,10 +388,12 @@
    "LongTermDebtCurrent",
    "LongTermDebtNoncurrent",
    "NetCashProvidedByUsedInOperatingActivities",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherDepreciationAndAmortization",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -640,6 +655,7 @@
    "DepreciationAmortizationAndAccretionNet",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtCurrent",
@@ -766,6 +782,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "InvestmentIncomeInterestAndDividend",
@@ -919,6 +936,7 @@
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
    "InterestIncomeExpenseNet",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebtCurrent",
    "LongTermDebtNoncurrent",
@@ -1037,6 +1055,7 @@
    "LongTermDebtAndCapitalLeaseObligations",
    "LongTermDebtCurrent",
    "NetCashProvidedByUsedInOperatingActivities",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
@@ -1094,6 +1113,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "SeniorLongTermNotes",
@@ -1153,6 +1173,7 @@
    "LongTermDebtAndCapitalLeaseObligationsCurrent",
    "LongTermDebtCurrent",
    "LongTermDebtNoncurrent",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "OperatingIncomeLoss",
    "ProfitLoss",
@@ -1176,6 +1197,7 @@
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
+   "InterestIncomeExpenseNonoperatingNet",
    "InvestmentIncomeInterest",
    "LeaseCost",
    "LiabilitiesCurrent",
@@ -1264,6 +1286,7 @@
    "FinanceLeaseLiabilityNoncurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestCostsCapitalized",
    "InterestExpenseNonoperating",
    "InterestIncomeOther",
    "LeaseCost",
@@ -1453,6 +1476,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestCostsCapitalized",
    "InterestExpenseNonoperating",
    "InvestmentIncomeInterest",
    "LiabilitiesCurrent",
@@ -1473,6 +1497,7 @@
   ],
   "INTU": [
    "AccountsReceivableNetCurrent",
+   "AdjustmentForAmortization",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -1484,6 +1509,7 @@
    "Depreciation",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseDebt",
    "LeaseCost",
@@ -1508,6 +1534,7 @@
   ],
   "JKHY": [
    "AccountsReceivableNetCurrent",
+   "AdjustmentForAmortization",
    "Assets",
    "AssetsCurrent",
    "ContractWithCustomerLiabilityCurrent",
@@ -1540,6 +1567,7 @@
    "DepreciationDepletionAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "InvestmentIncomeInterest",
@@ -1570,6 +1598,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseDebt",
    "InterestExpenseNonoperating",
@@ -1779,6 +1808,7 @@
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherDepreciationAndAmortization",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -1802,6 +1832,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "LiabilitiesCurrent",
@@ -1843,6 +1874,7 @@
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
    "InterestExpenseNonoperating",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebtNoncurrent",
    "LongTermInvestments",
@@ -2095,6 +2127,7 @@
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "InterestExpenseOperating",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtCurrent",
@@ -2227,6 +2260,7 @@
    "FinanceLeaseLiabilityCurrent",
    "FinanceLeaseLiabilityNoncurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
    "InvestmentIncomeInterest",
@@ -2543,6 +2577,7 @@
    "CostOfGoodsAndServicesSold",
    "GrossProfit",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "MarketableSecuritiesCurrent",
    "MarketableSecuritiesNoncurrent",
@@ -2570,6 +2605,7 @@
    "DebtLongtermAndShorttermCombinedAmount",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
@@ -2698,6 +2734,7 @@
    "DepreciationDepletionAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "LiabilitiesCurrent",
@@ -2731,6 +2768,7 @@
    "LiabilitiesCurrent",
    "LongTermDebtAndCapitalLeaseObligations",
    "MinorityInterest",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
@@ -2779,6 +2817,7 @@
    "FinanceLeaseLiabilityNoncurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
@@ -2872,6 +2911,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestAndDebtExpense",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtCurrent",
@@ -2934,6 +2974,7 @@
    "DepreciationAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "InterestExpenseNonoperating",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "LongTermDebtNoncurrent",
@@ -2943,6 +2984,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "ProfitLoss",
    "Revenues",
    "StockholdersEquity",
@@ -3023,6 +3065,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "PaymentsToAcquireOtherProductiveAssets",
    "ProfitLoss",
    "Revenues",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
@@ -3086,6 +3129,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherDepreciationAndAmortization",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -3106,6 +3150,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "LiabilitiesCurrent",
@@ -3140,6 +3185,7 @@
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseDebt",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermDebt",
    "NetCashProvidedByUsedInOperatingActivities",
@@ -3190,6 +3236,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
+   "InterestIncomeExpenseNonoperatingNet",
    "LiabilitiesCurrent",
    "LongTermInvestments",
    "NetCashProvidedByUsedInOperatingActivities",
@@ -3238,12 +3285,21 @@
  },
  "ladders": {
   "BASIC_SHARES": [
+   "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CAPEX": [
    "PaymentsForCapitalImprovements",
+   "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "PaymentsToAcquireProductiveAssets",
    "PaymentsToAcquirePropertyPlantAndEquipment"
+  ],
+  "CAPEX_OTHER": [
+   "PaymentsToAcquireOtherProductiveAssets"
+  ],
+  "CAPITALISED_INTEREST": [
+   "InterestCostsCapitalized",
+   "InterestPaidCapitalized"
   ],
   "CASH": [
    "CashAndCashEquivalentsAtCarryingValue",
@@ -3251,7 +3307,8 @@
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
   ],
   "CFO": [
-   "NetCashProvidedByUsedInOperatingActivities"
+   "NetCashProvidedByUsedInOperatingActivities",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
   ],
   "CONVERTIBLE_CURRENT": [
    "ConvertibleDebtCurrent",
@@ -3264,8 +3321,7 @@
   ],
   "COST_OF_REVENUE": [
    "CostOfGoodsAndServicesSold",
-   "CostOfRevenue",
-   "CostOfServices"
+   "CostOfRevenue"
   ],
   "CURRENT_ASSETS": [
    "AssetsCurrent"
@@ -3274,12 +3330,16 @@
    "LiabilitiesCurrent"
   ],
   "DA": [
+   "AdjustmentForAmortization",
    "AmortizationOfIntangibleAssets",
    "Depreciation",
    "DepreciationAmortizationAndAccretionNet",
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
    "DepreciationNonproduction"
+  ],
+  "DA_OTHER": [
+   "OtherDepreciationAndAmortization"
   ],
   "DEBT_COMBINED": [
    "DebtAndCapitalLeaseObligations",
@@ -3351,12 +3411,14 @@
    "DeferredRevenueNoncurrent"
   ],
   "DILUTED_SHARES": [
-   "WeightedAverageNumberOfDilutedSharesOutstanding"
+   "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
   ],
   "EBIT": [
    "OperatingIncomeLoss"
   ],
   "EPS_DILUTED": [
+   "EarningsPerShareBasicAndDiluted",
    "EarningsPerShareDiluted"
   ],
   "EQUITY": [
@@ -3385,10 +3447,20 @@
    "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities"
   ],
   "INTEREST_EXPENSE": [
+   "InterestAndDebtExpense",
    "InterestExpense",
    "InterestExpenseDebt",
    "InterestExpenseNonoperating",
-   "InterestIncomeExpenseNet"
+   "InterestExpenseOperating",
+   "InterestIncomeExpenseNet",
+   "InterestIncomeExpenseNonoperatingNet"
+  ],
+  "INTEREST_EXPENSE_GROSS": [
+   "InterestAndDebtExpense",
+   "InterestExpense",
+   "InterestExpenseDebt",
+   "InterestExpenseNonoperating",
+   "InterestExpenseOperating"
   ],
   "INTEREST_INCOME": [
    "InterestIncomeOther",
@@ -3413,6 +3485,10 @@
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "ProfitLoss"
   ],
+  "OPERATING_COSTS": [
+   "CostsAndExpenses",
+   "OperatingExpenses"
+  ],
   "OPERATING_LEASE_COMBINED": [
    "OperatingLeaseLiability"
   ],
@@ -3435,6 +3511,7 @@
   "PRETAX_INCOME": [
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
   ],
   "RECEIVABLES": [
@@ -3480,6 +3557,12 @@
    "live_filers": 90,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "AdjustmentForAmortization": {
+   "filers": 14,
+   "live_filers": 2,
+   "newest_end": "2026-07-31",
+   "newest_filer": "INTU"
   },
   "AllocatedShareBasedCompensationExpense": {
    "filers": 95,
@@ -3745,6 +3828,12 @@
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
+  "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign": {
+   "filers": 101,
+   "live_filers": 13,
+   "newest_end": "2026-07-31",
+   "newest_filer": "INTU"
+  },
   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments": {
    "filers": 67,
    "live_filers": 12,
@@ -3756,6 +3845,18 @@
    "live_filers": 105,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "InterestAndDebtExpense": {
+   "filers": 7,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "G"
+  },
+  "InterestCostsCapitalized": {
+   "filers": 21,
+   "live_filers": 10,
+   "newest_end": "2026-07-03",
+   "newest_filer": "STX"
   },
   "InterestExpense": {
    "filers": 90,
@@ -3775,17 +3876,35 @@
    "newest_end": "2026-08-01",
    "newest_filer": "ADI"
   },
+  "InterestExpenseOperating": {
+   "filers": 3,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "JKHY"
+  },
   "InterestIncomeExpenseNet": {
    "filers": 18,
    "live_filers": 3,
    "newest_end": "2026-06-30",
    "newest_filer": "JKHY"
   },
+  "InterestIncomeExpenseNonoperatingNet": {
+   "filers": 25,
+   "live_filers": 17,
+   "newest_end": "2026-07-31",
+   "newest_filer": "ADSK"
+  },
   "InterestIncomeOther": {
    "filers": 14,
    "live_filers": 7,
    "newest_end": "2026-07-31",
    "newest_filer": "PANW"
+  },
+  "InterestPaidCapitalized": {
+   "filers": 6,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "LUMN"
   },
   "InvestmentIncomeInterest": {
    "filers": 64,
@@ -3919,6 +4038,12 @@
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
+  "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations": {
+   "filers": 43,
+   "live_filers": 4,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EBAY"
+  },
   "NetIncomeLoss": {
    "filers": 104,
    "live_filers": 100,
@@ -3985,6 +4110,12 @@
    "newest_end": "2021-03-31",
    "newest_filer": "RBLX"
   },
+  "OtherDepreciationAndAmortization": {
+   "filers": 14,
+   "live_filers": 6,
+   "newest_end": "2026-08-01",
+   "newest_filer": "MRVL"
+  },
   "OtherLongTermDebtCurrent": {
    "filers": 6,
    "live_filers": 1,
@@ -4014,6 +4145,18 @@
    "live_filers": 0,
    "newest_end": "2020-01-31",
    "newest_filer": "ADSK"
+  },
+  "PaymentsToAcquireOtherProductiveAssets": {
+   "filers": 8,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "MCHP"
+  },
+  "PaymentsToAcquireOtherPropertyPlantAndEquipment": {
+   "filers": 6,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
   },
   "PaymentsToAcquireProductiveAssets": {
    "filers": 35,

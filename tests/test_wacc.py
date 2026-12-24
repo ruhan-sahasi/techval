@@ -2,17 +2,21 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from datetime import date, timedelta
 from types import SimpleNamespace
 
 import numpy as np
 import pytest
 
+from techval.config import CostOfDebtAssumptions
+from techval.edgar import Provenance
 from techval.errors import ConfigError, MissingDataError, NotMeaningfulError
 from techval.ev_bridge import build_ev_bridge
 from techval.market import PriceSeries
 from techval.wacc import (
     BetaEstimate,
+    _pretax_cost_of_debt,
     _unlevered_stderr,
     compute_wacc,
     estimate_beta,
@@ -191,6 +195,102 @@ def test_book_yield_below_the_risk_free_rate_is_rejected(ddog, ddog_bridge, mark
     w = compute_wacc(ddog, ddog_bridge, market, a)
     assert w.pretax_cost_of_debt >= w.risk_free_rate
     assert any("risk-free" in n or "synthetic" in n for n in w.notes)
+
+
+def _tagging_only_net_interest(fin, *, cost: float, ebit: float, debt: float):
+    """``fin`` with another filer's operating income, borrowings and net interest."""
+    source = Provenance("interest expense", "InterestIncomeExpenseNet", "ttm")
+    return replace(
+        fin,
+        interest_expense=cost,
+        ebit=ebit,
+        straight_debt=debt,
+        convertible_debt=0.0,
+        finance_lease_liability=0.0,
+        provenance={**fin.provenance, "interest expense": source},
+    )
+
+
+def test_a_net_interest_cost_rates_the_filer_and_the_note_says_it_is_net(ddog):
+    """Charter in September 2021 tagged only net interest, 3,968mm of it.
+
+    The tag signs a cost as a negative, so it was read as no interest expense at
+    all and Charter, at 2.5 times covered, was pinned at investment grade.
+    """
+    charter = _tagging_only_net_interest(ddog, cost=3968.0, ebit=10032.0, debt=88372.0)
+    rate, source, notes = _pretax_cost_of_debt(charter, 0.045, CostOfDebtAssumptions())
+    assert "of 2.5x" in source
+    assert rate == pytest.approx(0.045 + synthetic_credit_spread(10032 / 3968)[1])
+    assert any("net of what its cash earned" in n for n in notes)
+    assert not any("no interest expense" in n for n in notes)
+
+
+@pytest.mark.parametrize("method", ["synthetic", "filings"])
+def test_net_interest_income_is_not_read_as_a_borrowing_cost(ddog, method):
+    """Jack Henry's cash earned 17.8mm more in fiscal 2026 than its debt cost.
+
+    Read as a cost, that covered its interest 36 times over and rated it AAA.
+    What the debt cost is not filed, so no rate can be read from it either way.
+    """
+    jkhy = _tagging_only_net_interest(ddog, cost=-17.8, ebit=635.0, debt=40.0)
+    config = CostOfDebtAssumptions(method=method)
+    rate, source, notes = _pretax_cost_of_debt(jkhy, 0.045, config)
+    assert "not meaningful" in source
+    assert rate == pytest.approx(0.045 + synthetic_credit_spread(float("nan"))[1])
+    assert any("earned 18mm more than its debt cost" in n for n in notes)
+    assert not any("book yield from the filings" in n for n in notes)
+
+
+def _capitalising(
+    fin, *, expensed: float, capitalised: float, ebit: float, debt: float
+):
+    """``fin`` with another filer's borrowings and the two parts of their interest."""
+    return replace(
+        fin,
+        interest_expense=expensed,
+        capitalised_interest=capitalised,
+        ebit=ebit,
+        straight_debt=debt,
+        convertible_debt=0.0,
+        finance_lease_liability=0.0,
+    )
+
+
+def test_interest_capitalised_into_assets_counts_in_coverage(ddog):
+    """DISH expensed 14.6mm in the year to September 2018 and capitalised 1,024.8mm.
+
+    On the expense alone its operating income covered interest 132 times over,
+    which rated 15,157mm of debt AAA. It covered what the debt cost 1.9 times.
+    """
+    dish = _capitalising(
+        ddog, expensed=14.6, capitalised=1024.8, ebit=1924.2, debt=15157.2
+    )
+    rate, source, notes = _pretax_cost_of_debt(dish, 0.045, CostOfDebtAssumptions())
+    assert "EBIT/interest of 1.9x" in source
+    assert rate == pytest.approx(0.045 + synthetic_credit_spread(1924.2 / 1039.4)[1])
+    assert any("15mm expensed and 1,025mm capitalised" in n for n in notes)
+
+
+def test_a_book_yield_counts_the_interest_capitalised(ddog):
+    dish = _capitalising(
+        ddog, expensed=14.6, capitalised=1024.8, ebit=1924.2, debt=15157.2
+    )
+    config = CostOfDebtAssumptions(method="filings")
+    rate, source, _ = _pretax_cost_of_debt(dish, 0.045, config)
+    assert rate == pytest.approx(1039.4 / 15157.2)
+    assert source.startswith("filings: 1,039mm interest expensed and capitalised over")
+
+
+def test_capitalised_interest_can_outweigh_net_interest_income(ddog):
+    """Iridium's cash earned 3.6mm more than the interest it expensed in the year
+    to September 2017, and it capitalised another 106.4mm.
+    """
+    iridium = replace(
+        _tagging_only_net_interest(ddog, cost=-3.6, ebit=171.0, debt=1695.8),
+        capitalised_interest=106.4,
+    )
+    _, source, _ = _pretax_cost_of_debt(iridium, 0.045, CostOfDebtAssumptions())
+    assert "EBIT/net interest of 1.7x" in source
 
 
 def test_override_is_used_verbatim(ddog, ddog_bridge, market):

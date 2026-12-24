@@ -150,11 +150,12 @@ nothing for either company.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.
-4. Where no tag covers the year, read revenue and interest expense across their
-   tags. A filer that changes tags leaves a year that begins under one and ends
-   under another. ASC 606 did this to most filers over 2018: that November, 93
-   of the 168 in the cache then reporting had no revenue tag that covered the
-   year. Electronic Arts and Fiserv did it to themselves in 2026.
+4. Where no tag covers the year, read revenue, pre-tax income, interest expense,
+   operating cash flow, capital spending and the share counts across their tags. A
+   filer that changes tags leaves a year that begins under one and ends under
+   another. ASC 606 did this to most filers over 2018: that November, 93 of the
+   168 in the cache then reporting had no revenue tag that covered the year.
+   Electronic Arts and Fiserv did it to themselves in 2026.
 
    The reading starts from the tag that runs latest and takes in older ones,
    newest first, until the year is covered. A tag joins only if it is within 2%
@@ -170,7 +171,13 @@ quarter does not land on the calendar anniversary.
 When a concept still cannot be tiled, the engine either raises, or for
 non-critical items falls back to the most recent full fiscal year and says so in
 both the provenance record and a warning. Operating lease cost is the usual case:
-several filers disclose it only annually.
+several filers disclose it only annually. Interest expense is another, which
+Hewlett Packard Enterprise gives in its 10-K alone. The year has to reach into the
+trailing one. A tag its filer has dropped keeps its last annual figure forever:
+Workday's `DepreciationAndAmortization` stops at 198.1mm for the year to January
+2019, which says nothing about the twelve months to July 2026. A line with only
+such a year behind it is left blank, and the provenance record gives the last year
+reported.
 
 Some concepts are simply not there. Where a filer publishes no combined
 depreciation and amortisation line, the ladder tries summing the components, but
@@ -180,6 +187,14 @@ depreciation line at all, so its EBITDA cannot be built from company facts.
 The engine reports that rather than publishing an EBITDA missing its
 depreciation, and the comp table keeps the company with its revenue multiples
 intact and a flag on the one it could not form.
+
+Two tags are read only as a last resort. `OtherDepreciationAndAmortization` is
+the whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is
+left beside a separate line for the amortisation of acquired intangibles.
+`PaymentsToAcquireOtherProductiveAssets` is all of Verizon's capital spending and
+3mm beside 99mm at Synopsys. So each is used only where no other tag covers the
+year, even a year that is not the trailing one, and the provenance record says
+what it may leave out.
 
 ### 2.4 Stock splits
 
@@ -382,7 +397,9 @@ anti-dilutive, and many tag it once, as
 basic and the diluted count wherever the two are not filed apart. Of the 105
 filers in the census 31 have used it. Workday, Okta, Shopify and Palo Alto
 Networks are among them, and each was refused at a date in its loss years for
-want of a share count.
+want of a share count. Many moved from the one tag to the two during 2021, so a
+trailing year that straddles the move is read across both, where the counts agree
+on every period filed under each.
 
 ### 2.6 Dimensioned facts, and the instance document
 
@@ -928,6 +945,22 @@ negative or there is debt but no reported interest, the rating is pinned at the
 lowest investment grade rather than the bottom of the table. Entering at the
 bottom would price a cash-rich, unprofitable software company as a defaulted
 credit at an eighteen-percent spread, which is not what its bonds would trade at.
+
+Some filers tag interest only as income less expense, Charter and First Data
+among them. That figure is negative where the debt costs more than the cash
+earns, so its sign is turned to read it as a cost. Coverage formed on it is
+higher than on the expense alone, and the output says it is net. Where the cash
+earned more, nothing filed says what the debt cost, and the rating is pinned as
+above.
+
+Interest on money borrowed to build an asset is added to what the asset cost and
+never reaches interest expense. Both methods count it where the filer tags it.
+DISH expensed 14.6mm in the year to September 2018 and capitalised another
+1,024.8mm. On the expense alone its operating income covered interest 132 times
+over and its 15,157mm of debt rated AAA. On both it is covered 1.9 times. The
+output gives the two parts. Capitalised interest larger than the debt it was
+charged on is a misfiling and is left out: Verizon's 10-K for 2021 gave 1,841mm as
+1,841,000mm.
 
 Interest coverage is the wrong risk metric for a net-cash issuer, and the
 default method leans on it anyway. Datadog holds about $5bn of cash and securities

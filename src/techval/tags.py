@@ -97,33 +97,71 @@ NET_INCOME = [
     "NetIncomeLossAvailableToCommonStockholdersBasic",
 ]
 
-PRETAX_INCOME = [
+_PRETAX_TAGS = (
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
-    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+)
+
+# Most filers moved from the second to the first in 2021. Oracle and PayPal tag
+# neither, only the parts earned at home and abroad, which count together or not
+# at all.
+PRETAX_INCOME = [
+    *_PRETAX_TAGS,
+    Renamed(*_PRETAX_TAGS),
+    (
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
+    ),
 ]
 
 TAX_EXPENSE = ["IncomeTaxExpenseBenefit"]
 
-INTEREST_EXPENSE = [
+_INTEREST_EXPENSE_TAGS = (
     "InterestExpenseDebt",
     "InterestExpense",
     "InterestExpenseNonoperating",
-    # Filers moved from InterestExpense to InterestExpenseNonoperating through
-    # 2024, Datadog, CrowdStrike and Verizon among them, so a trailing year
-    # that straddles the move is read across both.
-    Renamed("InterestExpense", "InterestExpenseNonoperating"),
+    "InterestAndDebtExpense",  # Texas Instruments and Genpact
+    "InterestExpenseOperating",  # Nexstar's 10-K for 2025
+)
+_INTEREST_NET_TAGS = (
     "InterestIncomeExpenseNet",
+    "InterestIncomeExpenseNonoperatingNet",  # Charter and T-Mobile
+)
+
+# An expense before a net figure. Filers moved from InterestExpense to
+# InterestExpenseNonoperating through 2024, Datadog, CrowdStrike and Verizon among
+# them, so a trailing year that straddles the move is read across both, and then
+# across any of the five.
+INTEREST_EXPENSE = [
+    *_INTEREST_EXPENSE_TAGS,
+    Renamed("InterestExpense", "InterestExpenseNonoperating"),
+    Renamed(*_INTEREST_EXPENSE_TAGS),
+    *_INTEREST_NET_TAGS,
+    Renamed(*_INTEREST_NET_TAGS),
 ]
 
 # The rungs of that ladder that are expenses, positive debits in the taxonomy,
 # so a minus sign on one of their facts is the filer's sign convention and the
-# fact is read as its size. The net rung is not among them: interest income less
+# fact is read as its size. The net rungs are not among them: interest income less
 # expense runs either way, and a half year of net income set against a half
 # year of net expense nets off rather than adding up.
-INTEREST_EXPENSE_GROSS = frozenset(
-    entry for entry in INTEREST_EXPENSE if isinstance(entry, str)
-) - {"InterestIncomeExpenseNet"}
+INTEREST_EXPENSE_GROSS = frozenset(_INTEREST_EXPENSE_TAGS)
+
+
+# Interest on money borrowed to build an asset, which joins the asset's cost and
+# never reaches the expense. Equinix files the cash it paid in interest under the
+# second, beside the right figure on the first.
+CAPITALISED_INTEREST = ["InterestCostsCapitalized", "InterestPaidCapitalized"]
+
+
+def is_net_interest(tag: str | None) -> bool:
+    """Whether interest read from ``tag`` is income less expense.
+
+    A filer whose debt costs more than its cash earns files that below zero, and
+    ``financials._interest_expense`` turns it round.
+    """
+    return tag is not None and set(tag.split(" then ")) <= set(_INTEREST_NET_TAGS)
+
 
 # --- cash flow --------------------------------------------------------------
 
@@ -140,35 +178,67 @@ DA = [
     "DepreciationAmortizationAndAccretionNet",
     "DepreciationAndAmortization",
     ("Depreciation", "AmortizationOfIntangibleAssets"),
+    ("Depreciation", "AdjustmentForAmortization"),  # Jack Henry
     "DepreciationNonproduction",
 ]
+
+# Read only where nothing above covers the year: the whole charge at Workday, Veeva
+# and Starz, and at Marvell and Fiserv what is left beside a separate line for the
+# amortisation of acquired intangibles, as at AMD since 2025.
+DA_OTHER = ["OtherDepreciationAndAmortization"]
 
 SBC = [
     "ShareBasedCompensation",
     "AllocatedShareBasedCompensationExpense",
 ]
 
+# The second is all of Electronic Arts' and Equinix's capital spending. It comes
+# before the third because Microchip files both, its capital expenditures under the
+# second and a few million of other investments under the third. Arista and AT&T
+# file one tag in the 10-K and another in the 10-Q, so a trailing year takes both.
 CAPEX = [
     "PaymentsToAcquirePropertyPlantAndEquipment",
+    "PaymentsToAcquireOtherPropertyPlantAndEquipment",
     "PaymentsToAcquireProductiveAssets",
+    Renamed(
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+    ),
     "PaymentsForCapitalImprovements",
 ]
 
-CFO = ["NetCashProvidedByUsedInOperatingActivities"]
+# Read only where nothing above covers the year: the whole line at Verizon, Workday
+# and Twilio, and a small one beside property and equipment everywhere else.
+CAPEX_OTHER = ["PaymentsToAcquireOtherProductiveAssets"]
+
+_CFO_TAGS = (
+    "NetCashProvidedByUsedInOperatingActivities",
+    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+)
+
+# The whole first: the second leaves out the cash of a business the filer has sold
+# or is selling, where it files both, as eBay does. Most who file it file nothing
+# else, Apple, Cisco and Booking for years among them, and most of those moved to
+# the first over 2018.
+CFO = [*_CFO_TAGS, Renamed(*_CFO_TAGS)]
 
 # --- shares -----------------------------------------------------------------
 
-# With a net loss every potential share is anti-dilutive, so the basic and the
-# diluted count are one number, and a filer may tag it once, as both. Its EPS too.
-DILUTED_SHARES = [
+_DILUTED_TAGS = (
     "WeightedAverageNumberOfDilutedSharesOutstanding",
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
-]
-
-BASIC_SHARES = [
+)
+_BASIC_TAGS = (
     "WeightedAverageNumberOfSharesOutstandingBasic",
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
-]
+)
+
+# With a net loss every potential share is anti-dilutive, so the basic and the
+# diluted count are one number, and a filer may tag it once, as both. Its EPS too.
+# Many moved from the one tag to the two during 2021, Datadog, Okta and Twilio
+# among them, and others go back and forth, so a year is read across the change.
+DILUTED_SHARES = [*_DILUTED_TAGS, Renamed(*_DILUTED_TAGS)]
+BASIC_SHARES = [*_BASIC_TAGS, Renamed(*_BASIC_TAGS)]
 
 EPS_DILUTED = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"]
 

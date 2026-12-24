@@ -89,6 +89,10 @@ class Financials:
     # together stays right without knowing about the case.
     finance_lease_inside_debt: float = 0.0
 
+    # Interest added to the cost of an asset under construction, which
+    # ``interest_expense`` leaves out. None where the filer tags none.
+    capitalised_interest: float | None = None
+
     # The us-gaap concepts ``straight_debt`` was built from: the tuple for code to
     # test, the clause for a report to print. A debt figure that cannot be traced
     # to a tag is the one number in this object most likely to be silently wrong,
@@ -165,6 +169,26 @@ class Financials:
             return None
         rate = self.tax_expense / self.pretax_income
         return rate if 0.0 <= rate <= 0.60 else None
+
+    @property
+    def interest_incurred(self) -> float | None:
+        """What the year's borrowing cost, expensed and capitalised together.
+
+        None without the expense, since the capitalised part is not the whole.
+        """
+        if self.interest_expense is None:
+            return None
+        return self.interest_expense + (self.capitalised_interest or 0.0)
+
+    @property
+    def interest_is_net(self) -> bool:
+        """Whether ``interest_expense`` has the interest its cash earned taken out.
+
+        True of a filer that tags only interest income less expense. Its figure is
+        a cost above zero and income below it, and says what neither side was.
+        """
+        source = self.provenance.get("interest expense")
+        return source is not None and tags.is_net_interest(source.tag)
 
     @property
     def total_debt_ex_leases(self) -> float:
@@ -275,7 +299,7 @@ class _Reader:
             magnitude=magnitude,
         )
         self.provenance[concept] = source
-        if source.method.startswith("latest filed fiscal year"):
+        if source.is_earlier_year:
             self.warnings.append(
                 f"{concept[:1].upper()}{concept[1:]} is reported only annually, so "
                 "the figure shown covers "
@@ -312,7 +336,7 @@ class _Reader:
         recent = self.as_of - timedelta(days=_LAPSED_DAYS)
         return any(
             f.end >= recent
-            for tag in ladder
+            for tag in tags.single(ladder)
             for f in self.facts.facts(tag)
             if not f.is_instant
         )
@@ -652,6 +676,45 @@ def _financing(read: _Reader) -> _Financing:
     )
 
 
+def _or_last_resort(
+    read: _Reader, concept: str, ladder: list, last: list, may_omit: str
+) -> float | None:
+    """A line, read from ``last`` only where nothing in ``ladder`` covers the year.
+
+    A tag in ``last`` is the whole line at some filers and a part of it at others,
+    and nothing filed says which. A fiscal year of a tag that is always the whole
+    beats a trailing one of a tag that may not be.
+    """
+    fuller = read.flow(concept, ladder, required=False, annual_ok=True)
+    if fuller is not None:
+        return fuller
+    value = read.flow(concept, [*ladder, *last], required=False, annual_ok=True)
+    if value is not None:
+        source = read.provenance[concept]
+        caution = (
+            "no other tag covers the year, and some filers leave "
+            f"{may_omit} out of this one"
+        )
+        source.note = f"{source.note}; {caution}" if source.note else caution
+    return value
+
+
+def _depreciation(read: _Reader) -> float | None:
+    return _or_last_resort(
+        read, "D&A", tags.DA, tags.DA_OTHER, "the amortisation of acquired intangibles"
+    )
+
+
+def _capital_expenditure(read: _Reader) -> float | None:
+    return _or_last_resort(
+        read,
+        "capital expenditure",
+        tags.CAPEX,
+        tags.CAPEX_OTHER,
+        "property and equipment",
+    )
+
+
 def _ebit(read: _Reader) -> float:
     """Operating income as tagged, or derived for a filer that does not tag it.
 
@@ -666,6 +729,55 @@ def _ebit(read: _Reader) -> float:
         return _ebit_from_pretax(read, missing)
 
 
+def _interest_expense(read: _Reader, *, annual_ok: bool = False) -> float | None:
+    """What borrowing cost over the trailing year, above zero where it cost anything.
+
+    A tag for the expense is read by its size, whichever sign the filer gave it:
+    Disney signs its annual facts negative and its quarterly ones positive.
+    Charter and First Data tag only interest income less expense, which counts a
+    cost as negative, so that figure is turned round, and is below zero where the
+    filer's cash earned more than its debt cost. ``Financials.interest_is_net``
+    says which kind a figure is.
+    """
+    value = read.flow(
+        "interest expense",
+        tags.INTEREST_EXPENSE,
+        required=False,
+        annual_ok=annual_ok,
+        magnitude=tags.INTEREST_EXPENSE_GROSS,
+    )
+    if value is not None and tags.is_net_interest(read.tag("interest expense")):
+        return -value
+    return value
+
+
+def _capitalised_interest(read: _Reader, debt: float) -> float | None:
+    """Interest that went into the cost of an asset and not into the expense.
+
+    A year of it cannot be more than the debt it was charged on. Verizon's 10-K
+    for 2021 gave its 1,841mm as 1,841,000mm, against 147,907mm owed.
+    """
+    concept = "capitalised interest"
+    value = read.flow(
+        concept,
+        tags.CAPITALISED_INTEREST,
+        required=False,
+        annual_ok=True,
+        magnitude=tags.CAPITALISED_INTEREST,
+    )
+    if value is not None and 0 < debt < value:
+        read.warnings.append(
+            f"Capitalised interest is filed as {value:,.0f}mm, more than the "
+            f"{debt:,.0f}mm of debt it was charged on, so it is taken as misfiled "
+            "and left out."
+        )
+        value = None
+    if value is None:
+        # Most filers capitalise none, and need no line to say so.
+        del read.provenance[concept]
+    return value
+
+
 def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
     """EBIT as pre-tax income plus interest expense, for a filer that tags no operating income.
 
@@ -673,14 +785,13 @@ def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
     OperatingIncomeLoss in any period. KLA filed it until 2015 and not since.
     Adding interest back to pre-tax income is the textbook EBIT, and it carries
     whatever the filer books between the operating line and tax, interest earned
-    on cash included, so the warning says so. A net interest tag is not added
-    back, since its sign says nothing about which way the net ran, and without
-    both figures the refusal stands.
+    on cash included, so the warning says so. A net interest figure is not added
+    back, since it is not the expense, and without both figures the refusal stands.
     """
     pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
-    interest = read.flow("interest expense", tags.INTEREST_EXPENSE, required=False)
+    interest = _interest_expense(read)
     interest_tag = read.tag("interest expense")
-    if pretax is None or interest is None or interest_tag == "InterestIncomeExpenseNet":
+    if pretax is None or interest is None or tags.is_net_interest(interest_tag):
         raise missing
     source = read.provenance["pre-tax income"]
     read.provenance["EBIT"] = Provenance(
@@ -736,11 +847,11 @@ def _within_filed_dilution(read: _Reader, diluted: float) -> float:
         return diluted
     basic /= _MM
     start = as_of - timedelta(days=364)
-    by_period = {(f.start, f.end): f for f in facts.facts(basic_prov.tag) if not f.is_instant}
+    by_period = {(f.start, f.end): f for f in facts.series(basic_prov.tag)}
     pairs = [
         (f, (f.val - by_period[(f.start, f.end)].val) / _MM)
-        for f in facts.facts(diluted_tag)
-        if not f.is_instant and (f.start, f.end) in by_period and start <= f.end <= as_of
+        for f in facts.series(diluted_tag)
+        if (f.start, f.end) in by_period and start <= f.end <= as_of
     ]
     if not pairs:
         return diluted
@@ -908,21 +1019,16 @@ def build_financials(
         revenue=revenue / _MM,
         gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
         ebit=ebit,
-        da=read.flow("D&A", tags.DA, required=False, annual_ok=True),
+        da=_depreciation(read),
         sbc=read.flow(
             "stock-based compensation", tags.SBC, required=False, annual_ok=True
         ),
         net_income=read.flow("net income", tags.NET_INCOME),
         pretax_income=read.flow("pre-tax income", tags.PRETAX_INCOME, required=False),
         tax_expense=read.flow("income tax expense", tags.TAX_EXPENSE, required=False),
-        # An expense, and Disney signs its annual facts negative and its
-        # quarterly ones positive: read each fact of the gross concepts as its
-        # size, and a net interest figure as filed.
-        interest_expense=read.flow(
-            "interest expense",
-            tags.INTEREST_EXPENSE,
-            required=False,
-            magnitude=tags.INTEREST_EXPENSE_GROSS,
+        interest_expense=_interest_expense(read, annual_ok=True),
+        capitalised_interest=_capitalised_interest(
+            read, owed.straight + owed.convertible + owed.finance_lease
         ),
         operating_lease_cost=read.flow(
             "operating lease cost",
@@ -930,9 +1036,7 @@ def build_financials(
             required=False,
             annual_ok=True,
         ),
-        capex=read.flow(
-            "capital expenditure", tags.CAPEX, required=False, annual_ok=True
-        ),
+        capex=_capital_expenditure(read),
         cfo=read.flow("cash from operations", tags.CFO, required=False, annual_ok=True),
         diluted_shares=_diluted_shares(read),
         basic_shares=read.flow(
@@ -1194,11 +1298,13 @@ def _run_controls(
     """
     _debt_control(fin, facts, as_of, warnings)
 
+    # Interest for an earlier year may be on debt repaid since.
     if (
         fin.total_debt_ex_leases == 0
         and fin.finance_lease_liability == 0
         and fin.interest_expense
         and fin.interest_expense > 1.0
+        and not fin.provenance["interest expense"].is_earlier_year
     ):
         warnings.append(
             f"No debt tag resolved, yet {fin.interest_expense:,.1f}mm of interest "

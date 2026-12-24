@@ -22,11 +22,18 @@ from techval.errors import MissingDataError, StaleDataError
 from techval.financials import (
     Financials,
     _DebtLadder,
+    _Reader,
+    _capital_expenditure,
+    _capitalised_interest,
+    _depreciation,
+    _diluted_shares,
+    _ebit,
+    _interest_expense,
     _run_controls,
     build_financials,
 )
 
-from conftest import load_facts, load_payload, part_of_revenue_first
+from conftest import facts_payload, load_facts, load_payload, part_of_revenue_first
 
 
 def _fact(start: str, end: str, val: float, tag="X", form="10-Q", filed="2026-01-01"):
@@ -1179,6 +1186,43 @@ def test_a_genuinely_debt_free_filer_still_resolves_zero(ddog):
     assert not [w for w in ddog.warnings if "refused" in w]
 
 
+def _read_pretax(filed: dict, as_of: date) -> float | None:
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
+
+
+DOMESTIC = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic"
+FOREIGN = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign"
+
+
+def test_pre_tax_income_filed_in_two_parts_is_their_sum():
+    """Oracle tags no total, and its 8,693mm at home was read as all of it.
+
+    Against 2,467mm of tax that made its effective rate 28%, and it is 13%.
+    """
+    year = ("2025-06-01", "2026-05-31")
+    filed = {DOMESTIC: [(*year, 8693e6)], FOREIGN: [(*year, 10861e6)]}
+    assert _read_pretax(filed, date(2026, 5, 31)) == pytest.approx(19554.0)
+
+
+def test_the_domestic_part_alone_is_not_pre_tax_income():
+    filed = {DOMESTIC: [("2025-06-01", "2026-05-31", 8693e6)]}
+    assert _read_pretax(filed, date(2026, 5, 31)) is None
+
+
+def test_pre_tax_income_is_read_across_its_two_tags():
+    """NVIDIA changed tags within its fiscal 2022, as most filers did in 2021."""
+    former, current = tags.PRETAX_INCOME[1], tags.PRETAX_INCOME[0]
+    filed = {
+        former: [
+            ("2020-01-27", "2020-10-25", 2939e6),
+            ("2020-01-27", "2021-01-31", 4409e6),
+        ],
+        current: [("2021-02-01", "2021-10-31", 7076e6)],
+    }
+    assert _read_pretax(filed, date(2021, 10, 31)) == pytest.approx(8546.0)
+
+
 def test_a_filer_with_no_operating_income_tag_gets_ebit_from_pre_tax_income():
     """IBM files income before tax and interest expense, and no OperatingIncomeLoss at all."""
     payload = load_payload("DDOG")
@@ -1245,6 +1289,57 @@ def test_a_loss_makers_one_count_is_both_its_basic_and_its_diluted():
     assert not any(w.startswith("Diluted shares") for w in fin.warnings)
 
 
+def test_a_share_count_is_read_across_the_split_of_one_tag_into_two():
+    """Datadog's 10-K for 2020 has one count, and its 10-Qs of 2021 have two.
+
+    The year to September 2021 is 2020's count less its first nine months, plus
+    2021's nine, weighted by days. No one tag has all three, so it was refused,
+    along with CrowdStrike, Okta, Twilio and Snowflake at the same date.
+    """
+    one = "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
+    two = [
+        ("2020-01-01", "2020-09-30", 299.105e6),
+        ("2021-01-01", "2021-09-30", 308.115e6),
+    ]
+    filed = {
+        one: [
+            ("2020-01-01", "2020-09-30", 299.105e6),
+            ("2020-01-01", "2020-12-31", 300.0e6),
+        ],
+        "WeightedAverageNumberOfDilutedSharesOutstanding": two,
+        "WeightedAverageNumberOfSharesOutstandingBasic": two,
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "DDOG"), date(2021, 9, 30))
+    year = (300.0 * 366 - 299.105 * 274 + 308.115 * 273) / 365
+    assert _diluted_shares(read) == pytest.approx(year, abs=0.001)
+    assert read.provenance["diluted shares"].tag == (
+        f"{one} then WeightedAverageNumberOfDilutedSharesOutstanding"
+    )
+    assert not read.warnings
+
+
+def test_a_diluted_count_is_not_read_across_from_a_different_one():
+    """A year made from a diluted count and a count that is not it would be neither."""
+    filed = {
+        "WeightedAverageNumberOfShareOutstandingBasicAndDiluted": [
+            ("2020-01-01", "2020-09-30", 299.105e6),
+            ("2020-01-01", "2020-12-31", 300.0e6),
+        ],
+        "WeightedAverageNumberOfDilutedSharesOutstanding": [
+            ("2020-01-01", "2020-09-30", 330.0e6),
+            ("2021-01-01", "2021-09-30", 340.0e6),
+        ],
+        "NetIncomeLoss": [
+            ("2020-01-01", "2020-09-30", -8.4e6),
+            ("2020-01-01", "2020-12-31", -24.5e6),
+            ("2021-01-01", "2021-09-30", -27.9e6),
+        ],
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2021, 9, 30))
+    with pytest.raises(MissingDataError, match="diluted shares"):
+        _diluted_shares(read)
+
+
 def test_a_loss_maker_with_neither_count_is_refused_naming_both_ladders():
     """The refusal named only the basic ladder, the last one the fallback tried.
 
@@ -1257,7 +1352,10 @@ def test_a_loss_maker_with_neither_count_is_refused_naming_both_ladders():
     with pytest.raises(MissingDataError) as refused:
         build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
     assert refused.value.concept == "diluted shares"
-    assert refused.value.tags_tried == [*tags.DILUTED_SHARES, *tags.BASIC_SHARES]
+    assert refused.value.tags_tried == [
+        *tags.single(tags.DILUTED_SHARES),
+        *tags.single(tags.BASIC_SHARES),
+    ]
     assert "the basic weighted average would stand in" in str(refused.value)
 
 
@@ -1277,6 +1375,226 @@ def test_the_annual_fallback_takes_the_latest_year_on_any_rung():
     fin = build_financials("DIS", facts=CompanyFacts(payload, "DIS", knowledge_date=date(2024, 5, 7)))
     assert fin.operating_lease_cost == pytest.approx(1318.0)
     assert fin.provenance["operating lease cost"].periods == ["2022-10-02..2023-09-30"]
+
+
+def test_a_year_over_before_the_trailing_one_began_is_not_read_for_it():
+    """Workday last tagged DepreciationAndAmortization for the year to January 2019.
+
+    Its statements to July 2026 took that 198.1mm as the trailing year's, so the
+    EBITDA of a company with 10.2bn of revenue held the depreciation of one with 2.8bn.
+    """
+    filed = {"DepreciationAndAmortization": [("2018-02-01", "2019-01-31", 198.1e6)]}
+    value, source = CompanyFacts(facts_payload(filed), "WDAY").resolve_ttm(
+        "D&A", tags.DA, date(2026, 7, 31), required=False, allow_annual_fallback=True
+    )
+    assert value is None
+    assert (source.tag, source.method) == (None, "unavailable")
+    assert source.note == (
+        "last reported for 2018-02-01..2019-01-31, which was over before the "
+        "trailing twelve months began"
+    )
+
+
+@pytest.mark.parametrize(
+    "start, end, read",
+    [
+        ("2024-10-01", "2025-09-30", True),  # three months of it are in that year
+        ("2024-07-01", "2025-06-30", False),  # it ended the day before that year began
+        ("2024-06-30", "2025-06-28", False),  # the same, on a 52-week calendar
+    ],
+)
+def test_a_fiscal_year_must_reach_into_the_trailing_one(start, end, read):
+    filed = facts_payload({"ShareBasedCompensation": [(start, end, 40e6)]})
+    value, _ = CompanyFacts(filed, "X").resolve_ttm(
+        "SBC", tags.SBC, date(2026, 6, 30), required=False, allow_annual_fallback=True
+    )
+    assert value == (40e6 if read else None)
+
+
+def test_operating_cash_flow_filed_for_continuing_operations_is_read():
+    """Apple, Cisco and Booking tagged the line so for years.
+
+    Their other tag stopped before it, so the fallback read a year long past.
+    """
+    payload = load_payload("DDOG")
+    gaap = payload["facts"]["us-gaap"]
+    total = "NetCashProvidedByUsedInOperatingActivities"
+    gaap[f"{total}ContinuingOperations"] = gaap.pop(total)
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.cfo == build_financials("DDOG", facts=load_facts("DDOG")).cfo
+    assert fin.cfo is not None
+
+
+def test_the_whole_operating_cash_flow_is_read_before_its_continuing_part():
+    """eBay files both, and a sold business's cash is only in the whole."""
+    payload = load_payload("DDOG")
+    gaap = payload["facts"]["us-gaap"]
+    total = "NetCashProvidedByUsedInOperatingActivities"
+    part = copy.deepcopy(gaap[total])
+    for row in part["units"]["USD"]:
+        row["val"] *= 0.9
+    gaap[f"{total}ContinuingOperations"] = part
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.provenance["cash from operations"].tag == total
+
+
+def test_operating_cash_flow_is_read_across_a_change_of_tag():
+    """Booking filed 2017 for continuing operations and moved to the whole in 2018.
+
+    The nine months of 2017 are under both and agree, so it is one figure, and the
+    year to September 2018 is the first tag's year less its nine months plus the
+    second's. Without the join it fell back to 2017's 4,662mm.
+    """
+    total = "NetCashProvidedByUsedInOperatingActivities"
+    nine_months = ("2017-01-01", "2017-09-30", 3488.425e6)
+    filed = {
+        f"{total}ContinuingOperations": [
+            nine_months,
+            ("2017-01-01", "2017-12-31", 4662.036e6),
+        ],
+        total: [nine_months, ("2018-01-01", "2018-09-30", 4254.188e6)],
+    }
+    value, source = CompanyFacts(facts_payload(filed), "BKNG").resolve_ttm(
+        "CFO", tags.CFO, date(2018, 9, 30), allow_annual_fallback=True
+    )
+    assert value == pytest.approx(5427.799e6)
+    assert source.tag == f"{total}ContinuingOperations then {total}"
+
+
+def _depreciation_and_amortisation(filed: dict, as_of: date):
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return _depreciation(read), read.provenance["D&A"]
+
+
+def _capital_spending(filed: dict, as_of: date):
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return _capital_expenditure(read), read.provenance["capital expenditure"]
+
+
+def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():
+    """Jack Henry's cash flow statement has the two lines, and no EBITDA was built."""
+    year = ("2025-07-01", "2026-06-30")
+    value, source = _depreciation_and_amortisation(
+        {
+            "Depreciation": [(*year, 42.1e6)],
+            "AdjustmentForAmortization": [(*year, 171.1e6)],
+        },
+        date(2026, 6, 30),
+    )
+    assert value == pytest.approx(213.2)
+    assert source.tag == "Depreciation + AdjustmentForAmortization"
+
+
+def test_other_depreciation_is_read_where_nothing_else_covers_the_year():
+    """Workday's whole charge has been under this tag since fiscal 2020."""
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationAndAmortization": [("2018-02-01", "2019-01-31", 198.1e6)],
+            "OtherDepreciationAndAmortization": [
+                ("2025-02-01", "2026-01-31", 347e6),
+            ],
+        },
+        date(2026, 1, 31),
+    )
+    assert value == pytest.approx(347.0)
+    assert source.tag == "OtherDepreciationAndAmortization"
+    assert "acquired intangibles" in source.note
+
+
+def test_other_depreciation_does_not_displace_a_fuller_figure():
+    """At Marvell it leaves out the amortisation of acquired intangibles.
+
+    Its quarters tile to 368.8mm. The year to January 2026, 1,163.7mm with that
+    amortisation in it, is all the two fuller tags give, and it is the better figure.
+    """
+    year = ("2025-02-02", "2026-01-31")
+    value, source = _depreciation_and_amortisation(
+        {
+            "Depreciation": [(*year, 221.7e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 942.0e6)],
+            "OtherDepreciationAndAmortization": [
+                ("2025-08-03", "2026-01-31", 180.3e6),
+                ("2026-02-01", "2026-08-01", 188.5e6),
+            ],
+        },
+        date(2026, 8, 1),
+    )
+    assert value == pytest.approx(1163.7)
+    assert source.tag == "Depreciation + AmortizationOfIntangibleAssets"
+
+
+def test_capital_spending_is_not_read_from_investments_in_other_assets():
+    """Microchip's cash flow statement has both lines, and the smaller one was read.
+
+    Its capital expenditures carry the tag for other property, plant and equipment,
+    and its investments in other assets the tag for productive assets.
+    """
+    year = ("2014-04-01", "2015-03-31")
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquireOtherPropertyPlantAndEquipment": [(*year, 149.472e6)],
+            "PaymentsToAcquireProductiveAssets": [(*year, 6.663e6)],
+        },
+        date(2015, 3, 31),
+    )
+    assert value == pytest.approx(149.472)
+    assert source.tag == "PaymentsToAcquireOtherPropertyPlantAndEquipment"
+
+
+def test_capital_spending_is_read_across_a_change_of_tag():
+    """Arista's 10-K carries one tag and its 10-Qs another.
+
+    The year to September 2021 is 2020's figure, less its first nine months, plus
+    2021's. Without the two read as one line it was 2020's 15.4mm.
+    """
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquireProductiveAssets": [
+                ("2020-01-01", "2020-12-31", 15.384e6)
+            ],
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2020-01-01", "2020-09-30", 7.701e6),
+                ("2021-01-01", "2021-09-30", 55.455e6),
+            ],
+        },
+        date(2021, 9, 30),
+    )
+    assert value == pytest.approx(63.138)
+    assert source.tag == (
+        "PaymentsToAcquireProductiveAssets then "
+        "PaymentsToAcquirePropertyPlantAndEquipment"
+    )
+
+
+def test_other_productive_assets_are_capital_spending_where_nothing_else_is_filed():
+    """Verizon has had its whole capital expenditure under this tag since 2019."""
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquireOtherProductiveAssets": [
+                ("2025-01-01", "2025-12-31", 17011e6)
+            ]
+        },
+        date(2025, 12, 31),
+    )
+    assert value == pytest.approx(17011.0)
+    assert "no other tag covers the year" in source.note
+
+
+def test_other_productive_assets_do_not_displace_a_fuller_figure():
+    """At Synopsys they are 3.0mm beside 99.0mm of property and equipment."""
+    value, source = _capital_spending(
+        {
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2017-11-01", "2018-10-31", 98.976e6)
+            ],
+            "PaymentsToAcquireOtherProductiveAssets": [
+                ("2018-02-01", "2019-01-31", 2.950e6)
+            ],
+        },
+        date(2019, 1, 31),
+    )
+    assert value == pytest.approx(98.976)
+    assert source.tag == "PaymentsToAcquirePropertyPlantAndEquipment"
 
 
 def test_a_profitable_filer_with_no_diluted_count_is_refused():
@@ -1341,14 +1659,15 @@ def test_interest_expense_is_read_across_the_move_to_a_new_tag(ticker, known, ex
     assert fin.provenance["interest expense"].tag == "InterestExpense then InterestExpenseNonoperating"
 
 
-def test_a_net_interest_figure_is_read_as_filed():
-    """Interest income less expense runs either way, so its facts keep their sign.
+def test_a_net_interest_figure_is_read_as_a_cost():
+    """Interest income less expense runs either way, so its facts are not read as sizes.
 
     Datadog's nonoperating interest expense, moved onto InterestIncomeExpenseNet
     as the net expense it would be there, with 2026 turned to net income. The
     trailing year at 30 June 2026 is the second half of 2025's net expense of
     5.0mm set against the first half of 2026's net income of 6.4mm. Read as
     sizes, the income was added to the expense and the year came out at 11.4mm.
+    The tag counts income as positive and this line counts a cost as positive.
     """
     payload = load_payload("DDOG")
     gaap = payload["facts"]["us-gaap"]
@@ -1365,8 +1684,152 @@ def test_a_net_interest_figure_is_read_as_filed():
     }
     fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
     assert fin.provenance["interest expense"].tag == "InterestIncomeExpenseNet"
-    assert fin.interest_expense == pytest.approx(-(11.059 - 6.038) + 6.374)
-    assert not fin.provenance["interest expense"].note
+    assert fin.interest_expense == pytest.approx((11.059 - 6.038) - 6.374)
+    assert fin.interest_is_net
+
+
+def _read_interest(filed: dict, as_of: date, **options):
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return _interest_expense(read, **options), read
+
+
+@pytest.mark.parametrize(
+    "filed, expected",
+    [
+        # Texas Instruments, since 2011
+        ({"InterestAndDebtExpense": [("2025-01-01", "2025-12-31", 543e6)]}, 543.0),
+        # Nexstar's 10-K for 2025
+        ({"InterestExpenseOperating": [("2025-01-01", "2025-12-31", 379e6)]}, 379.0),
+        # Charter since 2025, income less expense
+        (
+            {
+                "InterestIncomeExpenseNonoperatingNet": [
+                    ("2025-01-01", "2025-12-31", -5042e6)
+                ]
+            },
+            5042.0,
+        ),
+    ],
+)
+def test_interest_is_read_under_each_name_it_is_filed_by(filed, expected):
+    value, read = _read_interest(filed, date(2025, 12, 31))
+    assert value == pytest.approx(expected)
+    assert read.tag("interest expense") in filed
+
+
+def test_interest_is_read_across_any_two_of_its_expense_tags():
+    """AppLovin's 10-K tags InterestAndDebtExpense and its 10-Qs another."""
+    value, read = _read_interest(
+        {
+            "InterestAndDebtExpense": [("2024-01-01", "2024-12-31", 317.2e6)],
+            "InterestExpenseNonoperating": [
+                ("2024-01-01", "2024-09-30", 223.3e6),
+                ("2025-01-01", "2025-09-30", 155.7e6),
+            ],
+        },
+        date(2025, 9, 30),
+    )
+    assert value == pytest.approx(317.2 - 223.3 + 155.7)
+
+
+def test_net_interest_read_across_two_tags_is_still_a_cost():
+    """Charter changed the tag of its net interest in the third quarter of 2024."""
+    value, read = _read_interest(
+        {
+            "InterestIncomeExpenseNet": [
+                ("2023-01-01", "2023-09-30", -3869e6),
+                ("2023-01-01", "2023-12-31", -5188e6),
+            ],
+            "InterestIncomeExpenseNonoperatingNet": [
+                ("2024-01-01", "2024-09-30", -3955e6)
+            ],
+        },
+        date(2024, 9, 30),
+    )
+    assert value == pytest.approx(5188 - 3869 + 3955)
+    assert tags.is_net_interest(read.tag("interest expense"))
+
+
+def test_interest_filed_only_once_a_year_is_read_for_that_year():
+    """HPE and Fidelity National file it in the 10-K alone, and Visa's was signed.
+
+    Without it their debt was reported as carrying no interest expense at all.
+    """
+    filed = {"InterestExpense": [("2011-10-01", "2012-09-30", -29e6)]}
+    value, read = _read_interest(filed, date(2013, 6, 30), annual_ok=True)
+    assert value == pytest.approx(29.0)
+    assert any("reported only annually" in w for w in read.warnings)
+
+
+@pytest.mark.parametrize(
+    "year, warned",
+    [(("2017-10-01", "2018-09-30"), True), (("2017-01-01", "2017-12-31"), False)],
+)
+def test_only_interest_of_the_trailing_year_points_to_a_missed_debt(
+    ddog, year, warned
+):
+    """The Trade Desk repaid its 27.0mm in early 2018, and 2017 is the last year
+    it filed interest expense for. That says nothing of its debt in September.
+    """
+    _, read = _read_interest(
+        {"InterestExpense": [(*year, 1.8e6)]}, date(2018, 9, 30), annual_ok=True
+    )
+    debt_free = replace(
+        ddog,
+        straight_debt=0.0,
+        convertible_debt=0.0,
+        finance_lease_liability=0.0,
+        interest_expense=1.8,
+        provenance={**ddog.provenance, **read.provenance},
+    )
+    warnings: list[str] = []
+    _run_controls(debt_free, load_facts("DDOG"), ddog.as_of, warnings)
+    assert any(w.startswith("No debt tag resolved") for w in warnings) is warned
+
+
+def test_a_derived_ebit_takes_no_interest_from_another_year():
+    """Trailing pre-tax income plus an earlier year's interest is no year's EBIT."""
+    filed = {
+        tags.PRETAX_INCOME[0]: [("2012-07-01", "2013-06-30", 7000e6)],
+        "InterestExpense": [("2011-10-01", "2012-09-30", 29e6)],
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2013, 6, 30))
+    with pytest.raises(MissingDataError, match="EBIT"):
+        _ebit(read)
+
+
+@pytest.mark.parametrize(
+    "tag, year, filed, expected",
+    [
+        # Micron
+        ("InterestCostsCapitalized", ("2023-09-01", "2024-08-29"), 225e6, 225.0),
+        # AT&T, which signed it as a deduction
+        ("InterestCostsCapitalized", ("2010-01-01", "2010-12-31"), -772e6, 772.0),
+        # DISH
+        ("InterestPaidCapitalized", ("2024-01-01", "2024-12-31"), 954.8e6, 954.8),
+    ],
+)
+def test_capitalised_interest_is_read_by_its_size(tag, year, filed, expected):
+    facts = CompanyFacts(facts_payload({tag: [(*year, filed)]}), "X")
+    read = _Reader(facts, date.fromisoformat(year[1]))
+    assert _capitalised_interest(read, debt=10_000.0) == pytest.approx(expected)
+    assert read.tag("capitalised interest") == tag
+
+
+def test_capitalised_interest_larger_than_the_debt_is_misfiled():
+    """Verizon's 10-K for 2021 gave its 1,841mm as 1,841,000mm."""
+    facts = facts_payload(
+        {"InterestCostsCapitalized": [("2021-01-01", "2021-12-31", 1.841e12)]}
+    )
+    read = _Reader(CompanyFacts(facts, "VZ"), date(2022, 9, 30))
+    assert _capitalised_interest(read, debt=147_907.0) is None
+    assert "capitalised interest" not in read.provenance
+    assert any("1,841,000mm" in w and "147,907mm" in w for w in read.warnings)
+
+
+def test_a_filer_that_capitalises_no_interest_has_no_line_for_it(ddog):
+    assert ddog.capitalised_interest is None
+    assert "capitalised interest" not in ddog.provenance
 
 
 def test_revenue_is_the_total_where_a_part_of_it_ranks_first():

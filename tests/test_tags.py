@@ -31,6 +31,7 @@ census of tags, and the tests below are the whole point of it.
 from __future__ import annotations
 
 import json
+from itertools import combinations
 
 import pytest
 
@@ -360,6 +361,16 @@ def test_the_crosscheck_never_resolves_a_number():
 
 
 def test_no_ladder_repeats_a_concept():
-    """A repeat inside one ladder is dead code at best and a double count at worst."""
+    """A repeat inside one ladder is dead code at best and a double count at worst.
+
+    Two sums may share a part, because only one rung is ever read: depreciation is
+    counted once, whichever of its two partners the filer tags.
+    """
     for name, concepts in ladder_concepts().items():
-        assert len(concepts) == len(set(concepts)), f"{name} repeats a concept"
+        rungs = list(getattr(tags, name))
+        assert len(rungs) == len(set(rungs)), f"{name} repeats a rung"
+        sums = [set(rung) for rung in rungs if type(rung) is tuple]
+        shared = {c for one, other in combinations(sums, 2) for c in one & other}
+        assert not shared & set(tags.single(rungs)), f"{name} reads a part alone"
+        rest = [c for c in concepts if c not in shared]
+        assert len(rest) == len(set(rest)), f"{name} repeats a concept"
