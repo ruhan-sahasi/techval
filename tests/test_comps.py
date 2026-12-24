@@ -7,6 +7,7 @@ from datetime import date, timedelta
 import pandas as pd
 import pytest
 
+from techval import tags
 from techval.cli import _render_regression, console
 from techval.comps import (
     PeerMetrics,
@@ -427,13 +428,13 @@ def _thirteen_week_quarters(end: date, n: int, first: float, step: float) -> lis
     ]
 
 
-def _growth_at(end: date, facts: CompanyFacts, tag: str) -> tuple[float | None, list[str]]:
-    """comps' revenue growth for a filer whose revenue is the twelve months to ``end`` under ``tag``."""
-    current, _ = facts.resolve_ttm("revenue", [tag], end)
+def _growth_at(end: date, facts: CompanyFacts) -> tuple[float | None, list[str]]:
+    """comps' revenue growth for a filer, over the twelve months to ``end``."""
+    current, source = facts.resolve_ttm("revenue", tags.REVENUE, end)
     stub = object.__new__(Financials)
     object.__setattr__(stub, "as_of", end)
     object.__setattr__(stub, "revenue", current / 1e6)
-    object.__setattr__(stub, "provenance", {})
+    object.__setattr__(stub, "provenance", {"revenue": source})
     flags: list[str] = []
     return _revenue_growth(stub, facts, flags), flags
 
@@ -450,7 +451,7 @@ def test_growth_works_for_a_52_53_week_filer():
     tag = "RevenueFromContractWithCustomerExcludingAssessedTax"
     end = date(2026, 8, 1)
     facts = CompanyFacts(facts_payload({tag: _thirteen_week_quarters(end, 9, 250e6, 10e6)}), "WEEK")
-    growth, flags = _growth_at(end, facts, tag)
+    growth, flags = _growth_at(end, facts)
 
     assert growth is not None, f"growth unavailable for a 13-week filer: {flags}"
     assert growth > 0
@@ -474,17 +475,46 @@ def test_growth_survives_a_retired_revenue_tag():
         ),
         "NVDA",
     )
-    growth, flags = _growth_at(end, facts, "Revenues")
+    growth, flags = _growth_at(end, facts)
 
     assert growth is not None, f"growth unavailable behind a retired tag: {flags}"
     assert growth == pytest.approx(188 / 156 - 1)
 
 
+def test_growth_across_a_change_of_tag_is_not_two_definitions():
+    """Electronic Arts, by its 10-Q of August 2026.
+
+    Its June quarters are under the new tag as well as the old, at the same
+    figure, so the year to June 2026 is read across both and the year before it
+    under the old one. That is one line under two names, not two definitions.
+    """
+    facts = CompanyFacts(
+        facts_payload(
+            {
+                "RevenueFromContractWithCustomerExcludingAssessedTax": [
+                    ("2025-04-01", "2025-06-30", 1_671e6),
+                    ("2026-04-01", "2026-06-30", 1_986e6),
+                ],
+                "Revenues": [
+                    ("2024-04-01", "2024-06-30", 1_660e6),
+                    ("2024-04-01", "2025-03-31", 7_463e6),
+                    ("2025-04-01", "2025-06-30", 1_671e6),
+                    ("2025-04-01", "2026-03-31", 7_531e6),
+                ],
+            }
+        ),
+        "EA",
+    )
+    growth, flags = _growth_at(date(2026, 6, 30), facts)
+    assert growth == pytest.approx(7_846 / 7_474 - 1)
+    assert flags == []
+
+
 def test_prior_year_revenue_goes_through_the_guard_current_revenue_does():
     """Charter's shape: a disaggregation component ranked above the total.
 
-    Current revenue came from Revenues, the component being more than ten times
-    smaller; the year before was read without that guard and came from the
+    With no costs tagged to add up, the total is the figure more than ten times
+    the other. The year before was once read without that test and came from the
     component, so growth across the two read 61x rather than 1.5%.
     """
     ends = ["2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30",

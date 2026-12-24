@@ -45,7 +45,13 @@ CONCEPTS = CENSUS["concepts"]
 # retired concept in the revenue ladder makes the engine refuse; a retired
 # concept in a debt ladder makes it print an enterprise value that is equity less
 # cash and looks entirely normal. These take no exemptions.
-DEBT_RESOLUTION_LADDERS = ("DEBT_NONCURRENT", "DEBT_CURRENT", "DEBT_COMBINED")
+DEBT_RESOLUTION_LADDERS = (
+    "DEBT_NONCURRENT",
+    "DEBT_CURRENT",
+    "DEBT_COMBINED",
+    "DEBT_NONCURRENT_BY_KIND",
+    "DEBT_CURRENT_BY_KIND",
+)
 
 # Concepts that mean "this filer publishes a non-current borrowings line", and
 # the same for a current one. Written out here rather than read off the ladders,
@@ -61,6 +67,13 @@ REPORTS_NONCURRENT_DEBT = frozenset(
         "LongTermNotesPayable",
         "SeniorNotes",
         "SecuredDebt",
+        "SeniorLongTermNotes",
+        "LongTermLineOfCredit",
+        "LongTermLoansPayable",
+        "SecuredLongTermDebt",
+        "OtherLongTermDebtNoncurrent",
+        "LongTermNotesAndLoans",
+        "UnsecuredLongTermDebt",
     }
 )
 REPORTS_CURRENT_DEBT = frozenset(
@@ -72,6 +85,9 @@ REPORTS_CURRENT_DEBT = frozenset(
         "NotesPayableCurrent",
         "LinesOfCreditCurrent",
         "OtherShortTermBorrowings",
+        "SeniorNotesCurrent",
+        "LoansPayableCurrent",
+        "OtherLongTermDebtCurrent",
     }
 )
 
@@ -153,8 +169,9 @@ def test_no_ladder_names_a_concept_no_filer_has_ever_used():
 def test_the_debt_ladders_carry_no_retired_concept(ladder):
     """The headline guard, and the test this whole file exists for.
 
-    Every concept in the three ladders that resolve straight debt has to be
-    reported by at least one filer AT its own latest balance-sheet date. Not
+    Every concept in the ladders that resolve straight debt has to be reported by
+    at least one filer AT its own latest balance-sheet date, inside the universe
+    or among the few filers the census names beyond it. Not
     "exists in someone's fact set", which is what ``LongTermDebtNoncurrent`` did
     at Verizon for thirteen years after it stopped meaning anything: reported
     now, on a balance sheet an analyst could open.
@@ -164,11 +181,12 @@ def test_the_debt_ladders_carry_no_retired_concept(ladder):
     use it tag instead, which is how ``LongTermDebtAndCapitalLeaseObligations``
     and ``DebtCurrent`` got here.
     """
+    beyond = {c for live in CENSUS["live_beyond_universe"].values() for c in live}
     dead = [
         f"{c} (last reported {CONCEPTS[c]['newest_end']}, "
         f"{CONCEPTS[c]['filers']} filers ever)"
         for c in ladder_concepts()[ladder]
-        if CONCEPTS[c]["live_filers"] == 0
+        if CONCEPTS[c]["live_filers"] == 0 and c not in beyond
     ]
     assert not dead, (
         f"{ladder} names concepts no filer reports at its own balance-sheet date "
@@ -192,11 +210,12 @@ def test_the_debt_ladders_reach_the_companies_that_have_debt():
     ladder therefore changes the answer here without re-recording anything, which
     is the only form of the guard that can fail on the bug it was written for.
 
-    Measured over the census recorded on 2026-09-11: 80 filers publish a
+    Measured over the census recorded on 2026-09-11: 81 filers publish a
     non-current borrowings line at their own balance-sheet date and these
-    ladders reach 79 of them, and 58 publish a current one and all 58 are
-    reached. The ladders as they stood before the Verizon fix reach 67 and 48
-    by the same intersection. The one filer not reached is Digital Realty,
+    ladders reach 80 of them, and 59 publish a current one and all 59 are
+    reached. The ladders as they stood before the Verizon fix reached 67 of 80
+    and 48 of 58 by the same intersection, before debt filed by kind was
+    counted among those lines. The one filer not reached is Digital Realty,
     which publishes 16,014mm of ``SeniorNotes`` and 842mm of ``SecuredDebt`` and
     no total concept of any kind, so a single-tag ladder cannot add its debt
     stack up without assuming the pieces do not overlap. It refuses instead,
@@ -209,7 +228,8 @@ def test_the_debt_ladders_reach_the_companies_that_have_debt():
     ):
         # A filer whose TOTAL resolves does not need its legs to, since the
         # combined figure replaces the split rather than joining it.
-        reach = set(ladder_concepts()[leg]) | combined
+        by_kind = ladder_concepts()[f"{leg}_BY_KIND"]
+        reach = {*ladder_concepts()[leg], *by_kind, *combined}
         reports, unreached = 0, []
         for ticker, live in CENSUS["live_by_filer"].items():
             if not reported & set(live):

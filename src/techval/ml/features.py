@@ -670,7 +670,7 @@ def _live_series(facts: CompanyFacts, ladder: Sequence[str]) -> list[Fact]:
     """
     best: list[Fact] = []
     best_end: date | None = None
-    for tag in ladder:
+    for tag in tags.single(ladder):
         series = [f for f in facts.facts(tag) if not f.is_instant]
         if not series:
             continue
@@ -689,8 +689,9 @@ def _period_ends(facts: CompanyFacts) -> list[date]:
     pooled across every revenue tag in the ladder, so a filer mid-migration keeps
     the anchors that sit on either side of the change.
     """
+    ladder = tags.single(tags.REVENUE)
     return sorted(
-        {f.end for tag in tags.REVENUE for f in facts.facts(tag) if not f.is_instant}
+        {f.end for tag in ladder for f in facts.facts(tag) if not f.is_instant}
     )
 
 
@@ -897,6 +898,12 @@ def _filed_figures(
         )
         return None if value is None else value / _MM
 
+    def revenue(label: str, anchor: date | None) -> float | None:
+        if anchor is None:
+            return None
+        value, provenance[label] = facts.resolve_revenue(anchor, required=False)
+        return None if value is None else value / _MM
+
     def balance(label: str, ladder, anchor: date, **when_absent) -> float | None:
         value, provenance[label] = facts.resolve_instant(
             label, ladder, anchor, **when_absent
@@ -911,9 +918,9 @@ def _filed_figures(
     rnd_label = "research and development expense"
     snm_label = "selling and marketing expense"
     filed = _Filed(
-        revenue_1y=trailing("revenue t-1y", "revenue", tags.REVENUE, a1),
-        revenue_2y=trailing("revenue t-2y", "revenue", tags.REVENUE, a2),
-        revenue_3y=trailing("revenue t-3y", "revenue", tags.REVENUE, a3),
+        revenue_1y=revenue("revenue t-1y", a1),
+        revenue_2y=revenue("revenue t-2y", a2),
+        revenue_3y=revenue("revenue t-3y", a3),
         gross_profit_1y=trailing(
             "gross profit t-1y", "gross profit", tags.GROSS_PROFIT, a1
         ),

@@ -347,9 +347,7 @@ def prior_year_end(as_of: date, facts: CompanyFacts) -> date:
     """
     target = as_of - timedelta(days=365)
     ends: set[date] = set()
-    for tag in tags.REVENUE:
-        if not isinstance(tag, str):
-            continue
+    for tag in tags.single(tags.REVENUE):
         ends.update(f.end for f in facts.facts(tag) if not f.is_instant)
     near = [d for d in ends if abs((d - target).days) <= 10]
     return min(near, key=lambda d: abs((d - target).days)) if near else target
@@ -364,15 +362,8 @@ def _revenue_growth(
     the comparison is twelve reported months against twelve reported months.
     """
     prior_as_of = prior_year_end(fin.as_of, facts)
-    # Through the guard current revenue went through, or a filer whose
-    # top-ranked tag is a component compares this year's total with last
-    # year's component.
-    raw, prov = facts.resolve_ttm(
-        "prior-year revenue",
-        tags.REVENUE,
-        prior_as_of,
-        required=False,
-        component_guard=tags.REVENUE_COMPONENT_GUARD,
+    raw, prov = facts.resolve_revenue(
+        prior_as_of, concept="prior-year revenue", required=False
     )
     if raw is None:
         flags.append(
@@ -390,8 +381,10 @@ def _revenue_growth(
 
     # A growth rate measured across two different revenue tags compares two
     # different definitions of revenue. It is still shown, and it is flagged.
+    # Years that share a tag share a definition: one is read across several tags
+    # only where they agree.
     current = fin.provenance["revenue"].tag if "revenue" in fin.provenance else None
-    if current and prov.tag and prov.tag != current:
+    if current and not {*current.split(" then ")} & {*prov.tag.split(" then ")}:
         flags.append(
             f"Revenue growth spans two tags: {current} this year against "
             f"{prov.tag} a year ago."

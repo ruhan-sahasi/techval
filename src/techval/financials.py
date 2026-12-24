@@ -20,12 +20,12 @@ decision, not a statement one.
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
 from . import tags
-from .edgar import CompanyFacts, EdgarClient, Provenance
+from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip
 from .errors import MissingDataError, StaleDataError
 from .prose import counted, dollars, listed
 
@@ -262,7 +262,6 @@ class _Reader:
         required: bool = True,
         annual_ok: bool = False,
         kind: str = "flow",
-        component_guard: float | None = None,
         magnitude: Sequence[str] = (),
     ) -> float | None:
         """A figure over the trailing twelve months."""
@@ -273,7 +272,6 @@ class _Reader:
             kind=kind,
             required=required,
             allow_annual_fallback=annual_ok,
-            component_guard=component_guard,
             magnitude=magnitude,
         )
         self.provenance[concept] = source
@@ -322,7 +320,7 @@ class _Reader:
 
 @dataclass
 class _DebtLadder:
-    """What the three debt ladders resolved, and out of which tags.
+    """What the debt ladders resolved, and out of which tags.
 
     Kept as a record rather than a bare float because two downstream decisions
     need the winning tag and not just its value: whether the figure already
@@ -482,6 +480,10 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     answer whenever it is larger, and it is taken INSTEAD of the split rather
     than added to it, so the overlap can never be counted twice.
 
+    *A leg still missing after that* is looked for by kind. TTEC tags its
+    borrowings as a line of credit and Cadence as unsecured debt, neither with a
+    total, and both read as though they had none.
+
     Nothing here fabricates the missing leg. A filer that reports no debt concept
     at all still resolves zero, which for Datadog is the truth; ``_debt_control``
     is what separates a true zero from a lost one.
@@ -502,15 +504,27 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     ):
         return _DebtLadder(max(noncurrent, current), combined_tag=nc_tag)
 
-    legs = _DebtLadder(split, current, noncurrent_tag=nc_tag, current_tag=cur_tag)
-    if nc_tag and cur_tag:
-        return legs
-
-    combined = read.balance("total debt", tags.DEBT_COMBINED)
-    comb_tag = read.tag("total debt")
-    if comb_tag and combined > split:
-        return _DebtLadder(combined, combined_tag=comb_tag)
-    return legs
+    if not (nc_tag and cur_tag):
+        combined = read.balance("total debt", tags.DEBT_COMBINED)
+        comb_tag = read.tag("total debt")
+        if comb_tag and combined > split:
+            return _DebtLadder(combined, combined_tag=comb_tag)
+    if not nc_tag:
+        noncurrent = read.balance(
+            "long-term debt", [*tags.DEBT_NONCURRENT, *tags.DEBT_NONCURRENT_BY_KIND]
+        )
+    # Equinix's LongTermDebt holds the notes it also tags as current, so beside
+    # a figure that may be the total a missing current leg is left missing.
+    if not cur_tag and nc_tag not in tags.DEBT_TOTAL_BY_DEFINITION:
+        current = read.balance(
+            "current debt", [*tags.DEBT_CURRENT, *tags.DEBT_CURRENT_BY_KIND]
+        )
+    return _DebtLadder(
+        noncurrent + current,
+        current,
+        noncurrent_tag=read.tag("long-term debt"),
+        current_tag=read.tag("current debt"),
+    )
 
 
 def _lease(
@@ -751,6 +765,7 @@ def _within_filed_dilution(read: _Reader, diluted: float) -> float:
             f"{basic + low:,.2f}mm to {basic + high:,.2f}mm the filed counts allow"
         ),
         tags_tried=tiled.tags_tried,
+        misfiled=basic_prov.misfiled | tiled.misfiled,
     )
     read.warnings.append(
         f"Diluted shares: tiling the trailing year from filed diluted averages gave "
@@ -819,12 +834,13 @@ def _balance_sheet_date(facts: CompanyFacts, ticker: str) -> date:
     the whole valuation to whenever that tag was retired, then pull a balance
     sheet to match. The result looks entirely normal and is years stale.
     """
-    ends = [f.end for tag in tags.REVENUE for f in facts.facts(tag) if not f.is_instant]
+    ladder = tags.single(tags.REVENUE)
+    ends = [f.end for tag in ladder for f in facts.facts(tag) if not f.is_instant]
     if not ends:
         raise MissingDataError(
             "revenue",
             ticker=ticker,
-            tags_tried=list(tags.REVENUE),
+            tags_tried=ladder,
             hint="no revenue tag in the ladder is reported by this filer",
         )
     return max(ends)
@@ -880,19 +896,7 @@ def build_financials(
 
     read = _Reader(facts, _balance_sheet_date(facts, ticker))
 
-    # Revenue takes the component guard. It is the only concept in this
-    # statement that needs one and the only one where the test means anything:
-    # revenue is strictly positive for every filer this engine values, so an
-    # order-of-magnitude gap between two ladder entries covering the same window
-    # is a scope error rather than a disagreement. Charter tags
-    # RevenueFromContractWithCustomerIncludingAssessedTax at 889mm for fiscal
-    # 2025 against 54,774mm of Revenues, and the ladder ranks the smaller first.
-    # Nothing below the top line gets the guard: EBIT and net income pass
-    # through zero, and a ratio test on a concept that passes through zero fires
-    # at random.
-    revenue = read.flow(
-        "revenue", tags.REVENUE, component_guard=tags.REVENUE_COMPONENT_GUARD
-    )
+    revenue, read.provenance["revenue"] = facts.resolve_revenue(read.as_of)
     ebit = _ebit(read)
     owed = _financing(read)
 
@@ -901,7 +905,7 @@ def build_financials(
         entity_name=facts.entity_name,
         cik=facts.cik,
         as_of=read.as_of,
-        revenue=revenue,
+        revenue=revenue / _MM,
         gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
         ebit=ebit,
         da=read.flow("D&A", tags.DA, required=False, annual_ok=True),
@@ -1154,6 +1158,23 @@ def _debt_control(
         )
 
 
+def _unit_note(slips: Collection[UnitSlip]) -> str:
+    """The filings whose share counts were put in shares, and how far out they were."""
+    said = []
+    for steps in sorted({slip.steps for slip in slips}):
+        filings = [
+            f"the {s.form} filed {s.filed}" for s in sorted(slips) if s.steps == steps
+        ]
+        said.append(
+            f"{listed(filings)} {'gives' if len(filings) == 1 else 'give'} them "
+            f"{1000 ** abs(steps):,} times too {'large' if steps > 0 else 'small'}"
+        )
+    return (
+        f"Share counts: {listed(said)}, going by the income and earnings per share "
+        "beside them. They were put in shares before any period was aggregated."
+    )
+
+
 def _run_controls(
     fin: Financials, facts: CompanyFacts, as_of: date, warnings: list[str]
 ) -> None:
@@ -1185,7 +1206,14 @@ def _run_controls(
             "outside the ladder in tags.py."
         )
 
-    note = facts.split_note()
+    counts = [fin.provenance[c] for c in ("diluted shares", "basic shares")]
+    slips = frozenset().union(*(source.misfiled for source in counts))
+    if slips:
+        warnings.append(_unit_note(slips))
+
+    # A year ending here is read from filings made since it began, so a split
+    # already in effect by then restated nothing in it.
+    note = facts.split_note(since=as_of - timedelta(days=365))
     if note:
         warnings.append(
             f"{note[:1].upper()}{note[1:]}. Share counts and per-share figures from "

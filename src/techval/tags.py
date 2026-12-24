@@ -3,7 +3,8 @@
 Ordered by how specific and how trustworthy each tag is, most specific first.
 A tuple entry is a composite: its tags are summed over periods where all of them
 are present. A ``Renamed`` entry is one figure a filer moved from one tag to the
-next, read as a single series.
+next, read as a single series. A ``Kinds`` entry is a line filed as its parts,
+summed over whichever of them stand.
 
 The ladders are longer than the obvious ones because real filers do not use the
 obvious tags. Observed in the fixtures committed with this package: Datadog
@@ -16,6 +17,8 @@ than ``ShortTermInvestments``.
 
 from __future__ import annotations
 
+from typing import Iterable
+
 
 class Renamed(tuple):
     """One concept a filer moved from one tag to the next, read as one series.
@@ -23,7 +26,9 @@ class Renamed(tuple):
     Unlike a composite tuple, whose tags are parts to be added, these name the
     same figure. The new tag carries the periods after the switch and, from the
     next annual report, their comparatives; the old one keeps the periods
-    before. Across the switch neither covers a trailing year on its own.
+    before. Across the switch neither covers a trailing year on its own. Which
+    of them a filer's year is read across, and whether they do name one figure
+    there, is settled by the facts: see ``CompanyFacts.resolve_ttm``.
     """
 
     def __new__(cls, *names: str) -> "Renamed":
@@ -32,33 +37,59 @@ class Renamed(tuple):
     def __getnewargs__(self) -> tuple[str, ...]:
         return tuple(self)
 
-    @property
-    def name(self) -> str:
-        return " then ".join(self)
+
+class Kinds(tuple):
+    """The kinds of one balance a filer may hold, added where it holds them.
+
+    A composite's tags are parts every filer has, so a missing one means a
+    missing figure. These are not: a company with a credit line and no notes
+    outstanding tags the line alone, and the line is all of it. A kind equal to
+    the rest together is their total, and is read alone.
+    """
+
+    def __new__(cls, *names: str) -> "Kinds":
+        return super().__new__(cls, names)
+
+    def __getnewargs__(self) -> tuple[str, ...]:
+        return tuple(self)
+
+
+def single(ladder: Iterable[str | tuple[str, ...]]) -> list[str]:
+    """A ladder's tags that are read one at a time, its other entries left out."""
+    return [entry for entry in ladder if isinstance(entry, str)]
 
 
 # --- income statement -------------------------------------------------------
 
-REVENUE = [
+_REVENUE_TAGS = (
     "RevenueFromContractWithCustomerExcludingAssessedTax",
     "RevenueFromContractWithCustomerIncludingAssessedTax",
     "Revenues",
     "SalesRevenueNet",
     "SalesRevenueServicesNet",
-]
+)
 
-# A revenue tag reporting more than ten times another tag's figure for the same
-# window is the total and the other is a component. Ten rather than two: the
-# genuine scope disagreements in the TMT universe, revenue before or after
-# billable expenses at Interpublic, services revenue against total at Starz, run
-# two to five times and picking the larger of those by rule would be a thumb on
-# the scale. Every read of REVENUE passes it, so a year and the year before it
-# come from the same tag. See CompanyFacts.resolve_ttm.
+# ASC 606 retired the last two over 2018, so for most of that year and the next
+# a filer's trailing twelve months began under one tag and ended under another.
+REVENUE = [*_REVENUE_TAGS, Renamed(*_REVENUE_TAGS)]
+
+# Where a filer's own sums do not say which of its revenue tags is the total, one
+# reporting more than ten times another's figure for the same window is, and the
+# other is a component. Ten rather than two, because a part can be most of the
+# total or a real difference in scope, and picking the larger of two such figures
+# by rule would be a thumb on the scale. See CompanyFacts.resolve_revenue.
 REVENUE_COMPONENT_GUARD = 10.0
 
 GROSS_PROFIT = ["GrossProfit"]
 
+COST_OF_REVENUE = ["CostOfRevenue", "CostOfGoodsAndServicesSold"]
+
 EBIT = ["OperatingIncomeLoss"]
+
+# Added to operating income these give revenue, except that OperatingExpenses is
+# every cost at some filers, Payoneer and Mastercard among them, and at others,
+# such as NetApp, only those below gross profit.
+OPERATING_COSTS = ["CostsAndExpenses", "OperatingExpenses"]
 
 NET_INCOME = [
     "NetIncomeLoss",
@@ -127,11 +158,19 @@ CFO = ["NetCashProvidedByUsedInOperatingActivities"]
 
 # --- shares -----------------------------------------------------------------
 
-DILUTED_SHARES = ["WeightedAverageNumberOfDilutedSharesOutstanding"]
+# With a net loss every potential share is anti-dilutive, so the basic and the
+# diluted count are one number, and a filer may tag it once, as both. Its EPS too.
+DILUTED_SHARES = [
+    "WeightedAverageNumberOfDilutedSharesOutstanding",
+    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+]
 
-BASIC_SHARES = ["WeightedAverageNumberOfSharesOutstandingBasic"]
+BASIC_SHARES = [
+    "WeightedAverageNumberOfSharesOutstandingBasic",
+    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
+]
 
-EPS_DILUTED = ["EarningsPerShareDiluted"]
+EPS_DILUTED = ["EarningsPerShareDiluted", "EarningsPerShareBasicAndDiluted"]
 
 # --- balance sheet ----------------------------------------------------------
 
@@ -233,6 +272,42 @@ DEBT_COMBINED = [
     # concept of any kind, because the 1,467mm current portion is tagged under a
     # dimension the companyfacts API does not return.
     "LongTermDebt",
+]
+
+# Consulted when neither a line nor a total above resolves. The filer has put
+# each kind of borrowing on its balance sheet under the kind's own name. TTEC's
+# long-term debt is LongTermLineOfCredit and nothing else, 855mm at 2026-06-30;
+# Cadence's is UnsecuredLongTermDebt, 2,481mm; and Oracle's is
+# LongTermNotesAndLoans in every quarter but its last, LongTermNotesPayable
+# arriving with the 10-K.
+#
+# Kinds are added, because notes are not a credit line and neither is a term
+# loan. Filers who tag a total beside them bear it out: Iridium's notes of 353mm
+# and credit line of 1,413mm at 2019-12-31 are its LongTermDebt of 1,765mm, and
+# Electronic Arts' two kinds of 1,485mm and 400mm at 2025-12-31 are its
+# SeniorNotes of 1,885mm. The one exception is a kind that is the rest of them
+# together, as Jack Henry's LongTermLoansPayable was at 2010-06-30, and it is then
+# read alone. The two below them each span several kinds, so one stands only where
+# no kind does: Equinix tags the same 686mm of loans at 2025-12-31 as
+# LongTermNotesAndLoans and again as LongTermLoansPayable.
+DEBT_NONCURRENT_BY_KIND = [
+    Kinds(
+        "SeniorLongTermNotes",  # 1 filer
+        "LongTermLineOfCredit",  # none of the 110, TTEC and Iridium outside them
+        "LongTermLoansPayable",  # 1 filer
+        "SecuredLongTermDebt",  # 1 filer
+        "OtherLongTermDebtNoncurrent",  # 1 filer
+    ),
+    "LongTermNotesAndLoans",  # 2 filers
+    "UnsecuredLongTermDebt",  # 1 filer
+]
+
+DEBT_CURRENT_BY_KIND = [
+    Kinds(
+        "SeniorNotesCurrent",  # 1 filer
+        "LoansPayableCurrent",  # 1 filer
+        "OtherLongTermDebtCurrent",  # 1 filer
+    ),
 ]
 
 # Concepts whose NAME says "debt and capital lease obligations". A figure read off
@@ -450,6 +525,14 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     ),
     "CapitalLeaseObligationsCurrent": "the current half of the same 2019 rename",
     "CapitalLeaseObligationsNoncurrent": "the non-current half of the same rename",
+    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted": (
+        "the one share count of a filer with a net loss, for both basic and "
+        "diluted. 31 of the universe have used it, HubSpot last, in 2022, and 23 "
+        "of them have periods with no other count"
+    ),
+    "EarningsPerShareBasicAndDiluted": (
+        "the loss per share that goes with that one count, and the check on it"
+    ),
     "AvailableForSaleSecuritiesCurrent": (
         "the pre-2019 marketable securities concept, superseded by the "
         "DebtSecuritiesAvailableForSale family. Leaving it out would read a 2018 "

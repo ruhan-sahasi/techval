@@ -43,13 +43,29 @@ import xml.etree.ElementTree as ET
 from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from fractions import Fraction
+from itertools import chain, product
+from math import log10
 from pathlib import Path
+from statistics import median
 from typing import Any, Collection, Iterable, Iterator, NamedTuple, Sequence
 
 import requests
 
 from . import former_tickers
-from .tags import Renamed
+from .tags import (
+    COST_OF_REVENUE,
+    EBIT,
+    EPS_DILUTED,
+    GROSS_PROFIT,
+    NET_INCOME,
+    OPERATING_COSTS,
+    REVENUE,
+    REVENUE_COMPONENT_GUARD,
+    Kinds,
+    Renamed,
+    single,
+)
 from .errors import DataSourceError, MissingDataError, StaleDataError
 from .prose import listed, with_article
 
@@ -192,6 +208,16 @@ def http_get(
 # --------------------------------------------------------------------------- #
 
 
+class UnitSlip(NamedTuple):
+    """A filing that gave a share count in the wrong unit, put right on reading."""
+
+    filed: date
+    form: str
+    # Thousandfold steps the count as filed was too large by, below zero where
+    # it was too small.
+    steps: int
+
+
 @dataclass(frozen=True)
 class Fact:
     """One XBRL fact, already reduced to what a statement needs."""
@@ -204,6 +230,7 @@ class Fact:
     filed: date
     unit: str
     derived_from: str | None = None
+    misfiled: frozenset[UnitSlip] = frozenset()
 
     @property
     def is_instant(self) -> bool:
@@ -219,6 +246,36 @@ class Fact:
 def _d(s: str) -> date:
     y, m, dd = s.split("-")
     return date(int(y), int(m), int(dd))
+
+
+# How far a count may sit from its filing's income over earnings per share, in
+# powers of ten, and still be the same count. Half of one is a factor of three:
+# a loss of a cent a share is rounded by up to a half, and income to common can
+# differ from net income. A thousand is six times as far.
+_COUNT_SLACK = 0.5
+
+
+def _context(row: dict) -> tuple:
+    """The filing and the period a companyfacts row belongs to."""
+    return row.get("accn"), row.get("start"), row.get("end")
+
+
+def _steps_out(count: float | None, implied: list[float]) -> int | None:
+    """Thousandfold steps ``count`` is above the counts its filing implies.
+
+    None where there is nothing to compare. Zero where any of them supports the
+    count as filed, and where none does at any one step, which is some other
+    disagreement and not a wrong unit.
+    """
+    if not count or not implied:
+        return None
+    steps = set()
+    for figure in implied:
+        gap = log10(abs(count) / figure)
+        step = round(gap / 3)
+        if abs(gap - 3 * step) < _COUNT_SLACK:
+            steps.add(step)
+    return steps.pop() if len(steps) == 1 else 0
 
 
 def _cluster_sightings(
@@ -296,6 +353,13 @@ def _suffix_products(factors: Sequence[float]) -> list[float]:
     return products
 
 
+def _split_name(factor: float) -> str:
+    """A split in the words that declare it: 4-for-1, 3-for-2, 1-for-6 reverse."""
+    shares = Fraction(factor).limit_denominator(50)
+    way = "" if factor > 1 else "reverse "
+    return f"{shares.numerator}-for-{shares.denominator} {way}share split"
+
+
 def _snap_index(ratio: float, products: Sequence[float], tolerance: float) -> int | None:
     """Read a measured ratio as one of ``products``, or refuse it.
 
@@ -328,6 +392,7 @@ class Provenance:
     filed: str | None = None
     note: str | None = None
     tags_tried: list[str] = field(default_factory=list)
+    misfiled: frozenset[UnitSlip] = frozenset()
 
     def as_row(self) -> dict[str, str]:
         return {
@@ -376,6 +441,8 @@ class CompanyFacts:
         # Each tag's rows with their dates parsed, shared by every view as_of
         # hands out, since parsing is the same whatever the knowledge date.
         self._parsed: dict[str, tuple[str, list[tuple]] | None] = {}
+        # The share counts put in shares, by tag, shared for the same reason.
+        self._counts: dict[str, list[dict]] = {}
         self.knowledge_date = knowledge_date
 
     def as_of(self, knowledge_date: date | None) -> "CompanyFacts":
@@ -387,6 +454,7 @@ class CompanyFacts:
         """
         view = CompanyFacts(self.raw, self.ticker, knowledge_date=knowledge_date)
         view._parsed = self._parsed
+        view._counts = self._counts
         return view
 
     # -- raw tag access ---------------------------------------------------- #
@@ -401,17 +469,97 @@ class CompanyFacts:
         units = node.get("units", {})
         for preferred in ("USD", "shares", "USD/shares", "pure"):
             if preferred in units:
+                if preferred == "shares" and tag in self._SHARE_COUNT_TAGS:
+                    return preferred, self._share_counts()[tag]
                 return preferred, units[preferred]
         if not units:
             return None
         first = next(iter(units))
         return first, units[first]
 
+    # -- share counts in the wrong unit ------------------------------------ #
+
+    def _share_counts(self) -> dict[str, list[dict]]:
+        """Every weighted share count by tag, those in the wrong unit put in shares.
+
+        XBRL states a count in shares, and some filings state it in thousands or
+        millions, or as many times over. A filing shows that itself, since the
+        income and the earnings per share it reports for a period make the
+        count. One that misses them as filed and meets them at a power of a
+        thousand is moved there, provided that also brings it nearer the
+        filer's sound counts: the figure in the wrong unit can as well be the
+        income, as in Groupon's first 10-K. A count filed with nothing to check
+        it against goes the way of the rest of its filing.
+
+        A unit is not information, so like a split this is not knowledge dated.
+        """
+        if self._counts:
+            return self._counts
+        implied = self._implied_counts()
+        judged = {
+            tag: [
+                (row, _steps_out(row.get("val"), implied.get(_context(row), [])))
+                for row in self._gaap.get(tag, {}).get("units", {}).get("shares", [])
+            ]
+            for tag in self._SHARE_COUNT_TAGS
+        }
+        sound: list[float] = []
+        by_filing: dict[str | None, set[int]] = {}
+        for row, steps in chain.from_iterable(judged.values()):
+            if steps is not None:
+                by_filing.setdefault(row.get("accn"), set()).add(steps)
+            if steps == 0:
+                sound.append(log10(abs(row["val"])))
+        usual = median(sound) if sound else None
+
+        def in_shares(row: dict, steps: int | None) -> dict:
+            if steps is None:
+                rest = by_filing.get(row.get("accn"), set())
+                steps = min(rest) if len(rest) == 1 else 0
+            if not steps or not row.get("val") or usual is None:
+                return row
+            size = log10(abs(row["val"]))
+            if abs(size - 3 * steps - usual) >= abs(size - usual):
+                return row
+            return {**row, "val": row["val"] * 1000.0**-steps, "steps_out": steps}
+
+        for tag, rows in judged.items():
+            self._counts[tag] = [in_shares(row, steps) for row, steps in rows]
+        return self._counts
+
+    def _implied_counts(self) -> dict[tuple, list[float]]:
+        """Income over earnings per share, for each period of each filing."""
+
+        def by_context(ladder: Iterable[str], unit: str) -> dict[tuple, list[float]]:
+            found: dict[tuple, list[float]] = {}
+            for tag in ladder:
+                for row in self._gaap.get(tag, {}).get("units", {}).get(unit, []):
+                    if row.get("val"):
+                        found.setdefault(_context(row), []).append(abs(row["val"]))
+            return found
+
+        income = by_context(NET_INCOME, "USD")
+        per_share = by_context(EPS_DILUTED, "USD/shares")
+        return {
+            context: [i / e for i in income[context] for e in figures]
+            for context, figures in per_share.items()
+            if context in income
+        }
+
     # -- stock splits ------------------------------------------------------ #
 
-    # Ratios a board actually declares. A restatement moves a number by a few
-    # percent; a split moves it by exactly one of these.
-    _SPLIT_RATIOS = (2.0, 3.0, 4.0, 5.0, 10.0, 20.0, 1.5, 2.5, 0.5, 0.1, 0.05)
+    # Ratios a board actually declares: any whole number of shares for one, one
+    # for any whole number, and the two halves in use. A restatement moves a
+    # number by a few percent; a split moves it by exactly one of these. They
+    # stop at fifty, past which neighbours sit too close for the half per cent a
+    # match allows, and well short of the thousand that is a count refiled in
+    # the right unit.
+    _SPLIT_RATIOS = (
+        1.5,
+        2.5,
+        *(float(n) for n in range(2, 51)),
+        *(1.0 / n for n in range(2, 51)),
+    )
 
     # The weighted-average share tags, which are the only ones detection reads.
     # A share count is a large number restated by tenths of a percent at most, so
@@ -424,6 +572,7 @@ class CompanyFacts:
         "WeightedAverageNumberOfDilutedSharesOutstanding",
         "WeightedAverageNumberOfSharesOutstandingBasic",
         "WeightedAverageNumberOfSharesOutstanding",
+        "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
     )
 
     # How far a measured ratio may sit from a declared split product and still be
@@ -689,20 +838,19 @@ class CompanyFacts:
         self._splits = sorted(out)
         return self._splits
 
-    def split_note(self) -> str | None:
-        """One line per split, for the provenance table.
+    def split_note(self, since: date = date.min) -> str | None:
+        """One line per split first seen in a filing after ``since``.
 
         The date is deliberately worded as a bound rather than an ex date,
         because that is what it is: the earliest filing this fact set can prove
         was already on the new basis. The true action is on or before it, and
         ``companyfacts`` alone cannot say where.
         """
-        splits = self._split_factors()
+        splits = [(d, f) for d, f in self._split_factors() if d > since]
         if not splits:
             return None
         return "; ".join(
-            f"{with_article(f'{f:g}-for-1')} share split was in effect by the "
-            f"filing of {d}"
+            f"{with_article(_split_name(f))} was in effect by the filing of {d}"
             for d, f in splits
         )
 
@@ -763,8 +911,10 @@ class CompanyFacts:
         return list(self._facts[key])
 
     def _rows(self, tag: str) -> tuple[str, list[tuple]] | None:
-        """A tag's usable rows, dates parsed: (start, end, filed, form, choice key, value).
+        """A tag's usable rows, dates parsed.
 
+        Each is (period, start, end, filed, form, choice key, value, steps out),
+        the last being the unit slip put right in it, zero for nearly all.
         The choice key orders an audited periodic report first and, within a
         rank, the latest filing first; a row with no filing date sorts after
         every dated one.
@@ -791,6 +941,7 @@ class CompanyFacts:
                             r.get("form", "?"),
                             (self._rank(r.get("form", "")), -filed.toordinal() if filed else 0),
                             float(r["val"]),
+                            r.get("steps_out", 0),
                         )
                     )
                 self._parsed[tag] = (unit, rows)
@@ -806,7 +957,7 @@ class CompanyFacts:
 
         best: dict[tuple[str | None, str], tuple] = {}
         for row in rows:
-            period, _, _, filed, _, choice, _ = row
+            period, _, _, filed, _, choice, *_ = row
             # Filtered here as well as below: if a later filing won selection and
             # were only dropped afterwards, the period would vanish rather than
             # falling back to the version that was actually on file at the time.
@@ -817,13 +968,25 @@ class CompanyFacts:
                 best[period] = row
 
         out = []
-        for _, start, end, filed, form, _, val in best.values():
+        for _, start, end, filed, form, _, val, steps in best.values():
             filed = filed or end
             if known is not None and filed > known:
                 continue
             if adjust:
                 val = self._split_adjust(val, filed, unit)
-            out.append(Fact(tag=tag, val=val, end=end, start=start, form=form, filed=filed, unit=unit))
+            slip = frozenset({UnitSlip(filed, form, steps)} if steps else ())
+            out.append(
+                Fact(
+                    tag=tag,
+                    val=val,
+                    end=end,
+                    start=start,
+                    form=form,
+                    filed=filed,
+                    unit=unit,
+                    misfiled=slip,
+                )
+            )
         out.sort(key=lambda f: (f.end, f.days))
         return out
 
@@ -832,7 +995,7 @@ class CompanyFacts:
     def resolve_instant(
         self,
         concept: str,
-        ladder: Iterable[str],
+        ladder: Iterable[str | Kinds],
         as_of: date,
         *,
         tolerance_days: int = 20,
@@ -851,20 +1014,21 @@ class CompanyFacts:
         never legitimately absent, so its absence is an error. Only concepts of
         the first kind pass a default.
         """
-        ladder = list(ladder)
+        entries = list(ladder)
+        ladder = [t for e in entries for t in ((e,) if isinstance(e, str) else e)]
         stale: list[str] = []
         zero_hit: tuple[float, Provenance] | None = None
-        for tag in ladder:
-            facts = [f for f in self.facts(tag) if f.is_instant and f.end <= as_of]
+        for entry in entries:
+            facts = [f for f in self._instants(entry) if f.end <= as_of]
             if not facts:
                 continue
             newest = facts[-1]
             if (as_of - newest.end).days > tolerance_days:
-                stale.append(f"{tag} (last dated {newest.end})")
+                stale.append(f"{newest.tag} (last dated {newest.end})")
                 continue
             prov = Provenance(
                 concept=concept,
-                tag=tag,
+                tag=newest.tag,
                 method="balance sheet, latest instant",
                 periods=[str(newest.end)],
                 forms=[newest.form],
@@ -928,6 +1092,30 @@ class CompanyFacts:
             hint=_NO_TAG_IN_FACTS,
         )
 
+    def _instants(self, entry: str | Kinds) -> list[Fact]:
+        """Balances filed under one tag, or the kinds of one added date by date."""
+        if isinstance(entry, str):
+            return [f for f in self.facts(entry) if f.is_instant]
+        held: dict[date, list[Fact]] = defaultdict(list)
+        for tag in entry:
+            for f in self._instants(tag):
+                held[f.end].append(f)
+        out = []
+        for end in sorted(held):
+            kinds = [f for f in held[end] if f.val] or held[end][:1]
+            most = max(kinds, key=lambda f: f.val)
+            rest = sum(f.val for f in kinds) - most.val
+            if abs(most.val - rest) <= 0.01 * most.val:
+                kinds = [most]
+            out.append(
+                replace(
+                    max(kinds, key=lambda f: f.filed),
+                    tag=" + ".join(f.tag for f in kinds),
+                    val=sum(f.val for f in kinds),
+                )
+            )
+        return out
+
     def resolve_duration_series(
         self, ladder: Iterable[str]
     ) -> tuple[str | None, list[Fact], list[str]]:
@@ -940,7 +1128,7 @@ class CompanyFacts:
         the retired one and every period read from it stops years back. Where
         two tags run to the same end, the earlier on the ladder wins.
         """
-        ladder = list(ladder)
+        ladder = single(ladder)
         best: tuple[date, str, list[Fact]] | None = None
         for tag in ladder:
             facts = [f for f in self.facts(tag) if not f.is_instant]
@@ -987,64 +1175,77 @@ class CompanyFacts:
             )
         return sorted(out, key=lambda f: (f.start or f.end, f.end))
 
-    def _renamed_series(self, names: Renamed) -> list[Fact]:
-        """A concept filed under successive tags, as one series.
+    def _across_tags(
+        self, names: Renamed, as_of: date
+    ) -> Iterator[tuple[str, list[Fact]]]:
+        """One figure filed under successive tags, read across one more at a time.
 
-        Every period either tag carries is kept. Where both carry one, the rule
-        that picks between two filings of one tag picks here too: an audited
-        periodic report first, then the later filing.
+        It starts from the tag that runs latest and takes in the others newest
+        first, so the year is read across as few of them as will cover it. A tag
+        joins only where it agrees with those before it on every period of the
+        last two years that both report. Where they differ, the filer restated the
+        figure as it changed the tag, or one tag is a part of the other, and a
+        year made out of both would be neither. Where they agree the older tag's
+        figure is kept, so that a year and the nine months taken out of it come
+        from the same set of filings. Sizes are compared, since a filer can sign
+        an expense either way.
         """
-        best: dict[tuple[date | None, date], Fact] = {}
+        series: dict[str, dict[tuple[date | None, date], Fact]] = {}
         for name in names:
-            for f in self.facts(name):
-                if f.is_instant:
-                    continue
-                key, prev = (f.start, f.end), best.get((f.start, f.end))
-                if prev is None or (self._rank(f.form), -f.filed.toordinal()) < (
-                    self._rank(prev.form),
-                    -prev.filed.toordinal(),
-                ):
-                    best[key] = f
-        return sorted(best.values(), key=lambda f: (f.end, f.days))
+            filed = {
+                (f.start, f.end): f
+                for f in self.facts(name)
+                if not f.is_instant and f.end <= as_of + timedelta(days=_WINDOW_SLACK)
+            }
+            if filed:
+                series[name] = filed
+        newest_first = sorted(
+            series,
+            key=lambda n: max((f.end, f.days, abs(f.val)) for f in series[n].values()),
+            reverse=True,
+        )
+        joined: dict[tuple[date | None, date], Fact] = {}
+        used: list[str] = []
+        for name in newest_first:
+            older = series[name]
+            both = [
+                (abs(joined[period].val), abs(older[period].val))
+                for period in joined.keys() & older.keys()
+                if period[1] > as_of - timedelta(days=730)
+            ]
+            if any(abs(a - b) > _SAME_FIGURE * max(a, b) for a, b in both):
+                continue
+            joined |= older
+            used.insert(0, name)
+            if len(used) > 1:
+                yield " then ".join(used), list(joined.values())
 
-    def _entry_series(self, entry: str | tuple[str, ...]) -> list[Fact]:
-        """A ladder entry's duration facts: the tag's own, a renamed concept's
-        across its tags, or a composite's sum."""
-        if isinstance(entry, str):
-            return [f for f in self.facts(entry) if not f.is_instant]
-        if isinstance(entry, Renamed):
-            return self._renamed_series(entry)
-        return self._composite_series(entry)
+    def series(self, tag: str) -> list[Fact]:
+        """The duration facts behind a provenance's tag, which may name several.
 
-    def _largest_covering(
-        self,
-        entries: Sequence[str | tuple[str, ...]],
-        names: Sequence[str],
-        as_of: date,
-        kind: str,
-        incumbent: float,
-        guard: float,
-    ) -> tuple[str, tuple[float, list["Fact"], str], float] | None:
-        """The lower-ranked ladder entry that dwarfs the incumbent, if any.
-
-        Returns the winning name, its trailing-twelve-months resolution and the
-        incumbent it beat. Only a strictly positive incumbent can be beaten: a
-        ratio against zero or a negative measures nothing, and no income
-        statement total this guard applies to is negative.
+        Tags are added together or read one after another as ``_readings`` did
+        it, the second giving the older tag's figure where both report a period.
         """
-        if incumbent <= 0:
-            return None
-        best: tuple[str, tuple[float, list[Fact], str], float] | None = None
-        for entry, name in zip(entries, names):
-            facts = self._entry_series(entry)
-            if not facts:
-                continue
-            got = trailing_twelve_months(facts, as_of, kind=kind)
-            if got is None or got[0] <= incumbent * guard:
-                continue
-            if best is None or got[0] > best[1][0]:
-                best = (name, got, incumbent)
-        return best
+        if " + " in tag:
+            return self._composite_series(tuple(tag.split(" + ")))
+        filed: dict[tuple[date | None, date], Fact] = {}
+        for name in tag.split(" then "):
+            for fact in self.facts(name):
+                if not fact.is_instant:
+                    filed.setdefault((fact.start, fact.end), fact)
+        return list(filed.values())
+
+    def _readings(
+        self, ladder: Iterable[str | tuple[str, ...]], as_of: date
+    ) -> Iterator[tuple[str, list[Fact]]]:
+        """Each way a ladder can be read, in order, named, with its duration facts."""
+        for entry in ladder:
+            if isinstance(entry, str):
+                yield entry, [f for f in self.facts(entry) if not f.is_instant]
+            elif isinstance(entry, Renamed):
+                yield from self._across_tags(entry, as_of)
+            else:
+                yield " + ".join(entry), self._composite_series(entry)
 
     def resolve_ttm(
         self,
@@ -1055,7 +1256,7 @@ class CompanyFacts:
         kind: str = "flow",
         required: bool = True,
         allow_annual_fallback: bool = False,
-        component_guard: float | None = None,
+        positive: bool = False,
         magnitude: Collection[str] = (),
     ) -> tuple[float | None, Provenance]:
         """Resolve a flow concept over the trailing twelve months.
@@ -1071,72 +1272,37 @@ class CompanyFacts:
         A ladder entry only wins if it can actually cover the window. A tag that
         exists but whose facts stop two years ago is skipped, exactly as for
         balance-sheet concepts -- otherwise the first tag with any history at all
-        wins and the concept silently fails. Entries may be a single tag or a
-        tuple of tags to be summed.
+        wins and the concept silently fails. Entries may be a single tag, a tuple
+        of tags to be summed, or a ``Renamed`` figure whose tags are read as one
+        series where they agree; see ``_across_tags``.
 
-        ``component_guard`` handles the one failure the ladder cannot: a higher
-        ranked tag that is not the total at all. Set it and every remaining
-        entry is also resolved; where one covers the same window with a value
-        more than this multiple of the winner's, it replaces the winner and the
-        provenance says which tag it beat and by how much. An order of magnitude
-        apart is not a disagreement about scope, it is one of the two being a
-        disaggregation component.
-
-        Charter Communications is the case that earned it. Charter tags
-        ``RevenueFromContractWithCustomerIncludingAssessedTax`` at 889mm for
-        fiscal 2025, the revenue ladder ranks that tag above ``Revenues``, and
-        Charter's actual revenue that year was 54,774mm. Without the guard every
-        Charter multiple this engine prints is 62 times too high, and nothing on
-        the page says so.
-
-        Left None, which is every caller that does not ask for it, nothing about
-        the resolution changes. It is opt-in per concept because the test is a
-        ratio, and a ratio conveys nothing about a concept that legitimately
-        passes through zero: on EBIT or net income an order of magnitude is an
-        ordinary year.
+        ``positive`` says the concept is never below zero, which goes without
+        saying for an average and a gross expense; see ``derive_periods``.
         """
         ladder = list(ladder)
         names = [
-            t if isinstance(t, str) else t.name if isinstance(t, Renamed) else " + ".join(t)
-            for t in ladder
+            entry if isinstance(entry, str) else " + ".join(entry)
+            for entry in ladder
+            if not isinstance(entry, Renamed)
         ]
         partial: list[str] = []
+        positive = positive or kind == "average"
 
-        for index, (entry, name) in enumerate(zip(ladder, names)):
-            facts = self._entry_series(entry)
+        for name, facts in self._readings(ladder, as_of):
             if not facts:
                 continue
-            # A renamed concept is read as a size where every tag it spans is.
-            gross = name in magnitude or (
-                isinstance(entry, Renamed) and all(t in magnitude for t in entry)
-            )
+            gross = all(f.tag in magnitude for f in facts)
             signed = gross and any(f.val < 0 for f in facts)
             if signed:
                 facts = [replace(f, val=abs(f.val)) for f in facts]
-            got = trailing_twelve_months(facts, as_of, kind=kind)
+            got = trailing_twelve_months(
+                facts, as_of, kind=kind, positive=positive or gross
+            )
             if got is not None:
                 value, tiles, method = got
                 note = (
                     "day-weighted average, not a sum" if kind == "average" else None
                 )
-                if component_guard is not None:
-                    swapped = self._largest_covering(
-                        ladder[index + 1 :],
-                        names[index + 1 :],
-                        as_of,
-                        kind,
-                        value,
-                        component_guard,
-                    )
-                    if swapped is not None:
-                        beaten, name = name, swapped[0]
-                        value, tiles, method = swapped[1]
-                        note = (
-                            f"{beaten} also covers this window at "
-                            f"{swapped[2]:,.0f}, more than {component_guard:g} "
-                            "times smaller, so it is a disaggregation component "
-                            f"rather than the total and {name} was taken instead"
-                        )
                 if signed:
                     note = (
                         f"{name} carries a minus sign on some of this filer's "
@@ -1151,17 +1317,18 @@ class CompanyFacts:
                     forms=[t.form for t in tiles],
                     filed=str(max(t.filed for t in tiles)),
                     tags_tried=names,
+                    misfiled=frozenset().union(*(t.misfiled for t in tiles)),
                     note=note,
                 )
-            partial.append(name)
+            if name in names:
+                partial.append(name)
 
         if allow_annual_fallback:
             # The latest year on any rung, ladder order breaking ties. A rung the
             # filer stopped tagging keeps its last annual figure forever, and
             # taken in ladder order it would beat this year's on a lower rung.
             latest = None
-            for entry, name in zip(ladder, names):
-                facts = self._entry_series(entry)
+            for name, facts in self._readings(ladder, as_of):
                 fy = latest_annual(facts, as_of) if facts else None
                 if fy is not None and (latest is None or fy.end > latest[0].end):
                     latest = (fy, name)
@@ -1203,6 +1370,61 @@ class CompanyFacts:
             hint=hint,
         )
 
+    def resolve_revenue(
+        self, as_of: date, *, concept: str = "revenue", required: bool = True
+    ) -> tuple[float | None, Provenance]:
+        """Revenue over the twelve months ending ``as_of``: the total, not a part.
+
+        A filer can tag several figures for one year. Interpublic's revenue from
+        contracts leaves out the expenses it bills on to clients, Crown Castle's
+        the rent from its towers, and Mastercard's is struck before rebates. The
+        ladder ranks tags and cannot say which figure the income statement starts
+        from. The statement can, to the dollar: it is operating income and every
+        cost, or gross profit and the cost of revenue. Where the tags differ, the
+        first that such a sum gives is the total.
+
+        Where no sum gives any of them the first on the ladder stands, unless
+        another is ``REVENUE_COMPONENT_GUARD`` times larger. That is not a
+        disagreement about scope. Charter's first tag gives 889mm for fiscal
+        2025, against revenue of 54,774mm.
+        """
+
+        def read(ladder: list, needed: bool = False) -> tuple[float | None, Provenance]:
+            return self.resolve_ttm(
+                concept, ladder, as_of, required=needed, positive=True
+            )
+
+        def same(a: float, b: float) -> bool:
+            return abs(a - b) <= 0.001 * abs(b)  # rounding, and nothing else
+
+        readings = [r for entry in REVENUE if (r := read([entry]))[0] is not None]
+        if not readings:
+            return read(REVENUE, required)
+        first, source = readings[0]
+        value, taken, note = first, source, None
+        if not all(same(other, first) for other, _ in readings):
+            pairs = chain(
+                product(EBIT, OPERATING_COSTS), product(GROSS_PROFIT, COST_OF_REVENUE)
+            )
+            sums = [s for pair in pairs if (s := read([pair]))[0] is not None]
+            totals = [r for r in readings if any(same(r[0], s) for s, _ in sums)]
+            if totals:
+                value, taken = totals[0]
+                parts = next(p.tag for s, p in sums if same(value, s))
+                why = f"{parts} comes to {value / 1e6:,.1f}mm"
+            else:
+                largest = max(readings, key=lambda r: r[0])
+                if largest[0] > REVENUE_COMPONENT_GUARD * first:
+                    value, taken = largest
+                    why = f"that is over {REVENUE_COMPONENT_GUARD:g} times smaller"
+            if taken is not source:
+                note = (
+                    f"{source.tag} also covers this window, at "
+                    f"{first / 1e6:,.1f}mm, but {why}, so {taken.tag} is the "
+                    "total and was taken instead"
+                )
+        return value, replace(taken, tags_tried=single(REVENUE), note=note)
+
 
 # --------------------------------------------------------------------------- #
 # Period algebra
@@ -1218,23 +1440,12 @@ def _to_integral(facts: list[Fact]) -> list[Fact]:
     additive, and reduces back to an average by dividing through by total days at
     the end. Every period rule below then applies to averages unchanged.
     """
-    return [
-        Fact(
-            tag=f.tag,
-            val=f.val * f.days,
-            start=f.start,
-            end=f.end,
-            form=f.form,
-            filed=f.filed,
-            unit=f.unit,
-            derived_from=f.derived_from,
-        )
-        for f in facts
-        if f.start is not None
-    ]
+    return [replace(f, val=f.val * f.days) for f in facts if f.start is not None]
 
 
-def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
+def derive_periods(
+    facts: list[Fact], passes: int = 3, *, positive: bool = False
+) -> list[Fact]:
     """Expand a series with every period recoverable by subtraction.
 
     Filers report overlapping windows. If a nine-month and a six-month figure
@@ -1245,6 +1456,11 @@ def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
 
     Derived values inherit the filing date of the wider period, since that is the
     filing whose arithmetic produced them.
+
+    ``positive`` marks a concept that is never below zero, for which a remainder
+    that is comes from a misfiled figure and is not kept. DISH filed the first
+    quarter of 2011 again as the whole year, which left minus 3,590mm of revenue
+    for the second half beside the two quarters it filed for it.
     """
     known: dict[tuple[date, date], Fact] = {}
     for f in facts:
@@ -1279,7 +1495,7 @@ def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
                     key = (big.start, small.start - timedelta(days=1))
                 else:
                     continue
-                if key in known:
+                if key in known or (positive and big.val < small.val):
                     continue
                 known[key] = Fact(
                     tag=big.tag,
@@ -1292,6 +1508,7 @@ def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
                     derived_from=(
                         f"{big.start}..{big.end} less {small.start}..{small.end}"
                     ),
+                    misfiled=big.misfiled | small.misfiled,
                 )
                 added = True
         if not added:
@@ -1300,8 +1517,22 @@ def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
     return sorted(known.values(), key=lambda f: (f.start or f.end, f.end))
 
 
+# How far a tiling may miss either end of its window, in days; see cover_window.
+_WINDOW_SLACK = 8
+
+# Two tags are one figure where they are this close on each period both report.
+# Read at eight dates from 2012 to 2024, 229 filers' revenue took 151 years
+# across tags that a later filing gives whole under one. Of those, 149 are this
+# close to it, and the other two were restated in between.
+_SAME_FIGURE = 0.02
+
+
 def cover_window(
-    facts: list[Fact], window_start: date, window_end: date, *, slack_days: int = 8
+    facts: list[Fact],
+    window_start: date,
+    window_end: date,
+    *,
+    slack_days: int = _WINDOW_SLACK,
 ) -> list[Fact] | None:
     """Tile ``[window_start, window_end]`` with contiguous, non-overlapping periods.
 
@@ -1357,19 +1588,21 @@ def cover_window(
 
 
 def trailing_twelve_months(
-    facts: list[Fact], as_of: date, *, kind: str = "flow"
+    facts: list[Fact], as_of: date, *, kind: str = "flow", positive: bool = False
 ) -> tuple[float, list[Fact], str] | None:
     """Aggregate a concept over the twelve months ending ``as_of``.
 
     ``kind`` is ``"flow"`` for anything that accumulates -- revenue, expense,
     capital spending -- and ``"average"`` for a period-average such as weighted
     average shares outstanding, which is day-weighted rather than summed.
+    ``positive`` is for a concept that is never below zero; see
+    ``derive_periods``.
 
     Returns the value, the periods it was built from, and a description of the
     method, or None when the window cannot be tiled from what the filer reported.
     """
     working = _to_integral(facts) if kind == "average" else facts
-    expanded = derive_periods(working)
+    expanded = derive_periods(working, positive=positive)
 
     def _finish(tiles: list[Fact], method: str) -> tuple[float, list[Fact], str]:
         total = sum(t.val for t in tiles)

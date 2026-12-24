@@ -19,7 +19,7 @@ import pytest
 from typer.testing import CliRunner
 
 from techval import cli as C
-from techval import commands_peers, commands_sotp
+from techval import commands_peers, commands_sotp, tags
 from techval.dcf import run_dcf
 from techval.edgar import CompanyFacts, Provenance
 from techval.ev_bridge import build_ev_bridge
@@ -500,19 +500,20 @@ def test_the_comps_notes_count_a_set_of_one_as_one(tmp_path):
 def test_an_excluded_peers_refusal_reads_as_a_sentence(tmp_path):
     """MongoDB drops out of Zscaler's 2024 comp set. Its reason read "could not
     source 'diluted shares' for MDB over period twelve months ended 2024-04-30",
-    then "us-gaap tags tried (in order)" over a single tag and "these tags exist"
-    about that one, the two lines set flush with the bullet, not under it."""
+    then "these tags exist" about the one that does, the two lines under it set
+    flush with the bullet."""
     config = str(_config(tmp_path))
     args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
     result = runner.invoke(C.app, args)
     assert result.exit_code == 0, result.output
-    tag = "WeightedAverageNumberOfDilutedSharesOutstanding"
+    filed, single = tags.DILUTED_SHARES
     assert (
         " - MDB: could not source 'diluted shares' for MDB over the twelve months "
-        f"ended 2024-04-30 us-gaap tag tried: {tag} hint: {tag} exists but does not "
-        "report enough periods to tile a trailing twelve months "
+        f"ended 2024-04-30 us-gaap tags tried (in order): {filed}, {single} hint: "
+        f"{filed} exists but does not report enough periods to tile a trailing "
+        "twelve months "
     ) in flat(result.output)
-    assert f"    us-gaap tag tried: {tag}" in result.output.splitlines()
+    assert f"\n    us-gaap tags tried (in order): {filed}, " in result.output
 
 
 def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path):

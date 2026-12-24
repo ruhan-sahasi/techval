@@ -19,9 +19,14 @@ from techval.edgar import (
 )
 from techval import tags
 from techval.errors import MissingDataError, StaleDataError
-from techval.financials import _DebtLadder, _run_controls, build_financials
+from techval.financials import (
+    Financials,
+    _DebtLadder,
+    _run_controls,
+    build_financials,
+)
 
-from conftest import load_facts, load_payload
+from conftest import load_facts, load_payload, part_of_revenue_first
 
 
 def _fact(start: str, end: str, val: float, tag="X", form="10-Q", filed="2026-01-01"):
@@ -658,6 +663,12 @@ def _facts_with_debt(balances: dict[str, list[tuple[str, float]]]) -> CompanyFac
     )
 
 
+def _statements_with_debt(balances: dict[str, float]) -> Financials:
+    """The statements of a filer owing these amounts, in millions, at one date."""
+    rows = {tag: [("2026-06-30", mm * 1e6)] for tag, mm in balances.items()}
+    return build_financials("TEST", facts=_facts_with_debt(rows))
+
+
 # --------------------------------------------------------------------------- #
 # the debt ladder
 #
@@ -821,6 +832,127 @@ def test_a_non_current_line_tagged_long_term_debt_still_takes_its_current_leg():
     )
     fin = build_financials("TEST", facts=facts)
     assert fin.straight_debt == pytest.approx(15_270.0)
+
+
+# As filed, in millions: the balances, the debt they are, and the part due in a year.
+DEBT_FILED_BY_KIND = {
+    # Read as debt-free, with 67mm of interest a year.
+    "TTEC, 2026-06-30": ({"LongTermLineOfCredit": 855.0}, 855.0, 0.0),
+    # Its current leg passed for the whole.
+    "Cadence, 2026-03-31": (
+        {"UnsecuredLongTermDebt": 2_481.2, "LinesOfCreditCurrent": 425.0},
+        2_906.2,
+        425.0,
+    ),
+    # LongTermNotesPayable comes only with the 10-K.
+    "Oracle, 2025-08-31": (
+        {"LongTermNotesAndLoans": 82_236.0, "NotesPayableCurrent": 9_079.0},
+        91_315.0,
+        9_079.0,
+    ),
+    # Its SeniorNotes are the two together.
+    "Electronic Arts, 2025-12-31": (
+        {
+            "SeniorLongTermNotes": 1_485.0,
+            "SeniorNotesCurrent": 400.0,
+            "SeniorNotes": 1_885.0,
+        },
+        1_885.0,
+        400.0,
+    ),
+    # A revolver and a term loan.
+    "Microchip, 2013-12-31": (
+        {
+            "LongTermLineOfCredit": 300.0,
+            "OtherLongTermDebtNoncurrent": 335.7,
+            "ShortTermBorrowings": 14.2,
+        },
+        649.9,
+        14.2,
+    ),
+    # The loans are tagged twice and counted once.
+    "Equinix, 2025-12-31": (
+        {
+            "SeniorLongTermNotes": 16_910.0,
+            "LongTermLoansPayable": 686.0,
+            "LongTermNotesAndLoans": 686.0,
+            "LongTermDebtCurrent": 1_299.0,
+        },
+        18_895.0,
+        1_299.0,
+    ),
+    # Less the 4,710mm total it also tags.
+    "Warner Music, 2026-06-30": (
+        {"SecuredLongTermDebt": 4_044.0, "OtherLongTermDebtNoncurrent": 666.0},
+        4_710.0,
+        0.0,
+    ),
+    # The loans are the other three together.
+    "Jack Henry, 2010-06-30": (
+        {
+            "LongTermLoansPayable": 272.7,
+            "SecuredLongTermDebt": 150.0,
+            "LongTermLineOfCredit": 120.0,
+            "OtherLongTermDebtNoncurrent": 2.2,
+            "LongTermDebtCurrent": 106.0,
+        },
+        378.7,
+        106.0,
+    ),
+    # 1,384.7mm of senior notes, 885.0mm of them due.
+    "Scripps Networks, 2014-09-30": (
+        {"LongTermDebtNoncurrent": 499.7, "OtherLongTermDebtCurrent": 885.0},
+        1_384.7,
+        885.0,
+    ),
+}
+
+
+@pytest.mark.parametrize("filer", DEBT_FILED_BY_KIND)
+def test_debt_filed_by_kind_is_read_by_kind(filer):
+    """Notes, a credit line, loans: lines of their own where no total is tagged.
+
+    None of these tags was in a ladder, so the debt under them read as zero. It
+    was warned about only where nothing at all resolved beside some interest.
+    """
+    balances, debt, current = DEBT_FILED_BY_KIND[filer]
+    fin = _statements_with_debt(balances)
+    assert fin.straight_debt == pytest.approx(debt)
+    assert fin.current_financing == pytest.approx(current)
+
+
+@pytest.mark.parametrize(
+    ("balances", "debt"),
+    [
+        # Equinix, 2026-06-30. LongTermDebt is all of it, the current part too.
+        (
+            {
+                "LongTermDebt": 19_873.0,
+                "SeniorLongTermNotes": 18_519.0,
+                "LongTermLoansPayable": 11.0,
+                "SeniorNotesCurrent": 1_170.0,
+                "LoansPayableCurrent": 9.0,
+            },
+            19_873.0,
+        ),
+        # Warner Music, 2026-06-30, whole.
+        (
+            {
+                "LongTermDebt": 4_710.0,
+                "SecuredLongTermDebt": 4_044.0,
+                "OtherLongTermDebtNoncurrent": 666.0,
+            },
+            4_710.0,
+        ),
+        (
+            {"DebtAndCapitalLeaseObligations": 900.0, "LongTermLineOfCredit": 500.0},
+            900.0,
+        ),
+    ],
+    ids=["Equinix", "Warner Music", "a combined total"],
+)
+def test_a_kind_of_debt_is_never_added_to_the_line_that_holds_it(balances, debt):
+    assert _statements_with_debt(balances).straight_debt == pytest.approx(debt)
 
 
 def test_a_finance_lease_reported_only_as_a_total_is_not_read_as_zero():
@@ -1096,6 +1228,23 @@ def test_a_loss_maker_with_no_diluted_count_is_valued_on_its_basic_one():
     assert any("every potential share is anti-dilutive" in w for w in fin.warnings)
 
 
+def test_a_loss_makers_one_count_is_both_its_basic_and_its_diluted():
+    """Proofpoint and Rocket Fuel tag a single count for the two, and were refused.
+
+    With a net loss the two are the same number, and a filer may say so by
+    tagging it once.
+    """
+    payload = _without_diluted(loss=True)
+    gaap = payload["facts"]["us-gaap"]
+    count = gaap.pop("WeightedAverageNumberOfSharesOutstandingBasic")
+    gaap["WeightedAverageNumberOfShareOutstandingBasicAndDiluted"] = count
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.diluted_shares == fin.basic_shares
+    known = build_financials("DDOG", facts=load_facts("DDOG"))
+    assert fin.basic_shares == pytest.approx(known.basic_shares)
+    assert not any(w.startswith("Diluted shares") for w in fin.warnings)
+
+
 def test_a_loss_maker_with_neither_count_is_refused_naming_both_ladders():
     """The refusal named only the basic ladder, the last one the fallback tried.
 
@@ -1220,6 +1369,20 @@ def test_a_net_interest_figure_is_read_as_filed():
     assert not fin.provenance["interest expense"].note
 
 
+def test_revenue_is_the_total_where_a_part_of_it_ranks_first():
+    """Three fifths of Datadog's revenue, tagged as contracts, ranks above all of it.
+
+    Too much of it for the ten times of the component guard to catch. Gross
+    profit and the cost of revenue come to the total.
+    """
+    payload = part_of_revenue_first(load_payload("DDOG"), 0.6)
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.revenue == build_financials("DDOG", facts=load_facts("DDOG")).revenue
+    source = fin.provenance["revenue"]
+    assert source.tag == "Revenues"
+    assert "GrossProfit + CostOfGoodsAndServicesSold comes to 3,966.7mm" in source.note
+
+
 def _no_operating_income() -> CompanyFacts:
     stripped = copy.deepcopy(load_payload("DDOG"))
     del stripped["facts"]["us-gaap"]["OperatingIncomeLoss"]
@@ -1285,6 +1448,26 @@ def test_the_warnings_on_crowdstrikes_page_read_as_sentences():
         "counts and per-share figures from earlier filings have been restated "
         "into current units before any period was aggregated.",
     ]
+
+
+def test_a_split_older_than_the_year_read_is_not_a_warning():
+    """Motorola's 2011 reverse split was a data quality note on its 2026 statements.
+
+    Every filing the trailing year is read from came after it, so nothing in it
+    was restated. Datadog is given a 2-for-1 split here, after its 2023 filings.
+    """
+    payload = copy.deepcopy(load_payload("DDOG"))
+    for tag in (tags.DILUTED_SHARES[0], tags.BASIC_SHARES[0]):
+        for row in payload["facts"]["us-gaap"][tag]["units"]["shares"]:
+            if row["filed"] < "2024":
+                row["val"] /= 2
+    facts = CompanyFacts(payload, "DDOG")
+    assert "2-for-1 share split" in facts.split_note()
+
+    now = build_financials("DDOG", facts=facts)
+    assert not any("share split" in w for w in now.warnings)
+    then = build_financials("DDOG", facts=facts.as_of(date(2024, 6, 1)))
+    assert any("A 2-for-1 share split" in w for w in then.warnings)
 
 
 def test_a_note_on_stale_tags_nests_no_parentheses():

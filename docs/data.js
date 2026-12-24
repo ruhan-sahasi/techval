@@ -587,7 +587,9 @@ window.TECHVAL = {
         "value": 2856.53
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/RevenueFromContractWithCustomerIncludingAssessedTax.json",
+      "raw_urls": {
+       "RevenueFromContractWithCustomerIncludingAssessedTax": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/RevenueFromContractWithCustomerIncludingAssessedTax.json"
+      },
       "source": "filing",
       "tag": "RevenueFromContractWithCustomerIncludingAssessedTax",
       "unit": "usd",
@@ -635,7 +637,9 @@ window.TECHVAL = {
         "value": 2140.25
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/GrossProfit.json",
+      "raw_urls": {
+       "GrossProfit": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/GrossProfit.json"
+      },
       "source": "filing",
       "tag": "GrossProfit",
       "unit": "usd",
@@ -683,7 +687,9 @@ window.TECHVAL = {
         "value": -63.832
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/OperatingIncomeLoss.json",
+      "raw_urls": {
+       "OperatingIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/OperatingIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "OperatingIncomeLoss",
       "unit": "usd",
@@ -697,7 +703,7 @@ window.TECHVAL = {
       "method": "unavailable",
       "note": null,
       "periods": [],
-      "raw_url": null,
+      "raw_urls": {},
       "source": "default",
       "tag": null,
       "unit": "usd",
@@ -753,7 +759,9 @@ window.TECHVAL = {
         "value": 674.617
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/ShareBasedCompensation.json",
+      "raw_urls": {
+       "ShareBasedCompensation": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/ShareBasedCompensation.json"
+      },
       "source": "filing",
       "tag": "ShareBasedCompensation",
       "unit": "usd",
@@ -801,7 +809,9 @@ window.TECHVAL = {
         "value": 33.08
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/NetIncomeLoss.json",
+      "raw_urls": {
+       "NetIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/NetIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "NetIncomeLoss",
       "unit": "usd",
@@ -849,7 +859,9 @@ window.TECHVAL = {
         "value": 222.037
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json",
+      "raw_urls": {
+       "PaymentsToAcquirePropertyPlantAndEquipment": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json"
+      },
       "source": "filing",
       "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
       "unit": "usd",
@@ -864,7 +876,7 @@ window.TECHVAL = {
       "note": "22.1mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.457047,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
+      "raw_urls": {},
       "source": "derived",
       "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
       "unit": "usd",
@@ -878,7 +890,9 @@ window.TECHVAL = {
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "raw_urls": {
+       "WeightedAverageNumberOfDilutedSharesOutstanding": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001535527/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json"
+      },
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
       "unit": "shares",
@@ -1874,7 +1888,9 @@ window.TECHVAL = {
         "value": 2127.88
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+      "raw_urls": {
+       "RevenueFromContractWithCustomerExcludingAssessedTax": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json"
+      },
       "source": "filing",
       "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
       "unit": "usd",
@@ -1922,7 +1938,9 @@ window.TECHVAL = {
         "value": 1678.54
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/GrossProfit.json",
+      "raw_urls": {
+       "GrossProfit": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/GrossProfit.json"
+      },
       "source": "filing",
       "tag": "GrossProfit",
       "unit": "usd",
@@ -1970,7 +1988,9 @@ window.TECHVAL = {
         "value": 12.782
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/OperatingIncomeLoss.json",
+      "raw_urls": {
+       "OperatingIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/OperatingIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "OperatingIncomeLoss",
       "unit": "usd",
@@ -2018,7 +2038,9 @@ window.TECHVAL = {
         "value": 34.1
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/DepreciationDepletionAndAmortization.json",
+      "raw_urls": {
+       "DepreciationDepletionAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/DepreciationDepletionAndAmortization.json"
+      },
       "source": "filing",
       "tag": "DepreciationDepletionAndAmortization",
       "unit": "usd",
@@ -2075,7 +2097,9 @@ window.TECHVAL = {
         "value": 417.093
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/ShareBasedCompensation.json",
+      "raw_urls": {
+       "ShareBasedCompensation": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/ShareBasedCompensation.json"
+      },
       "source": "filing",
       "tag": "ShareBasedCompensation",
       "unit": "usd",
@@ -2123,7 +2147,9 @@ window.TECHVAL = {
         "value": 97.132
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/NetIncomeLoss.json",
+      "raw_urls": {
+       "NetIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/NetIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "NetIncomeLoss",
       "unit": "usd",
@@ -2171,7 +2197,9 @@ window.TECHVAL = {
         "value": 21.247
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json",
+      "raw_urls": {
+       "PaymentsToAcquirePropertyPlantAndEquipment": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json"
+      },
       "source": "filing",
       "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
       "unit": "usd",
@@ -2186,7 +2214,7 @@ window.TECHVAL = {
       "note": "44.2mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.203606,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
+      "raw_urls": {},
       "source": "derived",
       "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
       "unit": "usd",
@@ -2200,7 +2228,9 @@ window.TECHVAL = {
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "raw_urls": {
+       "WeightedAverageNumberOfDilutedSharesOutstanding": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json"
+      },
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
       "unit": "shares",
@@ -2663,7 +2693,9 @@ window.TECHVAL = {
         "value": 76397.0
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/Revenues.json",
+      "raw_urls": {
+       "Revenues": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/Revenues.json"
+      },
       "source": "filing",
       "tag": "Revenues",
       "unit": "usd",
@@ -2677,7 +2709,7 @@ window.TECHVAL = {
       "method": "unavailable",
       "note": null,
       "periods": [],
-      "raw_url": null,
+      "raw_urls": {},
       "source": "default",
       "tag": null,
       "unit": "usd",
@@ -2725,7 +2757,9 @@ window.TECHVAL = {
         "value": 14758.0
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/OperatingIncomeLoss.json",
+      "raw_urls": {
+       "OperatingIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/OperatingIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "OperatingIncomeLoss",
       "unit": "usd",
@@ -2773,7 +2807,9 @@ window.TECHVAL = {
         "value": 4135.0
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/DepreciationDepletionAndAmortization.json",
+      "raw_urls": {
+       "DepreciationDepletionAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/DepreciationDepletionAndAmortization.json"
+      },
       "source": "filing",
       "tag": "DepreciationDepletionAndAmortization",
       "unit": "usd",
@@ -2830,7 +2866,9 @@ window.TECHVAL = {
         "value": 1160.0
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/ShareBasedCompensation.json",
+      "raw_urls": {
+       "ShareBasedCompensation": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/ShareBasedCompensation.json"
+      },
       "source": "filing",
       "tag": "ShareBasedCompensation",
       "unit": "usd",
@@ -2878,7 +2916,9 @@ window.TECHVAL = {
         "value": 7287.0
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/NetIncomeLoss.json",
+      "raw_urls": {
+       "NetIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/NetIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "NetIncomeLoss",
       "unit": "usd",
@@ -2926,7 +2966,9 @@ window.TECHVAL = {
         "value": 6780.0
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json",
+      "raw_urls": {
+       "PaymentsToAcquirePropertyPlantAndEquipment": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json"
+      },
       "source": "filing",
       "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
       "unit": "usd",
@@ -2941,7 +2983,7 @@ window.TECHVAL = {
       "note": "8,627.0mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.0684901,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + LongTermDebtCurrent.json",
+      "raw_urls": {},
       "source": "derived",
       "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - LiabilitiesCurrent + LongTermDebtCurrent",
       "unit": "usd",
@@ -2955,7 +2997,9 @@ window.TECHVAL = {
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "raw_urls": {
+       "WeightedAverageNumberOfDilutedSharesOutstanding": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json"
+      },
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
       "unit": "shares",
@@ -3855,7 +3899,9 @@ window.TECHVAL = {
         "value": 1459.39
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+      "raw_urls": {
+       "RevenueFromContractWithCustomerExcludingAssessedTax": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json"
+      },
       "source": "filing",
       "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
       "unit": "usd",
@@ -3903,7 +3949,9 @@ window.TECHVAL = {
         "value": 1065.94
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/GrossProfit.json",
+      "raw_urls": {
+       "GrossProfit": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/GrossProfit.json"
+      },
       "source": "filing",
       "tag": "GrossProfit",
       "unit": "usd",
@@ -3951,7 +3999,9 @@ window.TECHVAL = {
         "value": 3.596
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/OperatingIncomeLoss.json",
+      "raw_urls": {
+       "OperatingIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/OperatingIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "OperatingIncomeLoss",
       "unit": "usd",
@@ -3999,7 +4049,9 @@ window.TECHVAL = {
         "value": 11.495
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/DepreciationDepletionAndAmortization.json",
+      "raw_urls": {
+       "DepreciationDepletionAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/DepreciationDepletionAndAmortization.json"
+      },
       "source": "filing",
       "tag": "DepreciationDepletionAndAmortization",
       "unit": "usd",
@@ -4056,7 +4108,9 @@ window.TECHVAL = {
         "value": 286.769
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/ShareBasedCompensation.json",
+      "raw_urls": {
+       "ShareBasedCompensation": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/ShareBasedCompensation.json"
+      },
       "source": "filing",
       "tag": "ShareBasedCompensation",
       "unit": "usd",
@@ -4104,7 +4158,9 @@ window.TECHVAL = {
         "value": 45.374
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/NetIncomeLoss.json",
+      "raw_urls": {
+       "NetIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/NetIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "NetIncomeLoss",
       "unit": "usd",
@@ -4152,7 +4208,9 @@ window.TECHVAL = {
         "value": 4.791
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json",
+      "raw_urls": {
+       "PaymentsToAcquirePropertyPlantAndEquipment": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json"
+      },
       "source": "filing",
       "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
       "unit": "usd",
@@ -4167,7 +4225,7 @@ window.TECHVAL = {
       "note": "16.1mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": 0.0317759,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent.json",
+      "raw_urls": {},
       "source": "derived",
       "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - AvailableForSaleSecuritiesDebtSecuritiesCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent + FinanceLeaseLiabilityCurrent",
       "unit": "usd",
@@ -4181,7 +4239,9 @@ window.TECHVAL = {
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": "day-weighted average, not a sum",
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "raw_urls": {
+       "WeightedAverageNumberOfDilutedSharesOutstanding": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001441816/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json"
+      },
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
       "unit": "shares",
@@ -5144,7 +5204,9 @@ window.TECHVAL = {
         "value": 3352.52
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json",
+      "raw_urls": {
+       "RevenueFromContractWithCustomerExcludingAssessedTax": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/RevenueFromContractWithCustomerExcludingAssessedTax.json"
+      },
       "source": "filing",
       "tag": "RevenueFromContractWithCustomerExcludingAssessedTax",
       "unit": "usd",
@@ -5168,7 +5230,9 @@ window.TECHVAL = {
         "value": 2574.89
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/GrossProfit.json",
+      "raw_urls": {
+       "GrossProfit": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/GrossProfit.json"
+      },
       "source": "filing",
       "tag": "GrossProfit",
       "unit": "usd",
@@ -5192,7 +5256,9 @@ window.TECHVAL = {
         "value": -133.267
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/OperatingIncomeLoss.json",
+      "raw_urls": {
+       "OperatingIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/OperatingIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "OperatingIncomeLoss",
       "unit": "usd",
@@ -5216,7 +5282,9 @@ window.TECHVAL = {
         "value": 148.544
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/DepreciationDepletionAndAmortization.json",
+      "raw_urls": {
+       "DepreciationDepletionAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/DepreciationDepletionAndAmortization.json"
+      },
       "source": "filing",
       "tag": "DepreciationDepletionAndAmortization",
       "unit": "usd",
@@ -5249,7 +5317,9 @@ window.TECHVAL = {
         "value": 821.923
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/ShareBasedCompensation.json",
+      "raw_urls": {
+       "ShareBasedCompensation": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/ShareBasedCompensation.json"
+      },
       "source": "filing",
       "tag": "ShareBasedCompensation",
       "unit": "usd",
@@ -5273,7 +5343,9 @@ window.TECHVAL = {
         "value": -63.179
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/NetIncomeLoss.json",
+      "raw_urls": {
+       "NetIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/NetIncomeLoss.json"
+      },
       "source": "filing",
       "tag": "NetIncomeLoss",
       "unit": "usd",
@@ -5297,7 +5369,9 @@ window.TECHVAL = {
         "value": 277.304
        }
       ],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json",
+      "raw_urls": {
+       "PaymentsToAcquirePropertyPlantAndEquipment": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/PaymentsToAcquirePropertyPlantAndEquipment.json"
+      },
       "source": "filing",
       "tag": "PaymentsToAcquirePropertyPlantAndEquipment",
       "unit": "usd",
@@ -5312,7 +5386,7 @@ window.TECHVAL = {
       "note": "64.9mm of current debt and leases taken back out of current liabilities",
       "pct_of_revenue": -0.399501,
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent.json",
+      "raw_urls": {},
       "source": "derived",
       "tag": "AssetsCurrent - CashAndCashEquivalentsAtCarryingValue - DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent - LiabilitiesCurrent + OperatingLeaseLiabilityCurrent",
       "unit": "usd",
@@ -5326,7 +5400,9 @@ window.TECHVAL = {
       "method": "single filed annual period",
       "note": "day-weighted average, not a sum",
       "periods": [],
-      "raw_url": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json",
+      "raw_urls": {
+       "WeightedAverageNumberOfDilutedSharesOutstanding": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001713683/us-gaap/WeightedAverageNumberOfDilutedSharesOutstanding.json"
+      },
       "source": "filing",
       "tag": "WeightedAverageNumberOfDilutedSharesOutstanding",
       "unit": "shares",
@@ -20108,7 +20184,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "117357c27fa6876b",
+  "engine": "37a4ab59fd997666",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

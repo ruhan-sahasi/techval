@@ -35,6 +35,7 @@ from datetime import date
 
 import pytest
 
+from techval import tags
 from techval.edgar import CompanyFacts, _snap_index, _suffix_products
 
 from conftest import FIXTURES, load_payload
@@ -145,6 +146,84 @@ def test_a_clean_fact_set_with_no_split_reports_none():
         },
     }
     assert CompanyFacts(payload, "NOSPL")._split_factors() == []
+
+
+# (start, end, diluted count, filed), as Booking Holdings and Marin Software filed them.
+BOOKING = [
+    ("2025-01-01", "2025-03-31", 33_093_000, "2025-04-29"),
+    ("2025-04-01", "2025-06-30", 32_619_000, "2025-07-29"),
+    ("2025-01-01", "2025-06-30", 32_855_000, "2025-07-29"),
+    ("2025-01-01", "2025-12-31", 32_639_000, "2026-02-18"),
+    ("2025-01-01", "2025-03-31", 827_000_000, "2026-04-28"),
+    ("2026-01-01", "2026-03-31", 794_000_000, "2026-04-28"),
+    ("2025-04-01", "2025-06-30", 815_000_000, "2026-08-04"),
+    ("2025-01-01", "2025-06-30", 821_000_000, "2026-08-04"),
+    ("2026-01-01", "2026-06-30", 782_000_000, "2026-08-04"),
+]
+MARIN = [
+    ("2023-01-01", "2023-06-30", 17_324_000, "2023-08-08"),
+    ("2023-01-01", "2023-09-30", 17_522_000, "2023-11-13"),
+    ("2023-01-01", "2023-12-31", 17_656_000, "2024-02-23"),
+    ("2023-01-01", "2023-06-30", 2_887_000, "2024-08-01"),
+    ("2024-01-01", "2024-06-30", 3_066_000, "2024-08-01"),
+    ("2023-01-01", "2023-09-30", 2_920_000, "2024-11-12"),
+    ("2024-01-01", "2024-09-30", 3_089_000, "2024-11-12"),
+]
+
+
+def _counts(
+    rows: list[tuple[str, str, int, str]], tag: str = tags.DILUTED_SHARES[0]
+) -> CompanyFacts:
+    """A filer whose only facts are the counts given, diluted unless named."""
+    body = [
+        {"start": start, "end": end, "val": count, "form": "10-Q", "filed": filed}
+        for start, end, count, filed in rows
+    ]
+    gaap = {tag: {"units": {"shares": body}}}
+    return CompanyFacts({"cik": 1, "entityName": "X", "facts": {"us-gaap": gaap}}, "X")
+
+
+@pytest.mark.parametrize(
+    ("rows", "as_of", "count", "split", "filed"),
+    [
+        (BOOKING, date(2026, 6, 30), 796.64, "a 25-for-1", "2026-04-28"),
+        (MARIN, date(2024, 9, 30), 3.069, "a 1-for-6 reverse", "2024-08-01"),
+    ],
+)
+def test_a_split_is_read_at_any_whole_ratio(rows, as_of, count, split, filed):
+    """Booking split 25-for-1 and Marin Software 1-for-6, ratios the list left out.
+
+    Unread, the split left the year mixing the two units: Booking's 2025 at
+    32.6mm shares less a restated first half at 821mm, 13.3mm shares over the
+    twelve months to June 2026 where 796.6mm is the count.
+    """
+    facts = _counts(rows)
+    value, _ = facts.resolve_ttm(
+        "diluted shares", tags.DILUTED_SHARES, as_of, kind="average"
+    )
+    assert value / 1e6 == pytest.approx(count, rel=1e-3)
+    assert facts.split_note() == (
+        f"{split} share split was in effect by the filing of {filed}"
+    )
+
+
+def test_a_split_is_read_from_a_count_tagged_for_both():
+    """A loss-maker may tag one count as basic and diluted, and it splits too."""
+    facts = _counts(MARIN, "WeightedAverageNumberOfShareOutstandingBasicAndDiluted")
+    assert "a 1-for-6 reverse share split" in (facts.split_note() or "")
+
+
+def test_a_count_refiled_in_the_right_unit_is_not_a_split():
+    """DISH filed its counts in thousands for a year, then in shares again."""
+    facts = _counts(
+        [
+            ("2014-01-01", "2014-12-31", 462_076, "2016-02-18"),
+            ("2015-01-01", "2015-12-31", 464_000, "2016-02-18"),
+            ("2014-01-01", "2014-12-31", 462_076_000, "2017-02-22"),
+            ("2015-01-01", "2015-12-31", 464_000_000, "2017-02-22"),
+        ]
+    )
+    assert facts._split_factors() == []
 
 
 def test_two_genuine_splits_at_the_same_ratio_stay_two():

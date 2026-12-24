@@ -334,7 +334,7 @@ def _pick_revenue(
     segment detail, the first tag with an annual consolidated figure is taken and
     the filer is treated as a single segment.
     """
-    ladder = [t for t in tags.REVENUE if isinstance(t, str)]
+    ladder = tags.single(tags.REVENUE)
     for by_segment in (True, False):
         for tag in ladder:
             periods = [
@@ -613,7 +613,7 @@ def build_segments(ticker: str, client, assumptions: Assumptions) -> SegmentRepo
             raise MissingDataError(
                 "segment revenue",
                 ticker=ticker,
-                tags_tried=[t for t in tags.REVENUE if isinstance(t, str)],
+                tags_tried=tags.single(tags.REVENUE),
                 period="over the latest fiscal year",
                 hint=f"{accession} tags no annual revenue, dimensioned or not",
             )
@@ -745,7 +745,7 @@ def _annual_from_facts(
         raise MissingDataError(
             "annual revenue",
             ticker=ticker,
-            tags_tried=[t for t in ladder if isinstance(t, str)],
+            tags_tried=ladder,
             period="over the latest fiscal year",
             hint="neither the instance document nor company facts carry a full year",
         )

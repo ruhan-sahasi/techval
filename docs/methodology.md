@@ -74,6 +74,18 @@ every tag on the ladder, and a revenue series read whole, which is where the
 segment reconciliation finds its consolidated total, comes from the tag whose
 facts run latest rather than from the first tag that has any.
 
+A filer can also tag two figures for the same year, and the one ranked first need
+not be the total. Crown Castle's revenue from contracts leaves out the rent from
+its towers, 697mm against 6,986mm for 2022. Interpublic's leaves out the expenses
+it bills on to clients. Mastercard's was struck before rebates, 24,980mm for 2019
+against net revenue of 16,883mm. The income statement settles which is which,
+because revenue is operating income and every cost, or gross profit and the cost
+of revenue. Read at nine dates from 2012 to 2026, the 229 filers in the cache
+give 152 trailing years whose revenue tags differ. One of those sums equals one
+of the tags in 137 of them, to the dollar, and in 38 it is not the tag ranked
+first. Where no sum settles it the first tag stands, unless another is more than
+ten times larger.
+
 ### 2.2 Absence means two different things
 
 A concept can be missing because the filer has none of it, or because the engine
@@ -127,9 +139,30 @@ nothing for either company.
    share a **start** date, their difference is the tail period. Where they share
    an **end** date, their difference is the head period. Applied repeatedly, this
    recovers discrete quarters that were never filed, including the fourth.
+
+   Revenue, gross interest and share counts are never negative, so a remainder
+   of theirs that is comes from a misfiled figure and is dropped. DISH filed the
+   first quarter of 2011 a second time dated as the whole year. Less the first
+   half that left minus 3,590mm for the second, and revenue of 3,563mm over the
+   twelve months to June 2012. It filed the second half's quarters as well, and
+   those make 14,388mm. Where nothing else covers the year, as with Groupon's
+   2011 revenue filed as 1.61mm, the figure is refused.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.
+4. Where no tag covers the year, read revenue and interest expense across their
+   tags. A filer that changes tags leaves a year that begins under one and ends
+   under another. ASC 606 did this to most filers over 2018: that November, 93
+   of the 168 in the cache then reporting had no revenue tag that covered the
+   year. Electronic Arts and Fiserv did it to themselves in 2026.
+
+   The reading starts from the tag that runs latest and takes in older ones,
+   newest first, until the year is covered. A tag joins only if it is within 2%
+   of the others on every period of the last two years that both report. Cisco's
+   agree to the dollar. AMD restated the first half of 2017 by 5.6% as it
+   changed tags, so its year to September 2018 is refused rather than built on
+   two bases. The provenance names the tags in the order they were used, as in
+   "Revenues then RevenueFromContractWithCustomerExcludingAssessedTax".
 
 A few days of slack are allowed at the window start, because a 13-week fiscal
 quarter does not land on the calendar anniversary.
@@ -167,11 +200,18 @@ roughly 4x flowing straight into equity value.
 
 Splits are detected from the filings themselves, with no external data. Where one
 period carries two filed values whose ratio is within 0.5% of a ratio a board
-would actually declare (2, 3, 4, 5, 10, 20 and the common reverse ratios), that
-is a split. Requiring at least two distinct periods to move by the identical
+would actually declare, that is a split: any whole number of shares for one up to
+fifty, one share for any whole number up to fifty, three for two and five for
+two. Requiring at least two distinct periods to move by the identical
 ratio separates a split from an ordinary restatement, which moves numbers by a
 few percent and not by exactly four. One period moving by exactly four could be a
 typo in one tagged fact. Two could not.
+
+Every whole number is read because boards use them. Booking Holdings split 25 for
+1 in 2026 and files its 2025 count as 32.6mm in one report and restates half of it
+as 821mm in the next. Unread, that is 13.3mm shares over the twelve months to June
+2026, where 796.6mm is the count. A factor of a thousand is left alone: it is a
+filer correcting its units, not a board splitting its shares.
 
 Facts filed before the split's effective date are then restated into current
 units: share counts multiplied by the factor, per-share figures divided by it.
@@ -291,6 +331,23 @@ The control: net income divided by TTM diluted shares must reproduce diluted EPS
 summed from the filings. A gap above 10% is reported, because that is precisely
 what mixing units on either side of a corporate action looks like.
 
+Some filings state the count itself in the wrong unit. XBRL counts shares, and of
+the 229 filers checked 34 have at some time filed a weighted count in thousands or
+millions, or as many times over. Brightcove's last 10-Q gives 44,563 shares for
+the 44,563,000 it had, and BrightView's 10-Qs of early 2022 give a hundred
+trillion. A trailing average that meets one of these mixes units further apart
+than any split leaves them.
+
+**Treatment.** A filing checks itself, since the income and the earnings per share
+it reports for a period make the count. A count more than a factor of three from
+that figure, and within one of it at some power of a thousand, is put in shares,
+and a warning names the filing and how far out it was. The move must also bring
+the count nearer the ones that filer filed correctly, because the wrong unit can
+be the income's: Groupon's first 10-K tags its dollars in thousands and its shares
+as shares. A count with no earnings per share beside it goes the way of the rest
+of its filing. Where the filing gives none at all, as Brightcove's for June 2012,
+the count stays as filed and the control above reports it.
+
 ### 2.5 Averages are not sums
 
 Weighted-average shares outstanding is a duration fact, but it is an average over
@@ -318,6 +375,14 @@ trailing year, it is rebuilt as the basic average plus the dilution filed for th
 latest of those periods, and the provenance and a warning say so. Datadog's
 becomes 355.85mm. A count inside the range is kept as tiled, so the rebuild only
 touches figures no filed count supports.
+
+A company with a net loss has one count, because every potential share is
+anti-dilutive, and many tag it once, as
+`WeightedAverageNumberOfShareOutstandingBasicAndDiluted`. It is read as both the
+basic and the diluted count wherever the two are not filed apart. Of the 105
+filers in the census 31 have used it. Workday, Okta, Shopify and Palo Alto
+Networks are among them, and each was refused at a date in its loss years for
+want of a share count.
 
 ### 2.6 Dimensioned facts, and the instance document
 
@@ -458,16 +523,29 @@ whenever *either* leg fails. That is the Verizon mechanism precisely: the curren
 portion resolved, the long-term portion did not, and the engine printed the
 current portion alone as though it were the whole balance sheet.
 
+Where neither a long-term line nor a total is tagged, the filer has put each kind
+of borrowing on its balance sheet by name, and the kinds are read and added.
+TTEC's long-term debt is `LongTermLineOfCredit`, 855mm at 30 June 2026, and TTEC
+read as debt-free. Cadence's is `UnsecuredLongTermDebt`, 2,481mm, and its 425mm of
+current borrowings passed for the whole. Oracle tags `LongTermNotesAndLoans` in
+the three quarters its 10-K does not cover, and was refused in each. Notes, a
+credit line and a term loan are different borrowings, so they add: where a filer
+tags a total beside them, as Iridium, Equinix and Warner Music have, they come to
+it. A kind that equals the rest together is their total and is read alone. A
+missing current leg is looked for the same way, except beside `LongTermDebt`,
+which may hold it already.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty publishes 16,014mm of
 `SeniorNotes` and 842mm of `SecuredDebt` and no total concept of any kind, so a
 single-tag ladder cannot add its stack up without assuming the pieces do not
-overlap. T-Mobile tags its long-term debt under a dimension the `companyfacts`
+overlap, and at the end of 2019 its `UnsecuredDebt` was its `SeniorNotes`, tagged
+twice. T-Mobile tags its long-term debt under a dimension the `companyfacts`
 API does not return (§2.6). Both stop rather than print a fragment.
 
-What that is worth across the committed census: 81 filers report a material
-long-term debt line or a debt total, and the ladders reach 80 of them. Counting
+What that is worth across the committed census: 82 filers report a material
+long-term debt line or a debt total, and the ladders reach 81 of them. Counting
 any material debt line, current borrowings included, they reach 82 of 83. The
 one they miss is Digital Realty, and it refuses. Microsoft's 66,594mm of finance
 leases, reported only under the combined concept, had been reading as zero. No

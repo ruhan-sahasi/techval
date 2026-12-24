@@ -22,6 +22,7 @@ The companies are chosen for what they break:
 from __future__ import annotations
 
 import atexit
+import copy
 import json
 import os
 import shutil
@@ -100,6 +101,21 @@ def facts_payload(series: dict[str, list[tuple[str, str, float]]]) -> dict:
 
     us_gaap = {tag: {"units": {"USD": [row(*r) for r in rows]}} for tag, rows in series.items()}
     return {"cik": 1, "entityName": "Hand Written Inc", "facts": {"us-gaap": us_gaap}}
+
+
+def part_of_revenue_first(payload: dict, share: float) -> dict:
+    """``payload`` with its revenue under ``Revenues`` and ``share`` of it as contracts.
+
+    The contract tag ranks first on the ladder, so the first reading is a part.
+    """
+    payload = copy.deepcopy(payload)
+    gaap = payload["facts"]["us-gaap"]
+    contracts = "RevenueFromContractWithCustomerExcludingAssessedTax"
+    gaap["Revenues"] = gaap[contracts]
+    rows = gaap[contracts]["units"]["USD"]
+    part = [{**row, "val": row["val"] * share} for row in rows]
+    gaap[contracts] = {"units": {"USD": part}}
+    return payload
 
 
 # A hand-written filer's lines that its example leaves out: None where the

@@ -12,6 +12,7 @@ valuation path already needs: nothing from comps, the merger or the peer model.
 from __future__ import annotations
 
 import math
+import re
 from collections.abc import Sequence
 from datetime import date
 from typing import Any
@@ -109,10 +110,10 @@ def _periods(text: str) -> list[tuple[date, date]]:
 
 def _derivation(facts: CompanyFacts, tag: str, periods: list[tuple[date, date]], scale: float) -> list[dict]:
     """Each period a trailing figure was built from: filed, or recovered by subtraction."""
-    if not tag or tag == "-" or " then " in tag:
+    if not tag or tag == "-":
         return []
     try:
-        known = {(f.start, f.end): f for f in derive_periods(facts.facts(tag)) if f.start}
+        known = {(f.start, f.end): f for f in derive_periods(facts.series(tag))}
     except TechvalError:
         return []
     def entry(f) -> dict:
@@ -143,10 +144,10 @@ def _derivation(facts: CompanyFacts, tag: str, periods: list[tuple[date, date]],
     return out
 
 
-def _concept_url(cik: int, tag: str) -> str | None:
-    if not tag or tag == "-" or " then " in tag:
-        return None
-    return f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/us-gaap/{tag}.json"
+def _concept_urls(cik: int, tag: str) -> dict[str, str]:
+    """Where the SEC serves the facts of each tag a line was read from."""
+    served = f"https://data.sec.gov/api/xbrl/companyconcept/CIK{cik:010d}/us-gaap"
+    return {name: f"{served}/{name}.json" for name in re.findall(r"\b[A-Z]\w+", tag)}
 
 
 def statement_section(fin: Financials, facts: CompanyFacts, short_name: str | None = None) -> dict:
@@ -185,7 +186,8 @@ def statement_section(fin: Financials, facts: CompanyFacts, short_name: str | No
             row["periods"] = [] if unit == "shares" else _derivation(
                 facts, r["tag"], _periods(r["period"]), 1e6
             )
-            row["raw_url"] = _concept_url(fin.cik, r["tag"])
+            filed = row["source"] == "filing"
+            row["raw_urls"] = _concept_urls(fin.cik, r["tag"]) if filed else {}
         lines.append(row)
     provenance = [
         {k: (None if v in ("-", "") else v) for k, v in p.as_row().items()}
