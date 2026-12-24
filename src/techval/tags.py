@@ -97,10 +97,21 @@ NET_INCOME = [
     "NetIncomeLossAvailableToCommonStockholdersBasic",
 ]
 
-PRETAX_INCOME = [
+_PRETAX_TAGS = (
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
-    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+)
+
+# Most filers moved from the second to the first in 2021. Oracle and PayPal tag
+# neither, only the parts earned at home and abroad, which count together or not
+# at all.
+PRETAX_INCOME = [
+    *_PRETAX_TAGS,
+    Renamed(*_PRETAX_TAGS),
+    (
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
+    ),
 ]
 
 TAX_EXPENSE = ["IncomeTaxExpenseBenefit"]

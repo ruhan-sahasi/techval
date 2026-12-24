@@ -26,6 +26,7 @@
    ],
    "2026-12-24": [
     "AdjustmentForAmortization",
+    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
     "InterestAndDebtExpense",
     "InterestCostsCapitalized",
     "InterestExpenseOperating",
@@ -781,6 +782,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "InvestmentIncomeInterestAndDividend",
@@ -1507,6 +1509,7 @@
    "Depreciation",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseDebt",
    "LeaseCost",
@@ -1564,6 +1567,7 @@
    "DepreciationDepletionAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "InvestmentIncomeInterest",
@@ -1594,6 +1598,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseDebt",
    "InterestExpenseNonoperating",
@@ -1827,6 +1832,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "LiabilitiesCurrent",
@@ -2254,6 +2260,7 @@
    "FinanceLeaseLiabilityCurrent",
    "FinanceLeaseLiabilityNoncurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
    "InvestmentIncomeInterest",
@@ -2598,6 +2605,7 @@
    "DebtLongtermAndShorttermCombinedAmount",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
@@ -2726,6 +2734,7 @@
    "DepreciationDepletionAndAmortization",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "LiabilitiesCurrent",
@@ -3141,6 +3150,7 @@
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
    "LiabilitiesCurrent",
@@ -3501,6 +3511,7 @@
   "PRETAX_INCOME": [
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
   ],
   "RECEIVABLES": [
@@ -3816,6 +3827,12 @@
    "live_filers": 87,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign": {
+   "filers": 101,
+   "live_filers": 13,
+   "newest_end": "2026-07-31",
+   "newest_filer": "INTU"
   },
   "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments": {
    "filers": 67,

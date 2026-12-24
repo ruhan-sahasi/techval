@@ -1186,6 +1186,43 @@ def test_a_genuinely_debt_free_filer_still_resolves_zero(ddog):
     assert not [w for w in ddog.warnings if "refused" in w]
 
 
+def _read_pretax(filed: dict, as_of: date) -> float | None:
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
+
+
+DOMESTIC = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic"
+FOREIGN = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign"
+
+
+def test_pre_tax_income_filed_in_two_parts_is_their_sum():
+    """Oracle tags no total, and its 8,693mm at home was read as all of it.
+
+    Against 2,467mm of tax that made its effective rate 28%, and it is 13%.
+    """
+    year = ("2025-06-01", "2026-05-31")
+    filed = {DOMESTIC: [(*year, 8693e6)], FOREIGN: [(*year, 10861e6)]}
+    assert _read_pretax(filed, date(2026, 5, 31)) == pytest.approx(19554.0)
+
+
+def test_the_domestic_part_alone_is_not_pre_tax_income():
+    filed = {DOMESTIC: [("2025-06-01", "2026-05-31", 8693e6)]}
+    assert _read_pretax(filed, date(2026, 5, 31)) is None
+
+
+def test_pre_tax_income_is_read_across_its_two_tags():
+    """NVIDIA changed tags within its fiscal 2022, as most filers did in 2021."""
+    former, current = tags.PRETAX_INCOME[1], tags.PRETAX_INCOME[0]
+    filed = {
+        former: [
+            ("2020-01-27", "2020-10-25", 2939e6),
+            ("2020-01-27", "2021-01-31", 4409e6),
+        ],
+        current: [("2021-02-01", "2021-10-31", 7076e6)],
+    }
+    assert _read_pretax(filed, date(2021, 10, 31)) == pytest.approx(8546.0)
+
+
 def test_a_filer_with_no_operating_income_tag_gets_ebit_from_pre_tax_income():
     """IBM files income before tax and interest expense, and no OperatingIncomeLoss at all."""
     payload = load_payload("DDOG")

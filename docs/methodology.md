@@ -150,12 +150,12 @@ nothing for either company.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.
-4. Where no tag covers the year, read revenue, interest expense, operating cash
-   flow, capital spending and the share counts across their tags. A filer that
-   changes tags leaves a year that begins under one and ends under another. ASC
-   606 did this to most filers over 2018: that November, 93 of the 168 in the
-   cache then reporting had no revenue tag that covered the year. Electronic Arts
-   and Fiserv did it to themselves in 2026.
+4. Where no tag covers the year, read revenue, pre-tax income, interest expense,
+   operating cash flow, capital spending and the share counts across their tags. A
+   filer that changes tags leaves a year that begins under one and ends under
+   another. ASC 606 did this to most filers over 2018: that November, 93 of the
+   168 in the cache then reporting had no revenue tag that covered the year.
+   Electronic Arts and Fiserv did it to themselves in 2026.
 
    The reading starts from the tag that runs latest and takes in older ones,
    newest first, until the year is covered. A tag joins only if it is within 2%
