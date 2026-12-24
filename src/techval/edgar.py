@@ -1247,6 +1247,22 @@ class CompanyFacts:
             else:
                 yield " + ".join(entry), self._composite_series(entry)
 
+    def _latest_year(
+        self, ladder: Iterable[str | tuple[str, ...]], as_of: date
+    ) -> tuple[Fact, str] | None:
+        """The latest fiscal year filed on any rung, and the rung it is on.
+
+        Latest rather than first, because a rung the filer stopped tagging keeps
+        its last annual figure forever, and taken in ladder order it would beat
+        this year's on a lower rung. Ladder order breaks a tie.
+        """
+        years = [
+            (year, name)
+            for name, facts in self._readings(ladder, as_of)
+            if (year := latest_annual(facts, as_of)) is not None
+        ]
+        return max(years, key=lambda found: found[0].end, default=None)
+
     def resolve_ttm(
         self,
         concept: str,
@@ -1278,6 +1294,12 @@ class CompanyFacts:
 
         ``positive`` says the concept is never below zero, which goes without
         saying for an average and a gross expense; see ``derive_periods``.
+
+        ``allow_annual_fallback`` takes the latest fiscal year for a concept the
+        filer reports only annually. A year over before the trailing one began
+        covers none of it and is not read: Workday last tagged
+        DepreciationAndAmortization for the year to January 2019, and its 198.1mm
+        stood in the EBITDA of every statement for the seven years after.
         """
         ladder = list(ladder)
         names = [
@@ -1323,22 +1345,21 @@ class CompanyFacts:
             if name in names:
                 partial.append(name)
 
-        if allow_annual_fallback:
-            # The latest year on any rung, ladder order breaking ties. A rung the
-            # filer stopped tagging keeps its last annual figure forever, and
-            # taken in ladder order it would beat this year's on a lower rung.
-            latest = None
-            for name, facts in self._readings(ladder, as_of):
-                fy = latest_annual(facts, as_of) if facts else None
-                if fy is not None and (latest is None or fy.end > latest[0].end):
-                    latest = (fy, name)
-            if latest is not None:
-                fy, name = latest
+        lapsed = None
+        if allow_annual_fallback and (latest := self._latest_year(ladder, as_of)):
+            fy, name = latest
+            year = f"{fy.start}..{fy.end}"
+            if fy.end <= as_of - timedelta(days=364 - _WINDOW_SLACK):
+                lapsed = (
+                    f"last reported for {year}, which was over before the trailing "
+                    "twelve months began"
+                )
+            else:
                 return fy.val, Provenance(
                     concept=concept,
                     tag=name,
                     method="latest filed fiscal year, not trailing twelve months",
-                    periods=[f"{fy.start}..{fy.end}"],
+                    periods=[year],
                     forms=[fy.form],
                     filed=str(fy.filed),
                     tags_tried=names,
@@ -1351,7 +1372,11 @@ class CompanyFacts:
 
         if not required:
             return None, Provenance(
-                concept=concept, tag=None, method="unavailable", tags_tried=names
+                concept=concept,
+                tag=None,
+                method="unavailable",
+                tags_tried=names,
+                note=lapsed,
             )
 
         hint = _NO_TAG_IN_FACTS

@@ -170,7 +170,11 @@ quarter does not land on the calendar anniversary.
 When a concept still cannot be tiled, the engine either raises, or for
 non-critical items falls back to the most recent full fiscal year and says so in
 both the provenance record and a warning. Operating lease cost is the usual case:
-several filers disclose it only annually.
+several filers disclose it only annually. The year has to reach into the trailing
+one. A tag its filer has dropped keeps its last annual figure forever: Workday's
+`DepreciationAndAmortization` stops at 198.1mm for the year to January 2019, which
+says nothing about the twelve months to July 2026. A line with only such a year
+behind it is left blank, and the provenance record gives the last year reported.
 
 Some concepts are simply not there. Where a filer publishes no combined
 depreciation and amortisation line, the ladder tries summing the components, but

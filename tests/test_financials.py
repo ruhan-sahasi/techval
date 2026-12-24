@@ -26,7 +26,7 @@ from techval.financials import (
     build_financials,
 )
 
-from conftest import load_facts, load_payload, part_of_revenue_first
+from conftest import facts_payload, load_facts, load_payload, part_of_revenue_first
 
 
 def _fact(start: str, end: str, val: float, tag="X", form="10-Q", filed="2026-01-01"):
@@ -1277,6 +1277,40 @@ def test_the_annual_fallback_takes_the_latest_year_on_any_rung():
     fin = build_financials("DIS", facts=CompanyFacts(payload, "DIS", knowledge_date=date(2024, 5, 7)))
     assert fin.operating_lease_cost == pytest.approx(1318.0)
     assert fin.provenance["operating lease cost"].periods == ["2022-10-02..2023-09-30"]
+
+
+def test_a_year_over_before_the_trailing_one_began_is_not_read_for_it():
+    """Workday last tagged DepreciationAndAmortization for the year to January 2019.
+
+    Its statements to July 2026 took that 198.1mm as the trailing year's, so the
+    EBITDA of a company with 10.2bn of revenue held the depreciation of one with 2.8bn.
+    """
+    filed = {"DepreciationAndAmortization": [("2018-02-01", "2019-01-31", 198.1e6)]}
+    value, source = CompanyFacts(facts_payload(filed), "WDAY").resolve_ttm(
+        "D&A", tags.DA, date(2026, 7, 31), required=False, allow_annual_fallback=True
+    )
+    assert value is None
+    assert (source.tag, source.method) == (None, "unavailable")
+    assert source.note == (
+        "last reported for 2018-02-01..2019-01-31, which was over before the "
+        "trailing twelve months began"
+    )
+
+
+@pytest.mark.parametrize(
+    "start, end, read",
+    [
+        ("2024-10-01", "2025-09-30", True),  # three months of it are in that year
+        ("2024-07-01", "2025-06-30", False),  # it ended the day before that year began
+        ("2024-06-30", "2025-06-28", False),  # the same, on a 52-week calendar
+    ],
+)
+def test_a_fiscal_year_must_reach_into_the_trailing_one(start, end, read):
+    filed = facts_payload({"ShareBasedCompensation": [(start, end, 40e6)]})
+    value, _ = CompanyFacts(filed, "X").resolve_ttm(
+        "SBC", tags.SBC, date(2026, 6, 30), required=False, allow_annual_fallback=True
+    )
+    assert value == (40e6 if read else None)
 
 
 def test_a_profitable_filer_with_no_diluted_count_is_refused():
