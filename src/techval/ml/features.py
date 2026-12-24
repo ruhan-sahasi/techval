@@ -670,7 +670,7 @@ def _live_series(facts: CompanyFacts, ladder: Sequence[str]) -> list[Fact]:
     """
     best: list[Fact] = []
     best_end: date | None = None
-    for tag in ladder:
+    for tag in tags.single(ladder):
         series = [f for f in facts.facts(tag) if not f.is_instant]
         if not series:
             continue
@@ -689,8 +689,9 @@ def _period_ends(facts: CompanyFacts) -> list[date]:
     pooled across every revenue tag in the ladder, so a filer mid-migration keeps
     the anchors that sit on either side of the change.
     """
+    ladder = tags.single(tags.REVENUE)
     return sorted(
-        {f.end for tag in tags.REVENUE for f in facts.facts(tag) if not f.is_instant}
+        {f.end for tag in ladder for f in facts.facts(tag) if not f.is_instant}
     )
 
 

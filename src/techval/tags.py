@@ -17,6 +17,8 @@ than ``ShortTermInvestments``.
 
 from __future__ import annotations
 
+from typing import Iterable
+
 
 class Renamed(tuple):
     """One concept a filer moved from one tag to the next, read as one series.
@@ -24,7 +26,9 @@ class Renamed(tuple):
     Unlike a composite tuple, whose tags are parts to be added, these name the
     same figure. The new tag carries the periods after the switch and, from the
     next annual report, their comparatives; the old one keeps the periods
-    before. Across the switch neither covers a trailing year on its own.
+    before. Across the switch neither covers a trailing year on its own. Which
+    of them a filer's year is read across, and whether they do name one figure
+    there, is settled by the facts: see ``CompanyFacts.resolve_ttm``.
     """
 
     def __new__(cls, *names: str) -> "Renamed":
@@ -32,10 +36,6 @@ class Renamed(tuple):
 
     def __getnewargs__(self) -> tuple[str, ...]:
         return tuple(self)
-
-    @property
-    def name(self) -> str:
-        return " then ".join(self)
 
 
 class Kinds(tuple):
@@ -54,15 +54,24 @@ class Kinds(tuple):
         return tuple(self)
 
 
+def single(ladder: Iterable[str | tuple[str, ...]]) -> list[str]:
+    """A ladder's tags that are read one at a time, its other entries left out."""
+    return [entry for entry in ladder if isinstance(entry, str)]
+
+
 # --- income statement -------------------------------------------------------
 
-REVENUE = [
+_REVENUE_TAGS = (
     "RevenueFromContractWithCustomerExcludingAssessedTax",
     "RevenueFromContractWithCustomerIncludingAssessedTax",
     "Revenues",
     "SalesRevenueNet",
     "SalesRevenueServicesNet",
-]
+)
+
+# ASC 606 retired the last two over 2018, so for most of that year and the next
+# a filer's trailing twelve months began under one tag and ended under another.
+REVENUE = [*_REVENUE_TAGS, Renamed(*_REVENUE_TAGS)]
 
 # A revenue tag reporting more than ten times another tag's figure for the same
 # window is the total and the other is a component. Ten rather than two: the

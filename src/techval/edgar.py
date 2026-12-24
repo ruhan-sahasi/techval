@@ -53,7 +53,7 @@ from typing import Any, Collection, Iterable, Iterator, NamedTuple, Sequence
 import requests
 
 from . import former_tickers
-from .tags import EPS_DILUTED, NET_INCOME, Kinds, Renamed
+from .tags import EPS_DILUTED, NET_INCOME, Kinds, Renamed, single
 from .errors import DataSourceError, MissingDataError, StaleDataError
 from .prose import listed, with_article
 
@@ -1116,7 +1116,7 @@ class CompanyFacts:
         the retired one and every period read from it stops years back. Where
         two tags run to the same end, the earlier on the ladder wins.
         """
-        ladder = list(ladder)
+        ladder = single(ladder)
         best: tuple[date, str, list[Fact]] | None = None
         for tag in ladder:
             facts = [f for f in self.facts(tag) if not f.is_instant]
@@ -1163,45 +1163,72 @@ class CompanyFacts:
             )
         return sorted(out, key=lambda f: (f.start or f.end, f.end))
 
-    def _renamed_series(self, names: Renamed) -> list[Fact]:
-        """A concept filed under successive tags, as one series.
+    def _across_tags(
+        self, names: Renamed, as_of: date
+    ) -> Iterator[tuple[str, list[Fact]]]:
+        """One figure filed under successive tags, read across one more at a time.
 
-        Every period either tag carries is kept. Where both carry one, the rule
-        that picks between two filings of one tag picks here too: an audited
-        periodic report first, then the later filing.
+        It starts from the tag that runs latest and takes in the others newest
+        first, so the year is read across as few of them as will cover it. A tag
+        joins only where it agrees with those before it on every period of the
+        last two years that both report. Where they differ, the filer restated the
+        figure as it changed the tag, or one tag is a part of the other, and a
+        year made out of both would be neither. Where they agree the older tag's
+        figure is kept, so that a year and the nine months taken out of it come
+        from the same set of filings. Sizes are compared, since a filer can sign
+        an expense either way.
         """
-        best: dict[tuple[date | None, date], Fact] = {}
+        series: dict[str, dict[tuple[date | None, date], Fact]] = {}
         for name in names:
-            for f in self.facts(name):
-                if f.is_instant:
-                    continue
-                key, prev = (f.start, f.end), best.get((f.start, f.end))
-                if prev is None or (self._rank(f.form), -f.filed.toordinal()) < (
-                    self._rank(prev.form),
-                    -prev.filed.toordinal(),
-                ):
-                    best[key] = f
-        return sorted(best.values(), key=lambda f: (f.end, f.days))
+            filed = {
+                (f.start, f.end): f
+                for f in self.facts(name)
+                if not f.is_instant and f.end <= as_of + timedelta(days=_WINDOW_SLACK)
+            }
+            if filed:
+                series[name] = filed
+        newest_first = sorted(
+            series,
+            key=lambda n: max((f.end, f.days, abs(f.val)) for f in series[n].values()),
+            reverse=True,
+        )
+        joined: dict[tuple[date | None, date], Fact] = {}
+        used: list[str] = []
+        for name in newest_first:
+            older = series[name]
+            both = [
+                (abs(joined[period].val), abs(older[period].val))
+                for period in joined.keys() & older.keys()
+                if period[1] > as_of - timedelta(days=730)
+            ]
+            if any(abs(a - b) > _SAME_FIGURE * max(a, b) for a, b in both):
+                continue
+            joined |= older
+            used.insert(0, name)
+            if len(used) > 1:
+                yield " then ".join(used), list(joined.values())
 
-    def _entry_series(self, entry: str | tuple[str, ...]) -> list[Fact]:
-        """A ladder entry's duration facts: the tag's own, a renamed concept's
-        across its tags, or a composite's sum."""
-        if isinstance(entry, str):
-            return [f for f in self.facts(entry) if not f.is_instant]
-        if isinstance(entry, Renamed):
-            return self._renamed_series(entry)
-        return self._composite_series(entry)
+    def _readings(
+        self, ladder: Iterable[str | tuple[str, ...]], as_of: date
+    ) -> Iterator[tuple[str, list[Fact]]]:
+        """Each way a ladder can be read, in order, named, with its duration facts."""
+        for entry in ladder:
+            if isinstance(entry, str):
+                yield entry, [f for f in self.facts(entry) if not f.is_instant]
+            elif isinstance(entry, Renamed):
+                yield from self._across_tags(entry, as_of)
+            else:
+                yield " + ".join(entry), self._composite_series(entry)
 
     def _largest_covering(
         self,
-        entries: Sequence[str | tuple[str, ...]],
-        names: Sequence[str],
+        readings: Iterable[tuple[str, list[Fact]]],
         as_of: date,
         kind: str,
         incumbent: float,
         guard: float,
     ) -> tuple[str, tuple[float, list["Fact"], str], float] | None:
-        """The lower-ranked ladder entry that dwarfs the incumbent, if any.
+        """The lower-ranked reading that dwarfs the incumbent, if any.
 
         Returns the winning name, its trailing-twelve-months resolution and the
         incumbent it beat. Only a strictly positive incumbent can be beaten: a
@@ -1211,8 +1238,7 @@ class CompanyFacts:
         if incumbent <= 0:
             return None
         best: tuple[str, tuple[float, list[Fact], str], float] | None = None
-        for entry, name in zip(entries, names):
-            facts = self._entry_series(entry)
+        for name, facts in readings:
             if not facts:
                 continue
             got = trailing_twelve_months(facts, as_of, kind=kind, positive=True)
@@ -1247,8 +1273,9 @@ class CompanyFacts:
         A ladder entry only wins if it can actually cover the window. A tag that
         exists but whose facts stop two years ago is skipped, exactly as for
         balance-sheet concepts -- otherwise the first tag with any history at all
-        wins and the concept silently fails. Entries may be a single tag or a
-        tuple of tags to be summed.
+        wins and the concept silently fails. Entries may be a single tag, a tuple
+        of tags to be summed, or a ``Renamed`` figure whose tags are read as one
+        series where they agree; see ``_across_tags``.
 
         ``component_guard`` handles the one failure the ladder cannot: a higher
         ranked tag that is not the total at all. Set it and every remaining
@@ -1273,22 +1300,20 @@ class CompanyFacts:
         """
         ladder = list(ladder)
         names = [
-            t if isinstance(t, str) else t.name if isinstance(t, Renamed) else " + ".join(t)
-            for t in ladder
+            entry if isinstance(entry, str) else " + ".join(entry)
+            for entry in ladder
+            if not isinstance(entry, Renamed)
         ]
         partial: list[str] = []
         # Never below zero: a share count, and a total the guard is asked for on.
         # So is a gross expense, entry by entry below.
         positive = kind == "average" or component_guard is not None
 
-        for index, (entry, name) in enumerate(zip(ladder, names)):
-            facts = self._entry_series(entry)
+        readings = self._readings(ladder, as_of)
+        for name, facts in readings:
             if not facts:
                 continue
-            # A renamed concept is read as a size where every tag it spans is.
-            gross = name in magnitude or (
-                isinstance(entry, Renamed) and all(t in magnitude for t in entry)
-            )
+            gross = all(f.tag in magnitude for f in facts)
             signed = gross and any(f.val < 0 for f in facts)
             if signed:
                 facts = [replace(f, val=abs(f.val)) for f in facts]
@@ -1301,13 +1326,9 @@ class CompanyFacts:
                     "day-weighted average, not a sum" if kind == "average" else None
                 )
                 if component_guard is not None:
+                    # What is left of the readings ranks below this one.
                     swapped = self._largest_covering(
-                        ladder[index + 1 :],
-                        names[index + 1 :],
-                        as_of,
-                        kind,
-                        value,
-                        component_guard,
+                        readings, as_of, kind, value, component_guard
                     )
                     if swapped is not None:
                         beaten, name = name, swapped[0]
@@ -1335,15 +1356,15 @@ class CompanyFacts:
                     misfiled=frozenset().union(*(t.misfiled for t in tiles)),
                     note=note,
                 )
-            partial.append(name)
+            if name in names:
+                partial.append(name)
 
         if allow_annual_fallback:
             # The latest year on any rung, ladder order breaking ties. A rung the
             # filer stopped tagging keeps its last annual figure forever, and
             # taken in ladder order it would beat this year's on a lower rung.
             latest = None
-            for entry, name in zip(ladder, names):
-                facts = self._entry_series(entry)
+            for name, facts in self._readings(ladder, as_of):
                 fy = latest_annual(facts, as_of) if facts else None
                 if fy is not None and (latest is None or fy.end > latest[0].end):
                     latest = (fy, name)
@@ -1477,8 +1498,22 @@ def derive_periods(
     return sorted(known.values(), key=lambda f: (f.start or f.end, f.end))
 
 
+# How far a tiling may miss either end of its window, in days; see cover_window.
+_WINDOW_SLACK = 8
+
+# Two tags are one figure where they are this close on each period both report.
+# Read at eight dates from 2012 to 2024, 229 filers' revenue took 151 years
+# across tags that a later filing gives whole under one. Of those, 149 are this
+# close to it, and the other two were restated in between.
+_SAME_FIGURE = 0.02
+
+
 def cover_window(
-    facts: list[Fact], window_start: date, window_end: date, *, slack_days: int = 8
+    facts: list[Fact],
+    window_start: date,
+    window_end: date,
+    *,
+    slack_days: int = _WINDOW_SLACK,
 ) -> list[Fact] | None:
     """Tile ``[window_start, window_end]`` with contiguous, non-overlapping periods.
 

@@ -99,9 +99,8 @@ def balance_sheet_date(facts: CompanyFacts) -> date | None:
 
     The end of the most recent period for which it reported revenue.
     """
-    ends = [
-        f.end for tag in tags.REVENUE for f in facts.facts(tag) if not f.is_instant
-    ]
+    ladder = tags.single(tags.REVENUE)
+    ends = [f.end for tag in ladder for f in facts.facts(tag) if not f.is_instant]
     return max(ends) if ends else None
 
 

@@ -138,6 +138,19 @@ nothing for either company.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.
+4. Where no tag covers the year, read revenue and interest expense across their
+   tags. A filer that changes tags leaves a year that begins under one and ends
+   under another. ASC 606 did this to most filers over 2018: that November, 93
+   of the 168 in the cache then reporting had no revenue tag that covered the
+   year. Electronic Arts and Fiserv did it to themselves in 2026.
+
+   The reading starts from the tag that runs latest and takes in older ones,
+   newest first, until the year is covered. A tag joins only if it is within 2%
+   of the others on every period of the last two years that both report. Cisco's
+   agree to the dollar. AMD restated the first half of 2017 by 5.6% as it
+   changed tags, so its year to September 2018 is refused rather than built on
+   two bases. The provenance names the tags in the order they were used, as in
+   "Revenues then RevenueFromContractWithCustomerExcludingAssessedTax".
 
 A few days of slack are allowed at the window start, because a 13-week fiscal
 quarter does not land on the calendar anniversary.

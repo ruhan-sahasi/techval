@@ -7,7 +7,7 @@ from datetime import date
 import pytest
 
 from techval import tags
-from techval.edgar import CompanyFacts
+from techval.edgar import CompanyFacts, Provenance
 from techval.errors import MissingDataError
 
 from conftest import facts_payload, load_payload
@@ -70,6 +70,78 @@ def test_two_tags_running_to_the_same_end_keep_the_ladders_order():
     )
     tag, _, _ = facts.resolve_duration_series(tags.REVENUE)
     assert tag == "RevenueFromContractWithCustomerExcludingAssessedTax"
+
+
+# As filed by November 2018, in millions: the first quarters under the revenue tag
+# ASC 606 brought in, and the year before them under the old ones.
+_NEW = "RevenueFromContractWithCustomerExcludingAssessedTax"
+CISCO = {
+    _NEW: [
+        ("2017-07-30", "2017-10-28", 12_136.0),
+        ("2018-07-29", "2018-10-27", 13_072.0),
+    ],
+    "Revenues": [
+        ("2017-07-30", "2017-10-28", 12_136.0),
+        ("2017-07-30", "2018-07-28", 49_330.0),
+    ],
+    "SalesRevenueNet": [
+        ("2017-07-30", "2017-10-28", 12_136.0),
+        ("2017-07-30", "2018-04-28", 36_486.0),
+    ],
+}
+AMD = {
+    _NEW: [
+        ("2017-01-01", "2017-07-01", 2_329.0),
+        ("2017-01-01", "2017-09-30", 3_913.0),
+        ("2018-01-01", "2018-09-29", 5_056.0),
+    ],
+    "SalesRevenueNet": [
+        ("2017-01-01", "2017-07-01", 2_206.0),
+        ("2017-01-01", "2017-09-30", 3_849.0),
+        ("2017-01-01", "2017-12-30", 5_329.0),
+    ],
+}
+# Services alone, which is part of the line above it and not another name for it.
+CISCO_SERVICES = {
+    _NEW: CISCO[_NEW],
+    "SalesRevenueServicesNet": [
+        ("2017-07-30", "2017-10-28", 3_082.0),
+        ("2017-07-30", "2018-07-28", 12_621.0),
+    ],
+}
+
+
+def _trailing_revenue(filed: dict, as_of: date) -> tuple[float | None, Provenance]:
+    facts = CompanyFacts(facts_payload(filed), "X")
+    return facts.resolve_ttm("revenue", tags.REVENUE, as_of, required=False)
+
+
+def test_a_year_of_revenue_is_read_across_a_change_of_tag():
+    """No tag of Cisco's covers the twelve months to October 2018.
+
+    Two that agree on the quarter they share do, and the provenance names them.
+    """
+    revenue, source = _trailing_revenue(CISCO, date(2018, 10, 27))
+    assert revenue == pytest.approx(49_330.0 + 13_072.0 - 12_136.0)
+    assert source.tag == f"Revenues then {_NEW}"
+    assert source.tags_tried == tags.single(tags.REVENUE)
+
+
+@pytest.mark.parametrize(
+    ("filed", "as_of"),
+    [
+        pytest.param(AMD, date(2018, 9, 29), id="restated"),
+        pytest.param(CISCO_SERVICES, date(2018, 10, 27), id="a part of it"),
+    ],
+)
+def test_two_tags_that_disagree_are_not_joined(filed, as_of):
+    """AMD restated 2017 for ASC 606: its first half by 5.6%, its nine months by 1.7%.
+
+    So the full year before the change is on a basis the nine months after it are
+    not. Cisco's services are the part of its revenue that is not products.
+    """
+    revenue, _ = _trailing_revenue(filed, as_of)
+    assert revenue is None
 
 
 def test_a_misdated_year_leaves_no_negative_half():

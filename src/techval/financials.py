@@ -836,12 +836,13 @@ def _balance_sheet_date(facts: CompanyFacts, ticker: str) -> date:
     the whole valuation to whenever that tag was retired, then pull a balance
     sheet to match. The result looks entirely normal and is years stale.
     """
-    ends = [f.end for tag in tags.REVENUE for f in facts.facts(tag) if not f.is_instant]
+    ladder = tags.single(tags.REVENUE)
+    ends = [f.end for tag in ladder for f in facts.facts(tag) if not f.is_instant]
     if not ends:
         raise MissingDataError(
             "revenue",
             ticker=ticker,
-            tags_tried=list(tags.REVENUE),
+            tags_tried=ladder,
             hint="no revenue tag in the ladder is reported by this filer",
         )
     return max(ends)
