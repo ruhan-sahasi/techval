@@ -154,7 +154,16 @@ CAPEX = [
     "PaymentsForCapitalImprovements",
 ]
 
-CFO = ["NetCashProvidedByUsedInOperatingActivities"]
+_CFO_TAGS = (
+    "NetCashProvidedByUsedInOperatingActivities",
+    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+)
+
+# The whole first: the second leaves out the cash of a business the filer has sold
+# or is selling, where it files both, as eBay does. Most who file it file nothing
+# else, Apple, Cisco and Booking for years among them, and most of those moved to
+# the first over 2018.
+CFO = [*_CFO_TAGS, Renamed(*_CFO_TAGS)]
 
 # --- shares -----------------------------------------------------------------
 

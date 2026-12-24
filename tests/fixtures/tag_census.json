@@ -23,6 +23,9 @@
     "SeniorNotesCurrent",
     "UnsecuredLongTermDebt",
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
+   ],
+   "2026-12-24": [
+    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
    ]
   }
  },
@@ -375,6 +378,7 @@
    "LongTermDebtCurrent",
    "LongTermDebtNoncurrent",
    "NetCashProvidedByUsedInOperatingActivities",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
@@ -1037,6 +1041,7 @@
    "LongTermDebtAndCapitalLeaseObligations",
    "LongTermDebtCurrent",
    "NetCashProvidedByUsedInOperatingActivities",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
@@ -1153,6 +1158,7 @@
    "LongTermDebtAndCapitalLeaseObligationsCurrent",
    "LongTermDebtCurrent",
    "LongTermDebtNoncurrent",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "OperatingIncomeLoss",
    "ProfitLoss",
@@ -2731,6 +2737,7 @@
    "LiabilitiesCurrent",
    "LongTermDebtAndCapitalLeaseObligations",
    "MinorityInterest",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
@@ -3238,6 +3245,7 @@
  },
  "ladders": {
   "BASIC_SHARES": [
+   "WeightedAverageNumberOfShareOutstandingBasicAndDiluted",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CAPEX": [
@@ -3251,7 +3259,8 @@
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents"
   ],
   "CFO": [
-   "NetCashProvidedByUsedInOperatingActivities"
+   "NetCashProvidedByUsedInOperatingActivities",
+   "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
   ],
   "CONVERTIBLE_CURRENT": [
    "ConvertibleDebtCurrent",
@@ -3264,8 +3273,7 @@
   ],
   "COST_OF_REVENUE": [
    "CostOfGoodsAndServicesSold",
-   "CostOfRevenue",
-   "CostOfServices"
+   "CostOfRevenue"
   ],
   "CURRENT_ASSETS": [
    "AssetsCurrent"
@@ -3351,12 +3359,14 @@
    "DeferredRevenueNoncurrent"
   ],
   "DILUTED_SHARES": [
-   "WeightedAverageNumberOfDilutedSharesOutstanding"
+   "WeightedAverageNumberOfDilutedSharesOutstanding",
+   "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
   ],
   "EBIT": [
    "OperatingIncomeLoss"
   ],
   "EPS_DILUTED": [
+   "EarningsPerShareBasicAndDiluted",
    "EarningsPerShareDiluted"
   ],
   "EQUITY": [
@@ -3390,6 +3400,11 @@
    "InterestExpenseNonoperating",
    "InterestIncomeExpenseNet"
   ],
+  "INTEREST_EXPENSE_GROSS": [
+   "InterestExpense",
+   "InterestExpenseDebt",
+   "InterestExpenseNonoperating"
+  ],
   "INTEREST_INCOME": [
    "InterestIncomeOther",
    "InvestmentIncomeInterest",
@@ -3412,6 +3427,10 @@
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "ProfitLoss"
+  ],
+  "OPERATING_COSTS": [
+   "CostsAndExpenses",
+   "OperatingExpenses"
   ],
   "OPERATING_LEASE_COMBINED": [
    "OperatingLeaseLiability"
@@ -3918,6 +3937,12 @@
    "live_filers": 103,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations": {
+   "filers": 43,
+   "live_filers": 4,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EBAY"
   },
   "NetIncomeLoss": {
    "filers": 104,

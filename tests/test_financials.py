@@ -1313,6 +1313,56 @@ def test_a_fiscal_year_must_reach_into_the_trailing_one(start, end, read):
     assert value == (40e6 if read else None)
 
 
+def test_operating_cash_flow_filed_for_continuing_operations_is_read():
+    """Apple, Cisco and Booking tagged the line so for years.
+
+    Their other tag stopped before it, so the fallback read a year long past.
+    """
+    payload = load_payload("DDOG")
+    gaap = payload["facts"]["us-gaap"]
+    total = "NetCashProvidedByUsedInOperatingActivities"
+    gaap[f"{total}ContinuingOperations"] = gaap.pop(total)
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.cfo == build_financials("DDOG", facts=load_facts("DDOG")).cfo
+    assert fin.cfo is not None
+
+
+def test_the_whole_operating_cash_flow_is_read_before_its_continuing_part():
+    """eBay files both, and a sold business's cash is only in the whole."""
+    payload = load_payload("DDOG")
+    gaap = payload["facts"]["us-gaap"]
+    total = "NetCashProvidedByUsedInOperatingActivities"
+    part = copy.deepcopy(gaap[total])
+    for row in part["units"]["USD"]:
+        row["val"] *= 0.9
+    gaap[f"{total}ContinuingOperations"] = part
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.provenance["cash from operations"].tag == total
+
+
+def test_operating_cash_flow_is_read_across_a_change_of_tag():
+    """Booking filed 2017 for continuing operations and moved to the whole in 2018.
+
+    The nine months of 2017 are under both and agree, so it is one figure, and the
+    year to September 2018 is the first tag's year less its nine months plus the
+    second's. Without the join it fell back to 2017's 4,662mm.
+    """
+    total = "NetCashProvidedByUsedInOperatingActivities"
+    nine_months = ("2017-01-01", "2017-09-30", 3488.425e6)
+    filed = {
+        f"{total}ContinuingOperations": [
+            nine_months,
+            ("2017-01-01", "2017-12-31", 4662.036e6),
+        ],
+        total: [nine_months, ("2018-01-01", "2018-09-30", 4254.188e6)],
+    }
+    value, source = CompanyFacts(facts_payload(filed), "BKNG").resolve_ttm(
+        "CFO", tags.CFO, date(2018, 9, 30), allow_annual_fallback=True
+    )
+    assert value == pytest.approx(5427.799e6)
+    assert source.tag == f"{total}ContinuingOperations then {total}"
+
+
 def test_a_profitable_filer_with_no_diluted_count_is_refused():
     with pytest.raises(MissingDataError, match="diluted shares"):
         build_financials("DDOG", facts=CompanyFacts(_without_diluted(loss=False), "DDOG"))
