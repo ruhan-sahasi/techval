@@ -127,6 +127,14 @@ nothing for either company.
    share a **start** date, their difference is the tail period. Where they share
    an **end** date, their difference is the head period. Applied repeatedly, this
    recovers discrete quarters that were never filed, including the fourth.
+
+   Revenue, gross interest and share counts are never negative, so a remainder
+   of theirs that is comes from a misfiled figure and is dropped. DISH filed the
+   first quarter of 2011 a second time dated as the whole year. Less the first
+   half that left minus 3,590mm for the second, and revenue of 3,563mm over the
+   twelve months to June 2012. It filed the second half's quarters as well, and
+   those make 14,388mm. Where nothing else covers the year, as with Groupon's
+   2011 revenue filed as 1.61mm, the figure is refused.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.

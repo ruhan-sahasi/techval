@@ -4,8 +4,11 @@ from __future__ import annotations
 
 from datetime import date
 
+import pytest
+
 from techval import tags
 from techval.edgar import CompanyFacts
+from techval.errors import MissingDataError
 
 from conftest import facts_payload, load_payload
 
@@ -67,3 +70,71 @@ def test_two_tags_running_to_the_same_end_keep_the_ladders_order():
     )
     tag, _, _ = facts.resolve_duration_series(tags.REVENUE)
     assert tag == "RevenueFromContractWithCustomerExcludingAssessedTax"
+
+
+def test_a_misdated_year_leaves_no_negative_half():
+    """DISH filed its first quarter of 2011 a second time, dated as the year.
+
+    Less the first half that year left minus 3,590mm for the second, and revenue
+    of 3,563mm over the twelve months to June 2012. The second half's quarters
+    are filed too, and with the first half of 2012 they make 14,388mm.
+    """
+    facts = CompanyFacts(
+        facts_payload(
+            {
+                "SalesRevenueNet": [
+                    ("2011-01-01", "2011-06-30", 6_814.29e6),
+                    ("2011-07-01", "2011-09-30", 3_602.65e6),
+                    ("2011-10-01", "2011-12-31", 3_631.45e6),
+                    ("2011-01-01", "2011-12-31", 3_224.13e6),
+                    ("2012-01-01", "2012-06-30", 7_153.64e6),
+                ]
+            }
+        ),
+        "DISH",
+    )
+    revenue, _ = facts.resolve_ttm(
+        "revenue",
+        tags.REVENUE,
+        date(2012, 6, 30),
+        component_guard=tags.REVENUE_COMPONENT_GUARD,
+    )
+    assert revenue == pytest.approx(14_387.74e6)
+
+
+def test_a_count_that_could_only_be_negative_is_refused():
+    """BrightView's nine-month counts are filed a million times too large.
+
+    Fiscal 2021 less its first nine months came out below zero, and so did the
+    twelve months to June 2022, at minus 2.2 trillion shares.
+    """
+    payload = facts_payload(
+        {
+            tags.DILUTED_SHARES[0]: [
+                ("2020-10-01", "2021-06-30", 105_662_000e6),
+                ("2020-10-01", "2021-09-30", 105_690_000),
+                ("2021-10-01", "2022-06-30", 102_705_000e6),
+            ]
+        }
+    )
+    with pytest.raises(MissingDataError, match="diluted shares"):
+        CompanyFacts(payload, "BV").resolve_ttm(
+            "diluted shares", tags.DILUTED_SHARES, date(2022, 6, 30), kind="average"
+        )
+
+
+def test_a_losing_quarter_is_still_recovered():
+    """Income runs either way, so its remainders below zero are figures."""
+    payload = facts_payload(
+        {
+            "NetIncomeLoss": [
+                ("2024-01-01", "2024-09-30", 30.0),
+                ("2024-01-01", "2024-12-31", 10.0),
+                ("2025-01-01", "2025-09-30", 45.0),
+            ]
+        }
+    )
+    income, _ = CompanyFacts(payload, "X").resolve_ttm(
+        "net income", tags.NET_INCOME, date(2025, 9, 30)
+    )
+    assert income == pytest.approx(10.0 - 30.0 + 45.0)

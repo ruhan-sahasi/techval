@@ -1055,7 +1055,7 @@ class CompanyFacts:
             facts = self._entry_series(entry)
             if not facts:
                 continue
-            got = trailing_twelve_months(facts, as_of, kind=kind)
+            got = trailing_twelve_months(facts, as_of, kind=kind, positive=True)
             if got is None or got[0] <= incumbent * guard:
                 continue
             if best is None or got[0] > best[1][0]:
@@ -1117,6 +1117,9 @@ class CompanyFacts:
             for t in ladder
         ]
         partial: list[str] = []
+        # Never below zero: a share count, and a total the guard is asked for on.
+        # So is a gross expense, entry by entry below.
+        positive = kind == "average" or component_guard is not None
 
         for index, (entry, name) in enumerate(zip(ladder, names)):
             facts = self._entry_series(entry)
@@ -1129,7 +1132,9 @@ class CompanyFacts:
             signed = gross and any(f.val < 0 for f in facts)
             if signed:
                 facts = [replace(f, val=abs(f.val)) for f in facts]
-            got = trailing_twelve_months(facts, as_of, kind=kind)
+            got = trailing_twelve_months(
+                facts, as_of, kind=kind, positive=positive or gross
+            )
             if got is not None:
                 value, tiles, method = got
                 note = (
@@ -1250,7 +1255,9 @@ def _to_integral(facts: list[Fact]) -> list[Fact]:
     ]
 
 
-def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
+def derive_periods(
+    facts: list[Fact], passes: int = 3, *, positive: bool = False
+) -> list[Fact]:
     """Expand a series with every period recoverable by subtraction.
 
     Filers report overlapping windows. If a nine-month and a six-month figure
@@ -1261,6 +1268,11 @@ def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
 
     Derived values inherit the filing date of the wider period, since that is the
     filing whose arithmetic produced them.
+
+    ``positive`` marks a concept that is never below zero, for which a remainder
+    that is comes from a misfiled figure and is not kept. DISH filed the first
+    quarter of 2011 again as the whole year, which left minus 3,590mm of revenue
+    for the second half beside the two quarters it filed for it.
     """
     known: dict[tuple[date, date], Fact] = {}
     for f in facts:
@@ -1295,7 +1307,7 @@ def derive_periods(facts: list[Fact], passes: int = 3) -> list[Fact]:
                     key = (big.start, small.start - timedelta(days=1))
                 else:
                     continue
-                if key in known:
+                if key in known or (positive and big.val < small.val):
                     continue
                 known[key] = Fact(
                     tag=big.tag,
@@ -1373,19 +1385,21 @@ def cover_window(
 
 
 def trailing_twelve_months(
-    facts: list[Fact], as_of: date, *, kind: str = "flow"
+    facts: list[Fact], as_of: date, *, kind: str = "flow", positive: bool = False
 ) -> tuple[float, list[Fact], str] | None:
     """Aggregate a concept over the twelve months ending ``as_of``.
 
     ``kind`` is ``"flow"`` for anything that accumulates -- revenue, expense,
     capital spending -- and ``"average"`` for a period-average such as weighted
     average shares outstanding, which is day-weighted rather than summed.
+    ``positive`` is for a concept that is never below zero; see
+    ``derive_periods``.
 
     Returns the value, the periods it was built from, and a description of the
     method, or None when the window cannot be tiled from what the filer reported.
     """
     working = _to_integral(facts) if kind == "average" else facts
-    expanded = derive_periods(working)
+    expanded = derive_periods(working, positive=positive)
 
     def _finish(tiles: list[Fact], method: str) -> tuple[float, list[Fact], str]:
         total = sum(t.val for t in tiles)
