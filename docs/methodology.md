@@ -185,6 +185,12 @@ The engine reports that rather than publishing an EBITDA missing its
 depreciation, and the comp table keeps the company with its revenue multiples
 intact and a flag on the one it could not form.
 
+One tag is read only as a last resort. `OtherDepreciationAndAmortization` is the
+whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is left
+beside a separate line for the amortisation of acquired intangibles. So it is
+used only where no other tag covers the year, even a year that is not the
+trailing one, and the provenance record says what it may leave out.
+
 ### 2.4 Stock splits
 
 This is the subtlest of the four and the one most likely to produce a confidently

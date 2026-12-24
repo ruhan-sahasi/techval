@@ -22,6 +22,8 @@ from techval.errors import MissingDataError, StaleDataError
 from techval.financials import (
     Financials,
     _DebtLadder,
+    _Reader,
+    _depreciation,
     _run_controls,
     build_financials,
 )
@@ -1361,6 +1363,63 @@ def test_operating_cash_flow_is_read_across_a_change_of_tag():
     )
     assert value == pytest.approx(5427.799e6)
     assert source.tag == f"{total}ContinuingOperations then {total}"
+
+
+def _depreciation_and_amortisation(filed: dict, as_of: date):
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    return _depreciation(read), read.provenance["D&A"]
+
+
+def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():
+    """Jack Henry's cash flow statement has the two lines, and no EBITDA was built."""
+    year = ("2025-07-01", "2026-06-30")
+    value, source = _depreciation_and_amortisation(
+        {
+            "Depreciation": [(*year, 42.1e6)],
+            "AdjustmentForAmortization": [(*year, 171.1e6)],
+        },
+        date(2026, 6, 30),
+    )
+    assert value == pytest.approx(213.2)
+    assert source.tag == "Depreciation + AdjustmentForAmortization"
+
+
+def test_other_depreciation_is_read_where_nothing_else_covers_the_year():
+    """Workday's whole charge has been under this tag since fiscal 2020."""
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationAndAmortization": [("2018-02-01", "2019-01-31", 198.1e6)],
+            "OtherDepreciationAndAmortization": [
+                ("2025-02-01", "2026-01-31", 347e6),
+            ],
+        },
+        date(2026, 1, 31),
+    )
+    assert value == pytest.approx(347.0)
+    assert source.tag == "OtherDepreciationAndAmortization"
+    assert "acquired intangibles" in source.note
+
+
+def test_other_depreciation_does_not_displace_a_fuller_figure():
+    """At Marvell it leaves out the amortisation of acquired intangibles.
+
+    Its quarters tile to 368.8mm. The year to January 2026, 1,163.7mm with that
+    amortisation in it, is all the two fuller tags give, and it is the better figure.
+    """
+    year = ("2025-02-02", "2026-01-31")
+    value, source = _depreciation_and_amortisation(
+        {
+            "Depreciation": [(*year, 221.7e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 942.0e6)],
+            "OtherDepreciationAndAmortization": [
+                ("2025-08-03", "2026-01-31", 180.3e6),
+                ("2026-02-01", "2026-08-01", 188.5e6),
+            ],
+        },
+        date(2026, 8, 1),
+    )
+    assert value == pytest.approx(1163.7)
+    assert source.tag == "Depreciation + AmortizationOfIntangibleAssets"
 
 
 def test_a_profitable_filer_with_no_diluted_count_is_refused():

@@ -25,7 +25,9 @@
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
    ],
    "2026-12-24": [
-    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations"
+    "AdjustmentForAmortization",
+    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+    "OtherDepreciationAndAmortization"
    ]
   }
  },
@@ -383,6 +385,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherDepreciationAndAmortization",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -1479,6 +1482,7 @@
   ],
   "INTU": [
    "AccountsReceivableNetCurrent",
+   "AdjustmentForAmortization",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -1514,6 +1518,7 @@
   ],
   "JKHY": [
    "AccountsReceivableNetCurrent",
+   "AdjustmentForAmortization",
    "Assets",
    "AssetsCurrent",
    "ContractWithCustomerLiabilityCurrent",
@@ -1785,6 +1790,7 @@
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherDepreciationAndAmortization",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -3093,6 +3099,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherDepreciationAndAmortization",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -3282,12 +3289,16 @@
    "LiabilitiesCurrent"
   ],
   "DA": [
+   "AdjustmentForAmortization",
    "AmortizationOfIntangibleAssets",
    "Depreciation",
    "DepreciationAmortizationAndAccretionNet",
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
    "DepreciationNonproduction"
+  ],
+  "DA_OTHER": [
+   "OtherDepreciationAndAmortization"
   ],
   "DEBT_COMBINED": [
    "DebtAndCapitalLeaseObligations",
@@ -3499,6 +3510,12 @@
    "live_filers": 90,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "AdjustmentForAmortization": {
+   "filers": 14,
+   "live_filers": 2,
+   "newest_end": "2026-07-31",
+   "newest_filer": "INTU"
   },
   "AllocatedShareBasedCompensationExpense": {
    "filers": 95,
@@ -4009,6 +4026,12 @@
    "live_filers": 0,
    "newest_end": "2021-03-31",
    "newest_filer": "RBLX"
+  },
+  "OtherDepreciationAndAmortization": {
+   "filers": 14,
+   "live_filers": 6,
+   "newest_end": "2026-08-01",
+   "newest_filer": "MRVL"
   },
   "OtherLongTermDebtCurrent": {
    "filers": 6,

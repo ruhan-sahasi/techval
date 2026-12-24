@@ -140,8 +140,14 @@ DA = [
     "DepreciationAmortizationAndAccretionNet",
     "DepreciationAndAmortization",
     ("Depreciation", "AmortizationOfIntangibleAssets"),
+    ("Depreciation", "AdjustmentForAmortization"),  # Jack Henry
     "DepreciationNonproduction",
 ]
+
+# Read only where nothing above covers the year, since it is the whole charge at
+# some filers and at others what is left beside a separate line for the
+# amortisation of acquired intangibles. See ``financials._depreciation``.
+DA_OTHER = ["OtherDepreciationAndAmortization"]
 
 SBC = [
     "ShareBasedCompensation",

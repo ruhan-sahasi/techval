@@ -652,6 +652,30 @@ def _financing(read: _Reader) -> _Financing:
     )
 
 
+def _depreciation(read: _Reader) -> float | None:
+    """D&A, read from the one tag that may be a part of it only as a last resort.
+
+    Workday, Veeva and Starz file their whole charge as
+    OtherDepreciationAndAmortization. Marvell and Fiserv file under it what is left
+    beside a separate line for the amortisation of acquired intangibles, and AMD has
+    since 2025. For them a fiscal year of the fuller tags beats a trailing one of this.
+    """
+    fuller = read.flow("D&A", tags.DA, required=False, annual_ok=True)
+    if fuller is not None:
+        return fuller
+    value = read.flow(
+        "D&A", [*tags.DA, *tags.DA_OTHER], required=False, annual_ok=True
+    )
+    if value is not None:
+        source = read.provenance["D&A"]
+        caution = (
+            "no other tag covers the year; some filers leave the amortisation of "
+            "acquired intangibles out of this one"
+        )
+        source.note = f"{source.note}; {caution}" if source.note else caution
+    return value
+
+
 def _ebit(read: _Reader) -> float:
     """Operating income as tagged, or derived for a filer that does not tag it.
 
@@ -908,7 +932,7 @@ def build_financials(
         revenue=revenue / _MM,
         gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
         ebit=ebit,
-        da=read.flow("D&A", tags.DA, required=False, annual_ok=True),
+        da=_depreciation(read),
         sbc=read.flow(
             "stock-based compensation", tags.SBC, required=False, annual_ok=True
         ),
