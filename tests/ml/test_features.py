@@ -48,7 +48,13 @@ from techval.ml.features import (
     winsorize,
 )
 
-from conftest import load_facts, load_payload, market_at, pinned_assumptions
+from conftest import (
+    load_facts,
+    load_payload,
+    market_at,
+    part_of_revenue_first,
+    pinned_assumptions,
+)
 
 # Dates chosen inside the window the fixtures cover. The price CSVs run
 # 2023-09-01 to 2026-09-09 and the earliest filing in any payload is 2024-03-06,
@@ -418,6 +424,26 @@ def test_growth_is_this_trailing_year_over_the_last_one(ml_assumptions):
     implied_prior = fin.revenue / (1.0 + row.values["growth_revenue_1y"])
     assert implied_prior == pytest.approx(2673.1, abs=0.5)
     assert row.values["growth_revenue_1y"] == pytest.approx(0.254163, abs=1e-5)
+
+
+def test_growth_is_from_one_total_to_the_next(ml_assumptions):
+    """A twentieth of revenue ranked first, as American Tower's contracts are.
+
+    This year's revenue was read past it and the years before were not, so a
+    filer growing 25% came out growing 25 times over.
+    """
+
+    class PartFirst(PinnedClient):
+        def company_facts(self, ticker: str) -> CompanyFacts:
+            payload = part_of_revenue_first(load_payload(ticker), 0.05)
+            return CompanyFacts(payload, ticker, knowledge_date=self.knowledge_date)
+
+    whole = _row("ZS", D_2026_SEP, ml_assumptions)
+    row = build_features(
+        "ZS", D_2026_SEP, PartFirst(D_2026_SEP), market_at(D_2026_SEP), ml_assumptions
+    )
+    for name in ("growth_revenue_1y", "growth_revenue_cagr_2y"):
+        assert row.values[name] == whole.values[name]
 
 
 def test_rule_of_40_is_growth_plus_free_cash_flow_margin(ml_assumptions):

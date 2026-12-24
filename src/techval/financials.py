@@ -262,7 +262,6 @@ class _Reader:
         required: bool = True,
         annual_ok: bool = False,
         kind: str = "flow",
-        component_guard: float | None = None,
         magnitude: Sequence[str] = (),
     ) -> float | None:
         """A figure over the trailing twelve months."""
@@ -273,7 +272,6 @@ class _Reader:
             kind=kind,
             required=required,
             allow_annual_fallback=annual_ok,
-            component_guard=component_guard,
             magnitude=magnitude,
         )
         self.provenance[concept] = source
@@ -898,19 +896,7 @@ def build_financials(
 
     read = _Reader(facts, _balance_sheet_date(facts, ticker))
 
-    # Revenue takes the component guard. It is the only concept in this
-    # statement that needs one and the only one where the test means anything:
-    # revenue is strictly positive for every filer this engine values, so an
-    # order-of-magnitude gap between two ladder entries covering the same window
-    # is a scope error rather than a disagreement. Charter tags
-    # RevenueFromContractWithCustomerIncludingAssessedTax at 889mm for fiscal
-    # 2025 against 54,774mm of Revenues, and the ladder ranks the smaller first.
-    # Nothing below the top line gets the guard: EBIT and net income pass
-    # through zero, and a ratio test on a concept that passes through zero fires
-    # at random.
-    revenue = read.flow(
-        "revenue", tags.REVENUE, component_guard=tags.REVENUE_COMPONENT_GUARD
-    )
+    revenue, read.provenance["revenue"] = facts.resolve_revenue(read.as_of)
     ebit = _ebit(read)
     owed = _financing(read)
 
@@ -919,7 +905,7 @@ def build_financials(
         entity_name=facts.entity_name,
         cik=facts.cik,
         as_of=read.as_of,
-        revenue=revenue,
+        revenue=revenue / _MM,
         gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
         ebit=ebit,
         da=read.flow("D&A", tags.DA, required=False, annual_ok=True),

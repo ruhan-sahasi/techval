@@ -26,7 +26,7 @@ from techval.financials import (
     build_financials,
 )
 
-from conftest import load_facts, load_payload
+from conftest import load_facts, load_payload, part_of_revenue_first
 
 
 def _fact(start: str, end: str, val: float, tag="X", form="10-Q", filed="2026-01-01"):
@@ -1367,6 +1367,20 @@ def test_a_net_interest_figure_is_read_as_filed():
     assert fin.provenance["interest expense"].tag == "InterestIncomeExpenseNet"
     assert fin.interest_expense == pytest.approx(-(11.059 - 6.038) + 6.374)
     assert not fin.provenance["interest expense"].note
+
+
+def test_revenue_is_the_total_where_a_part_of_it_ranks_first():
+    """Three fifths of Datadog's revenue, tagged as contracts, ranks above all of it.
+
+    Too much of it for the ten times of the component guard to catch. Gross
+    profit and the cost of revenue come to the total.
+    """
+    payload = part_of_revenue_first(load_payload("DDOG"), 0.6)
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.revenue == build_financials("DDOG", facts=load_facts("DDOG")).revenue
+    source = fin.provenance["revenue"]
+    assert source.tag == "Revenues"
+    assert "GrossProfit + CostOfGoodsAndServicesSold comes to 3,966.7mm" in source.note
 
 
 def _no_operating_income() -> CompanyFacts:

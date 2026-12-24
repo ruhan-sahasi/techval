@@ -44,7 +44,7 @@ from collections import Counter, defaultdict
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 from fractions import Fraction
-from itertools import chain
+from itertools import chain, product
 from math import log10
 from pathlib import Path
 from statistics import median
@@ -53,7 +53,19 @@ from typing import Any, Collection, Iterable, Iterator, NamedTuple, Sequence
 import requests
 
 from . import former_tickers
-from .tags import EPS_DILUTED, NET_INCOME, Kinds, Renamed, single
+from .tags import (
+    COST_OF_REVENUE,
+    EBIT,
+    EPS_DILUTED,
+    GROSS_PROFIT,
+    NET_INCOME,
+    OPERATING_COSTS,
+    REVENUE,
+    REVENUE_COMPONENT_GUARD,
+    Kinds,
+    Renamed,
+    single,
+)
 from .errors import DataSourceError, MissingDataError, StaleDataError
 from .prose import listed, with_article
 
@@ -1220,34 +1232,6 @@ class CompanyFacts:
             else:
                 yield " + ".join(entry), self._composite_series(entry)
 
-    def _largest_covering(
-        self,
-        readings: Iterable[tuple[str, list[Fact]]],
-        as_of: date,
-        kind: str,
-        incumbent: float,
-        guard: float,
-    ) -> tuple[str, tuple[float, list["Fact"], str], float] | None:
-        """The lower-ranked reading that dwarfs the incumbent, if any.
-
-        Returns the winning name, its trailing-twelve-months resolution and the
-        incumbent it beat. Only a strictly positive incumbent can be beaten: a
-        ratio against zero or a negative measures nothing, and no income
-        statement total this guard applies to is negative.
-        """
-        if incumbent <= 0:
-            return None
-        best: tuple[str, tuple[float, list[Fact], str], float] | None = None
-        for name, facts in readings:
-            if not facts:
-                continue
-            got = trailing_twelve_months(facts, as_of, kind=kind, positive=True)
-            if got is None or got[0] <= incumbent * guard:
-                continue
-            if best is None or got[0] > best[1][0]:
-                best = (name, got, incumbent)
-        return best
-
     def resolve_ttm(
         self,
         concept: str,
@@ -1257,7 +1241,7 @@ class CompanyFacts:
         kind: str = "flow",
         required: bool = True,
         allow_annual_fallback: bool = False,
-        component_guard: float | None = None,
+        positive: bool = False,
         magnitude: Collection[str] = (),
     ) -> tuple[float | None, Provenance]:
         """Resolve a flow concept over the trailing twelve months.
@@ -1277,26 +1261,8 @@ class CompanyFacts:
         of tags to be summed, or a ``Renamed`` figure whose tags are read as one
         series where they agree; see ``_across_tags``.
 
-        ``component_guard`` handles the one failure the ladder cannot: a higher
-        ranked tag that is not the total at all. Set it and every remaining
-        entry is also resolved; where one covers the same window with a value
-        more than this multiple of the winner's, it replaces the winner and the
-        provenance says which tag it beat and by how much. An order of magnitude
-        apart is not a disagreement about scope, it is one of the two being a
-        disaggregation component.
-
-        Charter Communications is the case that earned it. Charter tags
-        ``RevenueFromContractWithCustomerIncludingAssessedTax`` at 889mm for
-        fiscal 2025, the revenue ladder ranks that tag above ``Revenues``, and
-        Charter's actual revenue that year was 54,774mm. Without the guard every
-        Charter multiple this engine prints is 62 times too high, and nothing on
-        the page says so.
-
-        Left None, which is every caller that does not ask for it, nothing about
-        the resolution changes. It is opt-in per concept because the test is a
-        ratio, and a ratio conveys nothing about a concept that legitimately
-        passes through zero: on EBIT or net income an order of magnitude is an
-        ordinary year.
+        ``positive`` says the concept is never below zero, which goes without
+        saying for an average and a gross expense; see ``derive_periods``.
         """
         ladder = list(ladder)
         names = [
@@ -1305,12 +1271,9 @@ class CompanyFacts:
             if not isinstance(entry, Renamed)
         ]
         partial: list[str] = []
-        # Never below zero: a share count, and a total the guard is asked for on.
-        # So is a gross expense, entry by entry below.
-        positive = kind == "average" or component_guard is not None
+        positive = positive or kind == "average"
 
-        readings = self._readings(ladder, as_of)
-        for name, facts in readings:
+        for name, facts in self._readings(ladder, as_of):
             if not facts:
                 continue
             gross = all(f.tag in magnitude for f in facts)
@@ -1325,20 +1288,6 @@ class CompanyFacts:
                 note = (
                     "day-weighted average, not a sum" if kind == "average" else None
                 )
-                if component_guard is not None:
-                    # What is left of the readings ranks below this one.
-                    swapped = self._largest_covering(
-                        readings, as_of, kind, value, component_guard
-                    )
-                    if swapped is not None:
-                        beaten, name = name, swapped[0]
-                        value, tiles, method = swapped[1]
-                        note = (
-                            f"{beaten} also covers this window at "
-                            f"{swapped[2]:,.0f}, more than {component_guard:g} "
-                            "times smaller, so it is a disaggregation component "
-                            f"rather than the total and {name} was taken instead"
-                        )
                 if signed:
                     note = (
                         f"{name} carries a minus sign on some of this filer's "
@@ -1405,6 +1354,61 @@ class CompanyFacts:
             period=f"over the twelve months ended {as_of}",
             hint=hint,
         )
+
+    def resolve_revenue(
+        self, as_of: date, *, concept: str = "revenue", required: bool = True
+    ) -> tuple[float | None, Provenance]:
+        """Revenue over the twelve months ending ``as_of``: the total, not a part.
+
+        A filer can tag several figures for one year. Interpublic's revenue from
+        contracts leaves out the expenses it bills on to clients, Crown Castle's
+        the rent from its towers, and Mastercard's is struck before rebates. The
+        ladder ranks tags and cannot say which figure the income statement starts
+        from. The statement can, to the dollar: it is operating income and every
+        cost, or gross profit and the cost of revenue. Where the tags differ, the
+        first that such a sum gives is the total.
+
+        Where no sum gives any of them the first on the ladder stands, unless
+        another is ``REVENUE_COMPONENT_GUARD`` times larger. That is not a
+        disagreement about scope. Charter's first tag gives 889mm for fiscal
+        2025, against revenue of 54,774mm.
+        """
+
+        def read(ladder: list, needed: bool = False) -> tuple[float | None, Provenance]:
+            return self.resolve_ttm(
+                concept, ladder, as_of, required=needed, positive=True
+            )
+
+        def same(a: float, b: float) -> bool:
+            return abs(a - b) <= 0.001 * abs(b)  # rounding, and nothing else
+
+        readings = [r for entry in REVENUE if (r := read([entry]))[0] is not None]
+        if not readings:
+            return read(REVENUE, required)
+        first, source = readings[0]
+        value, taken, note = first, source, None
+        if not all(same(other, first) for other, _ in readings):
+            pairs = chain(
+                product(EBIT, OPERATING_COSTS), product(GROSS_PROFIT, COST_OF_REVENUE)
+            )
+            sums = [s for pair in pairs if (s := read([pair]))[0] is not None]
+            totals = [r for r in readings if any(same(r[0], s) for s, _ in sums)]
+            if totals:
+                value, taken = totals[0]
+                parts = next(p.tag for s, p in sums if same(value, s))
+                why = f"{parts} comes to {value / 1e6:,.1f}mm"
+            else:
+                largest = max(readings, key=lambda r: r[0])
+                if largest[0] > REVENUE_COMPONENT_GUARD * first:
+                    value, taken = largest
+                    why = f"that is over {REVENUE_COMPONENT_GUARD:g} times smaller"
+            if taken is not source:
+                note = (
+                    f"{source.tag} also covers this window, at "
+                    f"{first / 1e6:,.1f}mm, but {why}, so {taken.tag} is the "
+                    "total and was taken instead"
+                )
+        return value, replace(taken, tags_tried=single(REVENUE), note=note)
 
 
 # --------------------------------------------------------------------------- #

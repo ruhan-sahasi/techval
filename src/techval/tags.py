@@ -73,18 +73,23 @@ _REVENUE_TAGS = (
 # a filer's trailing twelve months began under one tag and ended under another.
 REVENUE = [*_REVENUE_TAGS, Renamed(*_REVENUE_TAGS)]
 
-# A revenue tag reporting more than ten times another tag's figure for the same
-# window is the total and the other is a component. Ten rather than two: the
-# genuine scope disagreements in the TMT universe, revenue before or after
-# billable expenses at Interpublic, services revenue against total at Starz, run
-# two to five times and picking the larger of those by rule would be a thumb on
-# the scale. Every read of REVENUE passes it, so a year and the year before it
-# come from the same tag. See CompanyFacts.resolve_ttm.
+# Where a filer's own sums do not say which of its revenue tags is the total, one
+# reporting more than ten times another's figure for the same window is, and the
+# other is a component. Ten rather than two, because a part can be most of the
+# total or a real difference in scope, and picking the larger of two such figures
+# by rule would be a thumb on the scale. See CompanyFacts.resolve_revenue.
 REVENUE_COMPONENT_GUARD = 10.0
 
 GROSS_PROFIT = ["GrossProfit"]
 
+COST_OF_REVENUE = ["CostOfRevenue", "CostOfGoodsAndServicesSold"]
+
 EBIT = ["OperatingIncomeLoss"]
+
+# Added to operating income these give revenue, except that OperatingExpenses is
+# every cost at some filers, Payoneer and Mastercard among them, and at others,
+# such as NetApp, only those below gross profit.
+OPERATING_COSTS = ["CostsAndExpenses", "OperatingExpenses"]
 
 NET_INCOME = [
     "NetIncomeLoss",

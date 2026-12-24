@@ -74,6 +74,18 @@ every tag on the ladder, and a revenue series read whole, which is where the
 segment reconciliation finds its consolidated total, comes from the tag whose
 facts run latest rather than from the first tag that has any.
 
+A filer can also tag two figures for the same year, and the one ranked first need
+not be the total. Crown Castle's revenue from contracts leaves out the rent from
+its towers, 697mm against 6,986mm for 2022. Interpublic's leaves out the expenses
+it bills on to clients. Mastercard's was struck before rebates, 24,980mm for 2019
+against net revenue of 16,883mm. The income statement settles which is which,
+because revenue is operating income and every cost, or gross profit and the cost
+of revenue. Read at nine dates from 2012 to 2026, the 229 filers in the cache
+give 152 trailing years whose revenue tags differ. One of those sums equals one
+of the tags in 137 of them, to the dollar, and in 38 it is not the tag ranked
+first. Where no sum settles it the first tag stands, unless another is more than
+ten times larger.
+
 ### 2.2 Absence means two different things
 
 A concept can be missing because the filer has none of it, or because the engine

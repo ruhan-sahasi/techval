@@ -293,8 +293,9 @@ every case below was observed in a filing committed as a test fixture.
   come from there.
 - **A component that outranks the total.** Charter tags
   `RevenueFromContractWithCustomerIncludingAssessedTax` at 889mm and
-  `Revenues` at 54,774mm for the same year. A guard swaps in the total and
-  records which tag it beat and by how much.
+  `Revenues` at 54,774mm for the same year. The total is the one the income
+  statement adds up to: operating income of 12,908mm and costs of 41,866mm.
+  The provenance records which tag it was taken over, and why.
 
 Every line item carries provenance: the tag that won, the periods used, the
 forms they came from and the method. `techval fetch TICKER` prints it.

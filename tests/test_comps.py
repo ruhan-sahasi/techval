@@ -513,8 +513,8 @@ def test_growth_across_a_change_of_tag_is_not_two_definitions():
 def test_prior_year_revenue_goes_through_the_guard_current_revenue_does():
     """Charter's shape: a disaggregation component ranked above the total.
 
-    Current revenue came from Revenues, the component being more than ten times
-    smaller; the year before was read without that guard and came from the
+    With no costs tagged to add up, the total is the figure more than ten times
+    the other. The year before was once read without that test and came from the
     component, so growth across the two read 61x rather than 1.5%.
     """
     ends = ["2024-09-30", "2024-12-31", "2025-03-31", "2025-06-30",
