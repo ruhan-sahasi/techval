@@ -116,14 +116,16 @@ INTEREST_EXPENSE = [
     "InterestIncomeExpenseNet",
 ]
 
+# Interest income less expense, so a filer whose debt costs more than its cash
+# earns files it below zero. ``financials._interest_expense`` turns it round.
+INTEREST_NET = frozenset({"InterestIncomeExpenseNet"})
+
 # The rungs of that ladder that are expenses, positive debits in the taxonomy,
 # so a minus sign on one of their facts is the filer's sign convention and the
 # fact is read as its size. The net rung is not among them: interest income less
 # expense runs either way, and a half year of net income set against a half
 # year of net expense nets off rather than adding up.
-INTEREST_EXPENSE_GROSS = frozenset(
-    entry for entry in INTEREST_EXPENSE if isinstance(entry, str)
-) - {"InterestIncomeExpenseNet"}
+INTEREST_EXPENSE_GROSS = frozenset(single(INTEREST_EXPENSE)) - INTEREST_NET
 
 # --- cash flow --------------------------------------------------------------
 

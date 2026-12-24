@@ -698,11 +698,13 @@ def _synthetic_cost_of_debt(
 ) -> tuple[float, str, str | None]:
     """Pre-tax cost of debt from a synthetic rating.
 
-    Returns ``(pretax_rate, source, note)``. The note is populated only
-    where coverage could not be formed from the filings, because that is the case
-    a reader has to be told about.
+    Returns ``(pretax_rate, source, note)``. The note is populated only where
+    coverage could not be formed from the filings, or was formed on interest net
+    of what the filer's cash earned, because those are the cases a reader has to
+    be told about.
     """
     interest = fin.interest_expense
+    cost = "net interest" if fin.interest_is_net else "interest"
     note: str | None = None
 
     if fin.ebit <= 0:
@@ -718,9 +720,17 @@ def _synthetic_cost_of_debt(
         if fin.total_debt_ex_leases <= 0 and fin.finance_lease_liability <= 0:
             coverage = float("inf")
             note = (
-                "The filer reports no debt and no interest expense, so coverage is "
+                f"The filer reports no debt and no {cost} expense, so coverage is "
                 "unbounded and the rating sits at the top of the table. It carries no "
                 "weight in the WACC: the debt weight is zero."
+            )
+        elif fin.interest_is_net and interest:
+            coverage = float("nan")
+            note = (
+                "The filer tags interest only as income less expense, and its cash "
+                f"earned {-interest:,.0f}mm more than its debt cost. What the debt "
+                "cost on its own is not filed, so coverage cannot be formed and the "
+                f"rating is pinned at {_UNDEFINED_COVERAGE_RATING}."
             )
         else:
             coverage = float("nan")
@@ -732,11 +742,17 @@ def _synthetic_cost_of_debt(
             )
     else:
         coverage = fin.ebit / interest
+        if fin.interest_is_net:
+            note = (
+                f"The {interest:,.0f}mm of interest that coverage is formed on is net "
+                "of what its cash earned, the only figure the filer tags, so the "
+                "coverage and the rating are higher than the expense alone would give."
+            )
 
     rating, spread = synthetic_credit_spread(coverage)
     if math.isfinite(coverage):
         source = (
-            f"synthetic: EBIT/interest of {coverage:,.1f}x maps to {rating}, "
+            f"synthetic: EBIT/{cost} of {coverage:,.1f}x maps to {rating}, "
             f"{spread:.2%} over the risk-free rate"
         )
     else:
@@ -942,26 +958,33 @@ def _pretax_cost_of_debt(
         interest_bearing = (
             fin.straight_debt + fin.convertible_debt + fin.finance_lease_liability
         )
-        interest = fin.interest_expense
+        interest = fin.interest_expense or 0.0
+        cost = "net interest expense" if fin.interest_is_net else "interest expense"
         book_yield = (
             interest / interest_bearing
-            if interest and interest_bearing > 0
+            if interest > 0 and interest_bearing > 0
             else None
         )
         if book_yield is None:
             notes.append(
-                "cost_of_debt.method is 'filings', but the filer reports no interest "
-                "expense or no interest-bearing debt, so a book yield cannot be "
-                "formed. The synthetic rating was used instead."
+                f"cost_of_debt.method is 'filings', but the filer reports no {cost} "
+                "or no interest-bearing debt, so a book yield cannot be formed. The "
+                "synthetic rating was used instead."
             )
         elif book_yield < risk_free_rate:
+            why = (
+                "The interest is net of what the filer's cash earned, so it is less "
+                "than its debt cost."
+                if fin.interest_is_net
+                else "This is the low-coupon convertible signature: the holder was "
+                "paid in an equity option that never enters interest expense."
+            )
             notes.append(
                 f"The book yield from the filings is {book_yield:.2%}, "
-                f"{interest:,.0f}mm of interest expense over {interest_bearing:,.0f}mm "
+                f"{interest:,.0f}mm of {cost} over {interest_bearing:,.0f}mm "
                 f"of debt, which is below the {risk_free_rate:.2%} risk-free rate. No "
-                "corporate borrows below the Treasury. This is the low-coupon "
-                "convertible signature: the holder was paid in an equity option that "
-                "never enters interest expense. The synthetic rating was used instead."
+                f"corporate borrows below the Treasury. {why} The synthetic rating "
+                "was used instead."
             )
         else:
             notes.append(
@@ -972,7 +995,7 @@ def _pretax_cost_of_debt(
                 "issued rather than the cost of the next dollar borrowed."
             )
             source = (
-                f"filings: {interest:,.0f}mm interest expense over "
+                f"filings: {interest:,.0f}mm {cost} over "
                 f"{interest_bearing:,.0f}mm of period-end interest-bearing debt"
             )
             return book_yield, source, notes

@@ -167,6 +167,16 @@ class Financials:
         return rate if 0.0 <= rate <= 0.60 else None
 
     @property
+    def interest_is_net(self) -> bool:
+        """Whether ``interest_expense`` has the interest its cash earned taken out.
+
+        True of a filer that tags only interest income less expense. Its figure is
+        a cost above zero and income below it, and says what neither side was.
+        """
+        source = self.provenance.get("interest expense")
+        return source is not None and source.tag in tags.INTEREST_NET
+
+    @property
     def total_debt_ex_leases(self) -> float:
         """Borrowings excluding lease liabilities, as far as the tags allow.
 
@@ -705,6 +715,26 @@ def _ebit(read: _Reader) -> float:
         return _ebit_from_pretax(read, missing)
 
 
+def _interest_expense(read: _Reader) -> float | None:
+    """What borrowing cost over the trailing year, above zero where it cost anything.
+
+    A tag for the expense is read by its size, whichever sign the filer gave it.
+    Charter and First Data tag only interest income less expense, which counts a
+    cost as negative, so that figure is turned round, and is below zero where the
+    filer's cash earned more than its debt cost. ``Financials.interest_is_net``
+    says which kind a figure is.
+    """
+    value = read.flow(
+        "interest expense",
+        tags.INTEREST_EXPENSE,
+        required=False,
+        magnitude=tags.INTEREST_EXPENSE_GROSS,
+    )
+    if value is not None and read.tag("interest expense") in tags.INTEREST_NET:
+        return -value
+    return value
+
+
 def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
     """EBIT as pre-tax income plus interest expense, for a filer that tags no operating income.
 
@@ -712,14 +742,13 @@ def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
     OperatingIncomeLoss in any period. KLA filed it until 2015 and not since.
     Adding interest back to pre-tax income is the textbook EBIT, and it carries
     whatever the filer books between the operating line and tax, interest earned
-    on cash included, so the warning says so. A net interest tag is not added
-    back, since its sign says nothing about which way the net ran, and without
-    both figures the refusal stands.
+    on cash included, so the warning says so. A net interest figure is not added
+    back, since it is not the expense, and without both figures the refusal stands.
     """
     pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
-    interest = read.flow("interest expense", tags.INTEREST_EXPENSE, required=False)
+    interest = _interest_expense(read)
     interest_tag = read.tag("interest expense")
-    if pretax is None or interest is None or interest_tag == "InterestIncomeExpenseNet":
+    if pretax is None or interest is None or interest_tag in tags.INTEREST_NET:
         raise missing
     source = read.provenance["pre-tax income"]
     read.provenance["EBIT"] = Provenance(
@@ -957,12 +986,7 @@ def build_financials(
         # An expense, and Disney signs its annual facts negative and its
         # quarterly ones positive: read each fact of the gross concepts as its
         # size, and a net interest figure as filed.
-        interest_expense=read.flow(
-            "interest expense",
-            tags.INTEREST_EXPENSE,
-            required=False,
-            magnitude=tags.INTEREST_EXPENSE_GROSS,
-        ),
+        interest_expense=_interest_expense(read),
         operating_lease_cost=read.flow(
             "operating lease cost",
             tags.OPERATING_LEASE_COST,

@@ -1564,14 +1564,15 @@ def test_interest_expense_is_read_across_the_move_to_a_new_tag(ticker, known, ex
     assert fin.provenance["interest expense"].tag == "InterestExpense then InterestExpenseNonoperating"
 
 
-def test_a_net_interest_figure_is_read_as_filed():
-    """Interest income less expense runs either way, so its facts keep their sign.
+def test_a_net_interest_figure_is_read_as_a_cost():
+    """Interest income less expense runs either way, so its facts are not read as sizes.
 
     Datadog's nonoperating interest expense, moved onto InterestIncomeExpenseNet
     as the net expense it would be there, with 2026 turned to net income. The
     trailing year at 30 June 2026 is the second half of 2025's net expense of
     5.0mm set against the first half of 2026's net income of 6.4mm. Read as
     sizes, the income was added to the expense and the year came out at 11.4mm.
+    The tag counts income as positive and this line counts a cost as positive.
     """
     payload = load_payload("DDOG")
     gaap = payload["facts"]["us-gaap"]
@@ -1588,8 +1589,8 @@ def test_a_net_interest_figure_is_read_as_filed():
     }
     fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
     assert fin.provenance["interest expense"].tag == "InterestIncomeExpenseNet"
-    assert fin.interest_expense == pytest.approx(-(11.059 - 6.038) + 6.374)
-    assert not fin.provenance["interest expense"].note
+    assert fin.interest_expense == pytest.approx((11.059 - 6.038) - 6.374)
+    assert fin.interest_is_net
 
 
 def test_revenue_is_the_total_where_a_part_of_it_ranks_first():

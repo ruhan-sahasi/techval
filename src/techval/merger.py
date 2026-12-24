@@ -935,20 +935,19 @@ def _interest_stopped(
     of the filed figure first, and the repaid borrowings carry their share of the
     rest among the borrowings that are not notes. An expense concept is read by
     its size, since Disney, for one, files InterestExpense with a minus sign. A
-    net interest figure is refused: it is the coupon less what the cash earns,
-    and its sign does not say which way it ran.
+    net interest figure is refused: it is the coupon less what the cash earns.
     """
     if not cons.target_debt_repaid:
         return 0.0
-    source = tgt_fin.provenance.get("interest expense")
-    if source is not None and source.tag == "InterestIncomeExpenseNet":
+    if tgt_fin.interest_is_net:
         raise MissingDataError(
             "target interest expense",
             ticker=tgt_fin.ticker,
             hint=(
-                "the target files only net interest, InterestIncomeExpenseNet, which is "
-                "its coupon less what its cash earns, so the interest that stops when "
-                "its borrowings are repaid cannot be read from it"
+                "the target files only net interest, "
+                f"{tgt_fin.provenance['interest expense'].tag}, which is its coupon "
+                "less what its cash earns, so the interest that stops when its "
+                "borrowings are repaid cannot be read from it"
             ),
         )
     if tgt_fin.interest_expense is None:
@@ -993,8 +992,7 @@ def _converted_interest(
         f"{dollars(cons.offer_price)} offer"
     )
     setting = "merger.target_convertible_interest_rate"
-    source = tgt_fin.provenance.get("interest expense")
-    net_only = source is not None and source.tag == "InterestIncomeExpenseNet"
+    net_only = tgt_fin.interest_is_net
     filed = (
         None
         if net_only or tgt_fin.interest_expense is None

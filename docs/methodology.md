@@ -941,6 +941,13 @@ lowest investment grade rather than the bottom of the table. Entering at the
 bottom would price a cash-rich, unprofitable software company as a defaulted
 credit at an eighteen-percent spread, which is not what its bonds would trade at.
 
+Some filers tag interest only as income less expense, Charter and First Data
+among them. That figure is negative where the debt costs more than the cash
+earns, so its sign is turned to read it as a cost. Coverage formed on it is
+higher than on the expense alone, and the output says it is net. Where the cash
+earned more, nothing filed says what the debt cost, and the rating is pinned as
+above.
+
 Interest coverage is the wrong risk metric for a net-cash issuer, and the
 default method leans on it anyway. Datadog holds about $5bn of cash and securities
 against $986mm of zero-coupon converts, and its GAAP EBIT is thin enough that
