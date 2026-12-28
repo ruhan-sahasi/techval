@@ -20,6 +20,7 @@ decision, not a statement one.
 
 from __future__ import annotations
 
+import math
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
 from datetime import date, timedelta
@@ -326,6 +327,13 @@ class _Reader:
     def balance(self, concept: str, ladder: Sequence[str]) -> float:
         """A balance that is zero where no tag reports it."""
         return self.instant(concept, ladder, default=0.0) or 0.0
+
+    def filed(self, ladder: Sequence[str]) -> float | None:
+        """A balance to test others by, which leaves no line: None where not filed."""
+        value, _ = self.facts.resolve_instant(
+            "balance", ladder, self.as_of, required=False
+        )
+        return None if value is None else value / _MM
 
     def tag(self, concept: str) -> str | None:
         """The tag a figure already read came from, None where nothing reports it."""
@@ -674,6 +682,67 @@ def _financing(read: _Reader) -> _Financing:
             "finance lease liability, current": finance_cur,
         },
     )
+
+
+def _outside_equity(read: _Reader, nci: float) -> float | None:
+    """What the balance sheet holds between its liabilities and its equity.
+
+    None where the filer gives no total for its liabilities, as AT&T, Comcast and
+    Disney do not.
+    """
+    total, liabilities = read.filed(tags.TOTAL_ASSETS), read.filed(tags.LIABILITIES)
+    parents, equity = (read.filed([tag]) for tag in tags.EQUITY)
+    if equity is None and parents is not None:
+        equity = parents + nci
+    if total is None or liabilities is None or equity is None:
+        return None
+    return total - liabilities - equity
+
+
+def _claim_outside_equity(
+    read: _Reader, concept: str, ladder: Sequence[str], room: float
+) -> float:
+    """A claim tagged as standing outside equity, counted where there is room for it.
+
+    As filed, a balance sheet leaves room for all of such a claim or for none.
+    Digital Realty's for 2013 leaves none for the 124.1mm of redeemable interest
+    in its notes, so equity has it already.
+    """
+    value = read.balance(concept, ladder)
+    if 0 < value < 2 * room:
+        return value
+    del read.provenance[concept]
+    return 0.0
+
+
+def _claims(read: _Reader) -> dict[str, float]:
+    """Minority interest and preferred stock: what beside debt is ahead of the common.
+
+    Each can stand inside equity, or outside it where the holder can make the
+    company buy the stake back. Preferred stock is read first there, because
+    Western Digital tags the same 876mm as its preferred stock and as redeemable
+    minority interest.
+    """
+    nci = read.balance("non-controlling interest", tags.NCI)
+    preferred = read.balance("preferred stock", tags.PREFERRED)
+    outside = _outside_equity(read, nci)
+    room = math.inf if outside is None else outside
+    if abs(room - preferred) <= 0.01 * preferred:
+        # Avaya's 130mm of preferred stock is outside equity and tagged as if in it.
+        room = 0.0
+    redeemable_preferred = _claim_outside_equity(
+        read, "preferred stock outside equity", tags.PREFERRED_OUTSIDE_EQUITY, room
+    )
+    redeemable_nci = _claim_outside_equity(
+        read,
+        "non-controlling interest outside equity",
+        tags.NCI_OUTSIDE_EQUITY,
+        room - redeemable_preferred,
+    )
+    return {
+        "nci": nci + redeemable_nci,
+        "preferred": preferred + redeemable_preferred,
+    }
 
 
 def _or_last_resort(
@@ -1053,8 +1122,7 @@ def build_financials(
         finance_lease_inside_debt=owed.finance_lease_inside_debt,
         debt_tags=tuple(owed.debt.source_tags),
         debt_basis=owed.debt.describe(),
-        nci=read.balance("non-controlling interest", tags.NCI),
-        preferred=read.balance("preferred stock", tags.PREFERRED),
+        **_claims(read),
         current_assets=read.instant(
             "current assets", tags.CURRENT_ASSETS, required=False
         ),

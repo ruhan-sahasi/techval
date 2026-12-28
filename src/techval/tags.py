@@ -520,23 +520,30 @@ OPERATING_LEASE_COST = [
     "LeaseCost",
 ]
 
+# Minority interest and preferred stock, each inside equity and then where the
+# holder can make the company buy the stake back. Those stand between equity and
+# the liabilities, outside both totals, under tags of their own: Disney's 10-K
+# for 2021 has 4,458mm of minority interest inside equity and 9,213mm outside it.
 NCI = ["MinorityInterest", "MinorityInterestInOperatingPartnerships"]
-
-# Mezzanine first. Redeemable preferred lives in temporary equity at its
-# carrying amount; ``PreferredStockValue`` is the par value inside permanent
-# equity, often a few thousand dollars against a nine-figure liquidation
-# preference. Par-first would read a real preferred stack as roughly zero.
-# The temporary-equity tag can also carry redeemable NCI, which mislabels the
-# line but not the bridge: either way it is a claim ahead of the common and
-# belongs in enterprise value.
-PREFERRED = [
-    "TemporaryEquityCarryingAmountAttributableToParent",
-    "PreferredStockValueOutstanding",
-    "PreferredStockValue",
+# A carrying amount is the figure on the balance sheet, so it ranks above a fair
+# or a redemption value from a note: Fox carries 86mm where the fair value is 63mm.
+NCI_OUTSIDE_EQUITY = [
+    "RedeemableNoncontrollingInterestEquityCarryingAmount",
+    "RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+    "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests",
+    "RedeemableNoncontrollingInterestEquityFairValue",
+    "RedeemableNoncontrollingInterestEquityRedemptionValue",
+    "TemporaryEquityRedemptionValue",
 ]
+PREFERRED = ["PreferredStockValueOutstanding", "PreferredStockValue"]
+# Some filers put redeemable minority interest or the conversion feature of their
+# notes under this, which mislabels the line but not the bridge: any of the three
+# is a claim ahead of the common.
+PREFERRED_OUTSIDE_EQUITY = ["TemporaryEquityCarryingAmountAttributableToParent"]
 
 CURRENT_ASSETS = ["AssetsCurrent"]
 CURRENT_LIABILITIES = ["LiabilitiesCurrent"]
+LIABILITIES = ["Liabilities"]
 TOTAL_ASSETS = ["Assets"]
 EQUITY = [
     "StockholdersEquity",
@@ -631,6 +638,11 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "MinorityInterestInOperatingPartnerships": (
         "the partnership form of non-controlling interest, which is a REIT and "
         "tower-operator disclosure rather than a retired one"
+    ),
+    "TemporaryEquityRedemptionValue": (
+        "21st Century Fox's minority interest outside equity until 2014, 641mm "
+        "in its 10-K for fiscal 2012, with no total for its liabilities to find "
+        "it by"
     ),
     "PaymentsForCapitalImprovements": (
         "the last rung of the capex ladder, and the one a filer with no "

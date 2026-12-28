@@ -773,6 +773,26 @@ not disappear.
   are then valued at today's price, and anything issued since the filing is in
   neither.
 
+### 4.4 Minority interest and preferred stock
+
+Both are owed ahead of the common, and neither is debt. Each can stand in either
+of two places. One is inside equity. The other is between equity and the
+liabilities, outside both totals, where a stake goes when its holder can make the
+company buy it back. AT&T's minority holders had 15,990mm inside equity at 30 June
+2026 and 2,005mm outside it. Disney's had 4,458mm and 9,213mm in its 10-K for 2021.
+
+**Treatment.** Both places are read and added, each under tags of its own. A tag
+for a claim outside equity is counted only where the balance sheet has room for
+it, which is its total less its liabilities and its equity. Digital Realty's 10-K
+for 2013 tags 124.1mm of redeemable interest in a note, on a balance sheet that
+leaves nothing, so equity has it already. Western Digital's leaves 876mm, which
+it tags as its preferred stock and as redeemable interest too, so it is counted
+once. The filers in the cache have 10,182 balance sheets as first filed, and 793
+of them tag such a claim and give a total for their liabilities. The room is
+enough for all of the claim in 777 and for none of it in 16, and never for part.
+A filer that gives no such total, as AT&T, Comcast and Disney do not, is taken at
+its tag.
+
 ---
 
 ## 5. Cost of capital

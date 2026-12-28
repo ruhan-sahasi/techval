@@ -1195,6 +1195,120 @@ DOMESTIC = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic"
 FOREIGN = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign"
 
 
+# --------------------------------------------------------------------------- #
+# minority interest and preferred stock
+#
+# Both are owed ahead of the common, and both can stand in either of two places:
+# inside equity, or between equity and the liabilities where the holder can make
+# the company buy the stake back.
+# --------------------------------------------------------------------------- #
+
+_EQUITY = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+_REDEEMABLE = "RedeemableNoncontrollingInterestEquityCarryingAmount"
+_MEZZANINE = (
+    "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests"
+)
+
+
+def test_a_minority_holder_who_can_sell_back_is_a_claim():
+    """AT&T's had 15,990mm inside equity at 2026-06-30 and 2,005mm outside it.
+
+    Only the first was read. AT&T gives no total for its liabilities, so nothing
+    on its balance sheet can say whether the second is a claim of its own.
+    """
+    fin = _statements_with_debt({"MinorityInterest": 15_990.0, _REDEEMABLE: 2_005.0})
+    assert fin.nci == pytest.approx(17_995.0)
+    assert fin.provenance["non-controlling interest"].tag == "MinorityInterest"
+    outside = fin.provenance["non-controlling interest outside equity"]
+    assert outside.tag == _REDEEMABLE
+
+
+@pytest.mark.parametrize(
+    "balances, nci, preferred",
+    [
+        (
+            {
+                "Assets": 48_860.0,
+                "Liabilities": 23_463.0,
+                _EQUITY: 23_802.3,
+                "MinorityInterest": 433.5,
+                "PreferredStockValue": 731.7,
+                _MEZZANINE: 1_594.7,
+            },
+            2_028.2,
+            731.7,
+        ),
+        (
+            {
+                "Assets": 9_685.7,
+                "Liabilities": 6_039.2,
+                _EQUITY: 3_646.5,
+                "MinorityInterest": 36.0,
+                _REDEEMABLE: 124.1,
+            },
+            36.0,
+            0.0,
+        ),
+        (
+            {
+                "Assets": 24_001.0,
+                "Liabilities": 13_012.0,
+                "StockholdersEquity": 10_113.0,
+                "TemporaryEquityCarryingAmountAttributableToParent": 876.0,
+                _MEZZANINE: 876.0,
+            },
+            0.0,
+            876.0,
+        ),
+        (
+            {
+                "Assets": 6_034.0,
+                "Liabilities": 5_571.0,
+                "StockholdersEquity": 333.0,
+                "PreferredStockValue": 130.0,
+                "TemporaryEquityCarryingAmountAttributableToParent": 130.0,
+            },
+            0.0,
+            130.0,
+        ),
+        (
+            {
+                "Assets": 128.2,
+                "Liabilities": 22.1,
+                "StockholdersEquity": 106.1,
+                "TemporaryEquityCarryingAmountAttributableToParent": 105.7,
+            },
+            0.0,
+            0.0,
+        ),
+    ],
+    ids=[
+        "Digital Realty 2026",
+        "Digital Realty 2013",
+        "Western Digital 2023",
+        "Avaya 2021",
+        "Marin Software 2014",
+    ],
+)
+def test_the_balance_sheet_says_what_stands_outside_equity(balances, nci, preferred):
+    """Its total less its liabilities and its equity is what can be a claim there.
+
+    Digital Realty's leaves 1,594.7mm in 2026, the redeemable interest to the
+    dollar. In 2013 it left nothing, so the 124.1mm tagged in a note is inside
+    equity already. Western Digital's leaves 876mm, which it tags once as its
+    preferred stock and once as redeemable interest, and Avaya's 130mm, tagged as
+    preferred stock both inside equity and outside it. Marin's preferred stock
+    had turned into common shares the year before.
+    """
+    fin = _statements_with_debt(balances)
+    assert fin.nci == pytest.approx(nci)
+    assert fin.preferred == pytest.approx(preferred)
+
+
+def test_a_filer_with_no_claim_outside_equity_has_no_line_for_one(ddog):
+    assert not [concept for concept in ddog.provenance if "outside" in concept]
+
+
 def test_pre_tax_income_filed_in_two_parts_is_their_sum():
     """Oracle tags no total, and its 8,693mm at home was read as all of it.
 
