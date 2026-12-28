@@ -270,6 +270,10 @@ the costs Ziff Davis tagged for 2018 have its interest and tax in them. Read at 
 quarter since 2011, 54 of the cache's 8,269 trailing years are rebuilt this way, all at
 those three filers and 21st Century Fox.
 
+Where the peer features set an EBIT margin beside the year before's, both years are read
+the way the later one was. Disney's margin rose 1.0 points in the twelve months to June
+2026. Against the 17,726mm it tags for the year before, it would have fallen 5.1.
+
 ### 2.4 Stock splits
 
 This is the subtlest of the four and the one most likely to produce a confidently

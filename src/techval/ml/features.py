@@ -87,7 +87,13 @@ from ..config import Assumptions
 from ..edgar import CompanyFacts, Fact, Provenance, derive_periods
 from ..errors import ConfigError, MissingDataError, TechvalError
 from ..ev_bridge import build_ev_bridge
-from ..financials import Financials, LookaheadError, assert_no_lookahead, build_financials
+from ..financials import (
+    Financials,
+    LookaheadError,
+    assert_no_lookahead,
+    build_financials,
+    earlier_ebit,
+)
 from ..market import MarketData, PriceSeries
 from ..prose import counted
 from ..wacc import estimate_beta
@@ -880,7 +886,7 @@ class _Marked:
 
 
 def _filed_figures(
-    facts: CompanyFacts, as_of: date
+    facts: CompanyFacts, fin: Financials
 ) -> tuple[_Filed, dict[str, Provenance]]:
     """The statements' own concepts at earlier anchors, and lines they leave out.
 
@@ -889,6 +895,7 @@ def _filed_figures(
     would otherwise be unproven.
     """
     provenance: dict[str, Provenance] = {}
+    as_of = fin.as_of
 
     def trailing(label: str, concept: str, ladder, anchor: date | None) -> float | None:
         if anchor is None:
@@ -925,6 +932,11 @@ def _filed_figures(
             "cost of revenue t-1y", "cost of revenue", tags.WHOLE_COST_OF_REVENUE, a1
         )
         gross_profit_1y = _add(revenue_1y, None if cost is None else -cost)
+    ebit_1y = None
+    if revenue_1y is not None:
+        ebit_1y, provenance["EBIT t-1y"] = earlier_ebit(
+            facts, a1, revenue_1y, fin.provenance["EBIT"]
+        )
 
     rnd_label = "research and development expense"
     snm_label = "selling and marketing expense"
@@ -933,7 +945,7 @@ def _filed_figures(
         revenue_2y=revenue("revenue t-2y", a2),
         revenue_3y=revenue("revenue t-3y", a3),
         gross_profit_1y=gross_profit_1y,
-        ebit_1y=trailing("EBIT t-1y", "EBIT", tags.EBIT, a1),
+        ebit_1y=ebit_1y,
         da_1y=trailing("D&A t-1y", "D&A", tags.DA, a1),
         net_income_1y=trailing("net income t-1y", "net income", tags.NET_INCOME, a1),
         cfo_1y=trailing(
@@ -1332,7 +1344,7 @@ def build_features(
         )
 
     fin = build_financials(tk, facts=facts)
-    filed, provenance = _filed_figures(facts, fin.as_of)
+    filed, provenance = _filed_figures(facts, fin)
     marked = _market_figures(fin, as_of, market, assumptions, notes)
 
     computed = {

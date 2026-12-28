@@ -329,7 +329,7 @@ own segment names to fill in.
 pytest
 ```
 
-About 1,400 tests, offline, in about a minute and a half; GitHub Actions runs
+About 1,500 tests, offline, in about a minute and a half; GitHub Actions runs
 them on Python 3.11 and 3.12 for every push and pull request. The fixtures are
 frozen SEC payloads, pruned XBRL instance documents, real proxy statements and
 recorded daily closes, each carrying its retrieval date and pruning rule. Five

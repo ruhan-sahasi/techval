@@ -32,6 +32,7 @@ from techval.financials import (
     _interest_expense,
     _run_controls,
     build_financials,
+    earlier_ebit,
 )
 
 from conftest import facts_payload, load_facts, load_payload, part_of_revenue_first
@@ -2174,6 +2175,48 @@ def test_one_period_over_its_bound_leaves_operating_income_as_tagged():
     read = _Reader(CompanyFacts(facts_payload(rows), "X"), date(2020, 12, 31))
     assert _ebit(read, 5840.0) == pytest.approx(1863.0)
     assert not read.warnings
+
+
+def test_an_earlier_years_ebit_is_read_the_way_the_later_ones_was():
+    """DXC tags the total of its segments in every year. Its costs left more than that
+    in the year to September 2021, so the tag stands. They left a loss the year before,
+    which on its own would be built up from pre-tax income."""
+    now, before = ("2020-10-01", "2021-09-30"), ("2019-10-01", "2020-09-30")
+    filed = {
+        "Revenues": (16_841, 18_892),
+        "CostsAndExpenses": (15_480, 22_858),
+        "OperatingIncomeLoss": (1_307, 1_353),
+        tags.PRETAX_BEFORE_INVESTEES: (1_361, -3_966),
+        "InterestExpense": (282, 390),
+        "InterestIncomeOperating": (86, 116),
+    }
+    rows = {
+        tag: [(*now, a * 1e6), (*before, b * 1e6)] for tag, (a, b) in filed.items()
+    }
+    facts = CompanyFacts(facts_payload(rows), "DXC")
+    later, earlier = date(2021, 9, 30), date(2020, 9, 30)
+    read = _Reader(facts, later)
+    assert _ebit(read, 16_841.0) == 1_307
+    tagged = read.provenance["EBIT"]
+    assert earlier_ebit(facts, earlier, 18_892.0, tagged)[0] == 1_353
+
+    built = replace(tagged, method="derived: from pre-tax income")
+    value, source = earlier_ebit(facts, earlier, 18_892.0, built)
+    assert value == -3_966 + 390 - 116 == -3_692
+    assert source.method.startswith("derived")
+
+
+def test_an_earlier_year_with_nothing_to_build_ebit_from_is_left_out():
+    """DXC tags 1,702mm for the year to September 2017 and no pre-tax income covers it,
+    so there is nothing to set beside the figure built for the year after."""
+    year = ("2016-10-01", "2017-09-30")
+    rows = {"Revenues": [(*year, 14_495e6)], "OperatingIncomeLoss": [(*year, 1_702e6)]}
+    facts = CompanyFacts(facts_payload(rows), "DXC")
+    _, tagged = facts.resolve_ttm("EBIT", tags.EBIT, date(2017, 9, 30))
+    built = replace(tagged, method="derived: from pre-tax income")
+    value, source = earlier_ebit(facts, date(2017, 9, 30), 14_495.0, built)
+    assert value is None
+    assert source.tag is None
 
 
 def _without_gross_profit(ticker: str) -> CompanyFacts:

@@ -1265,6 +1265,31 @@ def _ebit_from_pretax(
     )
 
 
+def earlier_ebit(
+    facts: CompanyFacts, as_of: date, revenue: float, later: Provenance
+) -> tuple[float | None, Provenance]:
+    """EBIT for an earlier trailing year, read the way ``later`` was, in millions.
+
+    A change between two years is the business's only where both are read one way.
+    DXC tags the total of its segments in every year. Its costs left more than that in
+    the year to September 2021, so the tag stands, where the year before would be
+    built up from pre-tax income: a loss of 3,692mm for the 1,353mm it tags.
+    """
+    if not later.method.startswith("derived"):
+        value, source = facts.resolve_ttm("EBIT", tags.EBIT, as_of, required=False)
+        return (None if value is None else value / _MM), source
+    built = _ebit_from_pretax(_Reader(facts, as_of), revenue)
+    return built or (
+        None,
+        Provenance(
+            concept="EBIT",
+            tag=None,
+            method="unavailable",
+            tags_tried=list(tags.PRETAX_INCOME),
+        ),
+    )
+
+
 def _gross_profit(read: _Reader, revenue: float) -> float | None:
     """Gross profit as filed, or revenue less its cost where only the cost is filed.
 

@@ -535,6 +535,19 @@ def test_the_research_and_sales_ladders_resolve_when_the_filer_reports_them():
     )
 
 
+def test_the_change_in_ebit_margin_compares_one_measure_with_itself():
+    """Disney tags the total of its segments as operating income, so EBIT is built from
+    its pre-tax income, net interest and income from investees. Last year's was still
+    taken from the tag, at 17,726mm, and a margin that rose 1.0 points fell 5.1."""
+    row = _row("DIS", D_2026_SEP, pinned_assumptions())
+    this_year = (12_750 + 1_081 - 325) / 98_861
+    last_year = (10_906 + 1_398 - 310) / 94_535
+    assert this_year - last_year == pytest.approx(0.0097, abs=1e-4)
+    assert row.values["margin_ebit"] == pytest.approx(this_year)
+    assert row.values["margin_ebit_chg_1y"] == pytest.approx(this_year - last_year)
+    assert row.provenance["EBIT t-1y"].method.startswith("derived")
+
+
 def test_gross_profit_grows_the_same_where_only_the_cost_of_revenue_is_filed():
     """Last year's was read from its own tag alone, so a filer that gives only the
     cost, as Alphabet does, had a gross margin with no growth or change in it."""
