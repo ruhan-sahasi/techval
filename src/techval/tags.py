@@ -539,11 +539,26 @@ NCI_OUTSIDE_EQUITY = [
     "RedeemableNoncontrollingInterestEquityRedemptionValue",
     "TemporaryEquityRedemptionValue",
 ]
-PREFERRED = ["PreferredStockValueOutstanding", "PreferredStockValue"]
+PREFERRED = [
+    "PreferredStockValueOutstanding",
+    "PreferredStockValue",
+    "PreferredStockIncludingAdditionalPaidInCapital",
+    "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue",
+]
+# What the holders are owed, for a line above that holds the par value alone, and
+# the common shares the diluted count holds in place of the stock.
+PREFERRED_PREFERENCE = ["PreferredStockLiquidationPreferenceValue"]
+PREFERRED_AS_SHARES = [
+    "IncrementalCommonSharesAttributableToConversionOfPreferredStock",
+]
 # Some filers put redeemable minority interest or the conversion feature of their
-# notes under this, which mislabels the line but not the bridge: any of the three
+# notes under these, which mislabels the line but not the bridge: any of the three
 # is a claim ahead of the common.
-PREFERRED_OUTSIDE_EQUITY = ["TemporaryEquityCarryingAmountAttributableToParent"]
+PREFERRED_OUTSIDE_EQUITY = [
+    "TemporaryEquityCarryingAmountAttributableToParent",
+    "TemporaryEquityValueExcludingAdditionalPaidInCapital",
+    "TemporaryEquityCarryingAmount",
+]
 
 CURRENT_ASSETS = ["AssetsCurrent"]
 CURRENT_LIABILITIES = ["LiabilitiesCurrent"]
@@ -642,6 +657,14 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "MinorityInterestInOperatingPartnerships": (
         "the partnership form of non-controlling interest, which is a REIT and "
         "tower-operator disclosure rather than a retired one"
+    ),
+    "TemporaryEquityValueExcludingAdditionalPaidInCapital": (
+        "the 408mm of preferred stock that Consolidated Communications, which is "
+        "outside the universe, still had at 2024-09-30"
+    ),
+    "TemporaryEquityCarryingAmount": (
+        "the name of a claim outside equity until 2012, and the only one for the "
+        "15,239mm of NBCUniversal that GE could make Comcast buy at 2011-03-31"
     ),
     "TemporaryEquityRedemptionValue": (
         "21st Century Fox's minority interest outside equity until 2014, 641mm "

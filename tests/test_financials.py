@@ -1316,6 +1316,66 @@ def test_the_balance_sheet_says_what_stands_outside_equity(balances, nci, prefer
     assert fin.preferred == pytest.approx(preferred)
 
 
+_PREFERENCE = "PreferredStockLiquidationPreferenceValue"
+_CONVERTIBLE_PREFERRED = (
+    "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue"
+)
+
+
+@pytest.mark.parametrize(
+    "balances, preferred",
+    [
+        ({"PreferredStockValue": 0.0, _PREFERENCE: 1_485.0}, 1_485.0),
+        ({"PreferredStockValue": 731.7, _PREFERENCE: 755.0}, 731.7),
+        ({"PreferredStockIncludingAdditionalPaidInCapital": 4_226.3}, 4_226.3),
+        ({_CONVERTIBLE_PREFERRED: 18_023.0}, 18_023.0),
+        ({"TemporaryEquityValueExcludingAdditionalPaidInCapital": 408.3}, 408.3),
+        ({"TemporaryEquityCarryingAmount": 15_239.0}, 15_239.0),
+        (
+            {
+                "TemporaryEquityCarryingAmountAttributableToParent": 109.9,
+                "PreferredStockValue": 0.0,
+                _PREFERENCE: 110.3,
+            },
+            109.9,
+        ),
+    ],
+    ids=[
+        "Microchip 2026",
+        "Digital Realty 2026",
+        "Super Micro 2026",
+        "Alphabet 2026",
+        "Consolidated Communications 2024",
+        "Comcast 2011",
+        "Proofpoint 2011",
+    ],
+)
+def test_preferred_stock_is_read_at_what_it_is_owed(balances, preferred):
+    """Microchip's line holds the par value alone, which rounds to nothing.
+
+    The other 1,485mm its holders paid is in paid-in capital with the common's.
+    Digital Realty's line holds all but the cost of the issue, so it stands, and
+    Proofpoint's stock is outside equity and is not owed its preference there as
+    well. The other four put theirs under names that were never asked for.
+    """
+    assert _statements_with_debt(balances).preferred == pytest.approx(preferred)
+
+
+def test_preferred_stock_counted_as_shares_is_not_a_claim_as_well():
+    """T-Mobile's diluted count for each quarter of 2017 held the 32.2mm shares
+    that its 1,000mm of preferred stock converted into."""
+    owed = {"PreferredStockValue": 0.0, _PREFERENCE: 1e9}
+    facts = _facts_with_debt({tag: [("2026-06-30", v)] for tag, v in owed.items()})
+    assert build_financials("TEST", facts=facts).preferred == pytest.approx(1_000.0)
+    start, end = _QUARTERS[-1]
+    held = {"start": start, "end": end, "val": 32_238e3, "form": "10-Q", "filed": end}
+    facts.raw["facts"]["us-gaap"][
+        "IncrementalCommonSharesAttributableToConversionOfPreferredStock"
+    ] = {"units": {"shares": [held]}}
+    facts = CompanyFacts(facts.raw, "TEST")
+    assert build_financials("TEST", facts=facts).preferred == 0.0
+
+
 def test_a_filer_with_no_claim_outside_equity_has_no_line_for_one(ddog):
     assert not [concept for concept in ddog.provenance if "outside" in concept]
 

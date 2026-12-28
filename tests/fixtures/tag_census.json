@@ -38,14 +38,20 @@
     "PaymentsToAcquireOtherPropertyPlantAndEquipment"
    ],
    "2026-12-27": [
+    "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue",
+    "IncrementalCommonSharesAttributableToConversionOfPreferredStock",
     "Liabilities",
     "NonredeemableNoncontrollingInterest",
+    "PreferredStockIncludingAdditionalPaidInCapital",
+    "PreferredStockLiquidationPreferenceValue",
     "RedeemableNoncontrollingInterestEquityCarryingAmount",
     "RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
     "RedeemableNoncontrollingInterestEquityFairValue",
     "RedeemableNoncontrollingInterestEquityRedemptionValue",
+    "TemporaryEquityCarryingAmount",
     "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests",
-    "TemporaryEquityRedemptionValue"
+    "TemporaryEquityRedemptionValue",
+    "TemporaryEquityValueExcludingAdditionalPaidInCapital"
    ]
   }
  },
@@ -998,6 +1004,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
+   "PreferredStockLiquidationPreferenceValue",
    "PreferredStockValue",
    "ProfitLoss",
    "Revenues",
@@ -1318,6 +1325,7 @@
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
    "ContractWithCustomerLiabilityCurrent",
+   "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue",
    "CostOfRevenue",
    "CostsAndExpenses",
    "Depreciation",
@@ -1785,6 +1793,7 @@
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "PreferredStockLiquidationPreferenceValue",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "StockholdersEquity",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
@@ -2696,6 +2705,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
+   "PreferredStockIncludingAdditionalPaidInCapital",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -3617,11 +3627,21 @@
    "OperatingLeaseLiabilityNoncurrent"
   ],
   "PREFERRED": [
+   "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue",
+   "PreferredStockIncludingAdditionalPaidInCapital",
    "PreferredStockValue",
    "PreferredStockValueOutstanding"
   ],
+  "PREFERRED_AS_SHARES": [
+   "IncrementalCommonSharesAttributableToConversionOfPreferredStock"
+  ],
   "PREFERRED_OUTSIDE_EQUITY": [
-   "TemporaryEquityCarryingAmountAttributableToParent"
+   "TemporaryEquityCarryingAmount",
+   "TemporaryEquityCarryingAmountAttributableToParent",
+   "TemporaryEquityValueExcludingAdditionalPaidInCapital"
+  ],
+  "PREFERRED_PREFERENCE": [
+   "PreferredStockLiquidationPreferenceValue"
   ],
   "PRETAX_INCOME": [
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
@@ -3799,6 +3819,12 @@
    "newest_end": "2025-12-31",
    "newest_filer": "DDOG"
   },
+  "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue": {
+   "filers": 1,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "GOOGL"
+  },
   "ConvertibleSubordinatedDebtNoncurrent": {
    "filers": 2,
    "live_filers": 0,
@@ -3960,6 +3986,12 @@
    "live_filers": 105,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "IncrementalCommonSharesAttributableToConversionOfPreferredStock": {
+   "filers": 11,
+   "live_filers": 3,
+   "newest_end": "2026-07-31",
+   "newest_filer": "HPE"
   },
   "InterestAndDebtExpense": {
    "filers": 7,
@@ -4297,6 +4329,18 @@
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
+  "PreferredStockIncludingAdditionalPaidInCapital": {
+   "filers": 1,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "SMCI"
+  },
+  "PreferredStockLiquidationPreferenceValue": {
+   "filers": 9,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "MCHP"
+  },
   "PreferredStockValue": {
    "filers": 71,
    "live_filers": 45,
@@ -4435,6 +4479,12 @@
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
+  "TemporaryEquityCarryingAmount": {
+   "filers": 7,
+   "live_filers": 0,
+   "newest_end": "2012-11-30",
+   "newest_filer": "GPN"
+  },
   "TemporaryEquityCarryingAmountAttributableToParent": {
    "filers": 31,
    "live_filers": 1,
@@ -4452,6 +4502,12 @@
    "live_filers": 0,
    "newest_end": "2011-12-31",
    "newest_filer": "EQIX"
+  },
+  "TemporaryEquityValueExcludingAdditionalPaidInCapital": {
+   "filers": 5,
+   "live_filers": 0,
+   "newest_end": "2022-04-30",
+   "newest_filer": "PANW"
   },
   "UnsecuredLongTermDebt": {
    "filers": 5,

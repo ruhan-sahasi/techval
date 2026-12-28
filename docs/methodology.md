@@ -796,6 +796,15 @@ enough for all of the claim in 777 and for none of it in 16, and never for part.
 A filer that gives no such total, as AT&T, Comcast and Disney do not, is taken at
 its tag.
 
+Preferred stock inside equity can hide in its own line. Microchip's holds the par
+value, which rounds to zero, and the 1,485mm its holders are owed is in paid-in
+capital with the common's. Broadcom's, Crown Castle's and T-Mobile's were filed the
+same way. A line is either next to nothing beside the liquidation preference or
+within 4% of it, so where it is next to nothing the preference is read instead.
+Where the diluted count already holds the shares such a stock converts into, as
+T-Mobile's did in 2017, it is not a claim as well. Super Micro's 4,226mm and
+Alphabet's 18,023mm are carried in full, under tags of their own.
+
 ---
 
 ## 5. Cost of capital

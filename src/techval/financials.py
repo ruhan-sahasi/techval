@@ -715,6 +715,30 @@ def _claim_outside_equity(
     return 0.0
 
 
+def _owed_to_preferred(read: _Reader, line: float) -> float:
+    """Preferred stock inside equity, whose line may hold its par value alone.
+
+    Microchip's is zero, and the 1,485mm its holders are owed is in paid-in
+    capital with the common's. A line is either next to nothing beside the
+    liquidation preference or nearly all of it. There is no such claim where the
+    diluted count holds the shares the stock converts into, as T-Mobile's did in
+    2017.
+    """
+    owed = read.filed(tags.PREFERRED_PREFERENCE) or 0.0
+    in_the_count = any(
+        f.val and f.end == read.as_of
+        for tag in tags.PREFERRED_AS_SHARES
+        for f in read.facts.facts(tag)
+    )
+    if line >= owed / 2 or in_the_count:
+        return line
+    owed = read.balance("preferred stock", tags.PREFERRED_PREFERENCE)
+    read.provenance["preferred stock"].note = (
+        "the balance sheet's own line holds the par value alone"
+    )
+    return owed
+
+
 def _claims(read: _Reader) -> dict[str, float]:
     """Minority interest and preferred stock: what beside debt is ahead of the common.
 
@@ -733,6 +757,8 @@ def _claims(read: _Reader) -> dict[str, float]:
     redeemable_preferred = _claim_outside_equity(
         read, "preferred stock outside equity", tags.PREFERRED_OUTSIDE_EQUITY, room
     )
+    if not redeemable_preferred:
+        preferred = _owed_to_preferred(read, preferred)
     redeemable_nci = _claim_outside_equity(
         read,
         "non-controlling interest outside equity",
