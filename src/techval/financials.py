@@ -20,8 +20,9 @@ decision, not a statement one.
 
 from __future__ import annotations
 
-from collections.abc import Collection, Sequence
-from dataclasses import dataclass, field
+import math
+from collections.abc import Collection, Iterable, Sequence
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from . import tags
@@ -327,6 +328,13 @@ class _Reader:
         """A balance that is zero where no tag reports it."""
         return self.instant(concept, ladder, default=0.0) or 0.0
 
+    def filed(self, ladder: Sequence[str]) -> float | None:
+        """A balance to test others by, which leaves no line: None where not filed."""
+        value, _ = self.facts.resolve_instant(
+            "balance", ladder, self.as_of, required=False
+        )
+        return None if value is None else value / _MM
+
     def tag(self, concept: str) -> str | None:
         """The tag a figure already read came from, None where nothing reports it."""
         return self.provenance[concept].tag
@@ -357,12 +365,14 @@ class _DebtLadder:
     noncurrent_tag: str | None = None
     current_tag: str | None = None
     combined_tag: str | None = None
+    beside_tags: tuple[str, ...] = ()  # borrowings on lines of their own
 
     @property
     def source_tags(self) -> list[str]:
+        lines = [self.noncurrent_tag, self.current_tag]
         if self.combined_tag:
-            return [self.combined_tag]
-        return [t for t in (self.noncurrent_tag, self.current_tag) if t]
+            lines = [self.combined_tag]
+        return [tag for tag in (*lines, *self.beside_tags) if tag]
 
     @property
     def _bundles_leases(self) -> bool:
@@ -383,9 +393,10 @@ class _DebtLadder:
 
         A total read off one concept says nothing about how much of it falls due
         within the year, so reading its current leg as zero would be a guess.
-        A total of zero splits trivially.
+        A total of zero splits trivially, and so does one whose current leg is
+        tagged beside it.
         """
-        if self.combined_tag is None or self.total == 0:
+        if self.combined_tag is None or self.total == 0 or self.current:
             return self.current
         return None
 
@@ -477,6 +488,88 @@ def _explicitly_zero(facts: CompanyFacts, as_of: date, tag: str) -> bool:
     return bool(at_date) and at_date[-1].val == 0
 
 
+def _left_over(
+    read: _Reader,
+    total: Sequence[str],
+    lines: Iterable[Sequence[str]],
+    parts: Iterable[Sequence[str]],
+) -> list[float]:
+    """What a total of the balance sheet leaves once its other lines are out.
+
+    A tag does not say whether it is a line of the balance sheet or a part of one,
+    so the lines that are parts at some filers are taken out and left in. Empty
+    where the total is not filed.
+    """
+    filed = read.filed(total)
+    if filed is None:
+        return []
+    left = [filed - sum(read.filed(names) or 0.0 for names in lines)]
+    for names in parts:
+        part = read.filed(names)
+        if part:
+            left += [amount - part for amount in left]
+    return left
+
+
+def _is_left(amount: float, left: list[float], total: float) -> bool:
+    """Whether a total adds up with an amount, to a ten-thousandth of the total."""
+    return any(abs(amount - other) <= 1e-4 * total for other in left)
+
+
+def _current_debt(read: _Reader) -> tuple[float, float]:
+    """The current debt line, and the short-term borrowings beside it if any are.
+
+    ``DebtCurrent`` is the whole. Without it a filer can tag the current maturities
+    of its long-term debt and its borrowings of under a year, and the second is a
+    line beside the first at Fidelity National, the whole of the two at IBM and a
+    part of the first at Time Warner. They are added only where current liabilities
+    add up with both, and otherwise the larger is read, which may hold the other.
+    """
+    concept = "current debt"
+    current = read.balance(concept, tags.DEBT_CURRENT)
+    due = read.filed(tags.CURRENT_MATURITIES)
+    other = read.filed(tags.SHORT_TERM_BORROWINGS)
+    if read.tag(concept) == "DebtCurrent" or not due or not other or due == other:
+        return current, 0.0
+    total = read.filed(tags.CURRENT_LIABILITIES) or 0.0
+    left = _left_over(
+        read,
+        tags.CURRENT_LIABILITIES,
+        tags.CURRENT_LIABILITY_LINES,
+        tags.CURRENT_LIABILITY_LINES_OR_PARTS,
+    )
+    one_alone = _is_left(due, left, total) or _is_left(other, left, total)
+    if due > 0 and _is_left(due + other, left, total) and not one_alone:
+        return (
+            read.balance(concept, tags.CURRENT_MATURITIES),
+            read.balance("short-term borrowings", tags.SHORT_TERM_BORROWINGS),
+        )
+    if other > current:
+        current = read.balance(concept, tags.SHORT_TERM_BORROWINGS)
+    return current, 0.0
+
+
+def _holds_current_maturities(read: _Reader, debt: float, current: float) -> bool:
+    """Whether ``LongTermDebt`` cannot be the non-current line, so must be the total.
+
+    It is the total where it equals what is due within the year, where it is the sum
+    of the maturity table, whose first year is due, where it covers that year's debt
+    and the non-current notes tagged beside it, and where it is more than the filer's
+    non-current liabilities. The last is how a company in default looks: Audacy's
+    1,922mm had all fallen due in 2023 and was counted twice.
+    """
+    years = sum(read.filed([tag]) or 0.0 for tag in tags.DEBT_MATURITIES)
+    notes = read.filed(tags.NOTES_NONCURRENT)
+    if debt == current or abs(debt - years) <= 0.001 * debt:
+        return True
+    if notes and debt >= 0.999 * (notes + current):
+        return True
+    owed, due = read.filed(tags.LIABILITIES), read.filed(tags.CURRENT_LIABILITIES)
+    if owed is None or due is None:
+        return False
+    return debt > owed - due - (read.filed(tags.LIABILITIES_FROZEN) or 0.0)
+
+
 def _straight_debt(read: _Reader) -> _DebtLadder:
     """Borrowings, from the balance-sheet split, or a combined tag if that is all.
 
@@ -513,20 +606,30 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     is what separates a true zero from a lost one.
     """
     noncurrent = read.balance("long-term debt", tags.DEBT_NONCURRENT)
-    current = read.balance("current debt", tags.DEBT_CURRENT)
+    current, beside = _current_debt(read)
     nc_tag, cur_tag = read.tag("long-term debt"), read.tag("current debt")
-    split = noncurrent + current
+    beside_tags = (read.tag("short-term borrowings"),) if beside else ()
+    split = noncurrent + current + beside
 
     # ``LongTermDebt`` is a non-current line for Adobe and Qualcomm and a total
     # for Microsoft and Dell, and the taxonomy does not settle which. Where the
     # filer states a non-current balance of ZERO at the same date the figure can
     # only be a total, and adding a current leg to it would report the debt
     # twice. See ``tags.DEBT_TOTAL_BY_DEFINITION``.
-    if nc_tag in tags.DEBT_TOTAL_BY_DEFINITION and any(
-        _explicitly_zero(read.facts, read.as_of, tag)
-        for tag in tags.DEBT_STRICTLY_NONCURRENT
+    if nc_tag in tags.DEBT_TOTAL_BY_DEFINITION and (
+        any(
+            _explicitly_zero(read.facts, read.as_of, tag)
+            for tag in tags.DEBT_STRICTLY_NONCURRENT
+        )
+        or cur_tag in tags.CURRENT_MATURITIES
+        and _holds_current_maturities(read, noncurrent, current)
     ):
-        return _DebtLadder(max(noncurrent, current), combined_tag=nc_tag)
+        return _DebtLadder(
+            max(noncurrent, current) + beside,
+            current + beside,
+            combined_tag=nc_tag,
+            beside_tags=beside_tags,
+        )
 
     if not (nc_tag and cur_tag):
         combined = read.balance("total debt", tags.DEBT_COMBINED)
@@ -544,10 +647,38 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
             "current debt", [*tags.DEBT_CURRENT, *tags.DEBT_CURRENT_BY_KIND]
         )
     return _DebtLadder(
-        noncurrent + current,
-        current,
+        noncurrent + current + beside,
+        current + beside,
         noncurrent_tag=read.tag("long-term debt"),
         current_tag=read.tag("current debt"),
+        beside_tags=beside_tags,
+    )
+
+
+def _with_frozen_debt(read: _Reader, debt: _DebtLadder) -> _DebtLadder:
+    """Adds what a filer in Chapter 11 borrowed before it went in.
+
+    It leaves the debt lines for "liabilities subject to compromise" until a plan is
+    confirmed: 11,446mm of Frontier's 17,266mm at 2021-03-31. Cumulus goes on tagging
+    it as debt as well, and the debt read is then more than all that is not frozen.
+    """
+    frozen = read.filed(tags.DEBT_FROZEN)
+    if not frozen:
+        return debt
+    read.warnings.append(
+        f"The filer was in Chapter 11 at {read.as_of}, with {frozen:,.1f}mm of debt "
+        "and interest frozen until a plan is confirmed. It is counted as debt. The "
+        "plan can leave the common shares nothing, whatever the value here."
+    )
+    owed = read.filed(tags.LIABILITIES)
+    all_frozen = read.filed(tags.LIABILITIES_FROZEN) or frozen
+    if owed is not None and debt.total > owed - all_frozen:
+        return debt
+    concept = "debt frozen in Chapter 11"
+    return replace(
+        debt,
+        total=debt.total + read.balance(concept, tags.DEBT_FROZEN),
+        beside_tags=(*debt.beside_tags, read.tag(concept)),
     )
 
 
@@ -608,7 +739,7 @@ def _financing(read: _Reader) -> _Financing:
     lease the lease ladder is about to resolve, and convertible notes can be
     tagged on a straight-debt line as well as on their own.
     """
-    debt = _straight_debt(read)
+    debt = _with_frozen_debt(read, _straight_debt(read))
     finance_nc, finance_cur = _lease(
         read,
         "finance lease liability",
@@ -674,6 +805,153 @@ def _financing(read: _Reader) -> _Financing:
             "finance lease liability, current": finance_cur,
         },
     )
+
+
+def _left_for_securities(read: _Reader) -> list[float]:
+    """What the other lines of current assets leave, however they are added up."""
+    lines = (tags.CASH, *tags.CURRENT_LINES)
+    return _left_over(read, tags.CURRENT_ASSETS, lines, tags.CURRENT_LINES_OR_PARTS)
+
+
+def _short_term_investments(read: _Reader) -> float:
+    """The securities among current assets, by the figure that makes those add up.
+
+    NVIDIA's 76,926mm and Zoom's 5,981mm were filed under names that do not say
+    they are current, which other filers use for all they hold. Where current assets
+    add up with one of those and not with the ladder's figure, it is the line.
+    """
+    concept = "short-term investments"
+    held = read.balance(concept, tags.SHORT_TERM_INVESTMENTS)
+    left = _left_for_securities(read)
+    total = read.filed(tags.CURRENT_ASSETS) or 0.0
+    if _is_left(held, left, total):
+        return held
+    for rung in tags.SECURITIES_OF_ANY_TERM:
+        other = read.filed([rung])
+        if other and _is_left(other, left, total):
+            read.balance(concept, [rung])
+            read.provenance[concept].note = "current assets add up with this figure"
+            return other
+    return held
+
+
+def _outside_equity(read: _Reader, nci: float) -> float | None:
+    """What the balance sheet holds between its liabilities and its equity.
+
+    None where the filer gives no total for its liabilities, as AT&T, Comcast and
+    Disney do not. Of the two totals it can give for its equity, the one that
+    leaves less is right: from 2017 to 2019 Take-Two tagged its accumulated other
+    comprehensive loss as the whole of it.
+    """
+    total, liabilities = read.filed(tags.TOTAL_ASSETS), read.filed(tags.LIABILITIES)
+    if total is None or liabilities is None:
+        return None
+    parents, whole = (read.filed([tag]) for tag in tags.EQUITY)
+    equity = (whole, None if parents is None else parents + nci)
+    left = [total - liabilities - e for e in equity if e is not None]
+    return min(left, key=abs, default=None)
+
+
+def _claim_outside_equity(
+    read: _Reader, concept: str, ladder: Sequence[str], room: float
+) -> float:
+    """A claim tagged as standing outside equity, counted where there is room for it.
+
+    As filed, a balance sheet leaves room for all of such a claim or for none.
+    Digital Realty's for 2013 leaves none for the 124.1mm of redeemable interest
+    in its notes, so equity has it already.
+    """
+    value = read.balance(concept, ladder)
+    if 0 < value < 2 * room:
+        return value
+    del read.provenance[concept]
+    return 0.0
+
+
+def _unnamed_claim(read: _Reader, left: float) -> float:
+    """What the balance sheet leaves outside equity under no tag that was read.
+
+    BrightView's facts name nothing there and its balance sheet leaves 507mm.
+    Whatever such a line is, it is ahead of the common. A thousandth of the
+    balance sheet or less is rounding, or too little to move a value.
+    """
+    assets, source = read.facts.resolve_instant(
+        "other claims outside equity", tags.TOTAL_ASSETS, read.as_of, required=False
+    )
+    if assets is None or not assets / _MM / 1_000 < left < math.inf:
+        return 0.0
+    read.provenance[source.concept] = replace(
+        source,
+        tag=None,
+        method=(
+            "derived: total assets less liabilities, equity and the claims tagged "
+            "between them"
+        ),
+    )
+    read.warnings.append(
+        f"The {left:,.0f}mm that stands between liabilities and equity on the balance "
+        "sheet has no tag that is read here. Whatever it is, it is ahead of the "
+        "common, so it is counted with the preferred stock."
+    )
+    return left
+
+
+def _owed_to_preferred(read: _Reader, line: float, outside: float) -> float:
+    """Preferred stock inside equity, whose line may hold its par value alone.
+
+    Microchip's is zero, and the 1,485mm its holders are owed is in paid-in
+    capital with the common's. A line is either next to nothing beside the
+    liquidation preference or nearly all of it. There is no such claim where the
+    diluted count holds the shares the stock converts into, as T-Mobile's did in
+    2017, or where the stock is what stands outside equity.
+    """
+    owed = read.filed(tags.PREFERRED_PREFERENCE) or 0.0
+    in_the_count = any(
+        f.val and f.end == read.as_of
+        for tag in tags.PREFERRED_AS_SHARES
+        for f in read.facts.facts(tag)
+    )
+    if line + outside >= owed / 2 or in_the_count:
+        return line
+    owed = read.balance("preferred stock", tags.PREFERRED_PREFERENCE)
+    read.provenance["preferred stock"].note = (
+        "the balance sheet's own line holds the par value alone"
+    )
+    return owed
+
+
+def _claims(read: _Reader) -> dict[str, float]:
+    """Minority interest and preferred stock: what beside debt is ahead of the common.
+
+    Each can stand inside equity, or outside it where the holder can make the
+    company buy the stake back. Preferred stock is read first there, because
+    Western Digital tags the same 876mm as its preferred stock and as redeemable
+    minority interest.
+    """
+    nci = read.balance("non-controlling interest", tags.NCI)
+    preferred = read.balance("preferred stock", tags.PREFERRED)
+    outside = _outside_equity(read, nci)
+    room = math.inf if outside is None else outside
+    if abs(room - preferred) <= 0.01 * preferred:
+        # Avaya's 130mm of preferred stock is outside equity and tagged as if in it.
+        room = 0.0
+    outside_preferred = _claim_outside_equity(
+        read, "preferred stock outside equity", tags.PREFERRED_OUTSIDE_EQUITY, room
+    )
+    outside_nci = _claim_outside_equity(
+        read,
+        "non-controlling interest outside equity",
+        tags.NCI_OUTSIDE_EQUITY,
+        room - outside_preferred,
+    )
+    outside_preferred += _unnamed_claim(
+        read, room - outside_preferred - outside_nci
+    )
+    preferred = _owed_to_preferred(read, preferred, outside_preferred)
+    return {
+        "nci": nci + outside_nci,
+        "preferred": preferred + outside_preferred,
+    }
 
 
 def _or_last_resort(
@@ -1043,9 +1321,7 @@ def build_financials(
             "basic shares", tags.BASIC_SHARES, kind="average", required=False
         ),
         cash=read.instant("cash and equivalents", tags.CASH),
-        short_term_investments=read.balance(
-            "short-term investments", tags.SHORT_TERM_INVESTMENTS
-        ),
+        short_term_investments=_short_term_investments(read),
         straight_debt=owed.straight,
         convertible_debt=owed.convertible,
         operating_lease_liability=owed.operating_lease,
@@ -1053,8 +1329,7 @@ def build_financials(
         finance_lease_inside_debt=owed.finance_lease_inside_debt,
         debt_tags=tuple(owed.debt.source_tags),
         debt_basis=owed.debt.describe(),
-        nci=read.balance("non-controlling interest", tags.NCI),
-        preferred=read.balance("preferred stock", tags.PREFERRED),
+        **_claims(read),
         current_assets=read.instant(
             "current assets", tags.CURRENT_ASSETS, required=False
         ),
@@ -1252,8 +1527,10 @@ def _debt_control(
     # payable and other borrowings" and excludes the 7,701mm of finance lease it
     # reports in other liabilities, and Super Micro's 4,056mm excludes its
     # 4,664mm of convertible notes. Comparing the full stack against either would
-    # flag a balance sheet that is already right.
-    if live_totals and fin.straight_debt - max(live_totals) >= material:
+    # flag a balance sheet that is already right. Debt frozen in Chapter 11 is out of
+    # such a total too.
+    frozen = _Reader(facts, as_of).filed(tags.DEBT_FROZEN) or 0.0
+    if live_totals and fin.straight_debt - frozen - max(live_totals) >= material:
         warnings.append(
             f"Straight debt resolved to {fin.straight_debt:,.1f}mm against a "
             f"reported total of {max(live_totals):,.1f}mm at {as_of}. The usual "
@@ -1351,16 +1628,12 @@ def _run_controls(
             )
 
     if fin.current_assets:
-        receivables, _ = facts.resolve_instant(
-            "receivables", tags.RECEIVABLES, as_of, required=False
-        )
-        accounted = fin.cash + fin.short_term_investments + (receivables or 0.0) / _MM
-        residual = fin.current_assets - accounted
+        left = min(_left_for_securities(_Reader(facts, as_of)))
+        residual = left - fin.short_term_investments
         if residual > 0.25 * fin.current_assets:
             warnings.append(
-                f"Balance-sheet tie-out: {residual:,.0f}mm of current assets "
-                f"({residual / fin.current_assets:.0%}) is not explained by cash, "
-                "short-term investments or receivables. If any of it is marketable "
-                "securities tagged outside the ladder, enterprise value is "
+                f"Balance-sheet tie-out: at least {residual:,.0f}mm of current assets "
+                f"({residual / fin.current_assets:.0%}) is under no tag that is read "
+                "here. If any of it is marketable securities, enterprise value is "
                 "overstated by that amount."
             )

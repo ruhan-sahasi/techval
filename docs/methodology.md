@@ -86,6 +86,22 @@ of the tags in 137 of them, to the dollar, and in 38 it is not the tag ranked
 first. Where no sum settles it the first tag stands, unless another is more than
 ten times larger.
 
+Short-term investments were settled by the sum of current assets. The tags that name
+debt securities come from the notes, and are either a part of the balance sheet's
+line or take in some of what is counted as cash. Airbnb's is 4,116mm of its 5,248mm,
+and Integrated Device Technology's was 262mm in July 2012 where its line was 176mm.
+In the cache, 147 balance sheets give two tags at different amounts and have current
+assets that can be added up. With the debt securities ranked first 69 of them added
+up, and with the widest name first all 147 do.
+
+Other filers put the line under a name that does not say it is current. NVIDIA's
+securities were 76,926mm in July 2026 and Zoom's 5,981mm in July 2024, and the ladder
+found nothing at either. Elsewhere the same names cover everything a filer holds, so
+one of them is read only where current assets add up with it, once cash, receivables,
+inventory and the other lines are out. That test is strict. On the 3,232 balance
+sheets that add up with the figure the ladder finds, the filers tag 1,666 other
+amounts under these names, and none of those adds up.
+
 ### 2.2 Absence means two different things
 
 A concept can be missing because the filer has none of it, or because the engine
@@ -97,10 +113,11 @@ and zero is the correct reading. Revenue is never legitimately absent.
 default is used the provenance record says `absent, defaulted` rather than
 showing a sourced figure. Everything else raises.
 
-As a backstop against a wrong zero, current assets are tied back to cash,
-short-term investments and receivables. An unexplained residual above 25% of
-current assets is reported as a warning naming the amount, because a
-two-billion-dollar hole in an enterprise value bridge should never be invisible.
+As a backstop against a wrong zero, current assets are tied back to the lines that
+are read: cash, short-term investments, receivables, inventory, prepaid expense,
+customers' money and the rest. A remainder above 25% of current assets is reported as
+a warning naming the amount, because a two-billion-dollar hole in an enterprise value
+bridge should never be invisible.
 
 ### 2.3 Trailing twelve months when quarters are not reported
 
@@ -552,6 +569,31 @@ it. A kind that equals the rest together is their total and is read alone. A
 missing current leg is looked for the same way, except beside `LongTermDebt`,
 which may hold it already.
 
+`LongTermDebt` is the non-current line at most filers and the total at some, and
+nothing in its definition says which. The current maturities beside it are added
+unless it can only be the total: a non-current balance of zero is tagged, or it
+equals what is due within the year, or it is the sum of the maturity table, or it
+covers the current notes and the non-current ones tagged beside it, or it is more
+than all of the filer's non-current liabilities. Frontier's 5,820mm at 31 March
+2021 is such a total and was read as 11,602mm, and Autodesk's 2,300mm at 31 July
+2024 as 2,600mm.
+
+Debt due within the year can be two lines as well. `DebtCurrent` is the whole of
+it. A filer without that tag can give the current maturities of its long-term debt
+and, under another name, its borrowings of under a year, and neither name says how
+the two relate. Fidelity National's 4,226mm of borrowings at 30 June 2026 stand
+beside 1,516mm of maturities, IBM's 14,594mm at 30 June 2019 had 6,530mm of
+maturities inside it, and Time Warner's commercial paper was inside its line due
+within a year. The two are added only where current liabilities add up with both of
+them and with neither alone, and otherwise the larger is read. All 45 of Apple's
+balance sheets and all 29 of Fidelity National's that give both lines settle that
+way. Fidelity National's debt had been read as 16,948mm for 21,174mm.
+
+When a company goes into Chapter 11 the debt it had moves to a line of liabilities
+subject to compromise, where it stays until a plan is confirmed. It is still owed
+and is counted, 11,446mm of Frontier's 17,266mm at 31 March 2021, and a warning
+says that the plan can leave the common shares nothing.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty publishes 16,014mm of
@@ -772,6 +814,47 @@ not disappear.
   balance sheet. Awards come from the footnote at the balance-sheet date. Both
   are then valued at today's price, and anything issued since the filing is in
   neither.
+
+### 4.4 Minority interest and preferred stock
+
+Both are owed ahead of the common, and neither is debt. Each can stand in either
+of two places. One is inside equity. The other is between equity and the
+liabilities, outside both totals, where a stake goes when its holder can make the
+company buy it back. AT&T's minority holders had 15,990mm inside equity at 30 June
+2026 and 2,005mm outside it. Disney's had 4,458mm and 9,213mm in its 10-K for 2021.
+Expedia and Uber file the part inside equity as
+`NonredeemableNoncontrollingInterest`, 1,262mm and 903mm at that date, and read as
+having none until the ladder asked for it.
+
+**Treatment.** Both places are read and added, each under tags of its own. A tag
+for a claim outside equity is counted only where the balance sheet has room for
+it, which is its total less its liabilities and its equity. Digital Realty's 10-K
+for 2013 tags 124.1mm of redeemable interest in a note, on a balance sheet that
+leaves nothing, so equity has it already. Western Digital's leaves 876mm, which
+it tags as its preferred stock and as redeemable interest too, so it is counted
+once. The filers in the cache have 10,182 balance sheets as first filed, and 793
+of them tag such a claim and give a total for their liabilities. The room is
+enough for all of the claim in 777 and for none of it in 16, and never for part.
+A filer that gives no such total, as AT&T, Comcast and Disney do not, is taken at
+its tag.
+
+Where the balance sheet leaves more than the tags explain, the rest is counted too.
+BrightView's facts name nothing between its liabilities and its equity at 30 June
+2026, and its balance sheet leaves 507mm there, 15% of the whole. It is added to the
+preferred stock with a warning that no tag says what it is, because whatever stands
+there is ahead of the common. A thousandth of the balance sheet or less is left
+out. Of the two totals a filer can give for its equity, the one that leaves less is
+used: Take-Two tagged its accumulated other comprehensive loss as its total equity
+from 2017 to 2019, which would have left 1,893mm for a claim in June 2018.
+
+Preferred stock inside equity can hide in its own line. Microchip's holds the par
+value, which rounds to zero, and the 1,485mm its holders are owed is in paid-in
+capital with the common's. Broadcom's, Crown Castle's and T-Mobile's were filed the
+same way. A line is either next to nothing beside the liquidation preference or
+within 4% of it, so where it is next to nothing the preference is read instead.
+Where the diluted count already holds the shares such a stock converts into, as
+T-Mobile's did in 2017, it is not a claim as well. Super Micro's 4,226mm and
+Alphabet's 18,023mm are carried in full, under tags of their own.
 
 ---
 

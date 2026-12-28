@@ -41,6 +41,7 @@ from conftest import FIXTURES
 
 CENSUS = json.loads((FIXTURES / "tag_census.json").read_text())
 CONCEPTS = CENSUS["concepts"]
+BEYOND = {c for live in CENSUS["live_beyond_universe"].values() for c in live}
 
 # The ladders whose rot prints a wrong number rather than a missing row. A
 # retired concept in the revenue ladder makes the engine refuse; a retired
@@ -152,14 +153,16 @@ def test_every_ladder_concept_appears_in_the_census():
 
 
 def test_no_ladder_names_a_concept_no_filer_has_ever_used():
-    """A concept the whole universe has never reported is a guess, not a ladder.
+    """A concept no filer has ever reported is a guess, not a ladder.
 
     Distinct from the retired-tag test below. A retired concept was real once and
     is the right answer for a date in the past. A concept with no filers at all
     has never been the right answer for anybody, and its only effect is to make
     the ladder longer to read.
     """
-    never = sorted(c for c in every_concept() if CONCEPTS[c]["filers"] == 0)
+    never = sorted(
+        c for c in every_concept() - BEYOND if CONCEPTS[c]["filers"] == 0
+    )
     assert not never, (
         "no filer in the TMT seed universe has ever reported these, so they "
         f"cannot resolve for anyone: {never}"
@@ -182,12 +185,11 @@ def test_the_debt_ladders_carry_no_retired_concept(ladder):
     use it tag instead, which is how ``LongTermDebtAndCapitalLeaseObligations``
     and ``DebtCurrent`` got here.
     """
-    beyond = {c for live in CENSUS["live_beyond_universe"].values() for c in live}
     dead = [
         f"{c} (last reported {CONCEPTS[c]['newest_end']}, "
         f"{CONCEPTS[c]['filers']} filers ever)"
         for c in ladder_concepts()[ladder]
-        if CONCEPTS[c]["live_filers"] == 0 and c not in beyond
+        if CONCEPTS[c]["live_filers"] == 0 and c not in BEYOND
     ]
     assert not dead, (
         f"{ladder} names concepts no filer reports at its own balance-sheet date "
@@ -257,7 +259,7 @@ def test_every_retired_concept_elsewhere_is_kept_on_purpose():
     debt = {c for name in DEBT_RESOLUTION_LADDERS for c in ladder_concepts()[name]}
     unexplained = sorted(
         c
-        for c in every_concept() - debt
+        for c in every_concept() - debt - BEYOND
         if CONCEPTS[c]["live_filers"] == 0 and c not in tags.RETIRED_BUT_KEPT
     )
     assert not unexplained, (

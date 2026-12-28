@@ -250,19 +250,56 @@ CASH = [
     "CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations",
 ]
 
+# The widest name first. The tags for debt securities come from the notes, and are a
+# part of the line or take in some of what is counted as cash. 147 cached balance
+# sheets give two of these at different amounts and have current assets that can be
+# added up, and every one of them adds up with the first it gives here.
 SHORT_TERM_INVESTMENTS = [
+    "ShortTermInvestments",
+    "MarketableSecuritiesCurrent",
+    "AvailableForSaleSecuritiesCurrent",
     "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
     "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
-    "MarketableSecuritiesCurrent",
-    "ShortTermInvestments",
-    "AvailableForSaleSecuritiesCurrent",
     "OtherShortTermInvestments",
 ]
 
-RECEIVABLES = [
-    "AccountsReceivableNetCurrent",
-    "ReceivablesNetCurrent",
-    "AccountsReceivableGrossCurrent",
+# Securities under names that do not say whether they are current. Some filers put
+# the line on the balance sheet under one of these and others put all they hold, so
+# a figure here is read only where current assets add up with it.
+SECURITIES_OF_ANY_TERM = [
+    "MarketableSecurities",
+    "AvailableForSaleSecuritiesDebtSecurities",
+    "AvailableForSaleSecurities",
+    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
+    "Investments",
+    Kinds("DebtSecuritiesCurrent", "EquitySecuritiesFvNi"),
+]
+
+# The other lines of current assets, each by the names it goes by, the whole first.
+CURRENT_LINES = [
+    (
+        "ReceivablesNetCurrent",
+        "AccountsNotesAndLoansReceivableNetCurrent",
+        "AccountsReceivableNetCurrent",
+        "AccountsAndOtherReceivablesNetCurrent",
+    ),
+    ("InventoryNet",),
+    ("PrepaidExpenseAndOtherAssetsCurrent", "OtherAssetsCurrent"),
+    ("DeferredTaxAssetsNetCurrent",),
+    ("NontradeReceivablesCurrent",),
+    ("FundsHeldForClients",),
+    ("SettlementAssetsCurrent",),
+    ("AssetsOfDisposalGroupIncludingDiscontinuedOperationCurrent",),
+]
+
+# Lines of their own at some filers, and at others a part of a line above.
+CURRENT_LINES_OR_PARTS = [
+    ("PrepaidExpenseCurrent",),
+    ("NotesAndLoansReceivableNetCurrent",),
+    ("IncomeTaxesReceivable",),
+    ("RestrictedCashCurrent",),
+    ("CapitalizedContractCostNetCurrent",),
+    ("DeferredCostsCurrent",),
 ]
 
 # --- debt -------------------------------------------------------------------
@@ -291,7 +328,8 @@ RECEIVABLES = [
 # Qualcomm at 2026-06-28 tags DebtCurrent 2,489mm for its balance-sheet line and
 # LongTermDebtCurrent 1,991mm for the current-maturities component, with the
 # 498mm balance commercial paper; ranking the narrow tag first read Qualcomm's
-# short-term debt 20% light.
+# short-term debt 20% light. Without ``DebtCurrent``, ``financials._current_debt``
+# looks for borrowings beside the maturities.
 #
 # **``LongTermDebt`` is a non-current line as often as it is a total, so it sits
 # at the foot of the non-current ladder rather than at the head of the combined
@@ -433,8 +471,57 @@ MAY_INCLUDE_FINANCE_LEASES = frozenset(
 # and adding a current leg to it would report the debt twice. Western Digital's
 # 2026 10-K is the case: LongTermDebtNoncurrent 0, LongTermDebtCurrent 1,052mm
 # and LongTermDebt 1,052mm, where summing the two slots gives 2,104mm of debt
-# against 1,052mm on the balance sheet.
+# against 1,052mm on the balance sheet. ``financials._holds_current_maturities``
+# looks for the other signs of a total.
 DEBT_TOTAL_BY_DEFINITION = frozenset({"LongTermDebt"})
+
+# The part of long-term debt that falls due within the year, which a total holds.
+CURRENT_MATURITIES = (
+    "LongTermDebtAndCapitalLeaseObligationsCurrent",
+    "LongTermDebtCurrent",
+    "NotesPayableCurrent",
+)
+
+# Borrowings of under a year. Beside the current maturities at some filers, over them
+# at others. Credit lines are left out: Global Payments' fund its settlement assets,
+# which are not netted against debt either.
+SHORT_TERM_BORROWINGS = [
+    "ShortTermBorrowings",
+    "CommercialPaper",
+    "OtherShortTermBorrowings",
+]
+
+# The other lines of current liabilities, which tell the two apart, as CURRENT_LINES
+# and CURRENT_LINES_OR_PARTS do for current assets.
+CURRENT_LIABILITY_LINES = [
+    ("AccountsPayableAndAccruedLiabilitiesCurrent", "AccountsPayableCurrent"),
+]
+
+CURRENT_LIABILITY_LINES_OR_PARTS = [
+    ("ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent"),
+    ("AccruedLiabilitiesCurrent",),
+    ("OtherAccruedLiabilitiesCurrent",),
+    ("OtherLiabilitiesCurrent",),
+    ("EmployeeRelatedLiabilitiesCurrent",),
+    ("AccruedIncomeTaxesCurrent", "TaxesPayableCurrent"),
+    ("OperatingLeaseLiabilityCurrent",),
+    ("SettlementLiabilitiesCurrent",),
+    ("LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",),
+]
+
+# The non-current line of a filer that calls its bonds notes.
+NOTES_NONCURRENT = ["LongTermNotesPayable"]
+
+# The years of the maturity table, which add up to all of a filer's long-term debt.
+DEBT_MATURITIES = (
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalRemainderOfFiscalYear",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive",
+)
 
 # The concepts that mean non-current long-term debt and nothing else. An explicit
 # zero under one of these at the balance-sheet date is the filer saying it has
@@ -520,23 +607,54 @@ OPERATING_LEASE_COST = [
     "LeaseCost",
 ]
 
-NCI = ["MinorityInterest", "MinorityInterestInOperatingPartnerships"]
-
-# Mezzanine first. Redeemable preferred lives in temporary equity at its
-# carrying amount; ``PreferredStockValue`` is the par value inside permanent
-# equity, often a few thousand dollars against a nine-figure liquidation
-# preference. Par-first would read a real preferred stack as roughly zero.
-# The temporary-equity tag can also carry redeemable NCI, which mislabels the
-# line but not the bridge: either way it is a claim ahead of the common and
-# belongs in enterprise value.
+# Minority interest and preferred stock, each inside equity and then where the
+# holder can make the company buy the stake back. Those stand between equity and
+# the liabilities, outside both totals, under tags of their own: Disney's 10-K
+# for 2021 has 4,458mm of minority interest inside equity and 9,213mm outside it.
+NCI = [
+    "MinorityInterest",
+    "NonredeemableNoncontrollingInterest",
+    "MinorityInterestInOperatingPartnerships",
+]
+# A carrying amount is the figure on the balance sheet, so it ranks above a fair
+# or a redemption value from a note: Fox carries 86mm where the fair value is 63mm.
+NCI_OUTSIDE_EQUITY = [
+    "RedeemableNoncontrollingInterestEquityCarryingAmount",
+    "RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
+    "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests",
+    "RedeemableNoncontrollingInterestEquityFairValue",
+    "RedeemableNoncontrollingInterestEquityRedemptionValue",
+    "TemporaryEquityRedemptionValue",
+]
 PREFERRED = [
-    "TemporaryEquityCarryingAmountAttributableToParent",
     "PreferredStockValueOutstanding",
     "PreferredStockValue",
+    "PreferredStockIncludingAdditionalPaidInCapital",
+    "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue",
+]
+# What the holders are owed, for a line above that holds the par value alone, and
+# the common shares the diluted count holds in place of the stock.
+PREFERRED_PREFERENCE = ["PreferredStockLiquidationPreferenceValue"]
+PREFERRED_AS_SHARES = [
+    "IncrementalCommonSharesAttributableToConversionOfPreferredStock",
+]
+# Some filers put redeemable minority interest or the conversion feature of their
+# notes under these, which mislabels the line but not the bridge: any of the three
+# is a claim ahead of the common.
+PREFERRED_OUTSIDE_EQUITY = [
+    "TemporaryEquityCarryingAmountAttributableToParent",
+    "TemporaryEquityValueExcludingAdditionalPaidInCapital",
+    "TemporaryEquityCarryingAmount",
 ]
 
 CURRENT_ASSETS = ["AssetsCurrent"]
 CURRENT_LIABILITIES = ["LiabilitiesCurrent"]
+LIABILITIES = ["Liabilities"]
+
+# What a filer in Chapter 11 owes from before it went in, and the debt in it.
+LIABILITIES_FROZEN = ["LiabilitiesSubjectToCompromise"]
+DEBT_FROZEN = ["LiabilitiesSubjectToCompromiseDebtAndAccruedInterest"]
+
 TOTAL_ASSETS = ["Assets"]
 EQUITY = [
     "StockholdersEquity",
@@ -575,6 +693,14 @@ DEFERRED_REVENUE_NONCURRENT = [
 # retired concept costs a missing row; there it costs an enterprise value that
 # looks right and is not.
 RETIRED_BUT_KEPT: dict[str, str] = {
+    "AvailableForSaleSecurities": (
+        "debt and equity securities together, which ASU 2016-01 split in 2018. "
+        "Twitter's 2,111mm at the end of 2014 is under it alone"
+    ),
+    "DeferredTaxAssetsNetCurrent": (
+        "a line of current assets until ASU 2015-17 made all deferred tax "
+        "non-current. Without it current assets before 2018 do not add up"
+    ),
     "SalesRevenueNet": (
         "the pre-ASC-606 top line, last used in the universe at 2018-12-31. A "
         "run dated before the 2019 adoption resolves revenue on this and on "
@@ -631,6 +757,19 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "MinorityInterestInOperatingPartnerships": (
         "the partnership form of non-controlling interest, which is a REIT and "
         "tower-operator disclosure rather than a retired one"
+    ),
+    "TemporaryEquityValueExcludingAdditionalPaidInCapital": (
+        "the 408mm of preferred stock that Consolidated Communications, which is "
+        "outside the universe, still had at 2024-09-30"
+    ),
+    "TemporaryEquityCarryingAmount": (
+        "the name of a claim outside equity until 2012, and the only one for the "
+        "15,239mm of NBCUniversal that GE could make Comcast buy at 2011-03-31"
+    ),
+    "TemporaryEquityRedemptionValue": (
+        "21st Century Fox's minority interest outside equity until 2014, 641mm "
+        "in its 10-K for fiscal 2012, with no total for its liabilities to find "
+        "it by"
     ),
     "PaymentsForCapitalImprovements": (
         "the last rung of the capex ladder, and the one a filer with no "

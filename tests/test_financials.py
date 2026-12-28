@@ -186,6 +186,148 @@ def test_stale_tag_is_skipped_for_a_current_one(zs):
     )
 
 
+_FOR_SALE = "AvailableForSaleSecuritiesCurrent"
+_IN_DEBT = "AvailableForSaleSecuritiesDebtSecuritiesCurrent"
+_BEFORE_INTEREST = "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent"
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        ({_BEFORE_INTEREST: 4_116.0, "ShortTermInvestments": 5_248.0}, 5_248.0),
+        ({_IN_DEBT: 4_616.0, "MarketableSecuritiesCurrent": 5_298.0}, 5_298.0),
+        ({_IN_DEBT: 1_197.0, _FOR_SALE: 2_243.5}, 2_243.5),
+        ({_IN_DEBT: 262.3, _FOR_SALE: 176.4}, 176.4),
+        (
+            {"MarketableSecuritiesCurrent": 9.4, "ShortTermInvestments": 866.4},
+            866.4,
+        ),
+    ],
+    ids=[
+        "Airbnb 2026",
+        "Qualcomm 2021",
+        "DISH 2012",
+        "Integrated Device Technology 2012",
+        "Microchip 2011",
+    ],
+)
+def test_short_term_investments_are_read_under_their_widest_name(filed, held):
+    """A narrower tag beside it is a part, or takes in some of the cash equivalents.
+
+    Airbnb's 4,116mm of debt securities is a part of its 5,248mm. Integrated Device
+    Technology's 262.3mm is more than its current assets have room for. In each of
+    these the current assets add up with the figure expected here.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.short_term_investments == pytest.approx(held)
+
+
+def _current(total: float, cash: float, receivables: float, other: float) -> dict:
+    """The lines of current assets every one of these filers has."""
+    return {
+        "AssetsCurrent": total,
+        "CashAndCashEquivalentsAtCarryingValue": cash,
+        "AccountsReceivableNetCurrent": receivables,
+        "PrepaidExpenseAndOtherAssetsCurrent": other,
+    }
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        (
+            {
+                **_current(197_412.0, 22_443.0, 63_059.0, 3_409.0),
+                "InventoryNet": 31_575.0,
+                "AvailableForSaleSecuritiesDebtSecurities": 46_900.0,
+                "DebtSecuritiesCurrent": 34_143.0,
+                "EquitySecuritiesFvNi": 42_783.0,
+            },
+            76_926.0,
+        ),
+        (
+            {
+                **_current(8_395.145, 1_539.457, 528.237, 149.374),
+                "PrepaidExpenseCurrent": 129.49,
+                "CapitalizedContractCostNetCurrent": 197.502,
+                "AvailableForSaleSecuritiesDebtSecurities": 5_980.575,
+            },
+            5_980.575,
+        ),
+        (
+            {
+                **_current(645.279, 287.239, 119.909, 14.86),
+                "InventoryNet": 66.142,
+                "AvailableForSaleSecuritiesDebtSecurities": 157.129,
+                _IN_DEBT: 351.336,
+            },
+            157.129,
+        ),
+        ({**_current(6_728.0, 2_834.0, 2_657.0, 584.0), "Investments": 1_293.0}, 0.0),
+        (
+            {
+                **_current(26_335.0, 7_661.0, 13_955.0, 4_718.0),
+                "ShortTermInvestments": 17.0,
+            },
+            17.0,
+        ),
+    ],
+    ids=[
+        "NVIDIA July 2026",
+        "Zoom July 2024",
+        "Integrated Device Technology December 2018",
+        "Discovery June 2021",
+        "Comcast June 2026",
+    ],
+)
+def test_securities_are_the_ones_current_assets_add_up_with(filed, held):
+    """The name of the tag does not say whether they are current. The sum does.
+
+    NVIDIA and Zoom tag theirs under no name that says so. The one name of
+    Integrated Device Technology's that does also holds securities it counts as
+    cash. Discovery's investments are not current: there is 653mm of room for them.
+    Comcast's 17mm is, inside its other current assets, so the sum is no case
+    against it.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.short_term_investments == pytest.approx(held)
+
+
+def _tie_out(fin: Financials) -> list[str]:
+    return [w for w in fin.warnings if w.startswith("Balance-sheet tie-out")]
+
+
+def test_current_assets_under_a_line_that_is_read_are_not_unexplained():
+    """Verizon was told 95% of its current assets might be securities.
+
+    Its lines for June 2026 are cash, receivables, inventory and prepaid expense,
+    and they make the 37,571mm exactly.
+    """
+    fin = _statements_with_debt(
+        {
+            "AssetsCurrent": 37_571.0,
+            "CashAndCashEquivalentsAtCarryingValue": 1_752.0,
+            "AccountsNotesAndLoansReceivableNetCurrent": 26_486.0,
+            "InventoryNet": 2_036.0,
+            "PrepaidExpenseAndOtherAssetsCurrent": 7_297.0,
+        }
+    )
+    assert not _tie_out(fin)
+
+
+def test_current_assets_under_no_line_that_is_read_are_reported():
+    """PayPal holds customers' money under a tag of its own."""
+    fin = _statements_with_debt(
+        {
+            **_current(59_995.0, 6_977.0, 843.0, 1_779.0),
+            "NotesAndLoansReceivableNetCurrent": 6_705.0,
+            "ShortTermInvestments": 2_365.0,
+        }
+    )
+    (warning,) = _tie_out(fin)
+    assert "at least 41,326mm of current assets (69%)" in warning
+
+
 def test_absent_concept_defaults_to_zero_and_says_so(ddog):
     """Datadog has no non-controlling interest, and zero is the right reading."""
     assert ddog.nci == 0.0
@@ -841,6 +983,311 @@ def test_a_non_current_line_tagged_long_term_debt_still_takes_its_current_leg():
     assert fin.straight_debt == pytest.approx(15_270.0)
 
 
+_MATURING = "LongTermDebtMaturitiesRepaymentsOfPrincipal"
+
+
+@pytest.mark.parametrize(
+    ("filed", "owed", "due"),
+    [
+        (
+            {
+                "LongTermDebt": 5_820.0,
+                "LongTermDebtCurrent": 5_782.0,
+                "Liabilities": 21_790.0,
+                "LiabilitiesCurrent": 7_151.0,
+                "LiabilitiesSubjectToCompromise": 11_570.0,
+            },
+            5_820.0,
+            5_782.0,
+        ),
+        ({"LongTermDebt": 47.076, "LongTermDebtCurrent": 47.076}, 47.076, 47.076),
+        (
+            {
+                "LongTermDebt": 242.414,
+                "LongTermNotesPayable": 218.786,
+                "NotesPayableCurrent": 23.628,
+                _MATURING + "InNextTwelveMonths": 25.5,
+                _MATURING + "InYearTwo": 63.0,
+                _MATURING + "InYearThree": 157.5,
+            },
+            242.414,
+            23.628,
+        ),
+        (
+            {
+                "LongTermDebt": 2_300.0,
+                "LongTermNotesPayable": 1_986.0,
+                "NotesPayableCurrent": 300.0,
+                _MATURING + "InNextTwelveMonths": 300.0,
+                _MATURING + "InYearThree": 500.0,
+            },
+            2_300.0,
+            300.0,
+        ),
+        (
+            {
+                "LongTermDebt": 15_334.0,
+                "LongTermDebtCurrent": 1_199.0,
+                "Liabilities": 21_533.0,
+                "LiabilitiesCurrent": 3_349.0,
+                _MATURING + "InNextTwelveMonths": 1_205.0,
+                _MATURING + "InYearTwo": 1_305.0,
+                _MATURING + "InYearThree": 1_648.0,
+                _MATURING + "InYearFour": 1_385.0,
+                _MATURING + "InYearFive": 1_315.0,
+                _MATURING + "AfterYearFive": 8_476.0,
+            },
+            15_334.0,
+            1_199.0,
+        ),
+        (
+            {
+                "LongTermDebt": 5_881.372,
+                "LongTermDebtCurrent": 749.984,
+                "Liabilities": 12_122.023,
+                "LiabilitiesCurrent": 4_798.214,
+            },
+            6_631.356,
+            749.984,
+        ),
+        (
+            {
+                "LongTermDebt": 9_272.9,
+                "ShortTermBorrowings": 62.0,
+                _MATURING + "InNextTwelveMonths": 1_400.0,
+                _MATURING + "InYearTwo": 588.7,
+                _MATURING + "InYearThree": 500.0,
+                _MATURING + "InYearFive": 1_850.0,
+                _MATURING + "AfterYearFive": 4_934.2,
+            },
+            9_334.9,
+            62.0,
+        ),
+    ],
+    ids=[
+        "Frontier 2021",
+        "Synchronoss 2019",
+        "Mellanox 2016",
+        "Autodesk 2024",
+        "Equinix 2024",
+        "KLA 2024",
+        "Omnicom 2025",
+    ],
+)
+def test_a_long_term_debt_that_holds_what_is_due_this_year_is_counted_once(
+    filed, owed, due
+):
+    """It is a total where it cannot be the non-current line.
+
+    Frontier's is more than its non-current liabilities, once those frozen by its
+    Chapter 11 are out. All of Synchronoss's falls due within the year. Mellanox and
+    Autodesk tag the non-current line as notes payable. Equinix's is the sum of its
+    maturities, the first year's among them. KLA's is the line, and Omnicom's
+    short-term borrowings are no part of its long-term debt.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(owed)
+    assert fin.current_financing == pytest.approx(due)
+
+
+@pytest.mark.parametrize(
+    ("filed", "owed", "due"),
+    [
+        (
+            {
+                "LongTermDebtNoncurrent": 15_432.0,
+                "LongTermDebtAndCapitalLeaseObligationsCurrent": 1_516.0,
+                "ShortTermBorrowings": 4_226.0,
+                "LiabilitiesCurrent": 9_865.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 2_429.0,
+                "ContractWithCustomerLiabilityCurrent": 1_007.0,
+                "SettlementLiabilitiesCurrent": 687.0,
+            },
+            21_174.0,
+            5_742.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 71_340.0,
+                "LongTermDebtCurrent": 11_007.0,
+                "CommercialPaper": 1_997.0,
+                "LiabilitiesCurrent": 149_326.0,
+                "AccountsPayableCurrent": 64_525.0,
+                "OtherLiabilitiesCurrent": 62_259.0,
+                "ContractWithCustomerLiabilityCurrent": 9_538.0,
+            },
+            84_344.0,
+            13_004.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 5_245.0,
+                "LongTermDebtCurrent": 1_199.0,
+                "ShortTermBorrowings": 1_299.0,
+                "LiabilitiesCurrent": 10_357.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 5_787.0,
+                "ContractWithCustomerLiabilityCurrent": 3_271.0,
+            },
+            6_544.0,
+            1_299.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 58_445.0,
+                "LongTermDebtCurrent": 6_530.0,
+                "ShortTermBorrowings": 14_594.0,
+                "LiabilitiesCurrent": 42_351.0,
+                "AccountsPayableCurrent": 4_724.0,
+                "DeferredRevenueCurrent": 11_261.0,
+                "EmployeeRelatedLiabilitiesCurrent": 3_556.0,
+                "TaxesPayableCurrent": 2_439.0,
+                "OperatingLeaseLiabilityCurrent": 1_319.0,
+            },
+            73_039.0,
+            14_594.0,
+        ),
+        (
+            {
+                "LongTermDebtAndCapitalLeaseObligations": 22_392.0,
+                "LongTermDebtAndCapitalLeaseObligationsCurrent": 1_947.0,
+                "CommercialPaper": 1_394.0,
+                "LiabilitiesCurrent": 9_703.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 7_192.0,
+                "DeferredRevenueCurrent": 564.0,
+            },
+            24_339.0,
+            1_947.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 61_830.0,
+                "LongTermDebtCurrent": 4_579.0,
+                "ShortTermBorrowings": 4_579.0,
+                "LiabilitiesCurrent": 21_703.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 10_196.0,
+                "ContractWithCustomerLiabilityCurrent": 1_030.0,
+                "OtherLiabilitiesCurrent": 810.0,
+                "OtherAccruedLiabilitiesCurrent": 407.0,
+                "EmployeeRelatedLiabilitiesCurrent": 1_540.0,
+                "OperatingLeaseLiabilityCurrent": 3_868.0,
+            },
+            66_409.0,
+            4_579.0,
+        ),
+        (
+            {
+                "LongTermDebt": 2_500.0,
+                "LongTermNotesPayable": 1_985.0,
+                "NotesPayableCurrent": 499.0,
+                "ShortTermBorrowings": 994.0,
+                "LiabilitiesCurrent": 6_628.0,
+                "AccountsPayableCurrent": 457.0,
+                "ContractWithCustomerLiabilityCurrent": 4_036.0,
+                "EmployeeRelatedLiabilitiesCurrent": 354.0,
+                "OtherAccruedLiabilitiesCurrent": 173.0,
+                "AccruedIncomeTaxesCurrent": 63.0,
+                "OperatingLeaseLiabilityCurrent": 52.0,
+            },
+            3_494.0,
+            1_493.0,
+        ),
+    ],
+    ids=[
+        "Fidelity National 2026",
+        "Apple 2026",
+        "Applied Materials 2026",
+        "IBM 2019",
+        "Time Warner 2016",
+        "T-Mobile 2020",
+        "Autodesk 2026",
+    ],
+)
+def test_short_term_borrowings_add_to_current_maturities_where_the_sheet_says_so(
+    filed, owed, due
+):
+    """Beside them, over them or inside them, and only the first adds.
+
+    The current liabilities of Fidelity National, Apple and Autodesk add up with both
+    lines, and Autodesk's long-term debt holds its maturities already. Applied
+    Materials' and IBM's borrowings are the whole of their short-term debt, Time
+    Warner's paper is inside the line due within a year, and T-Mobile tags one line
+    under both names. IBM's current liabilities do not add up either way.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(owed)
+    assert fin.current_financing - fin.operating_lease_liability == pytest.approx(due)
+
+
+_FROZEN = "LiabilitiesSubjectToCompromise"
+
+
+@pytest.mark.parametrize(
+    ("filed", "owed", "due"),
+    [
+        (
+            {
+                "LongTermDebt": 5_820.0,
+                "LongTermDebtCurrent": 5_782.0,
+                "Liabilities": 21_790.0,
+                "LiabilitiesCurrent": 7_151.0,
+                _FROZEN: 11_570.0,
+                _FROZEN + "DebtAndAccruedInterest": 11_446.0,
+            },
+            17_266.0,
+            5_782.0,
+        ),
+        (
+            {
+                "LongTermDebtCurrent": 2.028,
+                "ShortTermBorrowings": 699.148,
+                "DebtLongtermAndShorttermCombinedAmount": 2.028,
+                "Liabilities": 1_111.88,
+                _FROZEN: 1_044.026,
+                _FROZEN + "DebtAndAccruedInterest": 697.12,
+            },
+            699.148,
+            699.148,
+        ),
+        (
+            {
+                "Liabilities": 2_730.824,
+                _FROZEN: 2_643.984,
+                _FROZEN + "DebtAndAccruedInterest": 2_337.655,
+            },
+            2_337.655,
+            0.0,
+        ),
+        (
+            {
+                "LongTermDebt": 2_332.209,
+                "LongTermDebtNoncurrent": 0.0,
+                "LongTermDebtCurrent": 0.0,
+                "Liabilities": 2_723.434,
+                _FROZEN: 2_687.223,
+                _FROZEN + "DebtAndAccruedInterest": 2_359.786,
+            },
+            2_332.209,
+            None,
+        ),
+    ],
+    ids=["Frontier 2021", "Cumulus 2026", "Cumulus 2018", "Cumulus 2017"],
+)
+def test_debt_frozen_in_chapter_11_is_still_owed(filed, owed, due):
+    """It leaves the debt lines for one of its own when a filer goes bankrupt.
+
+    Cumulus's borrowings in 2026 are its frozen debt and the 2.028mm that is not, and
+    its long-term debt in 2017 is the frozen part before interest, so there it is
+    counted already. The total it states in 2026 is of the rest.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(owed)
+    assert fin.current_financing == pytest.approx(due)
+    said = [w for w in fin.warnings if "Chapter 11" in w]
+    assert len(said) == 1
+    assert f"{filed[_FROZEN + 'DebtAndAccruedInterest']:,.1f}mm" in said[0]
+    assert not [w for w in fin.warnings if "against a reported total" in w]
+
+
 # As filed, in millions: the balances, the debt they are, and the part due in a year.
 DEBT_FILED_BY_KIND = {
     # Read as debt-free, with 67mm of interest a year.
@@ -1193,6 +1640,236 @@ def _read_pretax(filed: dict, as_of: date) -> float | None:
 
 DOMESTIC = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic"
 FOREIGN = "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign"
+
+
+# --------------------------------------------------------------------------- #
+# minority interest and preferred stock
+#
+# Both are owed ahead of the common, and both can stand in either of two places:
+# inside equity, or between equity and the liabilities where the holder can make
+# the company buy the stake back.
+# --------------------------------------------------------------------------- #
+
+_EQUITY = "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
+_REDEEMABLE = "RedeemableNoncontrollingInterestEquityCarryingAmount"
+_MEZZANINE = (
+    "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests"
+)
+
+
+def test_a_minority_holder_who_can_sell_back_is_a_claim():
+    """AT&T's had 15,990mm inside equity at 2026-06-30 and 2,005mm outside it.
+
+    Only the first was read. AT&T gives no total for its liabilities, so nothing
+    on its balance sheet can say whether the second is a claim of its own.
+    """
+    fin = _statements_with_debt({"MinorityInterest": 15_990.0, _REDEEMABLE: 2_005.0})
+    assert fin.nci == pytest.approx(17_995.0)
+    assert fin.provenance["non-controlling interest"].tag == "MinorityInterest"
+    outside = fin.provenance["non-controlling interest outside equity"]
+    assert outside.tag == _REDEEMABLE
+
+
+def test_minority_interest_is_read_under_the_name_that_sets_it_against_redeemable():
+    """Uber had 180mm outside equity at 2026-06-30 and 903mm of the rest inside it.
+
+    Expedia's 1,262mm inside equity has the same tag. Both were read as nothing.
+    """
+    fin = _statements_with_debt(
+        {"NonredeemableNoncontrollingInterest": 903.0, _REDEEMABLE: 180.0}
+    )
+    assert fin.nci == pytest.approx(1_083.0)
+
+
+@pytest.mark.parametrize(
+    "balances, nci, preferred",
+    [
+        (
+            {
+                "Assets": 48_860.0,
+                "Liabilities": 23_463.0,
+                _EQUITY: 23_802.3,
+                "MinorityInterest": 433.5,
+                "PreferredStockValue": 731.7,
+                _MEZZANINE: 1_594.7,
+            },
+            2_028.2,
+            731.7,
+        ),
+        (
+            {
+                "Assets": 9_685.7,
+                "Liabilities": 6_039.2,
+                _EQUITY: 3_646.5,
+                "MinorityInterest": 36.0,
+                _REDEEMABLE: 124.1,
+            },
+            36.0,
+            0.0,
+        ),
+        (
+            {
+                "Assets": 24_001.0,
+                "Liabilities": 13_012.0,
+                "StockholdersEquity": 10_113.0,
+                "TemporaryEquityCarryingAmountAttributableToParent": 876.0,
+                _MEZZANINE: 876.0,
+            },
+            0.0,
+            876.0,
+        ),
+        (
+            {
+                "Assets": 6_034.0,
+                "Liabilities": 5_571.0,
+                "StockholdersEquity": 333.0,
+                "PreferredStockValue": 130.0,
+                "TemporaryEquityCarryingAmountAttributableToParent": 130.0,
+            },
+            0.0,
+            130.0,
+        ),
+        (
+            {
+                "Assets": 128.2,
+                "Liabilities": 22.1,
+                "StockholdersEquity": 106.1,
+                "TemporaryEquityCarryingAmountAttributableToParent": 105.7,
+            },
+            0.0,
+            0.0,
+        ),
+    ],
+    ids=[
+        "Digital Realty 2026",
+        "Digital Realty 2013",
+        "Western Digital 2023",
+        "Avaya 2021",
+        "Marin Software 2014",
+    ],
+)
+def test_the_balance_sheet_says_what_stands_outside_equity(balances, nci, preferred):
+    """Its total less its liabilities and its equity is what can be a claim there.
+
+    Digital Realty's leaves 1,594.7mm in 2026, the redeemable interest to the
+    dollar. In 2013 it left nothing, so the 124.1mm tagged in a note is inside
+    equity already. Western Digital's leaves 876mm, which it tags once as its
+    preferred stock and once as redeemable interest, and Avaya's 130mm, tagged as
+    preferred stock both inside equity and outside it. Marin's preferred stock
+    had turned into common shares the year before.
+    """
+    fin = _statements_with_debt(balances)
+    assert fin.nci == pytest.approx(nci)
+    assert fin.preferred == pytest.approx(preferred)
+
+
+_PREFERENCE = "PreferredStockLiquidationPreferenceValue"
+_CONVERTIBLE_PREFERRED = (
+    "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue"
+)
+
+
+@pytest.mark.parametrize(
+    "balances, preferred",
+    [
+        ({"PreferredStockValue": 0.0, _PREFERENCE: 1_485.0}, 1_485.0),
+        ({"PreferredStockValue": 731.7, _PREFERENCE: 755.0}, 731.7),
+        ({"PreferredStockIncludingAdditionalPaidInCapital": 4_226.3}, 4_226.3),
+        ({_CONVERTIBLE_PREFERRED: 18_023.0}, 18_023.0),
+        ({"TemporaryEquityValueExcludingAdditionalPaidInCapital": 408.3}, 408.3),
+        ({"TemporaryEquityCarryingAmount": 15_239.0}, 15_239.0),
+        (
+            {
+                "TemporaryEquityCarryingAmountAttributableToParent": 109.9,
+                "PreferredStockValue": 0.0,
+                _PREFERENCE: 110.3,
+            },
+            109.9,
+        ),
+    ],
+    ids=[
+        "Microchip 2026",
+        "Digital Realty 2026",
+        "Super Micro 2026",
+        "Alphabet 2026",
+        "Consolidated Communications 2024",
+        "Comcast 2011",
+        "Proofpoint 2011",
+    ],
+)
+def test_preferred_stock_is_read_at_what_it_is_owed(balances, preferred):
+    """Microchip's line holds the par value alone, which rounds to nothing.
+
+    The other 1,485mm its holders paid is in paid-in capital with the common's.
+    Digital Realty's line holds all but the cost of the issue, so it stands, and
+    Proofpoint's stock is outside equity and is not owed its preference there as
+    well. The other four put theirs under names that were never asked for.
+    """
+    assert _statements_with_debt(balances).preferred == pytest.approx(preferred)
+
+
+def test_preferred_stock_counted_as_shares_is_not_a_claim_as_well():
+    """T-Mobile's diluted count for each quarter of 2017 held the 32.2mm shares
+    that its 1,000mm of preferred stock converted into."""
+    owed = {"PreferredStockValue": 0.0, _PREFERENCE: 1e9}
+    facts = _facts_with_debt({tag: [("2026-06-30", v)] for tag, v in owed.items()})
+    assert build_financials("TEST", facts=facts).preferred == pytest.approx(1_000.0)
+    start, end = _QUARTERS[-1]
+    held = {"start": start, "end": end, "val": 32_238e3, "form": "10-Q", "filed": end}
+    facts.raw["facts"]["us-gaap"][
+        "IncrementalCommonSharesAttributableToConversionOfPreferredStock"
+    ] = {"units": {"shares": [held]}}
+    facts = CompanyFacts(facts.raw, "TEST")
+    assert build_financials("TEST", facts=facts).preferred == 0.0
+
+
+def test_a_claim_no_tag_names_is_read_off_the_balance_sheet():
+    """BrightView's facts name nothing between its liabilities and its equity.
+
+    Its balance sheet at 2026-06-30 leaves 507.1mm there, 15% of the whole.
+    """
+    fin = _statements_with_debt(
+        {"Assets": 3_411.9, "Liabilities": 1_670.1, "StockholdersEquity": 1_234.7}
+    )
+    assert fin.preferred == pytest.approx(507.1)
+    assert fin.provenance["other claims outside equity"].tag is None
+    assert [w for w in fin.warnings if "507mm that stands between" in w]
+
+
+def test_a_part_of_equity_tagged_as_the_whole_leaves_no_claim():
+    """Take-Two tagged 41.0mm of losses booked straight to equity as all of it.
+
+    Its balance sheet for June 2018 closes on the 1,852.2mm it also gives, so the
+    1,893.2mm the other total leaves is not a claim.
+    """
+    fin = _statements_with_debt(
+        {
+            "Assets": 3_456.0,
+            "Liabilities": 1_603.8,
+            "StockholdersEquity": 1_852.2,
+            _EQUITY: -41.0,
+        }
+    )
+    assert fin.preferred == 0.0
+    assert "other claims outside equity" not in fin.provenance
+
+
+def test_a_small_claim_outside_equity_is_not_the_preferred_stock_inside_it():
+    """Invented: 20mm that no tag names, beside a line that holds only par value."""
+    fin = _statements_with_debt(
+        {
+            "Assets": 1_000.0,
+            "Liabilities": 600.0,
+            "StockholdersEquity": 380.0,
+            "PreferredStockValue": 0.0,
+            _PREFERENCE: 100.0,
+        }
+    )
+    assert fin.preferred == pytest.approx(120.0)
+
+
+def test_a_filer_with_no_claim_outside_equity_has_no_line_for_one(ddog):
+    assert not [concept for concept in ddog.provenance if "outside" in concept]
 
 
 def test_pre_tax_income_filed_in_two_parts_is_their_sum():
