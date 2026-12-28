@@ -569,6 +569,15 @@ it. A kind that equals the rest together is their total and is read alone. A
 missing current leg is looked for the same way, except beside `LongTermDebt`,
 which may hold it already.
 
+`LongTermDebt` is the non-current line at most filers and the total at some, and
+nothing in its definition says which. The current maturities beside it are added
+unless it can only be the total: a non-current balance of zero is tagged, or it
+equals what is due within the year, or it is the sum of the maturity table, or it
+covers the current notes and the non-current ones tagged beside it, or it is more
+than all of the filer's non-current liabilities. Frontier's 5,820mm at 31 March
+2021 is such a total and was read as 11,602mm, and Autodesk's 2,300mm at 31 July
+2024 as 2,600mm.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty publishes 16,014mm of

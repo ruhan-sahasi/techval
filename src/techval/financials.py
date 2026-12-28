@@ -391,9 +391,10 @@ class _DebtLadder:
 
         A total read off one concept says nothing about how much of it falls due
         within the year, so reading its current leg as zero would be a guess.
-        A total of zero splits trivially.
+        A total of zero splits trivially, and so does one whose current leg is
+        tagged beside it.
         """
-        if self.combined_tag is None or self.total == 0:
+        if self.combined_tag is None or self.total == 0 or self.current:
             return self.current
         return None
 
@@ -485,6 +486,27 @@ def _explicitly_zero(facts: CompanyFacts, as_of: date, tag: str) -> bool:
     return bool(at_date) and at_date[-1].val == 0
 
 
+def _holds_current_maturities(read: _Reader, debt: float, current: float) -> bool:
+    """Whether ``LongTermDebt`` cannot be the non-current line, so must be the total.
+
+    It is the total where it equals what is due within the year, where it is the sum
+    of the maturity table, whose first year is due, where it covers that year's debt
+    and the non-current notes tagged beside it, and where it is more than the filer's
+    non-current liabilities. The last is how a company in default looks: Audacy's
+    1,922mm had all fallen due in 2023 and was counted twice.
+    """
+    years = sum(read.filed([tag]) or 0.0 for tag in tags.DEBT_MATURITIES)
+    notes = read.filed(tags.NOTES_NONCURRENT)
+    if debt == current or abs(debt - years) <= 0.001 * debt:
+        return True
+    if notes and debt >= 0.999 * (notes + current):
+        return True
+    owed, due = read.filed(tags.LIABILITIES), read.filed(tags.CURRENT_LIABILITIES)
+    if owed is None or due is None:
+        return False
+    return debt > owed - due - (read.filed(tags.LIABILITIES_FROZEN) or 0.0)
+
+
 def _straight_debt(read: _Reader) -> _DebtLadder:
     """Borrowings, from the balance-sheet split, or a combined tag if that is all.
 
@@ -530,11 +552,15 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     # filer states a non-current balance of ZERO at the same date the figure can
     # only be a total, and adding a current leg to it would report the debt
     # twice. See ``tags.DEBT_TOTAL_BY_DEFINITION``.
-    if nc_tag in tags.DEBT_TOTAL_BY_DEFINITION and any(
-        _explicitly_zero(read.facts, read.as_of, tag)
-        for tag in tags.DEBT_STRICTLY_NONCURRENT
+    if nc_tag in tags.DEBT_TOTAL_BY_DEFINITION and (
+        any(
+            _explicitly_zero(read.facts, read.as_of, tag)
+            for tag in tags.DEBT_STRICTLY_NONCURRENT
+        )
+        or cur_tag in tags.CURRENT_MATURITIES
+        and _holds_current_maturities(read, noncurrent, current)
     ):
-        return _DebtLadder(max(noncurrent, current), combined_tag=nc_tag)
+        return _DebtLadder(max(noncurrent, current), current, combined_tag=nc_tag)
 
     if not (nc_tag and cur_tag):
         combined = read.balance("total debt", tags.DEBT_COMBINED)

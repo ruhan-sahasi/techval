@@ -470,8 +470,31 @@ MAY_INCLUDE_FINANCE_LEASES = frozenset(
 # and adding a current leg to it would report the debt twice. Western Digital's
 # 2026 10-K is the case: LongTermDebtNoncurrent 0, LongTermDebtCurrent 1,052mm
 # and LongTermDebt 1,052mm, where summing the two slots gives 2,104mm of debt
-# against 1,052mm on the balance sheet.
+# against 1,052mm on the balance sheet. ``financials._holds_current_maturities``
+# looks for the other signs of a total.
 DEBT_TOTAL_BY_DEFINITION = frozenset({"LongTermDebt"})
+
+# The part of long-term debt that falls due within the year, which a total holds.
+# Commercial paper and credit lines are borrowings beside it.
+CURRENT_MATURITIES = (
+    "LongTermDebtCurrent",
+    "LongTermDebtAndCapitalLeaseObligationsCurrent",
+    "NotesPayableCurrent",
+)
+
+# The non-current line of a filer that calls its bonds notes.
+NOTES_NONCURRENT = ["LongTermNotesPayable"]
+
+# The years of the maturity table, which add up to all of a filer's long-term debt.
+DEBT_MATURITIES = (
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalRemainderOfFiscalYear",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive",
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive",
+)
 
 # The concepts that mean non-current long-term debt and nothing else. An explicit
 # zero under one of these at the balance-sheet date is the filer saying it has
@@ -600,6 +623,7 @@ PREFERRED_OUTSIDE_EQUITY = [
 CURRENT_ASSETS = ["AssetsCurrent"]
 CURRENT_LIABILITIES = ["LiabilitiesCurrent"]
 LIABILITIES = ["Liabilities"]
+LIABILITIES_FROZEN = ["LiabilitiesSubjectToCompromise"]
 TOTAL_ASSETS = ["Assets"]
 EQUITY = [
     "StockholdersEquity",
@@ -645,6 +669,11 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "DeferredTaxAssetsNetCurrent": (
         "a line of current assets until ASU 2015-17 made all deferred tax "
         "non-current. Without it current assets before 2018 do not add up"
+    ),
+    "LiabilitiesSubjectToCompromise": (
+        "what a filer in Chapter 11 owes from before it filed, so nobody in the "
+        "universe has it. Frontier had 11,570mm in 2021 and Cumulus has 1,044mm "
+        "at 2026-06-30"
     ),
     "SalesRevenueNet": (
         "the pre-ASC-606 top line, last used in the universe at 2018-12-31. A "

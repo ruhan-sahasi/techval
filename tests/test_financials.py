@@ -983,6 +983,113 @@ def test_a_non_current_line_tagged_long_term_debt_still_takes_its_current_leg():
     assert fin.straight_debt == pytest.approx(15_270.0)
 
 
+_MATURING = "LongTermDebtMaturitiesRepaymentsOfPrincipal"
+
+
+@pytest.mark.parametrize(
+    ("filed", "owed", "due"),
+    [
+        (
+            {
+                "LongTermDebt": 5_820.0,
+                "LongTermDebtCurrent": 5_782.0,
+                "Liabilities": 21_790.0,
+                "LiabilitiesCurrent": 7_151.0,
+                "LiabilitiesSubjectToCompromise": 11_570.0,
+            },
+            5_820.0,
+            5_782.0,
+        ),
+        ({"LongTermDebt": 47.076, "LongTermDebtCurrent": 47.076}, 47.076, 47.076),
+        (
+            {
+                "LongTermDebt": 242.414,
+                "LongTermNotesPayable": 218.786,
+                "NotesPayableCurrent": 23.628,
+                _MATURING + "InNextTwelveMonths": 25.5,
+                _MATURING + "InYearTwo": 63.0,
+                _MATURING + "InYearThree": 157.5,
+            },
+            242.414,
+            23.628,
+        ),
+        (
+            {
+                "LongTermDebt": 2_300.0,
+                "LongTermNotesPayable": 1_986.0,
+                "NotesPayableCurrent": 300.0,
+                _MATURING + "InNextTwelveMonths": 300.0,
+                _MATURING + "InYearThree": 500.0,
+            },
+            2_300.0,
+            300.0,
+        ),
+        (
+            {
+                "LongTermDebt": 15_334.0,
+                "LongTermDebtCurrent": 1_199.0,
+                "Liabilities": 21_533.0,
+                "LiabilitiesCurrent": 3_349.0,
+                _MATURING + "InNextTwelveMonths": 1_205.0,
+                _MATURING + "InYearTwo": 1_305.0,
+                _MATURING + "InYearThree": 1_648.0,
+                _MATURING + "InYearFour": 1_385.0,
+                _MATURING + "InYearFive": 1_315.0,
+                _MATURING + "AfterYearFive": 8_476.0,
+            },
+            15_334.0,
+            1_199.0,
+        ),
+        (
+            {
+                "LongTermDebt": 5_881.372,
+                "LongTermDebtCurrent": 749.984,
+                "Liabilities": 12_122.023,
+                "LiabilitiesCurrent": 4_798.214,
+            },
+            6_631.356,
+            749.984,
+        ),
+        (
+            {
+                "LongTermDebt": 9_272.9,
+                "ShortTermBorrowings": 62.0,
+                _MATURING + "InNextTwelveMonths": 1_400.0,
+                _MATURING + "InYearTwo": 588.7,
+                _MATURING + "InYearThree": 500.0,
+                _MATURING + "InYearFive": 1_850.0,
+                _MATURING + "AfterYearFive": 4_934.2,
+            },
+            9_334.9,
+            62.0,
+        ),
+    ],
+    ids=[
+        "Frontier 2021",
+        "Synchronoss 2019",
+        "Mellanox 2016",
+        "Autodesk 2024",
+        "Equinix 2024",
+        "KLA 2024",
+        "Omnicom 2025",
+    ],
+)
+def test_a_long_term_debt_that_holds_what_is_due_this_year_is_counted_once(
+    filed, owed, due
+):
+    """It is a total where it cannot be the non-current line.
+
+    Frontier's is more than its non-current liabilities, once those frozen by its
+    Chapter 11 are out. All of Synchronoss's falls due within the year. Mellanox and
+    Autodesk tag the non-current line as notes payable. Equinix's is the sum of its
+    maturities, the first year's among them. KLA's is the line, and Omnicom's
+    short-term borrowings are no part of its long-term debt.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(owed)
+    assert fin.current_financing == pytest.approx(due)
+
+
 # As filed, in millions: the balances, the debt they are, and the part due in a year.
 DEBT_FILED_BY_KIND = {
     # Read as debt-free, with 67mm of interest a year.
