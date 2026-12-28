@@ -296,6 +296,10 @@ every case below was observed in a filing committed as a test fixture.
   `Revenues` at 54,774mm for the same year. The total is the one the income
   statement adds up to: operating income of 12,908mm and costs of 41,866mm.
   The provenance records which tag it was taken over, and why.
+- **A total that is not the company's.** Disney tags 18,238mm of operating income
+  for the twelve months to June 2026. That is the sum of its segments, before
+  corporate costs, and more than the 15,027mm its revenue less costs leaves. Its
+  EBIT is built from pre-tax income instead: 13,506mm.
 
 Every line item carries provenance: the tag that won, the periods used, the
 forms they came from and the method. `techval fetch TICKER` prints it.

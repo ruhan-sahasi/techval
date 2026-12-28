@@ -1988,6 +1988,93 @@ def test_a_derived_ebit_holds_nothing_booked_below_the_operating_line(
     assert set(formula[2::2]) <= set(filed)
 
 
+def _segments_total(filed: dict[str, float], year: tuple[str, str], revenue: float):
+    """The EBIT read from a year's figures, and the reader that read it."""
+    rows = {tag: [(*year, v * 1e6)] for tag, v in filed.items()}
+    read = _Reader(CompanyFacts(facts_payload(rows), "X"), date.fromisoformat(year[1]))
+    return _ebit(read, revenue), read
+
+
+_DXC = {
+    "Revenues": 12644.0,
+    "CostsAndExpenses": 12326.0,
+    "OperatingIncomeLoss": 970.0,
+    tags.PRETAX_INCOME[0]: 318.0,
+    "InterestExpense": 216.0,
+    "InterestIncomeOperating": 181.0,
+}
+
+
+@pytest.mark.parametrize(
+    "filed, year, ebit",
+    [
+        # Disney's 13,832mm of revenue less costs, less 819mm of restructuring,
+        # is 13,013mm too
+        (
+            {
+                "Revenues": 94425.0,
+                "CostsAndExpenses": 80593.0,
+                "OperatingIncomeLoss": 17551.0,
+                tags.PRETAX_INCOME[0]: 12003.0,
+                "InterestExpense": -1812.0,
+                "InvestmentIncomeNet": 246.0,
+                "InterestIncomeExpenseNonoperatingNet": -1305.0,
+                "IncomeLossFromEquityMethodInvestments": 295.0,
+            },
+            ("2024-09-29", "2025-09-27"),
+            13013.0,
+        ),
+        # DXC, whose costs have its interest in them
+        (_DXC, ("2025-04-01", "2026-03-31"), 353.0),
+    ],
+    ids=["Disney", "DXC"],
+)
+def test_the_total_of_the_segments_is_not_the_companys_operating_income(
+    filed, year, ebit
+):
+    """It is struck before corporate costs, so revenue less costs leaves less."""
+    got, read = _segments_total(filed, year, filed["Revenues"])
+    assert got == pytest.approx(ebit)
+    assert read.provenance["EBIT"].method.startswith("derived: pre-tax income")
+    assert f"{filed['OperatingIncomeLoss']:,.0f}mm" in read.warnings[0]
+    assert "total of its segments" in read.warnings[0]
+
+
+def test_a_total_of_the_segments_with_no_pretax_income_beside_it_is_refused():
+    """Perspecta, once part of DXC, tags such a total and no pre-tax income."""
+    filed = {tag: v for tag, v in _DXC.items() if tag != tags.PRETAX_INCOME[0]}
+    with pytest.raises(MissingDataError, match="total of its segments"):
+        _segments_total(filed, ("2025-04-01", "2026-03-31"), 12644.0)
+
+
+def test_one_period_over_its_bound_leaves_operating_income_as_tagged():
+    """Crown Castle booked 362mm of other income beside its costs in late 2020. In
+    the six periods before, its operating income is revenue less costs."""
+    filed = {
+        "Revenues": [5763, 1421, 1440, 2861, 1486, 4347, 5840],
+        "CostsAndExpenses": [4204, 1057, 1057, 2113, 1052, 3166, 4339],
+        "OperatingIncomeLoss": [1559, 364, 383, 748, 434, 1181, 1863],
+        tags.PRETAX_INCOME[1]: [881, 190, 206, 397, 168, 564, 1076],
+        "InterestExpenseDebt": [683, 175, 178, 353, 168, 521, 689],
+    }
+    periods = [
+        ("2019-01-01", "2019-12-31"),
+        ("2020-01-01", "2020-03-31"),
+        ("2020-04-01", "2020-06-30"),
+        ("2020-01-01", "2020-06-30"),
+        ("2020-07-01", "2020-09-30"),
+        ("2020-01-01", "2020-09-30"),
+        ("2020-01-01", "2020-12-31"),
+    ]
+    rows = {
+        tag: [(*period, val * 1e6) for period, val in zip(periods, vals, strict=True)]
+        for tag, vals in filed.items()
+    }
+    read = _Reader(CompanyFacts(facts_payload(rows), "X"), date(2020, 12, 31))
+    assert _ebit(read, 5840.0) == pytest.approx(1863.0)
+    assert not read.warnings
+
+
 def test_operating_income_that_is_filed_but_cannot_be_tiled_is_still_refused():
     payload = load_payload("DDOG")
     thin = copy.deepcopy(payload)

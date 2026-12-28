@@ -171,7 +171,7 @@ def statement_section(fin: Financials, facts: CompanyFacts, short_name: str | No
             if value is None or prov.method.startswith("absent") or prov.method == "unavailable":
                 row["source"] = "default"
             elif prov.method.startswith("derived"):
-                # Formed from tagged balances; the tag field holds the formula.
+                # Formed from tagged lines; the tag field holds the formula.
                 row["source"] = "derived"
             else:
                 row["source"] = "filing"

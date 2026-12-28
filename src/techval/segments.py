@@ -47,8 +47,9 @@ produces a segment that looks like a quarter of the business it is.
 ``OperatingIncomeLoss`` in a segment footnote is often *total segment operating
 income*, not GAAP operating income: Disney's income statement carries no
 operating-income subtotal at all, so the 17,551 sitting undimensioned in FY2025
-is the segment total and comparing a segment margin against a consolidated GAAP
-EBIT margin from elsewhere in the engine compares two different things. And
+is the segment total. The statement reader builds that year's EBIT from pre-tax
+income, at 13,013, so a segment margin and a consolidated EBIT margin from
+elsewhere in the engine are two different things. And
 segment assets are disclosed only where the chief operating decision maker
 reviews them (ASC 280-10-50-22), so a missing asset column is a disclosure fact
 about the filer, reported as ``None`` with the reason, never as a zero.

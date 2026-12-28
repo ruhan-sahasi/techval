@@ -2720,50 +2720,15 @@ window.TECHVAL = {
       "forms": "10-K, 10-Q",
       "key": "ebit",
       "label": "EBIT",
-      "method": "2 periods tiled to twelve months, some recovered by subtraction",
-      "note": null,
-      "pct_of_revenue": 0.184481,
-      "periods": [
-       {
-        "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
-        "end": "2025-09-27",
-        "filed": "2026-08-05",
-        "form": "10-K",
-        "operands": [
-         {
-          "end": "2025-09-27",
-          "filed": "2025-11-13",
-          "form": "10-K",
-          "start": "2024-09-29",
-          "value": 17551.0
-         },
-         {
-          "end": "2025-06-28",
-          "filed": "2026-08-05",
-          "form": "10-Q",
-          "start": "2024-09-29",
-          "value": 14071.0
-         }
-        ],
-        "start": "2025-06-29",
-        "value": 3480.0
-       },
-       {
-        "derived_from": null,
-        "end": "2026-06-27",
-        "filed": "2026-08-05",
-        "form": "10-Q",
-        "start": "2025-09-28",
-        "value": 14758.0
-       }
-      ],
-      "raw_urls": {
-       "OperatingIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/OperatingIncomeLoss.json"
-      },
-      "source": "filing",
-      "tag": "OperatingIncomeLoss",
+      "method": "derived: pre-tax income before interest and other non-operating income",
+      "note": "the 18,238mm the filer tags as operating income is the total of its segments, more than revenue less costs leaves",
+      "pct_of_revenue": 0.136616,
+      "periods": [],
+      "raw_urls": {},
+      "source": "derived",
+      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest - InterestIncomeExpenseNonoperatingNet - IncomeLossFromEquityMethodInvestments",
       "unit": "usd",
-      "value": 18238.0
+      "value": 13506.0
      },
      {
       "filed": "2026-08-05",
@@ -2819,10 +2784,10 @@ window.TECHVAL = {
       "key": "ebitda",
       "label": "EBITDA",
       "method": "EBIT plus D&A",
-      "pct_of_revenue": 0.240408,
+      "pct_of_revenue": 0.192543,
       "source": "derived",
       "unit": "usd",
-      "value": 23767.0
+      "value": 19035.0
      },
      {
       "filed": "2026-08-05",
@@ -3021,10 +2986,28 @@ window.TECHVAL = {
       "concept": "EBIT",
       "filed": "2026-08-05",
       "form": "10-K, 10-Q",
+      "method": "derived: pre-tax income before interest and other non-operating income",
+      "note": "the 18,238mm the filer tags as operating income is the total of its segments, more than revenue less costs leaves",
+      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
+      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest - InterestIncomeExpenseNonoperatingNet - IncomeLossFromEquityMethodInvestments"
+     },
+     {
+      "concept": "pre-tax income",
+      "filed": "2026-08-05",
+      "form": "10-K, 10-Q",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
       "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
-      "tag": "OperatingIncomeLoss"
+      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+     },
+     {
+      "concept": "interest expense",
+      "filed": "2026-08-05",
+      "form": "10-K, 10-Q",
+      "method": "2 periods tiled to twelve months, some recovered by subtraction",
+      "note": "InterestExpense carries a minus sign on some of this filer's facts; each is read as its size, since the concept is an expense",
+      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
+      "tag": "InterestExpense"
      },
      {
       "concept": "long-term debt",
@@ -3153,15 +3136,6 @@ window.TECHVAL = {
       "tag": "NetIncomeLoss"
      },
      {
-      "concept": "pre-tax income",
-      "filed": "2026-08-05",
-      "form": "10-K, 10-Q",
-      "method": "2 periods tiled to twelve months, some recovered by subtraction",
-      "note": null,
-      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
-      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
-     },
-     {
       "concept": "income tax expense",
       "filed": "2026-08-05",
       "form": "10-K, 10-Q",
@@ -3169,15 +3143,6 @@ window.TECHVAL = {
       "note": null,
       "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
       "tag": "IncomeTaxExpenseBenefit"
-     },
-     {
-      "concept": "interest expense",
-      "filed": "2026-08-05",
-      "form": "10-K, 10-Q",
-      "method": "2 periods tiled to twelve months, some recovered by subtraction",
-      "note": "InterestExpense carries a minus sign on some of this filer's facts; each is read as its size, since the concept is an expense",
-      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
-      "tag": "InterestExpense"
      },
      {
       "concept": "capitalised interest",
@@ -3319,6 +3284,7 @@ window.TECHVAL = {
     "ticker": "DIS",
     "ttm_end": "2026-06-27",
     "warnings": [
+     "EBIT: the 18,238mm the filer tags as operating income is the total of its segments, more than revenue less costs leaves, so EBIT is pre-tax income before interest, investees' income and other non-operating income, as far as those are tagged.",
      "Capitalised interest is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months.",
      "Operating lease cost is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months."
     ]
@@ -20194,7 +20160,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "c4953891e6739e05",
+  "engine": "8bde5b787d331402",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

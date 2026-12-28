@@ -228,6 +228,18 @@ nothing else did in 60. What a filer does not tag stays in, and a warning says s
 IBM's retirement cost was 1,149mm in 2023 and 4,478mm in 2024, when it settled part of
 its pension plan. It tags only the whole, so EBIT for 2024 carries the settlement.
 
+Disney, DXC and CSRA do tag an operating income, and it is the total of their segments,
+struck before corporate costs and impairments. The income statement gives that away.
+Disney's is 18,238mm for the twelve months to June 2026, where its revenue less costs
+leaves 15,027mm. A figure that is over in the trailing year, and in most of the periods
+of the last two, and over what pre-tax income comes to before interest, is taken as
+such a total. EBIT is then built from pre-tax income as above. Disney's is 13,506mm,
+which is revenue less costs less 1,521mm of restructuring and impairments. Each of the
+tests is needed: Crown Castle booked 362mm of other income beside its costs in 2020, and
+the costs Ziff Davis tagged for 2018 have its interest and tax in them. Read at every
+quarter since 2011, 54 of the cache's 8,269 trailing years are rebuilt this way, all at
+those three filers and 21st Century Fox.
+
 ### 2.4 Stock splits
 
 This is the subtlest of the four and the one most likely to produce a confidently
@@ -1933,7 +1945,9 @@ The undimensioned `OperatingIncomeLoss` inside a segment note is often *total
 segment operating income* rather than GAAP operating income, and that one trap
 decides a margin. Disney's income statement carries no operating-income subtotal
 at all, so the 17,551 sitting undimensioned is the segment sum, and reading it
-as the consolidated figure understates corporate cost by the whole of it.
+as the consolidated figure understates corporate cost by the whole of it. The
+statement reader builds that year's EBIT from pre-tax income instead, at 13,013
+(section 2.3).
 
 ### 10.2 Sum of the parts
 

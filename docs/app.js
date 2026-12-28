@@ -671,9 +671,10 @@
       return;
     }
     if (l.source === "derived") {
-      box.append(h("p", { class: "tag" }, l.tag ? tagText("us-gaap: " + l.tag.replace(/ - /g, " " + MINUS + " ")) : "formed from tagged balances"));
-      box.append(h("p", null, "Formed from tagged balances: " + l.method.replace(/^derived: /, "") + "."));
-      if (l.filed) box.append(h("p", null, "Balances as last filed on " + day(l.filed) + "."));
+      box.append(h("p", { class: "tag" }, l.tag ? tagText("us-gaap: " + l.tag.replace(/ - /g, " " + MINUS + " ")) : "formed from tagged lines"));
+      box.append(h("p", null, "Formed from tagged lines: " + l.method.replace(/^derived: /, "") + "."));
+      if (l.note) box.append(h("p", null, capital(l.note) + "."));
+      if (l.filed) box.append(h("p", null, "Last filed on " + day(l.filed) + "."));
       return;
     }
     if (l.source === "default" && !isNum(l.value)) {

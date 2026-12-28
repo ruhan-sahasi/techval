@@ -168,10 +168,8 @@ INTEREST_INCOME = [
 INVESTEE_INCOME = ["IncomeLossFromEquityMethodInvestments"]
 OTHER_NONOPERATING_INCOME = ["OtherNonoperatingIncomeExpense"]
 
-# The costs above the operating line, as one total and as the lines most filers
-# show, a tuple being the names of one line. What they leave of revenue tests an
-# EBIT, and neither is printed.
-TOTAL_COSTS = ["CostsAndExpenses"]
+# The costs above the operating line, a tuple being the names of one of them. What
+# they or ``OPERATING_COSTS`` leave of revenue tests an EBIT, and is not printed.
 COST_LINES = [
     tuple(COST_OF_REVENUE),
     ("ResearchAndDevelopmentExpense",),

@@ -349,15 +349,19 @@ class _Reader:
         """The tag a figure already read came from, None where nothing reports it."""
         return self.provenance[concept].tag
 
+    def by_period(self, ladder: Sequence[str]) -> dict[tuple[date, date], list[float]]:
+        """The flows of the last two years under any tag of the ladder, by period."""
+        recent = self.as_of - timedelta(days=_LAPSED_DAYS)
+        flows: dict[tuple[date, date], list[float]] = {}
+        for tag in tags.single(ladder):
+            for f in self.facts.facts(tag):
+                if not f.is_instant and f.end >= recent:
+                    flows.setdefault((f.start, f.end), []).append(f.val)
+        return flows
+
     def still_tags(self, ladder: Sequence[str]) -> bool:
         """Whether the filer has reported any flow in the ladder in two years."""
-        recent = self.as_of - timedelta(days=_LAPSED_DAYS)
-        return any(
-            f.end >= recent
-            for tag in tags.single(ladder)
-            for f in self.facts.facts(tag)
-            if not f.is_instant
-        )
+        return bool(self.by_period(ladder))
 
 
 @dataclass
@@ -1003,18 +1007,81 @@ def _capital_expenditure(read: _Reader) -> float | None:
     )
 
 
-def _ebit(read: _Reader, revenue: float) -> float:
-    """Operating income as tagged, or derived for a filer that does not tag it.
+# What two readings of one amount may differ by, as a share of revenue.
+_SAME_FIGURE = 1e-3
 
-    Only a filer that has stopped tagging it, or never did, gets it derived. One
-    that tags it but too thinly to tile a trailing year is refused.
+
+def _over_revenue_less_costs(read: _Reader, revenue: float, income: float) -> bool:
+    """Whether tagged operating income is more than the filer's costs leave of revenue.
+
+    It has to be in the trailing year and in most of the periods of the last two.
+    Crown Castle's is in 3 of the 112 periods it has filed, 2020 among them, when it
+    booked 362mm of other income beside its costs.
+    """
+    costs, source = read.trailing(tags.OPERATING_COSTS)
+    if not source.tag or income <= (1 + _SAME_FIGURE) * revenue - costs:
+        return False
+    tagged, earned, spent = (
+        read.by_period(ladder)
+        for ladder in (tags.EBIT, tags.REVENUE, tags.OPERATING_COSTS)
+    )
+    shared = tagged.keys() & earned.keys() & spent.keys()
+    over = [
+        period
+        for period in shared
+        if max(tagged[period])
+        > (1 + _SAME_FIGURE) * max(earned[period]) - max(spent[period])
+    ]
+    return 2 * len(over) > len(shared)
+
+
+def _ebit(read: _Reader, revenue: float) -> float:
+    """Operating income as tagged, or built up where the filer tags none of its own.
+
+    That is a filer that has stopped tagging it, or never did, or tags the total of
+    its segments in its place. Such a total is struck before corporate costs, so it
+    is more than revenue less costs leaves, and more than pre-tax income does before
+    interest. Disney's, DXC's and CSRA's are.
+
+    One that tags it but too thinly to tile a trailing year is refused.
     """
     try:
-        return read.flow("EBIT", tags.EBIT)
-    except MissingDataError as missing:
-        if read.still_tags(tags.EBIT):
+        tagged = read.flow("EBIT", tags.EBIT)
+    except MissingDataError:
+        built = None if read.still_tags(tags.EBIT) else _ebit_from_pretax(read, revenue)
+        if built is None:
             raise
-        return _ebit_from_pretax(read, revenue, missing)
+        why = "the filer tags no recent operating income"
+    else:
+        if not _over_revenue_less_costs(read, revenue, tagged):
+            return tagged
+        built = _ebit_from_pretax(read, revenue)
+        if built:
+            most = built[0]
+        else:  # the costs may have interest in them, as DXC's do
+            costs, _ = read.trailing(tags.OPERATING_COSTS)
+            most = revenue - costs + (_interest_expense(read) or 0.0)
+        if tagged <= most + _SAME_FIGURE * revenue:
+            return tagged
+        why = (
+            f"the {tagged:,.0f}mm the filer tags as operating income is the total of "
+            "its segments, more than revenue less costs leaves"
+        )
+        if built is None:
+            raise MissingDataError(
+                "EBIT",
+                ticker=read.facts.ticker,
+                tags_tried=list(tags.EBIT),
+                period=f"over the twelve months ended {read.as_of}",
+                hint=f"{why}, and it does not tag what EBIT would be built from",
+            )
+    ebit, source = built
+    read.provenance["EBIT"] = replace(source, note=why)
+    read.warnings.append(
+        f"EBIT: {why}, so EBIT is pre-tax income before interest, investees' income "
+        "and other non-operating income, as far as those are tagged."
+    )
+    return ebit
 
 
 def _interest_expense(read: _Reader, *, annual_ok: bool = False) -> float | None:
@@ -1072,7 +1139,7 @@ def _after_costs(read: _Reader, revenue: float) -> list[float]:
     Empty where it tags neither.
     """
     left = []
-    for ladders in ([tags.TOTAL_COSTS], tags.COST_LINES):
+    for ladders in ([tags.OPERATING_COSTS], tags.COST_LINES):
         costs = [read.trailing(ladder) for ladder in ladders]
         if all(source.tag for _, source in costs):
             left.append(revenue - sum(cost for cost, _ in costs))
@@ -1080,8 +1147,8 @@ def _after_costs(read: _Reader, revenue: float) -> list[float]:
 
 
 def _ebit_from_pretax(
-    read: _Reader, revenue: float, missing: MissingDataError
-) -> float:
+    read: _Reader, revenue: float
+) -> tuple[float, Provenance] | None:
     """EBIT built up from pre-tax income, for a filer that tags no operating income.
 
     IBM is the case: it files income before tax and interest expense, and no
@@ -1095,13 +1162,12 @@ def _ebit_from_pretax(
     Where operating income is tagged this comes within a tenth of a point of revenue
     of it in 336 of 636 trailing years. Pre-tax income plus interest expense, the
     rule before, did in 60. Not every filer tags each of the lines, so the warning
-    says what may be left in. Without pre-tax income or any figure for interest the
-    refusal stands.
+    says what may be left in. None without pre-tax income or any figure for interest.
     """
     pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
     expense = _interest_expense(read)
     if pretax is None or expense is None:
-        raise missing
+        return None
     source = read.provenance["pre-tax income"]
     net = read.trailing(tags.INTEREST_NET)
     added = [] if net[0] else [(expense, read.provenance["interest expense"])]
@@ -1116,22 +1182,15 @@ def _ebit_from_pretax(
         taken.insert(0, read.trailing(tags.INTEREST_INCOME))
     lines = [("+", *line) for line in added] + [("-", *line) for line in taken]
     lines = [line for line in lines if line[1]]
-    read.provenance["EBIT"] = Provenance(
+    return struck(), Provenance(
         concept="EBIT",
         tag=" ".join([source.tag, *(f"{sign} {line.tag}" for sign, _, line in lines)]),
         method="derived: pre-tax income before interest and other non-operating income",
         periods=source.periods,
         forms=source.forms,
         filed=max(line.filed for line in (source, *(line for *_, line in lines))),
-        note="no OperatingIncomeLoss is filed in the last two years",
         tags_tried=list(tags.EBIT),
     )
-    read.warnings.append(
-        "EBIT: the filer tags no recent operating income, so it is pre-tax income "
-        "before interest, investees' income and other non-operating income, as far as "
-        "the filer tags them."
-    )
-    return struck()
 
 
 # How far outside the range the filer's own counts allow a trailing diluted

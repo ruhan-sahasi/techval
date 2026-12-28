@@ -181,6 +181,16 @@ def test_the_readme_quotes_what_the_page_reports(committed):
     assert f"{H['queries']} proxy statements from {H['companies']} companies" in flat
 
 
+def test_the_readme_gives_disneys_ebit_and_the_figure_it_is_not(committed):
+    lines = committed["companies"]["DIS"]["statements"]["lines"]
+    ebit = next(line for line in lines if line["key"] == "ebit")
+    flat = " ".join(README.read_text(encoding="utf-8").split())
+    built = f"{ebit['value']:,.0f}mm"
+    assert f"Its EBIT is built from pre-tax income instead: {built}." in flat
+    tagged = re.search(r"[\d,]+mm", ebit["note"]).group()
+    assert f"Disney tags {tagged} of operating income" in flat
+
+
 def test_the_kept_epoch_is_the_one_with_the_lowest_held_out_loss(committed):
     T = committed["encoder"]["training"]
     assert T["val_loss"][T["best_epoch"] - 1] == min(T["val_loss"])
