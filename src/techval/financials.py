@@ -24,6 +24,7 @@ import math
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from itertools import combinations
 
 from . import tags
 from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip
@@ -77,6 +78,10 @@ class Financials:
     # the financing inside current liabilities. None where the debt resolved only
     # as a total, whose current leg cannot be told apart.
     current_financing: float | None = None
+
+    # Securities outside current assets and stakes in other companies, at what the
+    # balance sheet carries them at. EBIT holds none of what they earn.
+    long_term_investments: float = 0.0
 
     # A point-in-time share count, when one has been built. ``diluted_shares``
     # stays as filed so the two can always be compared and so the EPS tie-out
@@ -334,6 +339,15 @@ class _Reader:
             "balance", ladder, self.as_of, required=False
         )
         return None if value is None else value / _MM
+
+    def added(self, concept: str, names: Sequence[str]) -> float:
+        """Balances filed under these tags, added as one line that names them all."""
+        read = [
+            self.facts.resolve_instant(concept, [name], self.as_of) for name in names
+        ]
+        latest = max((source for _, source in read), key=lambda s: s.filed)
+        self.provenance[concept] = replace(latest, tag=" + ".join(names))
+        return sum(value for value, _ in read) / _MM
 
     def trailing(self, ladder: Sequence[str]) -> tuple[float, Provenance]:
         """A trailing year to build another figure from, which leaves no line.
@@ -847,6 +861,64 @@ def _short_term_investments(read: _Reader) -> float:
             read.provenance[concept].note = "current assets add up with this figure"
             return other
     return held
+
+
+_INVESTMENTS = [
+    *tags.LONG_TERM_INVESTMENTS,
+    *tags.LONG_TERM_SECURITIES,
+    *tags.OTHER_LONG_TERM_INVESTMENTS,
+    *tags.EQUITY_METHOD_STAKES,
+    *tags.PRIVATE_STAKES,
+]
+# The ways a filer splits its long-term investments: on one line, as its securities
+# and the rest, or by kind.
+_INVESTMENT_SPLITS = (
+    (tags.LONG_TERM_INVESTMENTS,),
+    (tags.LONG_TERM_SECURITIES, tags.OTHER_LONG_TERM_INVESTMENTS),
+    (tags.LONG_TERM_SECURITIES, tags.EQUITY_METHOD_STAKES, tags.PRIVATE_STAKES),
+)
+
+
+def _filed_for_each(read: _Reader, kinds: Iterable[Sequence[str]]) -> dict[str, float]:
+    """The first amount filed for each kind. The same one twice is one balance."""
+    found: dict[str, float] = {}
+    for names in kinds:
+        for name in names:
+            amount = read.filed([name]) or 0.0
+            if amount > 0:
+                if amount not in found.values():
+                    found[name] = amount
+                break
+    return found
+
+
+def _long_term_investments(read: _Reader) -> float:
+    """Securities due after a year and stakes in other companies, as carried.
+
+    The tags do not say which of them hold which. Microsoft's stakes are parts of its
+    line, and ServiceNow's are a line beside its securities. So what is read is the
+    most that one way of splitting them comes to, out of what the balance sheet has
+    room for beside its property, goodwill and intangibles. U.S. Cellular's line took
+    in its licences and goodwill, and Uber's securities its shares in private
+    companies, and neither fits. Where nothing fits it is those lines that overlap,
+    and the least is read.
+    """
+    concept = "long-term investments"
+    held: dict[tuple[str, ...], float] = {}
+    for kinds in _INVESTMENT_SPLITS:
+        found = _filed_for_each(read, kinds)
+        for size in range(1, len(found) + 1):
+            for some in combinations(found, size):
+                held[some] = sum(found[name] for name in some)
+    if not held:
+        read.balance(concept, _INVESTMENTS)
+        return 0.0
+    others = (tags.CURRENT_ASSETS, *tags.NONCURRENT_LINES)
+    room = max(_left_over(read, tags.TOTAL_ASSETS, others, ()), default=math.inf)
+    room += 1e-4 * (read.filed(tags.TOTAL_ASSETS) or 0.0)
+    fit = [some for some, amount in held.items() if amount <= room]
+    best = max(fit, key=held.get) if fit else min(held, key=held.get)
+    return read.added(concept, best)
 
 
 def _outside_equity(read: _Reader, nci: float) -> float | None:
@@ -1426,6 +1498,7 @@ def build_financials(
         ),
         cash=read.instant("cash and equivalents", tags.CASH),
         short_term_investments=_short_term_investments(read),
+        long_term_investments=_long_term_investments(read),
         straight_debt=owed.straight,
         convertible_debt=owed.convertible,
         operating_lease_liability=owed.operating_lease,

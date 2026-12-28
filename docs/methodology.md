@@ -102,6 +102,26 @@ inventory and the other lines are out. That test is strict. On the 3,232 balance
 sheets that add up with the figure the ladder finds, the filers tag 1,666 other
 amounts under these names, and none of those adds up.
 
+Outside current assets the names overlap. A filer can show its securities and its
+stakes in other companies on one line, on a line for each kind, or inside other
+assets with the amounts in a note, and tag more than one of these at once.
+Microsoft's line was 36,348mm in June 2026, with 24,400mm of stakes tagged beside it
+that are parts of it. ServiceNow's securities and stakes are two lines, 2,043mm and
+2,073mm. The figure read is the most that one way of splitting them comes to: the
+line alone, or securities and other long-term investments, or securities, equity
+method stakes and shares with no quoted price. It must also fit in what total assets
+leave after current assets, property, goodwill and intangibles. U.S. Cellular's line
+took in its licences and goodwill and did not fit, and Uber's 7,985mm of private
+shares in December 2018 were already inside its 10,355mm of securities.
+
+As they were filed, 2,208 balance sheets in the cache have non-current assets that
+add up with a set of these tags. The figure read is that sum on 1,814 of them. It is
+more on 267, where a note gives a stake that sits inside other assets, and less on
+127, 61 of them Expedia's, whose line holds other assets too. Two things are missed.
+Some filers give a stake once a year, so Qualcomm's 1,379mm in September 2025 reads
+as nothing by June 2026. And Shopify's 2,703mm of listed shares are under a name that
+does not say whether they are current.
+
 ### 2.2 Absence means two different things
 
 A concept can be missing because the filer has none of it, or because the engine

@@ -1136,6 +1136,15 @@ window.TECHVAL = {
       "tag": null
      },
      {
+      "concept": "long-term investments",
+      "filed": "2026-08-27",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "EquityMethodInvestments"
+     },
+     {
       "concept": "non-controlling interest",
       "filed": "2026-08-27",
       "form": "10-Q",
@@ -2474,6 +2483,15 @@ window.TECHVAL = {
       "tag": "AvailableForSaleSecuritiesDebtSecuritiesCurrent"
      },
      {
+      "concept": "long-term investments",
+      "filed": null,
+      "form": null,
+      "method": "absent, defaulted",
+      "note": "no tag reports this; read as zero",
+      "period": null,
+      "tag": null
+     },
+     {
       "concept": "non-controlling interest",
       "filed": null,
       "form": null,
@@ -3215,6 +3233,15 @@ window.TECHVAL = {
       "note": "no tag reports this; read as zero",
       "period": null,
       "tag": null
+     },
+     {
+      "concept": "long-term investments",
+      "filed": "2026-08-05",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-27",
+      "tag": "LongTermInvestments"
      },
      {
       "concept": "non-controlling interest",
@@ -4452,6 +4479,15 @@ window.TECHVAL = {
       "tag": "AvailableForSaleSecuritiesDebtSecuritiesCurrent"
      },
      {
+      "concept": "long-term investments",
+      "filed": "2026-09-01",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount"
+     },
+     {
       "concept": "non-controlling interest",
       "filed": null,
       "form": null,
@@ -5620,6 +5656,15 @@ window.TECHVAL = {
       "note": null,
       "period": "2026-07-31",
       "tag": "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent"
+     },
+     {
+      "concept": "long-term investments",
+      "filed": "2026-09-03",
+      "form": "10-K",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount"
      },
      {
       "concept": "non-controlling interest",
@@ -20160,7 +20205,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "8bde5b787d331402",
+  "engine": "2873e65b7d529b39",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

@@ -304,6 +304,39 @@ SECURITIES_OF_ANY_TERM = [
     Kinds("DebtSecuritiesCurrent", "EquitySecuritiesFvNi"),
 ]
 
+# Investments outside current assets. A filer shows them on one line, on a line for
+# each kind, or inside other assets with the amounts in a note, and can tag all of
+# these at once, so none of these names says what else is counted under it.
+LONG_TERM_INVESTMENTS = ["LongTermInvestments"]
+OTHER_LONG_TERM_INVESTMENTS = ["OtherLongTermInvestments"]
+LONG_TERM_SECURITIES = [
+    "MarketableSecuritiesNoncurrent",
+    "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
+    "AvailableForSaleSecuritiesNoncurrent",
+    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestNoncurrent",
+]
+# Stakes large enough to have a say in the company, and in companies with no
+# quoted price.
+EQUITY_METHOD_STAKES = [
+    "EquityMethodInvestments",
+    "InvestmentsInAffiliatesSubsidiariesAssociatesAndJointVentures",
+]
+PRIVATE_STAKES = [
+    "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount",
+    "CostMethodInvestments",
+]
+
+# The largest other lines outside current assets, each by the names it goes by.
+NONCURRENT_LINES = [
+    (
+        "PropertyPlantAndEquipmentNet",
+        "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulated"
+        "DepreciationAndAmortization",
+    ),
+    ("Goodwill",),
+    ("IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"),
+]
+
 # The other lines of current assets, each by the names it goes by, the whole first.
 CURRENT_LINES = [
     (
@@ -725,6 +758,14 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "AvailableForSaleSecurities": (
         "debt and equity securities together, which ASU 2016-01 split in 2018. "
         "Twitter's 2,111mm at the end of 2014 is under it alone"
+    ),
+    "AvailableForSaleSecuritiesNoncurrent": (
+        "the same split, for securities outside current assets. Apple's 207,944mm "
+        "at the end of 2017 is under it alone"
+    ),
+    "CostMethodInvestments": (
+        "shares with no quoted price, until ASU 2016-01 gave them a measure of their "
+        "own. Cisco's 978mm in July 2018 is under it alone"
     ),
     "DeferredTaxAssetsNetCurrent": (
         "a line of current assets until ASU 2015-17 made all deferred tax "

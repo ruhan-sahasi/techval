@@ -293,6 +293,106 @@ def test_securities_are_the_ones_current_assets_add_up_with(filed, held):
     assert fin.short_term_investments == pytest.approx(held)
 
 
+_LINE = "LongTermInvestments"
+_OTHER_LONG = "OtherLongTermInvestments"
+_LONG_SECURITIES = "MarketableSecuritiesNoncurrent"
+_LONG_DEBT = "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent"
+_LONG_BEFORE_INTEREST = (
+    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestNoncurrent"
+)
+_ASSOCIATES = "EquityMethodInvestments"
+_AFFILIATES = "InvestmentsInAffiliatesSubsidiariesAssociatesAndJointVentures"
+_PRIVATE = "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount"
+
+
+def _non_current(total: float, current: float, property_: float, goodwill: float):
+    """The lines that say how much room is left for investments."""
+    return {
+        "Assets": total,
+        "AssetsCurrent": current,
+        "PropertyPlantAndEquipmentNet": property_,
+        "Goodwill": goodwill,
+    }
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        ({_LONG_SECURITIES: 84_118.0}, 84_118.0),
+        ({_LINE: 36_348.0, _ASSOCIATES: 12_000.0, _PRIVATE: 12_400.0}, 36_348.0),
+        ({_ASSOCIATES: 3_773.0, _PRIVATE: 3_812.0}, 7_585.0),
+        ({_LONG_DEBT: 2_043.0, _OTHER_LONG: 2_073.0}, 4_116.0),
+        ({_OTHER_LONG: 131_461.0, _PRIVATE: 124_259.0}, 131_461.0),
+        ({_LINE: 248.0, _LONG_BEFORE_INTEREST: 248.0}, 248.0),
+        ({_ASSOCIATES: -14.0}, 0.0),
+        ({}, 0.0),
+    ],
+    ids=[
+        "Apple June 2026",
+        "Microsoft June 2026",
+        "Uber June 2026",
+        "ServiceNow June 2026",
+        "Alphabet June 2026",
+        "Intuit July 2026",
+        "a stake below zero",
+        "none",
+    ],
+)
+def test_long_term_investments_are_the_most_one_way_of_splitting_them_gives(
+    filed, held
+):
+    """A line for all of them, one for each kind, or amounts in a note.
+
+    Microsoft's two stakes are parts of its line. Uber has no line, and its two add.
+    ServiceNow shows its securities and its stakes on a line each. Alphabet's shares
+    in private companies are most of its line, and Intuit's line is its securities.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.long_term_investments == pytest.approx(held)
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        (
+            {
+                **_non_current(6_938.384, 1_591.311, 2_608.438, 369.596),
+                _LINE: 2_551.367,
+                _AFFILIATES: 347.71,
+            },
+            347.71,
+        ),
+        (
+            {
+                **_non_current(23_988.0, 8_658.0, 1_641.0, 153.0),
+                "IntangibleAssetsNetExcludingGoodwill": 82.0,
+                _LONG_SECURITIES: 10_355.0,
+                _ASSOCIATES: 1_312.0,
+                _PRIVATE: 7_985.0,
+            },
+            11_667.0,
+        ),
+    ],
+    ids=["U.S. Cellular September 2015", "Uber December 2018"],
+)
+def test_long_term_investments_fit_beside_the_other_non_current_assets(filed, held):
+    """U.S. Cellular's line takes in its licences and goodwill, and has no room.
+
+    Nor has the sum of Uber's three: its shares in private companies, 7,985mm, were
+    inside the 10,355mm line. The most that does fit is what each balance sheet shows.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.long_term_investments == pytest.approx(held)
+
+
+def test_long_term_investments_name_every_tag_they_were_added_from():
+    fin = _statements_with_debt({_ASSOCIATES: 3_773.0, _PRIVATE: 3_812.0})
+    source = fin.provenance["long-term investments"]
+    assert source.tag == f"{_ASSOCIATES} + {_PRIVATE}"
+    assert source.periods == ["2026-06-30"]
+    assert source.filed == "2026-07-31"
+
+
 def _tie_out(fin: Financials) -> list[str]:
     return [w for w in fin.warnings if w.startswith("Balance-sheet tie-out")]
 
