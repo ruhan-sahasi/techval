@@ -113,10 +113,11 @@ and zero is the correct reading. Revenue is never legitimately absent.
 default is used the provenance record says `absent, defaulted` rather than
 showing a sourced figure. Everything else raises.
 
-As a backstop against a wrong zero, current assets are tied back to cash,
-short-term investments and receivables. An unexplained residual above 25% of
-current assets is reported as a warning naming the amount, because a
-two-billion-dollar hole in an enterprise value bridge should never be invisible.
+As a backstop against a wrong zero, current assets are tied back to the lines that
+are read: cash, short-term investments, receivables, inventory, prepaid expense,
+customers' money and the rest. A remainder above 25% of current assets is reported as
+a warning naming the amount, because a two-billion-dollar hole in an enterprise value
+bridge should never be invisible.
 
 ### 2.3 Trailing twelve months when quarters are not reported
 

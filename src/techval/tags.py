@@ -302,12 +302,6 @@ CURRENT_LINES_OR_PARTS = [
     "DeferredCostsCurrent",
 ]
 
-RECEIVABLES = [
-    "AccountsReceivableNetCurrent",
-    "ReceivablesNetCurrent",
-    "AccountsReceivableGrossCurrent",
-]
-
 # --- debt -------------------------------------------------------------------
 #
 # Straight borrowings, in three ladders: the non-current line, the current line,

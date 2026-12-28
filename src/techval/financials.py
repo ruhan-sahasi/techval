@@ -1519,16 +1519,12 @@ def _run_controls(
             )
 
     if fin.current_assets:
-        receivables, _ = facts.resolve_instant(
-            "receivables", tags.RECEIVABLES, as_of, required=False
-        )
-        accounted = fin.cash + fin.short_term_investments + (receivables or 0.0) / _MM
-        residual = fin.current_assets - accounted
+        left = min(_left_for_securities(_Reader(facts, as_of)))
+        residual = left - fin.short_term_investments
         if residual > 0.25 * fin.current_assets:
             warnings.append(
-                f"Balance-sheet tie-out: {residual:,.0f}mm of current assets "
-                f"({residual / fin.current_assets:.0%}) is not explained by cash, "
-                "short-term investments or receivables. If any of it is marketable "
-                "securities tagged outside the ladder, enterprise value is "
+                f"Balance-sheet tie-out: at least {residual:,.0f}mm of current assets "
+                f"({residual / fin.current_assets:.0%}) is under no tag that is read "
+                "here. If any of it is marketable securities, enterprise value is "
                 "overstated by that amount."
             )

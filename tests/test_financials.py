@@ -293,6 +293,41 @@ def test_securities_are_the_ones_current_assets_add_up_with(filed, held):
     assert fin.short_term_investments == pytest.approx(held)
 
 
+def _tie_out(fin: Financials) -> list[str]:
+    return [w for w in fin.warnings if w.startswith("Balance-sheet tie-out")]
+
+
+def test_current_assets_under_a_line_that_is_read_are_not_unexplained():
+    """Verizon was told 95% of its current assets might be securities.
+
+    Its lines for June 2026 are cash, receivables, inventory and prepaid expense,
+    and they make the 37,571mm exactly.
+    """
+    fin = _statements_with_debt(
+        {
+            "AssetsCurrent": 37_571.0,
+            "CashAndCashEquivalentsAtCarryingValue": 1_752.0,
+            "AccountsNotesAndLoansReceivableNetCurrent": 26_486.0,
+            "InventoryNet": 2_036.0,
+            "PrepaidExpenseAndOtherAssetsCurrent": 7_297.0,
+        }
+    )
+    assert not _tie_out(fin)
+
+
+def test_current_assets_under_no_line_that_is_read_are_reported():
+    """PayPal holds customers' money under a tag of its own."""
+    fin = _statements_with_debt(
+        {
+            **_current(59_995.0, 6_977.0, 843.0, 1_779.0),
+            "NotesAndLoansReceivableNetCurrent": 6_705.0,
+            "ShortTermInvestments": 2_365.0,
+        }
+    )
+    (warning,) = _tie_out(fin)
+    assert "at least 41,326mm of current assets (69%)" in warning
+
+
 def test_absent_concept_defaults_to_zero_and_says_so(ddog):
     """Datadog has no non-controlling interest, and zero is the right reading."""
     assert ddog.nci == 0.0

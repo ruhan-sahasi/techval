@@ -3963,11 +3963,6 @@
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments"
   ],
-  "RECEIVABLES": [
-   "AccountsReceivableGrossCurrent",
-   "AccountsReceivableNetCurrent",
-   "ReceivablesNetCurrent"
-  ],
   "REVENUE": [
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "RevenueFromContractWithCustomerIncludingAssessedTax",
@@ -4015,12 +4010,6 @@
    "live_filers": 1,
    "newest_end": "2026-06-30",
    "newest_filer": "VZ"
-  },
-  "AccountsReceivableGrossCurrent": {
-   "filers": 26,
-   "live_filers": 12,
-   "newest_end": "2026-07-31",
-   "newest_filer": "HPE"
   },
   "AccountsReceivableNetCurrent": {
    "filers": 96,
