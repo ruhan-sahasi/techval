@@ -535,6 +535,28 @@ def test_the_research_and_sales_ladders_resolve_when_the_filer_reports_them():
     )
 
 
+def test_gross_profit_grows_the_same_where_only_the_cost_of_revenue_is_filed():
+    """Last year's was read from its own tag alone, so a filer that gives only the
+    cost, as Alphabet does, had a gross margin with no growth or change in it."""
+    payload = copy.deepcopy(load_payload("ZS"))
+    del payload["facts"]["us-gaap"]["GrossProfit"]
+
+    class CostOnly:
+        knowledge_date = D_2026_SEP
+
+        def company_facts(self, ticker: str) -> CompanyFacts:
+            return CompanyFacts(payload, ticker, knowledge_date=D_2026_SEP)
+
+    a = pinned_assumptions()
+    filed = _row("ZS", D_2026_SEP, a).values
+    built = build_features(
+        "ZS", D_2026_SEP, CostOnly(), market_at(D_2026_SEP), a
+    ).values
+    for name in ("margin_gross", "margin_gross_chg_1y", "growth_gross_profit_1y"):
+        assert filed[name] is not None
+        assert built[name] == pytest.approx(filed[name]), name
+
+
 # --------------------------------------------------------------------------- #
 # Winsorization
 # --------------------------------------------------------------------------- #

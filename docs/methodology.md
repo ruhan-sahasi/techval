@@ -233,6 +233,16 @@ left beside a separate line for the amortisation of acquired intangibles.
 year, even a year that is not the trailing one, and the provenance record says
 what it may leave out.
 
+Some filers give the cost of revenue and strike no gross profit. Of the 88 in the
+cache whose latest statements have none, 20 do, Alphabet, Meta and Netflix among
+them. Theirs is revenue less that cost. Where a filer gives both lines, the two come
+to one figure in 280 of 289 trailing years. Only `CostOfRevenue` is used, which is
+the whole cost. `CostOfGoodsAndServicesSold` leaves out what it costs to lend or to
+rent: it is 113mm of Crown Castle's costs for 2025, on 4,264mm of revenue that is
+mostly rent. Amazon and Accenture file only that one, so theirs stay blank. A cost of
+revenue can also be given before depreciation, which its tag does not say, and a
+gross profit built on it is then before depreciation as well.
+
 A few filers tag no operating income. IBM's income statement has no such line, and
 KLA last tagged one in 2015. Their EBIT is built up from pre-tax income. Interest
 goes back, and other non-operating income and the share of what investees made come

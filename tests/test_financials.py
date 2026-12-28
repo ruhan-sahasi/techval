@@ -28,6 +28,7 @@ from techval.financials import (
     _depreciation,
     _diluted_shares,
     _ebit,
+    _gross_profit,
     _interest_expense,
     _run_controls,
     build_financials,
@@ -2173,6 +2174,38 @@ def test_one_period_over_its_bound_leaves_operating_income_as_tagged():
     read = _Reader(CompanyFacts(facts_payload(rows), "X"), date(2020, 12, 31))
     assert _ebit(read, 5840.0) == pytest.approx(1863.0)
     assert not read.warnings
+
+
+def _without_gross_profit(ticker: str) -> CompanyFacts:
+    payload = copy.deepcopy(load_payload(ticker))
+    del payload["facts"]["us-gaap"]["GrossProfit"]
+    return CompanyFacts(payload, ticker)
+
+
+def test_gross_profit_is_built_where_only_the_cost_of_revenue_is_filed():
+    """Alphabet, Meta and Netflix file the cost and no gross profit. Zscaler files
+    both, so what is built has to come to what it filed."""
+    filed = build_financials("ZS", facts=load_facts("ZS"))
+    built = build_financials("ZS", facts=_without_gross_profit("ZS"))
+    assert filed.provenance["gross profit"].tag == "GrossProfit"
+    assert built.gross_profit == pytest.approx(filed.gross_profit) == 2_574.894
+    source = built.provenance["gross profit"]
+    assert source.tag == f"{built.provenance['revenue'].tag} - CostOfRevenue"
+    assert source.method == "derived: revenue less the cost of it"
+    assert source.filed == filed.provenance["gross profit"].filed
+
+
+def test_the_cost_of_goods_and_services_alone_gives_no_gross_profit():
+    """The tag leaves out what other revenue costs. It is 113mm of Crown Castle's
+    costs for 2025, on 4,264mm of revenue that is mostly rent."""
+    year = ("2025-01-01", "2025-12-31")
+    filed = {
+        "Revenues": [(*year, 4264e6)],
+        "CostOfGoodsAndServicesSold": [(*year, 113e6)],
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2025, 12, 31))
+    assert _gross_profit(read, 4264.0) is None
+    assert read.provenance["gross profit"].tag is None
 
 
 def test_operating_income_that_is_filed_but_cannot_be_tiled_is_still_refused():

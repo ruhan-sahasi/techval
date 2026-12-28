@@ -1265,6 +1265,30 @@ def _ebit_from_pretax(
     )
 
 
+def _gross_profit(read: _Reader, revenue: float) -> float | None:
+    """Gross profit as filed, or revenue less its cost where only the cost is filed.
+
+    Alphabet, Meta and Netflix give the cost and strike no subtotal. Where a filer
+    gives both, the two come to one figure in 280 of 289 trailing years.
+    """
+    filed = read.flow("gross profit", tags.GROSS_PROFIT, required=False)
+    cost, source = read.trailing(tags.WHOLE_COST_OF_REVENUE)
+    if filed is not None or cost <= 0:
+        return filed
+    earned = read.provenance["revenue"]
+    read.provenance["gross profit"] = Provenance(
+        concept="gross profit",
+        tag=f"{earned.tag} - {source.tag}",
+        method="derived: revenue less the cost of it",
+        periods=source.periods,
+        forms=source.forms,
+        filed=max(earned.filed, source.filed),
+        note="the filer tags no gross profit for these twelve months",
+        tags_tried=[*tags.GROSS_PROFIT, *tags.WHOLE_COST_OF_REVENUE],
+    )
+    return revenue - cost
+
+
 # How far outside the range the filer's own counts allow a trailing diluted
 # count may sit before it is rebuilt, as a share of the basic count: room for
 # counts filed in whole millions, as Disney and Verizon file theirs.
@@ -1471,7 +1495,7 @@ def build_financials(
         cik=facts.cik,
         as_of=read.as_of,
         revenue=revenue,
-        gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
+        gross_profit=_gross_profit(read, revenue),
         ebit=ebit,
         da=_depreciation(read),
         sbc=read.flow(

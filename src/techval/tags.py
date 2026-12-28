@@ -82,7 +82,11 @@ REVENUE_COMPONENT_GUARD = 10.0
 
 GROSS_PROFIT = ["GrossProfit"]
 
-COST_OF_REVENUE = ["CostOfRevenue", "CostOfGoodsAndServicesSold"]
+# The second tag is not the whole cost at a filer that earns by lending or renting
+# as well. It is 113mm of Crown Castle's costs for 2025, on 4,264mm of revenue that
+# is mostly rent, so no gross profit is struck on it.
+WHOLE_COST_OF_REVENUE = ["CostOfRevenue"]
+COST_OF_REVENUE = [*WHOLE_COST_OF_REVENUE, "CostOfGoodsAndServicesSold"]
 
 EBIT = ["OperatingIncomeLoss"]
 

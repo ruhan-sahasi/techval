@@ -915,15 +915,24 @@ def _filed_figures(
     a2 = anniversary(ends, as_of, 2.0)
     a3 = anniversary(ends, as_of, 3.0)
 
+    revenue_1y = revenue("revenue t-1y", a1)
+    # As the statements read this year's, so the growth rate compares like with like.
+    gross_profit_1y = trailing(
+        "gross profit t-1y", "gross profit", tags.GROSS_PROFIT, a1
+    )
+    if gross_profit_1y is None and revenue_1y is not None:
+        cost = trailing(
+            "cost of revenue t-1y", "cost of revenue", tags.WHOLE_COST_OF_REVENUE, a1
+        )
+        gross_profit_1y = _add(revenue_1y, None if cost is None else -cost)
+
     rnd_label = "research and development expense"
     snm_label = "selling and marketing expense"
     filed = _Filed(
-        revenue_1y=revenue("revenue t-1y", a1),
+        revenue_1y=revenue_1y,
         revenue_2y=revenue("revenue t-2y", a2),
         revenue_3y=revenue("revenue t-3y", a3),
-        gross_profit_1y=trailing(
-            "gross profit t-1y", "gross profit", tags.GROSS_PROFIT, a1
-        ),
+        gross_profit_1y=gross_profit_1y,
         ebit_1y=trailing("EBIT t-1y", "EBIT", tags.EBIT, a1),
         da_1y=trailing("D&A t-1y", "D&A", tags.DA, a1),
         net_income_1y=trailing("net income t-1y", "net income", tags.NET_INCOME, a1),
