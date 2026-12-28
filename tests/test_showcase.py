@@ -181,6 +181,38 @@ def test_the_readme_quotes_what_the_page_reports(committed):
     assert f"{H['queries']} proxy statements from {H['companies']} companies" in flat
 
 
+def test_the_readme_gives_disneys_ebit_and_the_figure_it_is_not(committed):
+    lines = committed["companies"]["DIS"]["statements"]["lines"]
+    ebit = next(line for line in lines if line["key"] == "ebit")
+    flat = " ".join(README.read_text(encoding="utf-8").split())
+    built = f"{ebit['value']:,.0f}mm"
+    assert f"Its EBIT is built from pre-tax income instead: {built}." in flat
+    tagged = re.search(r"[\d,]+mm", ebit["note"]).group()
+    assert f"Disney tags {tagged} of operating income" in flat
+
+
+def test_the_readmes_comps_are_the_ones_the_page_shows(committed):
+    """They were typed in from one run, and a change to the bridge moved the page's."""
+    comps = committed["companies"]["DDOG"]["comps"]
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    table, implied = (
+        {
+            row: dict(zip(comps[name]["columns"], values))
+            for row, values in zip(comps[name]["index"], comps[name]["values"])
+        }
+        for name in ("table", "implied")
+    )
+    for ticker, r in table.items():
+        assert (
+            f" {ticker} {r['Price']:.1f} {r['Market cap']:,.0f} {r['EV']:,.0f} "
+            f"{r['Revenue']:,.0f} {r['Rev growth']:.1%} {r['EV/Revenue']:.1f}x "
+            f"{r['EV/Gross Profit']:.1f}x "
+        ) in text
+    for multiple, r in implied.items():
+        low, high = r["Implied price low"], r["Implied price high"]
+        assert f" {multiple} {low:.1f} {high:.1f} " in text
+
+
 def test_the_kept_epoch_is_the_one_with_the_lowest_held_out_loss(committed):
     T = committed["encoder"]["training"]
     assert T["val_loss"][T["best_epoch"] - 1] == min(T["val_loss"])

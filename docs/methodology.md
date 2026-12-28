@@ -102,6 +102,26 @@ inventory and the other lines are out. That test is strict. On the 3,232 balance
 sheets that add up with the figure the ladder finds, the filers tag 1,666 other
 amounts under these names, and none of those adds up.
 
+Outside current assets the names overlap. A filer can show its securities and its
+stakes in other companies on one line, on a line for each kind, or inside other
+assets with the amounts in a note, and tag more than one of these at once.
+Microsoft's line was 36,348mm in June 2026, with 24,400mm of stakes tagged beside it
+that are parts of it. ServiceNow's securities and stakes are two lines, 2,043mm and
+2,073mm. The figure read is the most that one way of splitting them comes to: the
+line alone, or securities and other long-term investments, or securities, equity
+method stakes and shares with no quoted price. It must also fit in what total assets
+leave after current assets, property, goodwill and intangibles. U.S. Cellular's line
+took in its licences and goodwill and did not fit, and Uber's 7,985mm of private
+shares in December 2018 were already inside its 10,355mm of securities.
+
+As they were filed, 2,208 balance sheets in the cache have non-current assets that
+add up with a set of these tags. The figure read is that sum on 1,814 of them. It is
+more on 267, where a note gives a stake that sits inside other assets, and less on
+127, 61 of them Expedia's, whose line holds other assets too. Two things are missed.
+Some filers give a stake once a year, so Qualcomm's 1,379mm in September 2025 reads
+as nothing by June 2026. And Shopify's 2,703mm of listed shares are under a name that
+does not say whether they are current.
+
 ### 2.2 Absence means two different things
 
 A concept can be missing because the filer has none of it, or because the engine
@@ -212,6 +232,47 @@ left beside a separate line for the amortisation of acquired intangibles.
 3mm beside 99mm at Synopsys. So each is used only where no other tag covers the
 year, even a year that is not the trailing one, and the provenance record says
 what it may leave out.
+
+Some filers give the cost of revenue and strike no gross profit. Of the 88 in the
+cache whose latest statements have none, 20 do, Alphabet, Meta and Netflix among
+them. Theirs is revenue less that cost. Where a filer gives both lines, the two come
+to one figure in 280 of 289 trailing years. Only `CostOfRevenue` is used, which is
+the whole cost. `CostOfGoodsAndServicesSold` leaves out what it costs to lend or to
+rent: it is 113mm of Crown Castle's costs for 2025, on 4,264mm of revenue that is
+mostly rent. Amazon and Accenture file only that one, so theirs stay blank. A cost of
+revenue can also be given before depreciation, which its tag does not say, and a
+gross profit built on it is then before depreciation as well.
+
+A few filers tag no operating income. IBM's income statement has no such line, and
+KLA last tagged one in 2015. Their EBIT is built up from pre-tax income. Interest
+goes back, and other non-operating income and the share of what investees made come
+out, because the bridge counts the cash and the stakes that earn them. A net interest
+figure is used as filed. Where the expense and the income are tagged apart the income
+comes out as well, unless the filer's costs show that its other income already holds
+it. KLA's does: in the year to June 2026 its costs left 5,660.8mm of 13,579.5mm of
+revenue, which is pre-tax income plus interest expense less other income alone.
+
+Tried on the filers that do tag operating income, this lands within a tenth of a point
+of revenue of it in 336 of 636 trailing years. Adding back interest expense and
+nothing else did in 60. What a filer does not tag stays in, and a warning says so.
+IBM's retirement cost was 1,149mm in 2023 and 4,478mm in 2024, when it settled part of
+its pension plan. It tags only the whole, so EBIT for 2024 carries the settlement.
+
+Disney, DXC and CSRA do tag an operating income, and it is the total of their segments,
+struck before corporate costs and impairments. The income statement gives that away.
+Disney's is 18,238mm for the twelve months to June 2026, where its revenue less costs
+leaves 15,027mm. A figure that is over in the trailing year, and in most of the periods
+of the last two, and over what pre-tax income comes to before interest, is taken as
+such a total. EBIT is then built from pre-tax income as above. Disney's is 13,506mm,
+which is revenue less costs less 1,521mm of restructuring and impairments. Each of the
+tests is needed: Crown Castle booked 362mm of other income beside its costs in 2020, and
+the costs Ziff Davis tagged for 2018 have its interest and tax in them. Read at every
+quarter since 2011, 54 of the cache's 8,269 trailing years are rebuilt this way, all at
+those three filers and 21st Century Fox.
+
+Where the peer features set an EBIT margin beside the year before's, both years are read
+the way the later one was. Disney's margin rose 1.0 points in the twelve months to June
+2026. Against the 17,726mm it tags for the year before, it would have fallen 5.1.
 
 ### 2.4 Stock splits
 
@@ -512,15 +573,16 @@ shifts the regression **intercept**, not its slope. It moves alpha, not beta.
 EV = equity value
    + straight debt + convertibles (see 4.2) + finance leases
    + operating leases (see 4.1)
-   + preferred stock + non-controlling interest
+   + preferred stock + non-controlling interest (see 4.4)
    - cash and equivalents - short-term investments
+   - long-term investments (see 4.5)
 ```
 
-Simple to write down. The judgment is entirely in what counts as debt, and
-Verizon shows what it costs to get that wrong.
+Simple to write down. The judgment is mostly in what counts as debt, and Verizon
+shows what it costs to get that wrong.
 
-`techval value VZ` printed an enterprise value of 231,813mm. The right answer is
-375,261mm. Verizon stopped tagging `LongTermDebtNoncurrent` in 2013 and tags
+`techval value VZ` printed an enterprise value of 231,813mm. The right answer was
+375,261mm, before the 1,455mm of stakes that now come off too. Verizon stopped tagging `LongTermDebtNoncurrent` in 2013 and tags
 `LongTermDebtAndCapitalLeaseObligations` instead, which appeared in none of the
 three debt ladders. Every component behaved exactly as written. The stale
 thirteen-year-old value was correctly refused (§2.1), the ladder ran out of
@@ -855,6 +917,33 @@ within 4% of it, so where it is next to nothing the preference is read instead.
 Where the diluted count already holds the shares such a stock converts into, as
 T-Mobile's did in 2017, it is not a claim as well. Super Micro's 4,226mm and
 Alphabet's 18,023mm are carried in full, under tags of their own.
+
+### 4.5 Long-term investments
+
+Apple held 84,118mm of securities outside current assets at 27 June 2026, and
+Disney 7,627mm of stakes in other companies. The bridge took off cash and
+short-term investments alone, so both sat inside enterprise value and every
+multiple charged them to the operating business. How they are read is in §2.1.
+
+**Treatment.** They come off beside the cash, and every walk back to equity adds
+them. What they earn is as a rule reported below operating income, so EBIT, EBITDA
+and a DCF's flows hold nothing for them, and a multiple of any of those has not paid
+for them. Segment profit can hold it, and there it is taken out first (§10.2).
+
+**They are not net debt.** No lender counts a stake in another company as cash to
+repay a loan with. The net debt that leverage, the note on a net cash company's
+weights and the peer features quote is what it was, and enterprise value is equity
+plus net debt less long-term investments. In a merger the target's come with its
+equity: the enterprise purchase price is struck net of them, the book equity
+acquired holds them, and leverage does not move.
+
+**They count at what the balance sheet carries.** A stake under the equity method
+stands there at its cost and a share of what the investee has earned since, which
+can be far from what it would sell for. The bridge does not try to price it.
+
+**Pension deficits are still left out.** Verizon owed 11,758mm on pensions and other
+retirement plans at 30 June 2026, and IBM 8,603mm. That is ahead of the common too,
+and it is not read, so enterprise value is too low at a filer with an old plan.
 
 ---
 
@@ -1394,8 +1483,8 @@ rather than leaving them to be noticed.
    story attached.
 
 **A value that does not cover the debt is said ahead of all four.** Where the
-enterprise value is less than the debt and other claims ahead of the shares, net
-of cash, equity comes out below zero and a price with it. Shareholders cannot owe
+enterprise value is less than the debt and other claims ahead of the shares, net of
+cash and investments, equity comes out below zero and a price with it. Shareholders cannot owe
 the difference, so that figure is not a price: the shares are worth nothing on
 those assumptions, and it is how far short the value falls. The first check gives
 the enterprise value, the claims and the shortfall. The sum of the parts and the
@@ -1785,8 +1874,8 @@ dilutive at the horizon is quoted with and without the intangible amortisation,
 and a crossover any later is left as an assumption.
 
 `Financials` carries the claims a valuation needs rather than a full balance
-sheet, so book equity acquired is assembled from working capital less
-borrowings, preferred and minority interest. Convertible notes the offer
+sheet, so book equity acquired is assembled from working capital and long-term
+investments less borrowings, preferred and minority interest. Convertible notes the offer
 converts are not deducted, since the price paid already buys their shares. The
 figure is understated in a direction worth tracking. Lease liabilities are deliberately not deducted: ASC 842 books
 a right-of-use asset against the liability at inception and the two stay close,
@@ -1918,7 +2007,9 @@ The undimensioned `OperatingIncomeLoss` inside a segment note is often *total
 segment operating income* rather than GAAP operating income, and that one trap
 decides a margin. Disney's income statement carries no operating-income subtotal
 at all, so the 17,551 sitting undimensioned is the segment sum, and reading it
-as the consolidated figure understates corporate cost by the whole of it.
+as the consolidated figure understates corporate cost by the whole of it. The
+statement reader builds that year's EBIT from pre-tax income instead, at 13,013
+(section 2.3).
 
 ### 10.2 Sum of the parts
 
@@ -1933,6 +2024,15 @@ peer set for cable has no business living in a config file shared with a
 software DCF. A multiple with a blank source is refused, and so is a segment
 with no multiple at all, because dropping a segment from the sum values that
 business at zero without anyone deciding to.
+
+**What investees earn is not the segment's to multiply.** Disney puts its share
+of what companies it holds stakes in earn inside segment operating income: 439mm
+of Entertainment's 4,674mm in fiscal 2025 and 67mm of Sports's 2,882mm, tagged by
+segment under `IncomeLossFromEquityMethodInvestments`. A multiple of the business
+does not value a stake in another company, so that income comes out of EBIT, and
+out of an EBITDA built from it, before the multiple is applied, and a note gives
+the amounts. At 9x and 7x it takes 4,420mm off Disney's parts. The stakes count
+once, in the 8,097mm of long-term investments added on the way to equity (§4.5).
 
 **Corporate cost is where most sum-of-the-parts analyses go wrong.** Segment
 operating income under ASC 280 is struck *before* unallocated corporate expense,

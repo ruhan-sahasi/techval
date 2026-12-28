@@ -124,6 +124,15 @@ def test_the_three_reported_businesses_come_off_the_segment_axis(dis):
     assert all(s.period_end == date(2025, 9, 27) for s in dis.segments)
 
 
+def test_what_investees_earned_is_read_beside_each_segments_income(dis):
+    """439mm of Entertainment's 4,674mm was earned by companies Disney has stakes in."""
+    assert {s.name: s.investee_income for s in dis.segments} == {
+        "Entertainment": 439.0,
+        "Experiences": 0.0,
+        "Sports": 67.0,
+    }
+
+
 def test_the_margins_are_the_reason_not_to_value_the_average(dis):
     """27.6% at the parks against 11.0% in entertainment.
 

@@ -209,6 +209,40 @@ def test_both_input_shapes_are_read_the_same_way():
     )
 
 
+def test_what_investees_earned_is_not_valued_as_the_segments_own():
+    """A multiple of a business does not value a stake in another one."""
+    cable = {**CABLE, "investee_income": 200.0}
+    r = _run(segments=[cable, STUDIOS], **CORP)
+    assert [v.metric_value for v in r.segments] == pytest.approx([2_200.0, 500.0])
+    said = (
+        "Operating income includes what companies the filer holds stakes in earned: "
+        "200mm for Cable. That is left out of the earnings a multiple is applied to, "
+        "because a multiple of a business does not value a stake in another one. "
+    )
+    assert r.notes[0] == said + (
+        "No amount for the stakes is read from the balance sheet, so nothing here "
+        "counts them."
+    )
+    held = replace(_bridge(), long_term_investments=800.0, enterprise_value=15_200.0)
+    r = run_sotp(_fin(), held, [cable, STUDIOS], MULTIPLES, **CORP)
+    assert r.notes[0] == said + (
+        "The stakes count once, in the 800mm of long-term investments added on the "
+        "way to equity."
+    )
+
+    # On revenue, or an EBITDA given as such, nothing is left out and nothing is said.
+    for segment, metric, value, left_out in (
+        (cable, "ebit", 1_300.0, 200.0),
+        (cable, "revenue", 6_000.0, 0.0),
+        ({**cable, "ebitda": 2_350.0}, "ebitda", 2_350.0, 0.0),
+    ):
+        priced = {**MULTIPLES, "Cable": (metric, 2.0, "a stated source")}
+        r = _run(segments=[segment, STUDIOS], multiples=priced, **CORP)
+        assert r.segments[0].metric_value == pytest.approx(value)
+        assert r.segments[0].investee_income == left_out
+        assert ("stakes" in r.notes[0]) is bool(left_out)
+
+
 def test_ebitda_needs_either_an_ebitda_or_a_da_line():
     """ASC 280 gives segment profit; D&A only where the CODM reviews it."""
     bare = {"name": "Cable", "revenue": 6_000.0, "operating_income": 1_500.0}
@@ -675,6 +709,18 @@ def test_the_walk_steps_from_enterprise_value_to_the_value_per_share():
     assert rows["Net debt and other claims"] == pytest.approx(-4_000.0)
     assert rows["Equity value"] == pytest.approx(14_360.0)
     assert rows["Diluted shares (mm)"] == pytest.approx(1_000.0)
+
+
+def test_the_walk_gives_long_term_investments_a_row_of_their_own():
+    """In the row of claims they made Disney look as though it owed less."""
+    held = replace(_bridge(), long_term_investments=800.0, enterprise_value=15_200.0)
+    r = run_sotp(_fin(), held, [CABLE, STUDIOS], MULTIPLES, **CORP)
+    rows = dict(r.rows())
+    assert rows["Net debt and other claims"] == pytest.approx(-4_000.0)
+    assert rows["Long-term investments"] == pytest.approx(800.0)
+    assert rows["Equity value"] == pytest.approx(
+        rows["Enterprise value, sum of the parts"] - 3_200.0
+    )
 
 
 def test_a_net_cash_filer_reports_the_gap_without_a_percentage():

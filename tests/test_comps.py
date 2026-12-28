@@ -572,6 +572,33 @@ def test_ev_ebit_is_applied_to_the_ebit_it_was_struck_on(assumptions):
     assert frame.loc["EV/EBIT", "Implied price low"] == pytest.approx(20.0)
 
 
+def test_every_multiple_of_the_targets_own_returns_its_enterprise_value(assumptions):
+    """P/E lands on equity, and its enterprise value is found from there.
+
+    That step added net debt alone, so a company with 300mm of long-term
+    investments came out 300mm above its rows for revenue and EBITDA.
+    """
+    fin = hand_financials(
+        ticker="HOLDER", entity_name="Holder", cik=1, as_of=date(2026, 6, 30),
+        revenue=500.0, ebit=60.0, da=15.0, net_income=50.0, diluted_shares=100.0,
+        cash=100.0, straight_debt=250.0, long_term_investments=300.0,
+    )
+    empty = CompanyFacts({"cik": 1, "entityName": "Holder", "facts": {}}, "HOLDER")
+    peers = [compute_peer_metrics(fin, empty, 20.0, assumptions) for _ in range(3)]
+    target = compute_peer_metrics(fin, empty, 20.0, assumptions, is_target=True)
+    notes: list[str] = []
+    frame = _implied_frame(
+        target, build_ev_bridge(fin, 20.0, assumptions), peers, assumptions, notes
+    )
+    for label in ("EV/Revenue", "EV/EBITDA", "P/E"):
+        assert frame.loc[label, "Implied EV low"] == pytest.approx(1_850.0)
+        assert frame.loc[label, "Implied price low"] == pytest.approx(20.0)
+    assert _about(notes, "P/E")[0].endswith(
+        "The enterprise value shown for that row is that equity value plus the claims "
+        "ahead of it, less cash and investments."
+    )
+
+
 def test_a_filer_with_no_lease_liability_read_stays_out_of_an_ebitdar_table(assumptions, market):
     """Disney tags its lease liabilities only at the fiscal year end.
 

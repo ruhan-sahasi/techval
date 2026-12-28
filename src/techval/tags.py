@@ -82,7 +82,11 @@ REVENUE_COMPONENT_GUARD = 10.0
 
 GROSS_PROFIT = ["GrossProfit"]
 
-COST_OF_REVENUE = ["CostOfRevenue", "CostOfGoodsAndServicesSold"]
+# The second tag is not the whole cost at a filer that earns by lending or renting
+# as well. It is 113mm of Crown Castle's costs for 2025, on 4,264mm of revenue that
+# is mostly rent, so no gross profit is struck on it.
+WHOLE_COST_OF_REVENUE = ["CostOfRevenue"]
+COST_OF_REVENUE = [*WHOLE_COST_OF_REVENUE, "CostOfGoodsAndServicesSold"]
 
 EBIT = ["OperatingIncomeLoss"]
 
@@ -113,6 +117,9 @@ PRETAX_INCOME = [
         "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
     ),
 ]
+
+# Struck before the filer's share of what its investees made, as the name says.
+PRETAX_BEFORE_INVESTEES = _PRETAX_TAGS[1]
 
 TAX_EXPENSE = ["IncomeTaxExpenseBenefit"]
 
@@ -146,6 +153,32 @@ INTEREST_EXPENSE = [
 # expense runs either way, and a half year of net income set against a half
 # year of net expense nets off rather than adding up.
 INTEREST_EXPENSE_GROSS = frozenset(_INTEREST_EXPENSE_TAGS)
+
+
+# What a statement books between operating income and tax. Read only to build an
+# EBIT up from pre-tax income, where a filer tags no operating income. The bridge
+# counts the cash, the securities and the stakes that earn these, so an EBIT that
+# held them would have them counted twice.
+INTEREST_NET = [*_INTEREST_NET_TAGS, Renamed(*_INTEREST_NET_TAGS)]
+INTEREST_INCOME = [
+    "InvestmentIncomeInterest",
+    "InterestIncomeOther",  # IBM
+    "InterestIncomeOperating",  # DXC
+    "InvestmentIncomeNet",  # Microsoft and MongoDB
+    "InvestmentIncomeInterestAndDividend",  # Cisco
+    "InvestmentIncomeNonoperating",  # Cloudflare
+    "InterestAndOtherIncome",  # Global Payments
+]
+INVESTEE_INCOME = ["IncomeLossFromEquityMethodInvestments"]
+OTHER_NONOPERATING_INCOME = ["OtherNonoperatingIncomeExpense"]
+
+# The costs above the operating line, a tuple being the names of one of them. What
+# they or ``OPERATING_COSTS`` leave of revenue tests an EBIT, and is not printed.
+COST_LINES = [
+    tuple(COST_OF_REVENUE),
+    ("ResearchAndDevelopmentExpense",),
+    ("SellingGeneralAndAdministrativeExpense",),
+]
 
 
 # Interest on money borrowed to build an asset, which joins the asset's cost and
@@ -273,6 +306,39 @@ SECURITIES_OF_ANY_TERM = [
     "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
     "Investments",
     Kinds("DebtSecuritiesCurrent", "EquitySecuritiesFvNi"),
+]
+
+# Investments outside current assets. A filer shows them on one line, on a line for
+# each kind, or inside other assets with the amounts in a note, and can tag all of
+# these at once, so none of these names says what else is counted under it.
+LONG_TERM_INVESTMENTS = ["LongTermInvestments"]
+OTHER_LONG_TERM_INVESTMENTS = ["OtherLongTermInvestments"]
+LONG_TERM_SECURITIES = [
+    "MarketableSecuritiesNoncurrent",
+    "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
+    "AvailableForSaleSecuritiesNoncurrent",
+    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestNoncurrent",
+]
+# Stakes large enough to have a say in the company, and in companies with no
+# quoted price.
+EQUITY_METHOD_STAKES = [
+    "EquityMethodInvestments",
+    "InvestmentsInAffiliatesSubsidiariesAssociatesAndJointVentures",
+]
+PRIVATE_STAKES = [
+    "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount",
+    "CostMethodInvestments",
+]
+
+# The largest other lines outside current assets, each by the names it goes by.
+NONCURRENT_LINES = [
+    (
+        "PropertyPlantAndEquipmentNet",
+        "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulated"
+        "DepreciationAndAmortization",
+    ),
+    ("Goodwill",),
+    ("IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"),
 ]
 
 # The other lines of current assets, each by the names it goes by, the whole first.
@@ -696,6 +762,14 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "AvailableForSaleSecurities": (
         "debt and equity securities together, which ASU 2016-01 split in 2018. "
         "Twitter's 2,111mm at the end of 2014 is under it alone"
+    ),
+    "AvailableForSaleSecuritiesNoncurrent": (
+        "the same split, for securities outside current assets. Apple's 207,944mm "
+        "at the end of 2017 is under it alone"
+    ),
+    "CostMethodInvestments": (
+        "shares with no quoted price, until ASU 2016-01 gave them a measure of their "
+        "own. Cisco's 978mm in July 2018 is under it alone"
     ),
     "DeferredTaxAssetsNetCurrent": (
         "a line of current assets until ASU 2015-17 made all deferred tax "

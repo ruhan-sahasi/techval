@@ -47,8 +47,9 @@ produces a segment that looks like a quarter of the business it is.
 ``OperatingIncomeLoss`` in a segment footnote is often *total segment operating
 income*, not GAAP operating income: Disney's income statement carries no
 operating-income subtotal at all, so the 17,551 sitting undimensioned in FY2025
-is the segment total and comparing a segment margin against a consolidated GAAP
-EBIT margin from elsewhere in the engine compares two different things. And
+is the segment total. The statement reader builds that year's EBIT from pre-tax
+income, at 13,013, so a segment margin and a consolidated EBIT margin from
+elsewhere in the engine are two different things. And
 segment assets are disclosed only where the chief operating decision maker
 reviews them (ASC 280-10-50-22), so a missing asset column is a disclosure fact
 about the filer, reported as ``None`` with the reason, never as a zero.
@@ -171,6 +172,10 @@ class Segment:
     period_start: date | None
     period_end: date
     blanks: dict[str, str] = field(default_factory=dict)
+    # The part of operating income that companies the filer holds stakes in earned,
+    # tagged by segment where segment profit includes it. It has no column in the
+    # table: ``sotp`` leaves it out of what it values and says so.
+    investee_income: float | None = None
     # True for the row a filer with nothing on the segment axis gets: the whole
     # company, undimensioned, whose operating income is already after corporate
     # cost. A sum of the parts has nothing to break up in it.
@@ -503,6 +508,8 @@ def _row(
             blanks[heading] = _why_blank(index, crossed, heading, when, member)
 
     income = figures["Operating income"]
+    investees, keys = _value(index, tags.INVESTEE_INCOME, period, member)
+    read += keys
     row = Segment(
         name=_label(member),
         revenue=revenue,
@@ -521,6 +528,7 @@ def _row(
         period_start=start,
         period_end=end,
         blanks=blanks,
+        investee_income=investees,
     )
     return row, read
 

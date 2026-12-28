@@ -5,9 +5,9 @@ window.TECHVAL = {
   "CRWD": {
    "bridge": {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
-    "enterprise_value": 208305.0,
+    "enterprise_value": 208236.0,
     "notes": [
-     "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 4,299mm below the market capitalisation because cash and investments of 5,083mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -55,8 +55,12 @@ window.TECHVAL = {
       0.0
      ],
      [
+      "- Long-term investments",
+      -69.263
+     ],
+     [
       "Enterprise value",
-      208305.0
+      208236.0
      ]
     ]
    },
@@ -68,7 +72,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -84,11 +88,11 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,422mm below the market capitalisation because cash and investments of 2,448mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
+      "flag": "EV/EBITDA is NM: 3,198x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
@@ -104,11 +108,11 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,795mm below the market capitalisation because cash and investments of 3,491mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
+      "flag": "EV/EBITDA is NM: 1,624x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
@@ -139,22 +143,22 @@ window.TECHVAL = {
       [
        3,
        5396.15,
-       8.52448,
-       14.7355,
-       45999.4,
-       79515.0,
-       49.1102,
-       81.8792
+       8.51524,
+       14.7289,
+       45949.5,
+       79479.1,
+       49.1291,
+       81.9117
       ],
       [
        3,
        4057.36,
-       11.4544,
-       19.1016,
-       46474.7,
-       77502.2,
-       49.5749,
-       79.9112
+       11.4419,
+       19.0924,
+       46423.8,
+       77465.0,
+       49.5929,
+       79.9425
       ]
      ]
     },
@@ -197,29 +201,29 @@ window.TECHVAL = {
        0.0
       ],
       [
-       7.40773,
-       9.64489,
+       7.40257,
+       9.63818,
        null,
        null,
        null
       ],
       [
-       8.52448,
-       11.4544,
+       8.51524,
+       11.4419,
        null,
        null,
        null
       ],
       [
-       9.64124,
-       13.2639,
+       9.62791,
+       13.2456,
        null,
        null,
        null
       ],
       [
-       14.7355,
-       19.1016,
+       14.7289,
+       19.0924,
        null,
        null,
        null
@@ -271,13 +275,13 @@ window.TECHVAL = {
       [
        358.38,
        29214.2,
-       26829.4,
+       26792.3,
        2782.77,
        0.254523,
        0.726877,
        0.00301103,
-       9.64124,
-       13.2639,
+       9.62791,
+       13.2456,
        null,
        null,
        null
@@ -285,13 +289,13 @@ window.TECHVAL = {
       [
        166.1,
        26612.4,
-       24834.6,
+       24817.3,
        3352.52,
        0.254163,
        0.768047,
        0.00455687,
-       7.40773,
-       9.64489,
+       7.40257,
+       9.63818,
        null,
        null,
        null
@@ -319,8 +323,8 @@ window.TECHVAL = {
     },
     "equity_value": {
      "exit_multiple": null,
-     "gordon": 16751.4,
-     "value_driver": 14568.2
+     "gordon": 16820.6,
+     "value_driver": 14637.5
     },
     "headline": "gordon",
     "notes": [
@@ -331,8 +335,8 @@ window.TECHVAL = {
     ],
     "per_share": {
      "exit_multiple": null,
-     "gordon": 16.3782,
-     "value_driver": 14.2437
+     "gordon": 16.4459,
+     "value_driver": 14.3114
     },
     "projection": {
      "columns": [
@@ -463,19 +467,19 @@ window.TECHVAL = {
       "low": 87.5625
      },
      {
-      "high": 81.8792,
+      "high": 81.9117,
       "label": "Comps: EV/Revenue",
-      "low": 49.1102
+      "low": 49.1291
      },
      {
-      "high": 79.9112,
+      "high": 79.9425,
       "label": "Comps: EV/Gross Profit",
-      "low": 49.5749
+      "low": 49.5929
      },
      {
-      "high": 21.6268,
+      "high": 21.6945,
       "label": "DCF: Gordon growth",
-      "low": 13.467
+      "low": 13.5347
      }
     ],
     "subtitle": "TTM to 2026-07-31. DCF bands span the sensitivity grids."
@@ -505,39 +509,39 @@ window.TECHVAL = {
      ],
      "values": [
       [
-       17.6745,
-       18.4714,
-       19.3782,
-       20.4192,
-       21.6268
+       17.7422,
+       18.5391,
+       19.4459,
+       20.4869,
+       21.6945
       ],
       [
-       16.353,
-       17.0034,
-       17.7351,
-       18.5642,
-       19.5118
+       16.4207,
+       17.0711,
+       17.8028,
+       18.632,
+       19.5796
       ],
       [
-       15.239,
-       15.7778,
-       16.3782,
-       17.0513,
-       17.8112
+       15.3067,
+       15.8455,
+       16.4459,
+       17.119,
+       17.8789
       ],
       [
-       14.2879,
-       14.74,
-       15.2396,
-       15.7947,
-       16.4151
+       14.3556,
+       14.8077,
+       15.3073,
+       15.8624,
+       16.4828
       ],
       [
-       13.467,
-       13.8504,
-       14.2713,
-       14.7353,
-       15.2494
+       13.5347,
+       13.9182,
+       14.339,
+       14.803,
+       15.3171
       ]
      ]
     }
@@ -1136,6 +1140,15 @@ window.TECHVAL = {
       "tag": null
      },
      {
+      "concept": "long-term investments",
+      "filed": "2026-08-27",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "EquityMethodInvestments"
+     },
+     {
       "concept": "non-controlling interest",
       "filed": "2026-08-27",
       "form": "10-Q",
@@ -1315,7 +1328,7 @@ window.TECHVAL = {
     "enterprise_value": 78659.4,
     "notes": [
      "Convertible notes of 986mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
-     "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 4,000mm below the market capitalisation because cash and investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -1363,6 +1376,10 @@ window.TECHVAL = {
       -4550.48
      ],
      [
+      "- Long-term investments",
+      0.0
+     ],
+     [
       "Enterprise value",
       78659.4
      ]
@@ -1372,7 +1389,7 @@ window.TECHVAL = {
     "exclusions": [],
     "flags": [
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,299mm below the market capitalisation because cash and investments of 5,083mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -1388,11 +1405,11 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,422mm below the market capitalisation because cash and investments of 2,448mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
+      "flag": "EV/EBITDA is NM: 3,198x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
@@ -1408,11 +1425,11 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,795mm below the market capitalisation because cash and investments of 3,491mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
+      "flag": "EV/EBITDA is NM: 1,624x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
@@ -1443,22 +1460,22 @@ window.TECHVAL = {
       [
        3,
        3966.72,
-       8.52448,
-       24.1219,
-       33814.3,
-       95685.0,
-       103.054,
-       271.669
+       8.51524,
+       24.1088,
+       33777.6,
+       95633.1,
+       102.954,
+       271.528
       ],
       [
        3,
        3154.03,
-       11.4544,
-       32.302,
-       36127.6,
-       101881.0,
-       109.359,
-       288.557
+       11.4419,
+       32.2843,
+       36088.1,
+       101826.0,
+       109.251,
+       288.404
       ]
      ]
     },
@@ -1499,36 +1516,36 @@ window.TECHVAL = {
        0.0
       ],
       [
-       7.40773,
-       9.64489,
+       7.40257,
+       9.63818,
        null,
        null,
        null
       ],
       [
-       8.52448,
-       11.4544,
+       8.51524,
+       11.4419,
        null,
        null,
        null
       ],
       [
-       9.64124,
-       13.2639,
+       9.62791,
+       13.2456,
        null,
        null,
        null
       ],
       [
-       24.1219,
-       32.302,
+       24.1088,
+       32.2843,
        null,
        null,
        null
       ],
       [
-       38.6026,
-       51.34,
+       38.5897,
+       51.3229,
        null,
        null,
        null
@@ -1559,13 +1576,13 @@ window.TECHVAL = {
       [
        207.8,
        212535.0,
-       208305.0,
+       208236.0,
        5396.15,
        0.243036,
        0.7519,
        null,
-       38.6026,
-       51.34,
+       38.5897,
+       51.3229,
        null,
        null,
        null
@@ -1573,13 +1590,13 @@ window.TECHVAL = {
       [
        358.38,
        29214.2,
-       26829.4,
+       26792.3,
        2782.77,
        0.254523,
        0.726877,
        0.00301103,
-       9.64124,
-       13.2639,
+       9.62791,
+       13.2456,
        null,
        null,
        null
@@ -1587,13 +1604,13 @@ window.TECHVAL = {
       [
        166.1,
        26612.4,
-       24834.6,
+       24817.3,
        3352.52,
        0.254163,
        0.768047,
        0.00455687,
-       7.40773,
-       9.64489,
+       7.40257,
+       9.63818,
        null,
        null,
        null
@@ -1764,14 +1781,14 @@ window.TECHVAL = {
       "low": 102.615
      },
      {
-      "high": 271.669,
+      "high": 271.528,
       "label": "Comps: EV/Revenue",
-      "low": 103.054
+      "low": 102.954
      },
      {
-      "high": 288.557,
+      "high": 288.404,
       "label": "Comps: EV/Gross Profit",
-      "low": 109.359
+      "low": 109.251
      },
      {
       "high": 38.7925,
@@ -2474,6 +2491,15 @@ window.TECHVAL = {
       "tag": "AvailableForSaleSecuritiesDebtSecuritiesCurrent"
      },
      {
+      "concept": "long-term investments",
+      "filed": null,
+      "form": null,
+      "method": "absent, defaulted",
+      "note": "no tag reports this; read as zero",
+      "period": null,
+      "tag": null
+     },
+     {
       "concept": "non-controlling interest",
       "filed": null,
       "form": null,
@@ -2720,50 +2746,15 @@ window.TECHVAL = {
       "forms": "10-K, 10-Q",
       "key": "ebit",
       "label": "EBIT",
-      "method": "2 periods tiled to twelve months, some recovered by subtraction",
-      "note": null,
-      "pct_of_revenue": 0.184481,
-      "periods": [
-       {
-        "derived_from": "2024-09-29..2025-09-27 less 2024-09-29..2025-06-28",
-        "end": "2025-09-27",
-        "filed": "2026-08-05",
-        "form": "10-K",
-        "operands": [
-         {
-          "end": "2025-09-27",
-          "filed": "2025-11-13",
-          "form": "10-K",
-          "start": "2024-09-29",
-          "value": 17551.0
-         },
-         {
-          "end": "2025-06-28",
-          "filed": "2026-08-05",
-          "form": "10-Q",
-          "start": "2024-09-29",
-          "value": 14071.0
-         }
-        ],
-        "start": "2025-06-29",
-        "value": 3480.0
-       },
-       {
-        "derived_from": null,
-        "end": "2026-06-27",
-        "filed": "2026-08-05",
-        "form": "10-Q",
-        "start": "2025-09-28",
-        "value": 14758.0
-       }
-      ],
-      "raw_urls": {
-       "OperatingIncomeLoss": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001744489/us-gaap/OperatingIncomeLoss.json"
-      },
-      "source": "filing",
-      "tag": "OperatingIncomeLoss",
+      "method": "derived: pre-tax income before interest and other non-operating income",
+      "note": "the 18,238mm the filer tags as operating income is the total of its segments, more than revenue less costs leaves",
+      "pct_of_revenue": 0.136616,
+      "periods": [],
+      "raw_urls": {},
+      "source": "derived",
+      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest - InterestIncomeExpenseNonoperatingNet - IncomeLossFromEquityMethodInvestments",
       "unit": "usd",
-      "value": 18238.0
+      "value": 13506.0
      },
      {
       "filed": "2026-08-05",
@@ -2819,10 +2810,10 @@ window.TECHVAL = {
       "key": "ebitda",
       "label": "EBITDA",
       "method": "EBIT plus D&A",
-      "pct_of_revenue": 0.240408,
+      "pct_of_revenue": 0.192543,
       "source": "derived",
       "unit": "usd",
-      "value": 23767.0
+      "value": 19035.0
      },
      {
       "filed": "2026-08-05",
@@ -3021,10 +3012,28 @@ window.TECHVAL = {
       "concept": "EBIT",
       "filed": "2026-08-05",
       "form": "10-K, 10-Q",
+      "method": "derived: pre-tax income before interest and other non-operating income",
+      "note": "the 18,238mm the filer tags as operating income is the total of its segments, more than revenue less costs leaves",
+      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
+      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest - InterestIncomeExpenseNonoperatingNet - IncomeLossFromEquityMethodInvestments"
+     },
+     {
+      "concept": "pre-tax income",
+      "filed": "2026-08-05",
+      "form": "10-K, 10-Q",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
       "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
-      "tag": "OperatingIncomeLoss"
+      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
+     },
+     {
+      "concept": "interest expense",
+      "filed": "2026-08-05",
+      "form": "10-K, 10-Q",
+      "method": "2 periods tiled to twelve months, some recovered by subtraction",
+      "note": "InterestExpense carries a minus sign on some of this filer's facts; each is read as its size, since the concept is an expense",
+      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
+      "tag": "InterestExpense"
      },
      {
       "concept": "long-term debt",
@@ -3067,7 +3076,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "no tag reports this; read as zero",
+      "note": "only stale tags found: FinanceLeaseLiability (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3153,15 +3162,6 @@ window.TECHVAL = {
       "tag": "NetIncomeLoss"
      },
      {
-      "concept": "pre-tax income",
-      "filed": "2026-08-05",
-      "form": "10-K, 10-Q",
-      "method": "2 periods tiled to twelve months, some recovered by subtraction",
-      "note": null,
-      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
-      "tag": "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest"
-     },
-     {
       "concept": "income tax expense",
       "filed": "2026-08-05",
       "form": "10-K, 10-Q",
@@ -3171,13 +3171,13 @@ window.TECHVAL = {
       "tag": "IncomeTaxExpenseBenefit"
      },
      {
-      "concept": "interest expense",
-      "filed": "2026-08-05",
-      "form": "10-K, 10-Q",
-      "method": "2 periods tiled to twelve months, some recovered by subtraction",
-      "note": "InterestExpense carries a minus sign on some of this filer's facts; each is read as its size, since the concept is an expense",
-      "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
-      "tag": "InterestExpense"
+      "concept": "capitalised interest",
+      "filed": "2025-11-13",
+      "form": "10-K",
+      "method": "latest filed fiscal year, not trailing twelve months",
+      "note": "the filer reports this only annually, so the twelve months ending on the latest balance-sheet date cannot be constructed; this is the most recent full year",
+      "period": "2024-09-29..2025-09-27",
+      "tag": "InterestCostsCapitalized"
      },
      {
       "concept": "operating lease cost",
@@ -3241,6 +3241,15 @@ window.TECHVAL = {
       "note": "no tag reports this; read as zero",
       "period": null,
       "tag": null
+     },
+     {
+      "concept": "long-term investments",
+      "filed": "2026-08-05",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-27",
+      "tag": "LongTermInvestments"
      },
      {
       "concept": "non-controlling interest",
@@ -3310,6 +3319,8 @@ window.TECHVAL = {
     "ticker": "DIS",
     "ttm_end": "2026-06-27",
     "warnings": [
+     "EBIT: the 18,238mm the filer tags as operating income is the total of its segments, more than revenue less costs leaves, so EBIT is pre-tax income before interest, investees' income and other non-operating income, as far as those are tagged.",
+     "Capitalised interest is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months.",
      "Operating lease cost is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months."
     ]
    },
@@ -3318,9 +3329,9 @@ window.TECHVAL = {
   "MDB": {
    "bridge": {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
-    "enterprise_value": 26829.4,
+    "enterprise_value": 26792.3,
     "notes": [
-     "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 2,422mm below the market capitalisation because cash and investments of 2,448mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -3368,8 +3379,12 @@ window.TECHVAL = {
       -1408.85
      ],
      [
+      "- Long-term investments",
+      -37.1
+     ],
+     [
       "Enterprise value",
-      26829.4
+      26792.3
      ]
     ]
    },
@@ -3381,7 +3396,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -3397,7 +3412,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,299mm below the market capitalisation because cash and investments of 5,083mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -3417,11 +3432,11 @@ window.TECHVAL = {
       "ticker": "ZS"
      },
      {
-      "flag": "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 1,795mm below the market capitalisation because cash and investments of 3,491mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "ZS"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,626x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
+      "flag": "EV/EBITDA is NM: 1,624x exceeds the 100x cut-off on an EBITDA margin of 0.5%.",
       "ticker": "ZS"
      },
      {
@@ -3452,22 +3467,22 @@ window.TECHVAL = {
       [
        3,
        2782.77,
-       13.6188,
-       29.2162,
-       37897.9,
-       81301.9,
-       494.162,
-       1026.61
+       13.6162,
+       29.2098,
+       37890.7,
+       81284.1,
+       494.529,
+       1026.85
       ],
       [
        3,
        2022.73,
-       17.2921,
-       38.1397,
-       34977.3,
-       77146.3,
-       458.333,
-       975.635
+       17.2887,
+       38.1311,
+       34970.5,
+       77129.0,
+       458.705,
+       975.878
       ]
      ]
     },
@@ -3509,15 +3524,15 @@ window.TECHVAL = {
        0.0
       ],
       [
-       7.40773,
-       9.64489,
+       7.40257,
+       9.63818,
        null,
        null,
        null
       ],
       [
-       13.6188,
-       17.2921,
+       13.6162,
+       17.2887,
        null,
        null,
        null
@@ -3530,15 +3545,15 @@ window.TECHVAL = {
        null
       ],
       [
-       29.2162,
-       38.1397,
+       29.2098,
+       38.1311,
        null,
        null,
        null
       ],
       [
-       38.6026,
-       51.34,
+       38.5897,
+       51.3229,
        null,
        null,
        null
@@ -3583,13 +3598,13 @@ window.TECHVAL = {
       [
        207.8,
        212535.0,
-       208305.0,
+       208236.0,
        5396.15,
        0.243036,
        0.7519,
        null,
-       38.6026,
-       51.34,
+       38.5897,
+       51.3229,
        null,
        null,
        null
@@ -3597,13 +3612,13 @@ window.TECHVAL = {
       [
        166.1,
        26612.4,
-       24834.6,
+       24817.3,
        3352.52,
        0.254163,
        0.768047,
        0.00455687,
-       7.40773,
-       9.64489,
+       7.40257,
+       9.63818,
        null,
        null,
        null
@@ -3631,8 +3646,8 @@ window.TECHVAL = {
     },
     "equity_value": {
      "exit_multiple": null,
-     "gordon": 8974.02,
-     "value_driver": 7849.15
+     "gordon": 9011.12,
+     "value_driver": 7886.25
     },
     "headline": "gordon",
     "notes": [
@@ -3643,8 +3658,8 @@ window.TECHVAL = {
     ],
     "per_share": {
      "exit_multiple": null,
-     "gordon": 110.087,
-     "value_driver": 96.2881
+     "gordon": 110.542,
+     "value_driver": 96.7433
     },
     "projection": {
      "columns": [
@@ -3775,19 +3790,19 @@ window.TECHVAL = {
       "low": 225.95
      },
      {
-      "high": 1026.61,
+      "high": 1026.85,
       "label": "Comps: EV/Revenue",
-      "low": 494.162
+      "low": 494.529
      },
      {
-      "high": 975.635,
+      "high": 975.878,
       "label": "Comps: EV/Gross Profit",
-      "low": 458.333
+      "low": 458.705
      },
      {
-      "high": 144.046,
+      "high": 144.502,
       "label": "DCF: Gordon growth",
-      "low": 91.2341
+      "low": 91.6893
      }
     ],
     "subtitle": "TTM to 2026-07-31. DCF bands span the sensitivity grids."
@@ -3817,39 +3832,39 @@ window.TECHVAL = {
      ],
      "values": [
       [
-       118.501,
-       123.652,
-       129.513,
-       136.242,
-       144.046
+       118.956,
+       124.107,
+       129.968,
+       136.697,
+       144.502
       ],
       [
-       109.941,
-       114.146,
-       118.875,
-       124.235,
-       130.36
+       110.396,
+       114.601,
+       119.331,
+       124.69,
+       130.815
       ],
       [
-       102.723,
-       106.206,
-       110.087,
-       114.439,
-       119.351
+       103.178,
+       106.661,
+       110.542,
+       114.894,
+       119.806
       ],
       [
-       96.5574,
-       99.4801,
-       102.71,
-       106.299,
-       110.31
+       97.0126,
+       99.9353,
+       103.165,
+       106.754,
+       110.765
       ],
       [
-       91.2341,
-       93.7133,
-       96.4342,
-       99.4339,
-       102.758
+       91.6893,
+       94.1684,
+       96.8893,
+       99.8891,
+       103.213
       ]
      ]
     }
@@ -4282,7 +4297,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "no tag reports this; read as zero",
+      "note": "only stale tags found: SeniorNotesCurrent (last dated 2024-10-31); read as zero",
       "period": null,
       "tag": null
      },
@@ -4476,6 +4491,15 @@ window.TECHVAL = {
       "tag": "AvailableForSaleSecuritiesDebtSecuritiesCurrent"
      },
      {
+      "concept": "long-term investments",
+      "filed": "2026-09-01",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount"
+     },
+     {
       "concept": "non-controlling interest",
       "filed": null,
       "form": null,
@@ -4649,10 +4673,10 @@ window.TECHVAL = {
   "ZS": {
    "bridge": {
     "convention": "operating leases excluded, EBITDA basis (ASC 842)",
-    "enterprise_value": 24834.6,
+    "enterprise_value": 24817.3,
     "notes": [
      "Convertible notes of 1,696mm are carried as debt because no conversion price was supplied. If they are in the money, their shares are already inside diluted WASO, so enterprise value is overstated by up to that amount. Set convertibles.conversion_price from the notes footnote to resolve this.",
-     "Enterprise value sits 1,778mm below the market capitalisation because cash and short-term investments of 3,474mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
+     "Enterprise value sits 1,795mm below the market capitalisation because cash and investments of 3,491mm exceed the 1,696mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this."
     ],
     "rows": [
      [
@@ -4700,8 +4724,12 @@ window.TECHVAL = {
       -2545.8
      ],
      [
+      "- Long-term investments",
+      -17.3
+     ],
+     [
       "Enterprise value",
-      24834.6
+      24817.3
      ]
     ]
    },
@@ -4713,7 +4741,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and short-term investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,000mm below the market capitalisation because cash and investments of 4,985mm exceed the 986mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "DDOG"
      },
      {
@@ -4729,7 +4757,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "Enterprise value sits 4,230mm below the market capitalisation because cash and short-term investments of 5,014mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 4,299mm below the market capitalisation because cash and investments of 5,083mm exceed the 784mm ahead of the common: 746mm of debt and 38mm of minority interest. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "CRWD"
      },
      {
@@ -4745,11 +4773,11 @@ window.TECHVAL = {
       "ticker": "CRWD"
      },
      {
-      "flag": "Enterprise value sits 2,385mm below the market capitalisation because cash and short-term investments of 2,411mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
+      "flag": "Enterprise value sits 2,422mm below the market capitalisation because cash and investments of 2,448mm exceed the 26mm of debt ahead of the common. Read it against the balance sheet: a debt figure that failed to resolve looks exactly like this.",
       "ticker": "MDB"
      },
      {
-      "flag": "EV/EBITDA is NM: 3,202x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
+      "flag": "EV/EBITDA is NM: 3,198x exceeds the 100x cut-off on an EBITDA margin of 0.3%.",
       "ticker": "MDB"
      },
      {
@@ -4780,22 +4808,22 @@ window.TECHVAL = {
       [
        3,
        3352.52,
-       14.7355,
-       29.2162,
-       49401.2,
-       97947.9,
-       319.431,
-       622.434
+       14.7289,
+       29.2098,
+       49378.8,
+       97926.4,
+       319.4,
+       622.408
       ],
       [
        3,
        2574.89,
-       19.1016,
-       38.1397,
-       49184.6,
-       98205.6,
-       318.08,
-       624.042
+       19.0924,
+       38.1311,
+       49161.0,
+       98183.6,
+       318.04,
+       624.013
       ]
      ]
     },
@@ -4838,15 +4866,15 @@ window.TECHVAL = {
        0.0
       ],
       [
-       9.64124,
-       13.2639,
+       9.62791,
+       13.2456,
        null,
        null,
        null
       ],
       [
-       14.7355,
-       19.1016,
+       14.7289,
+       19.0924,
        null,
        null,
        null
@@ -4859,15 +4887,15 @@ window.TECHVAL = {
        null
       ],
       [
-       29.2162,
-       38.1397,
+       29.2098,
+       38.1311,
        null,
        null,
        null
       ],
       [
-       38.6026,
-       51.34,
+       38.5897,
+       51.3229,
        null,
        null,
        null
@@ -4912,13 +4940,13 @@ window.TECHVAL = {
       [
        207.8,
        212535.0,
-       208305.0,
+       208236.0,
        5396.15,
        0.243036,
        0.7519,
        null,
-       38.6026,
-       51.34,
+       38.5897,
+       51.3229,
        null,
        null,
        null
@@ -4926,13 +4954,13 @@ window.TECHVAL = {
       [
        358.38,
        29214.2,
-       26829.4,
+       26792.3,
        2782.77,
        0.254523,
        0.726877,
        0.00301103,
-       9.64124,
-       13.2639,
+       9.62791,
+       13.2456,
        null,
        null,
        null
@@ -4960,8 +4988,8 @@ window.TECHVAL = {
     },
     "equity_value": {
      "exit_multiple": null,
-     "gordon": 8023.12,
-     "value_driver": 7091.84
+     "gordon": 8040.42,
+     "value_driver": 7109.14
     },
     "headline": "gordon",
     "notes": [
@@ -4972,8 +5000,8 @@ window.TECHVAL = {
     ],
     "per_share": {
      "exit_multiple": null,
-     "gordon": 50.076,
-     "value_driver": 44.2634
+     "gordon": 50.184,
+     "value_driver": 44.3714
     },
     "projection": {
      "columns": [
@@ -5104,19 +5132,19 @@ window.TECHVAL = {
       "low": 118.05
      },
      {
-      "high": 622.434,
+      "high": 622.408,
       "label": "Comps: EV/Revenue",
-      "low": 319.431
+      "low": 319.4
      },
      {
-      "high": 624.042,
+      "high": 624.013,
       "label": "Comps: EV/Gross Profit",
-      "low": 318.08
+      "low": 318.04
      },
      {
-      "high": 63.7861,
+      "high": 63.8941,
       "label": "DCF: Gordon growth",
-      "low": 41.7235
+      "low": 41.8315
      }
     ],
     "subtitle": "TTM to 2026-07-31. DCF bands span the sensitivity grids."
@@ -5146,39 +5174,39 @@ window.TECHVAL = {
      ],
      "values": [
       [
-       53.8348,
-       55.9234,
-       58.2481,
-       60.8512,
-       63.7861
+       53.9428,
+       56.0314,
+       58.3561,
+       60.9592,
+       63.8941
       ],
       [
-       50.1418,
-       51.8967,
-       53.8344,
-       55.9852,
-       58.3861
+       50.2497,
+       52.0046,
+       53.9424,
+       56.0932,
+       58.4941
       ],
       [
-       46.9511,
-       48.4415,
-       50.076,
-       51.8764,
-       53.8694
+       47.0591,
+       48.5495,
+       50.184,
+       51.9844,
+       53.9774
       ],
       [
-       44.169,
-       45.4466,
-       46.8394,
-       48.3636,
-       50.0387
+       44.277,
+       45.5546,
+       46.9474,
+       48.4716,
+       50.1467
       ],
       [
-       41.7235,
-       42.8278,
-       44.0252,
-       45.3282,
-       46.7513
+       41.8315,
+       42.9358,
+       44.1332,
+       45.4362,
+       46.8593
       ]
      ]
     }
@@ -5644,6 +5672,15 @@ window.TECHVAL = {
       "note": null,
       "period": "2026-07-31",
       "tag": "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent"
+     },
+     {
+      "concept": "long-term investments",
+      "filed": "2026-09-03",
+      "form": "10-K",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount"
      },
      {
       "concept": "non-controlling interest",
@@ -19837,8 +19874,12 @@ window.TECHVAL = {
     -1777.8
    ],
    [
+    "- Target long-term investments acquired",
+    -17.3
+   ],
+   [
     "Enterprise purchase price",
-    32818.3
+    32801.0
    ],
    [
     "Cash consideration",
@@ -20031,39 +20072,40 @@ window.TECHVAL = {
   "as_of": "2025-11-14",
   "checks": [
    "Segments add to 96,294mm of revenue, 94,425mm after the 1,869mm the filer eliminates, against consolidated 94,425mm: 100.0% of the company.",
-   "FLAG: The largest segment is Experiences: 70.4% of the value of the parts at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
+   "FLAG: The largest segment is Experiences: 71.8% of the value of the parts at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +34.2 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
    "EV/EBITDA multiples supplied span 7.0x to 13.0x, the highest 1.9 times the lowest.",
-   "Capitalised corporate cost is 12,808mm, 5.4% of the gross value of the parts.",
-   "Sum of the parts is 9,013mm (3.9%) below the market enterprise value."
+   "Capitalised corporate cost is 12,868mm, 5.5% of the gross value of the parts.",
+   "Sum of the parts is 5,395mm (2.4%) below the market enterprise value."
   ],
   "consolidated_revenue": 94425.0,
   "corporate": {
    "cost": 1100.0,
-   "multiple": 11.6434,
+   "multiple": 11.6977,
    "source": "enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports",
-   "value": -12807.7
+   "value": -12867.5
   },
   "flags": [],
   "gap": {
-   "gap_pct": -0.0387069,
-   "market_ev": 232840.0,
-   "per_share_gap": -4.97654,
-   "sotp_ev": 223827.0
+   "gap_pct": -0.0240066,
+   "market_ev": 224743.0,
+   "per_share_gap": -2.97919,
+   "sotp_ev": 219347.0
   },
   "name": "WALT DISNEY CO/",
   "notes": [
-   "Corporate cost of 1,100mm a year capitalised at 11.6x for 12,808mm. Multiple source: enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports.",
+   "Operating income includes what companies the filer holds stakes in earned: 439mm for Entertainment and 67mm for Sports. That is left out of the earnings a multiple is applied to, because a multiple of a business does not value a stake in another one. The stakes count once, in the 8,097mm of long-term investments added on the way to equity.",
+   "Corporate cost of 1,100mm a year capitalised at 11.7x for 12,868mm. Multiple source: enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports.",
    "No conglomerate discount is applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo. Lang and Stulz, and Berger and Ofek, find diversified firms trading 5% to 15% below the sum of imputed segment values; against that, a discount assumed rather than observed can be set to make any sum of the parts agree with any price. Set conglomerate_discount in the plan to apply one deliberately."
   ],
   "parts": [
    {
     "basis": "EV/EBITDA",
-    "enterprise_value": 49491.0,
+    "enterprise_value": 45540.0,
     "metric": "EBITDA",
-    "metric_value": 5499.0,
+    "metric_value": 5060.0,
     "multiple": 9.0,
     "name": "Entertainment",
-    "share": 0.209145,
+    "share": 0.196111,
     "source": "US diversified media peers, spot EV/EBITDA"
    },
    {
@@ -20073,21 +20115,21 @@ window.TECHVAL = {
     "metric_value": 12818.0,
     "multiple": 13.0,
     "name": "Experiences",
-    "share": 0.704182,
+    "share": 0.717585,
     "source": "listed regional park operators at a premium for pricing power"
    },
    {
     "basis": "EV/EBITDA",
-    "enterprise_value": 20510.0,
+    "enterprise_value": 20041.0,
     "metric": "EBITDA",
-    "metric_value": 2930.0,
+    "metric_value": 2863.0,
     "multiple": 7.0,
     "name": "Sports",
-    "share": 0.0866736,
+    "share": 0.0863036,
     "source": "a discount for the affiliate fee runoff"
    }
   ],
-  "per_share": 100.823,
+  "per_share": 102.821,
   "price": 105.8,
   "reported": [
    {
@@ -20119,7 +20161,7 @@ window.TECHVAL = {
   "walk": [
    [
     "Entertainment at 9.0x EV/EBITDA",
-    49491.0
+    45540.0
    ],
    [
     "Experiences at 13.0x EV/EBITDA",
@@ -20127,15 +20169,15 @@ window.TECHVAL = {
    ],
    [
     "Sports at 7.0x EV/EBITDA",
-    20510.0
+    20041.0
    ],
    [
     "Gross value of the parts",
-    236635.0
+    232215.0
    ],
    [
     "Capitalised corporate cost",
-    -12807.7
+    -12867.5
    ],
    [
     "Conglomerate discount",
@@ -20143,15 +20185,19 @@ window.TECHVAL = {
    ],
    [
     "Enterprise value, sum of the parts",
-    223827.0
+    219347.0
    ],
    [
     "Net debt and other claims",
     -41236.0
    ],
    [
+    "Long-term investments",
+    8097.0
+   ],
+   [
     "Equity value",
-    182591.0
+    186208.0
    ],
    [
     "Diluted shares (mm)",
@@ -20159,19 +20205,19 @@ window.TECHVAL = {
    ],
    [
     "Value per share",
-    100.823
+    102.821
    ],
    [
     "Enterprise value, market",
-    232840.0
+    224743.0
    ],
    [
     "Gap, USD millions",
-    -9012.52
+    -5395.31
    ],
    [
     "Gap, % of market EV",
-    -0.0387069
+    -0.0240066
    ],
    [
     "Share price",
@@ -20179,12 +20225,12 @@ window.TECHVAL = {
    ],
    [
     "Gap per share",
-    -4.97654
+    -2.97919
    ]
   ]
  },
  "upload": {
-  "engine": "7da5e63ea7e5f0f6",
+  "engine": "82ddd8288edef7a0",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

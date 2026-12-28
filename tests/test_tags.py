@@ -37,7 +37,7 @@ import pytest
 
 from techval import tags
 
-from conftest import FIXTURES
+from conftest import FIXTURES, load_payload
 
 CENSUS = json.loads((FIXTURES / "tag_census.json").read_text())
 CONCEPTS = CENSUS["concepts"]
@@ -376,3 +376,15 @@ def test_no_ladder_repeats_a_concept():
         assert not shared & set(tags.single(rungs)), f"{name} reads a part alone"
         rest = [c for c in concepts if c not in shared]
         assert len(rest) == len(set(rest)), f"{name} repeats a concept"
+
+
+@pytest.mark.parametrize("ticker", ["CRWD", "DDOG", "DIS", "MDB", "VZ", "ZS"])
+def test_a_payload_carries_every_concept_its_filer_uses(ticker):
+    """A ladder gains a concept and the committed payloads do not.
+
+    The tests and the page then read a figure that the same filing gives the
+    command line differently: Verizon's had no capital expenditure in it.
+    ``tests/fixtures/record_companyfacts.py`` adds what is missing.
+    """
+    carried = load_payload(ticker)["facts"]["us-gaap"]
+    assert [c for c in CENSUS["live_by_filer"][ticker] if c not in carried] == []

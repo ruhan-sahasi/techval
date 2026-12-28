@@ -383,6 +383,9 @@ def test_sotp_shows_the_multiple_its_source_and_the_value_it_bought(tmp_path):
     # Experiences EBITDA is 9,995 of operating income plus 2,823 of D&A, at 13x.
     assert "12,818" in out
     assert "166,634" in out
+    # Entertainment's is 4,674 plus 825, less the 439 its investees earned, at 9x.
+    assert "5,060" in out
+    assert "45,540" in out
 
 
 def test_sotp_shows_the_corporate_drag_and_how_it_was_allocated(tmp_path):
@@ -392,7 +395,7 @@ def test_sotp_shows_the_corporate_drag_and_how_it_was_allocated(tmp_path):
     assert "The holding company" in out
     assert "1,100" in out
     assert "enterprise-value-weighted average of the segment earnings multiples" in out
-    assert "(12,808)" in out
+    assert "(12,868)" in out
 
 
 def test_sotp_without_a_corporate_cost_says_the_total_is_overstated(tmp_path):
@@ -438,9 +441,9 @@ def test_the_bridge_deducts_the_claims_and_names_the_shares_it_divides_by(tmp_pa
     minority interest net of cash, and the share count, were not on the page."""
     text = flat(sotp(tmp_path).output)
     assert (
-        " Enterprise value, sum of the parts 223,827 Net debt and other claims "
-        "(41,236) Equity value 182,591 Diluted shares (mm) 1,811 Value per share "
-        "$100.82 "
+        " Enterprise value, sum of the parts 219,347 Net debt and other claims "
+        "(41,236) Long-term investments 8,097 Equity value 186,208 Diluted shares "
+        "(mm) 1,811 Value per share $102.82 "
     ) in text
 
 
@@ -448,12 +451,12 @@ def test_the_gap_is_labelled_in_the_units_it_is_given_in(tmp_path):
     """The walk is in millions, and the gap was labelled "Gap, dollars" over a
     figure of 9,013, which read as nine thousand dollars."""
     text = flat(sotp(tmp_path).output)
-    assert " Gap, USD millions (9,013) Gap, % of market EV -3.9% " in text
+    assert " Gap, USD millions (5,395) Gap, % of market EV -2.4% " in text
     assert "Gap, dollars" not in text
 
 
-# Experiences at 14x rather than 13x lifts the parts about 2,900mm above the
-# market, where the plan as written leaves them 9,013mm below it.
+# Experiences at 14x rather than 13x lifts the parts about 6,500mm above the
+# market, where the plan as written leaves them 5,395mm below it.
 ABOVE = PLAN.replace("multiple: 13.0", "multiple: 14.0")
 
 
@@ -468,13 +471,13 @@ def test_the_conglomerate_question_is_reported_honestly(tmp_path):
 
 
 def test_parts_below_the_market_make_no_break_up_argument(tmp_path):
-    """Disney's parts come out 9,013mm below the market, and the paragraph went
+    """Disney's parts came out 9,013mm below the market, and the paragraph went
     on to call that gap the break-up argument and to warn that "the excess is
     not automatically an opportunity", a reading of parts above the market.
     Below it, the errors to look for point the other way as well."""
     out = flat(sotp(tmp_path).stdout)
     assert (
-        " The parts come out 9,013mm below what the market pays for the whole, so "
+        " The parts come out 5,395mm below what the market pays for the whole, so "
         "on these multiples there is no break-up argument. The gap is still the "
         "first place to look for an error, and below the market it points to a "
         "multiple set too low, a business or holding no segment carries, or a "
@@ -591,7 +594,7 @@ def test_the_cross_checks_name_the_wedge_between_revenue_and_value(tmp_path):
     """The mix is the valuation, and the check states it in one line."""
     text = flat(sotp(tmp_path).stdout)
     assert (
-        " FLAG: The largest segment is Experiences: 70.4% of the value of the parts "
-        "at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. "
+        " FLAG: The largest segment is Experiences: 71.8% of the value of the parts "
+        "at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +34.2 points. "
     ) in text
     assert "the consolidated multiple this company trades on is the wrong multiple" in text

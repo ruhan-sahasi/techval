@@ -4,7 +4,7 @@
  "_accession": "0001744489-25-000155",
  "_filed": "2025-11-13",
  "_retrieved": "2026-09-10",
- "_note": "Pruned to the facts a segment table is built from: revenue, operating income, assets, long-lived assets, capital expenditure, depreciation and amortisation, for periods ending on or after 2023-01-01, undimensioned or carried on the business-segments, geographical, consolidation-items or product-or-service axes. The cross-dimensioned and product-or-service rows are kept deliberately: Entertainment revenue is tagged once whole, again split by geography and again split third-party against intersegment, so a table that does not exclude multi-axis facts counts that segment three times. Repeated inline renderings of the same fact are collapsed; nothing else is changed.",
+ "_note": "Pruned to the facts a segment table is built from: revenue, operating income, assets, long-lived assets, capital expenditure, depreciation and amortisation, what investees earned, for periods ending on or after 2023-01-01, undimensioned or carried on the business-segments, geographical, consolidation-items or product-or-service axes. The cross-dimensioned and product-or-service rows are kept deliberately: Entertainment revenue is tagged once whole, again split by geography and again split third-party against intersegment, so a table that does not exclude multi-axis facts counts that segment three times. Repeated inline renderings of the same fact are collapsed; nothing else is changed.",
  "facts": [
   {
    "tag": "AmortizationOfIntangibleAssets",
@@ -458,6 +458,150 @@
    "end": "2025-09-27",
    "dimensions": {
     "StatementBusinessSegmentsAxis": "SportsSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 782000000.0,
+   "unit": "USD",
+   "start": "2022-10-02",
+   "end": "2023-09-30",
+   "dimensions": {}
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 685000000.0,
+   "unit": "USD",
+   "start": "2022-10-02",
+   "end": "2023-09-30",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "EntertainmentSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": -2000000.0,
+   "unit": "USD",
+   "start": "2022-10-02",
+   "end": "2023-09-30",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "ExperiencesSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 55000000.0,
+   "unit": "USD",
+   "start": "2022-10-02",
+   "end": "2023-09-30",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "SportsSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 738000000.0,
+   "unit": "USD",
+   "start": "2022-10-02",
+   "end": "2023-09-30",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "TotalSegmentsMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 575000000.0,
+   "unit": "USD",
+   "start": "2023-10-01",
+   "end": "2024-09-28",
+   "dimensions": {}
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 529000000.0,
+   "unit": "USD",
+   "start": "2023-10-01",
+   "end": "2024-09-28",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "EntertainmentSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 0.0,
+   "unit": "USD",
+   "start": "2023-10-01",
+   "end": "2024-09-28",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "ExperiencesSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 58000000.0,
+   "unit": "USD",
+   "start": "2023-10-01",
+   "end": "2024-09-28",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "SportsSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 587000000.0,
+   "unit": "USD",
+   "start": "2023-10-01",
+   "end": "2024-09-28",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "TotalSegmentsMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 295000000.0,
+   "unit": "USD",
+   "start": "2024-09-29",
+   "end": "2025-09-27",
+   "dimensions": {}
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 439000000.0,
+   "unit": "USD",
+   "start": "2024-09-29",
+   "end": "2025-09-27",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "EntertainmentSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 0.0,
+   "unit": "USD",
+   "start": "2024-09-29",
+   "end": "2025-09-27",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "ExperiencesSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 67000000.0,
+   "unit": "USD",
+   "start": "2024-09-29",
+   "end": "2025-09-27",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "SportsSegmentMember"
+   }
+  },
+  {
+   "tag": "IncomeLossFromEquityMethodInvestments",
+   "value": 506000000.0,
+   "unit": "USD",
+   "start": "2024-09-29",
+   "end": "2025-09-27",
+   "dimensions": {
+    "StatementBusinessSegmentsAxis": "TotalSegmentsMember"
    }
   },
   {

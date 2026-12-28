@@ -1,9 +1,9 @@
 """Equity value to enterprise value, and the two traps in it.
 
     EV = equity value + debt + preferred + non-controlling interest
-         - cash - short-term investments
+         - cash - short-term investments - long-term investments
 
-Simple to write down. The judgment is entirely in what counts as debt, and two
+Simple to write down. The judgment is mostly in what counts as debt, and two
 items decide it for a technology company.
 
 **Operating leases.** ASC 842 put the liability on the balance sheet but left the
@@ -90,6 +90,11 @@ class EVBridge:
     finance_lease_in_straight_debt: float = 0.0
     debt_basis: str = ""
 
+    # Securities outside current assets and stakes in other companies, at what the
+    # balance sheet carries. They come off enterprise value and are not in
+    # ``net_debt``, which is what a lender would count.
+    long_term_investments: float = 0.0
+
     @property
     def total_debt(self) -> float:
         return (
@@ -148,6 +153,7 @@ class EVBridge:
             ("+ Non-controlling interest", self.nci),
             ("- Cash and equivalents", -self.cash),
             ("- Short-term investments", -self.short_term_investments),
+            ("- Long-term investments", -self.long_term_investments),
             ("Enterprise value", self.enterprise_value),
         ]
 
@@ -307,7 +313,9 @@ def build_ev_bridge(
         )
 
     equity_value = price * shares
-    liquid = fin.cash + fin.short_term_investments
+    cash_and_investments = (
+        fin.cash + fin.short_term_investments + fin.long_term_investments
+    )
 
     core = (
         equity_value
@@ -316,7 +324,7 @@ def build_ev_bridge(
         + finance_lease
         + fin.preferred
         + fin.nci
-        - liquid
+        - cash_and_investments
     )
     # ``core`` never contains operating leases, so both variants derive from it
     # directly. Both are always reported; the convention only picks the headline.
@@ -325,8 +333,8 @@ def build_ev_bridge(
     enterprise_value = ev_including if capitalize else ev_excluding
 
     # An enterprise value below the market capitalisation is arithmetic, not an
-    # error: it says the claims ahead of the common are smaller than the liquid
-    # assets behind it. It is also what a debt figure read as zero looks like, so
+    # error: it says the claims ahead of the common are smaller than the cash and
+    # investments behind it. It is also what a debt figure read as zero looks like, so
     # the bridge states which of the two it is instead of leaving the reader to
     # guess. Comcast printed an enterprise value below its own market
     # capitalisation for a quarter of a trillion dollars of reasons, and the
@@ -353,9 +361,9 @@ def build_ev_bridge(
         gap = f"Enterprise value sits {equity_value - enterprise_value:,.0f}mm below "
         if not held:
             why = (
-                f"{gap}the market capitalisation, the whole of its {liquid:,.0f}mm "
-                "of cash and short-term investments, because no debt, preferred "
-                "stock or minority interest is ahead of the common."
+                f"{gap}the market capitalisation, the whole of its "
+                f"{cash_and_investments:,.0f}mm of cash and investments, because no "
+                "debt, preferred stock or minority interest is ahead of the common."
             )
         else:
             named = [f"{amount:,.0f}mm of {claim}" for amount, claim in held]
@@ -365,8 +373,8 @@ def build_ev_bridge(
                 else f"the {total:,.0f}mm ahead of the common: {listed(named)}."
             )
             why = (
-                f"{gap}the market capitalisation because cash and short-term "
-                f"investments of {liquid:,.0f}mm exceed {exceeded}"
+                f"{gap}the market capitalisation because cash and investments of "
+                f"{cash_and_investments:,.0f}mm exceed {exceeded}"
             )
         notes.append(
             f"{why} Read it against the balance sheet: a debt figure that failed "
@@ -390,7 +398,7 @@ def build_ev_bridge(
         enterprise_value=enterprise_value,
         ev_excluding_leases=ev_excluding,
         ev_including_leases=ev_including,
-        net_debt=enterprise_value - equity_value,
+        net_debt=enterprise_value - equity_value + fin.long_term_investments,
         lease_convention=(
             "operating leases in debt, EBITDAR basis"
             if capitalize
@@ -400,6 +408,7 @@ def build_ev_bridge(
         notes=notes,
         finance_lease_in_straight_debt=fin.finance_lease_inside_debt,
         debt_basis=fin.debt_basis,
+        long_term_investments=fin.long_term_investments,
     )
 
 
@@ -429,6 +438,7 @@ def equity_value_from_dcf_ev(
         - bridge.nci
         + bridge.cash
         + bridge.short_term_investments
+        + bridge.long_term_investments
     )
 
 
@@ -451,7 +461,13 @@ def equity_value_from_ev(
         - bridge.nci
         + bridge.cash
         + bridge.short_term_investments
+        + bridge.long_term_investments
     )
+
+
+def enterprise_value_from_equity(equity_value: float, bridge: EVBridge) -> float:
+    """The other direction, for an equity value a multiple of net income implies."""
+    return equity_value + bridge.enterprise_value - bridge.equity_value
 
 
 def shortfall(enterprise_value: float, equity: float, shares: float) -> str | None:
@@ -466,9 +482,9 @@ def shortfall(enterprise_value: float, equity: float, shares: float) -> str | No
     claims = enterprise_value - equity
     how = (
         f"does not cover the {claims:,.0f}mm of debt and other claims ahead of the "
-        "shares, net of cash"
+        "shares, net of cash and investments"
         if claims > 0
-        else f"is a loss greater than the {-claims:,.0f}mm of net cash"
+        else f"is a loss greater than the {-claims:,.0f}mm of net cash and investments"
     )
     return (
         f"The enterprise value of {enterprise_value:,.0f}mm {how}. Shareholders cannot "

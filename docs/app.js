@@ -671,9 +671,10 @@
       return;
     }
     if (l.source === "derived") {
-      box.append(h("p", { class: "tag" }, l.tag ? tagText("us-gaap: " + l.tag.replace(/ - /g, " " + MINUS + " ")) : "formed from tagged balances"));
-      box.append(h("p", null, "Formed from tagged balances: " + l.method.replace(/^derived: /, "") + "."));
-      if (l.filed) box.append(h("p", null, "Balances as last filed on " + day(l.filed) + "."));
+      box.append(h("p", { class: "tag" }, l.tag ? tagText("us-gaap: " + l.tag.replace(/ - /g, " " + MINUS + " ")) : "formed from tagged lines"));
+      box.append(h("p", null, "Formed from tagged lines: " + l.method.replace(/^derived: /, "") + "."));
+      if (l.note) box.append(h("p", null, capital(l.note) + "."));
+      if (l.filed) box.append(h("p", null, "Last filed on " + day(l.filed) + "."));
       return;
     }
     if (l.source === "default" && !isNum(l.value)) {
@@ -1108,7 +1109,8 @@
         table(["", "Revenue", "Operating income", "Margin", "Share of revenue"], econ),
         exp && ent ? h("p", { class: "note" }, "Experiences earns " + pct(exp.margin) + " on its revenue and Entertainment " + pct(ent.margin) + "; no single multiple describes both.") : null),
       chart({
-        title: "Corporate cost" + (hasDiscount ? ", a conglomerate discount" : "") + " and net debt take " + billions(walk.get("Gross value of the parts")) +
+        title: "Corporate cost" + (hasDiscount ? ", a conglomerate discount" : "") + " and net debt" +
+          (walk.get("Long-term investments") ? ", less investments," : "") + " take " + billions(walk.get("Gross value of the parts")) +
           " of parts down to " + billions(walk.get("Equity value")) + " of equity",
         sub: "From each part’s value to the equity, USD millions. Over the diluted share count the equity is " + cash(S.per_share) + " a share.",
         svg: waterfall(S, walk, hasDiscount ? discount : 0, widthOf("sotp-body", "half")),
@@ -1127,7 +1129,8 @@
       { label: "Corporate cost", value: S.corporate.value, kind: "less" },
       discount ? { label: "Conglomerate discount", value: discount, kind: "less" } : null,
       { label: "Enterprise value", value: walk.get("Enterprise value, sum of the parts"), kind: "total" },
-      { label: "Net debt and other claims", value: walk.get("Equity value") - walk.get("Enterprise value, sum of the parts"), kind: "less" },
+      { label: "Net debt and other claims", value: walk.get("Net debt and other claims"), kind: "less" },
+      walk.get("Long-term investments") ? { label: "Long-term investments", value: walk.get("Long-term investments"), kind: "part" } : null,
       { label: "Equity value", value: walk.get("Equity value"), kind: "total" },
     ].filter(Boolean);
     const rowH = 34, right = 64, top = 2, barH = 16;

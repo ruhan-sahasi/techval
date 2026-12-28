@@ -129,13 +129,13 @@ Cross-checks
 
 ──────────────────────── Trading comparables: DDOG ─────────────────────────
 Ticker  Price  Market cap       EV  Revenue  Rev growth  EV/Revenue  EV/Gross Profit
-CRWD    207.8     212,535  208,305    5,396       24.3%       38.6x            51.3x
-MDB     358.4      29,214   26,829    2,783       25.5%        9.6x            13.3x
-ZS      166.1      26,612   24,835    3,353       25.4%        7.4x             9.6x
+CRWD    207.8     212,535  208,236    5,396       24.3%       38.6x            51.3x
+MDB     358.4      29,214   26,792    2,783       25.5%        9.6x            13.2x
+ZS      166.1      26,612   24,817    3,353       25.4%        7.4x             9.6x
 
 Implied value for the target    Implied price low   Implied price high
-EV/Revenue                                  103.1                271.7
-EV/Gross Profit                             109.4                288.6
+EV/Revenue                                  103.0                271.5
+EV/Gross Profit                             109.3                288.4
 ```
 
 The DCF runs on the engine's default path, growth fading from 20% to 5% and the
@@ -296,6 +296,10 @@ every case below was observed in a filing committed as a test fixture.
   `Revenues` at 54,774mm for the same year. The total is the one the income
   statement adds up to: operating income of 12,908mm and costs of 41,866mm.
   The provenance records which tag it was taken over, and why.
+- **A total that is not the company's.** Disney tags 18,238mm of operating income
+  for the twelve months to June 2026. That is the sum of its segments, before
+  corporate costs, and more than the 15,027mm its revenue less costs leaves. Its
+  EBIT is built from pre-tax income instead: 13,506mm.
 
 Every line item carries provenance: the tag that won, the periods used, the
 forms they came from and the method. `techval fetch TICKER` prints it.
@@ -325,7 +329,7 @@ own segment names to fill in.
 pytest
 ```
 
-About 1,400 tests, offline, in about a minute and a half; GitHub Actions runs
+About 1,500 tests, offline, in about a minute and a half; GitHub Actions runs
 them on Python 3.11 and 3.12 for every push and pull request. The fixtures are
 frozen SEC payloads, pruned XBRL instance documents, real proxy statements and
 recorded daily closes, each carrying its retrieval date and pruning rule. Five

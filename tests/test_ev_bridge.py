@@ -7,7 +7,13 @@ from dataclasses import replace
 import pytest
 
 from techval.errors import ConfigError
-from techval.ev_bridge import build_ev_bridge, equity_value_from_ev, shortfall
+from techval.ev_bridge import (
+    build_ev_bridge,
+    enterprise_value_from_equity,
+    equity_value_from_dcf_ev,
+    equity_value_from_ev,
+    shortfall,
+)
 
 
 def test_bridge_is_the_stated_identity(ddog_bridge):
@@ -23,12 +29,42 @@ def test_bridge_is_the_stated_identity(ddog_bridge):
         + b.nci
         - b.cash
         - b.short_term_investments
+        - b.long_term_investments
     )
 
 
 def test_net_debt_is_ev_less_equity(ddog_bridge):
     assert ddog_bridge.net_debt == pytest.approx(
         ddog_bridge.enterprise_value - ddog_bridge.equity_value
+    )
+
+
+def test_long_term_investments_come_off_and_are_not_net_debt(crwd, assumptions, market):
+    """CrowdStrike's 69.3mm stake. What it earns is not in EBIT, so no multiple of
+    EBIT covers it, and no lender counts it as cash."""
+    price = market.spot("CRWD")
+    b = build_ev_bridge(crwd, price, assumptions)
+    without = build_ev_bridge(
+        replace(crwd, long_term_investments=0.0), price, assumptions
+    )
+    assert b.long_term_investments == pytest.approx(69.263)
+    assert ("- Long-term investments", -b.long_term_investments) in b.rows()
+    assert b.enterprise_value == pytest.approx(without.enterprise_value - 69.263)
+    assert b.net_debt == pytest.approx(without.net_debt)
+
+
+@pytest.mark.parametrize("leases", [False, True])
+def test_every_walk_across_the_bridge_carries_the_investments(
+    crwd, assumptions, market, leases
+):
+    assumptions.leases.capitalize_operating_leases = leases
+    b = build_ev_bridge(crwd, market.spot("CRWD"), assumptions)
+    assert equity_value_from_ev(b.enterprise_value, b) == pytest.approx(b.equity_value)
+    assert equity_value_from_dcf_ev(b.ev_excluding_leases, b) == pytest.approx(
+        b.equity_value
+    )
+    assert enterprise_value_from_equity(b.equity_value, b) == pytest.approx(
+        b.enterprise_value
     )
 
 
@@ -365,7 +401,8 @@ def test_the_telecom_enterprise_value_reconciles_to_the_balance_sheet(vz, assump
     4,212.65mm diluted shares at 49.97 is 210,506mm of equity value. Verizon's
     Q2 2026 balance sheet carries 143,448mm of long-term debt, 21,783mm maturing
     within one year, 1,752mm of cash and 1,276mm of non-controlling interest, so
-    net debt is 164,755mm and enterprise value is 375,261mm. The engine printed
+    net debt is 164,755mm. Its stakes in other companies are 1,455mm, so enterprise
+    value is 373,806mm, and was 375,261mm before they were read. The engine printed
     231,813mm before this ladder was rewritten, because it resolved the 21,783mm
     and nothing else.
     """
@@ -373,7 +410,8 @@ def test_the_telecom_enterprise_value_reconciles_to_the_balance_sheet(vz, assump
 
     assert b.equity_value == pytest.approx(210_506.0, rel=1e-4)
     assert b.net_debt == pytest.approx(164_755.0, rel=1e-4)
-    assert b.enterprise_value == pytest.approx(375_261.0, rel=1e-4)
+    assert b.net_debt == pytest.approx(164_755.0, rel=1e-4)
+    assert b.enterprise_value == pytest.approx(373_806.0, rel=1e-4)
     assert b.enterprise_value > b.equity_value
 
 
@@ -419,10 +457,11 @@ def test_the_net_cash_note_names_only_the_claims_there_are(ddog, assumptions, ma
     liquid = bare.cash + bare.short_term_investments
     assert said.startswith(
         f"Enterprise value sits {liquid:,.0f}mm below the market capitalisation, "
-        f"the whole of its {liquid:,.0f}mm of cash and short-term investments, "
-        "because no debt, preferred stock or minority interest is ahead of the "
-        "common. "
+        f"the whole of its {liquid:,.0f}mm of cash and investments, because no debt, "
+        "preferred stock or minority interest is ahead of the common. "
     )
+    held, said = note(replace(ddog, convertible_debt=0.0, long_term_investments=9.0))
+    assert f"the whole of its {liquid + 9.0:,.0f}mm of cash and investments" in said
 
 
 def test_a_bridge_with_net_debt_carries_no_net_cash_note(vz, assumptions):
@@ -452,6 +491,7 @@ def test_a_lease_inside_debt_is_never_added_on_the_lease_row(vz, assumptions):
             + b.nci
             - b.cash
             - b.short_term_investments
+            - b.long_term_investments
         )
 
 
@@ -462,7 +502,8 @@ def test_a_lease_inside_debt_is_never_added_on_the_lease_row(vz, assumptions):
             4_777.0,
             -5_261.0,
             "The enterprise value of 4,777mm does not cover the 10,038mm of debt and "
-            "other claims ahead of the shares, net of cash. Shareholders cannot owe "
+            "other claims ahead of the shares, net of cash and investments. "
+            "Shareholders cannot owe "
             "the difference, so on these assumptions the shares are worth nothing, and "
             "the price below zero is the shortfall: 5,261mm, or $16.42 a share.",
         ),
@@ -470,7 +511,8 @@ def test_a_lease_inside_debt_is_never_added_on_the_lease_row(vz, assumptions):
             -500.0,
             -200.0,
             "The enterprise value of -500mm is a loss greater than the 300mm of net "
-            "cash. Shareholders cannot owe the difference, so on these assumptions the "
+            "cash and investments. Shareholders cannot owe the difference, so on these "
+            "assumptions the "
             "shares are worth nothing, and the price below zero is the shortfall: "
             "200mm, or $0.62 a share.",
         ),

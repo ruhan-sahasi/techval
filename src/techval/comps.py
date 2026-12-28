@@ -81,6 +81,7 @@ from .ev_bridge import (
     SET_THE_STRIKE,
     EVBridge,
     build_ev_bridge,
+    enterprise_value_from_equity,
     equity_value_from_ev,
     shortfall,
 )
@@ -699,13 +700,15 @@ def _implied_frame(
         high_m = _percentile(vals, high_q)
         if attr in _EQUITY_BASIS:
             equity_low, equity_high = low_m * metric, high_m * metric
-            # Net debt is added back only so this row can be read on the same
+            # Taken back across the bridge only so this row can be read on the same
             # scale as the enterprise rows above it.
-            ev_low, ev_high = equity_low + bridge.net_debt, equity_high + bridge.net_debt
+            ev_low = enterprise_value_from_equity(equity_low, bridge)
+            ev_high = enterprise_value_from_equity(equity_high, bridge)
             notes.append(
                 f"{label} is an equity multiple, so implied equity value is the "
                 "multiple times net income directly. The enterprise value shown for "
-                "that row is that equity value plus net debt."
+                "that row is that equity value plus the claims ahead of it, less cash "
+                "and investments."
             )
         else:
             ev_low, ev_high = low_m * metric, high_m * metric
@@ -989,11 +992,11 @@ def _warranted_fit(
     # subtract the same debt. An equity multiple lands on equity value directly,
     # and the gap is added back only so its enterprise figure can be read beside
     # the EV rows.
-    net_debt = target.enterprise_value - target.market_cap
+    gap = target.enterprise_value - target.market_cap
     value = warranted * metric
-    equity = value if dependent in _EQUITY_BASIS else value - net_debt
+    equity = value if dependent in _EQUITY_BASIS else value - gap
     shares = target.market_cap / target.price
-    short = shortfall(equity + net_debt, equity, shares)
+    short = shortfall(equity + gap, equity, shares)
     if short is not None:
         notes.append(short)
     actual = getattr(target, dependent)
@@ -1015,7 +1018,7 @@ def _warranted_fit(
         warranted_multiple=warranted,
         actual_multiple=None if actual is None else float(actual),
         residual=None if actual is None else float(actual) - warranted,
-        implied_ev=equity + net_debt,
+        implied_ev=equity + gap,
         implied_price=equity / shares,
         notes=notes,
     )

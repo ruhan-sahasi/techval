@@ -24,6 +24,7 @@ import math
 from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
+from itertools import combinations
 
 from . import tags
 from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip
@@ -77,6 +78,10 @@ class Financials:
     # the financing inside current liabilities. None where the debt resolved only
     # as a total, whose current leg cannot be told apart.
     current_financing: float | None = None
+
+    # Securities outside current assets and stakes in other companies, at what the
+    # balance sheet carries them at. EBIT holds none of what they earn.
+    long_term_investments: float = 0.0
 
     # A point-in-time share count, when one has been built. ``diluted_shares``
     # stays as filed so the two can always be compared and so the EPS tie-out
@@ -335,19 +340,42 @@ class _Reader:
         )
         return None if value is None else value / _MM
 
+    def added(self, concept: str, names: Sequence[str]) -> float:
+        """Balances filed under these tags, added as one line that names them all."""
+        read = [
+            self.facts.resolve_instant(concept, [name], self.as_of) for name in names
+        ]
+        latest = max((source for _, source in read), key=lambda s: s.filed)
+        self.provenance[concept] = replace(latest, tag=" + ".join(names))
+        return sum(value for value, _ in read) / _MM
+
+    def trailing(self, ladder: Sequence[str]) -> tuple[float, Provenance]:
+        """A trailing year to build another figure from, which leaves no line.
+
+        Zero where not filed, and the source then names no tag.
+        """
+        value, source = self.facts.resolve_ttm(
+            "flow", ladder, self.as_of, required=False
+        )
+        return (value or 0.0) / _MM, source
+
     def tag(self, concept: str) -> str | None:
         """The tag a figure already read came from, None where nothing reports it."""
         return self.provenance[concept].tag
 
+    def by_period(self, ladder: Sequence[str]) -> dict[tuple[date, date], list[float]]:
+        """The flows of the last two years under any tag of the ladder, by period."""
+        recent = self.as_of - timedelta(days=_LAPSED_DAYS)
+        flows: dict[tuple[date, date], list[float]] = {}
+        for tag in tags.single(ladder):
+            for f in self.facts.facts(tag):
+                if not f.is_instant and f.end >= recent:
+                    flows.setdefault((f.start, f.end), []).append(f.val)
+        return flows
+
     def still_tags(self, ladder: Sequence[str]) -> bool:
         """Whether the filer has reported any flow in the ladder in two years."""
-        recent = self.as_of - timedelta(days=_LAPSED_DAYS)
-        return any(
-            f.end >= recent
-            for tag in tags.single(ladder)
-            for f in self.facts.facts(tag)
-            if not f.is_instant
-        )
+        return bool(self.by_period(ladder))
 
 
 @dataclass
@@ -835,6 +863,64 @@ def _short_term_investments(read: _Reader) -> float:
     return held
 
 
+_INVESTMENTS = [
+    *tags.LONG_TERM_INVESTMENTS,
+    *tags.LONG_TERM_SECURITIES,
+    *tags.OTHER_LONG_TERM_INVESTMENTS,
+    *tags.EQUITY_METHOD_STAKES,
+    *tags.PRIVATE_STAKES,
+]
+# The ways a filer splits its long-term investments: on one line, as its securities
+# and the rest, or by kind.
+_INVESTMENT_SPLITS = (
+    (tags.LONG_TERM_INVESTMENTS,),
+    (tags.LONG_TERM_SECURITIES, tags.OTHER_LONG_TERM_INVESTMENTS),
+    (tags.LONG_TERM_SECURITIES, tags.EQUITY_METHOD_STAKES, tags.PRIVATE_STAKES),
+)
+
+
+def _filed_for_each(read: _Reader, kinds: Iterable[Sequence[str]]) -> dict[str, float]:
+    """The first amount filed for each kind. The same one twice is one balance."""
+    found: dict[str, float] = {}
+    for names in kinds:
+        for name in names:
+            amount = read.filed([name]) or 0.0
+            if amount > 0:
+                if amount not in found.values():
+                    found[name] = amount
+                break
+    return found
+
+
+def _long_term_investments(read: _Reader) -> float:
+    """Securities due after a year and stakes in other companies, as carried.
+
+    The tags do not say which of them hold which. Microsoft's stakes are parts of its
+    line, and ServiceNow's are a line beside its securities. So what is read is the
+    most that one way of splitting them comes to, out of what the balance sheet has
+    room for beside its property, goodwill and intangibles. U.S. Cellular's line took
+    in its licences and goodwill, and Uber's securities its shares in private
+    companies, and neither fits. Where nothing fits it is those lines that overlap,
+    and the least is read.
+    """
+    concept = "long-term investments"
+    held: dict[tuple[str, ...], float] = {}
+    for kinds in _INVESTMENT_SPLITS:
+        found = _filed_for_each(read, kinds)
+        for size in range(1, len(found) + 1):
+            for some in combinations(found, size):
+                held[some] = sum(found[name] for name in some)
+    if not held:
+        read.balance(concept, _INVESTMENTS)
+        return 0.0
+    others = (tags.CURRENT_ASSETS, *tags.NONCURRENT_LINES)
+    room = max(_left_over(read, tags.TOTAL_ASSETS, others, ()), default=math.inf)
+    room += 1e-4 * (read.filed(tags.TOTAL_ASSETS) or 0.0)
+    fit = [some for some, amount in held.items() if amount <= room]
+    best = max(fit, key=held.get) if fit else min(held, key=held.get)
+    return read.added(concept, best)
+
+
 def _outside_equity(read: _Reader, nci: float) -> float | None:
     """What the balance sheet holds between its liabilities and its equity.
 
@@ -993,18 +1079,81 @@ def _capital_expenditure(read: _Reader) -> float | None:
     )
 
 
-def _ebit(read: _Reader) -> float:
-    """Operating income as tagged, or derived for a filer that does not tag it.
+# What two readings of one amount may differ by, as a share of revenue.
+_SAME_FIGURE = 1e-3
 
-    Only a filer that has stopped tagging it, or never did, gets it derived. One
-    that tags it but too thinly to tile a trailing year is refused.
+
+def _over_revenue_less_costs(read: _Reader, revenue: float, income: float) -> bool:
+    """Whether tagged operating income is more than the filer's costs leave of revenue.
+
+    It has to be in the trailing year and in most of the periods of the last two.
+    Crown Castle's is in 3 of the 112 periods it has filed, 2020 among them, when it
+    booked 362mm of other income beside its costs.
+    """
+    costs, source = read.trailing(tags.OPERATING_COSTS)
+    if not source.tag or income <= (1 + _SAME_FIGURE) * revenue - costs:
+        return False
+    tagged, earned, spent = (
+        read.by_period(ladder)
+        for ladder in (tags.EBIT, tags.REVENUE, tags.OPERATING_COSTS)
+    )
+    shared = tagged.keys() & earned.keys() & spent.keys()
+    over = [
+        period
+        for period in shared
+        if max(tagged[period])
+        > (1 + _SAME_FIGURE) * max(earned[period]) - max(spent[period])
+    ]
+    return 2 * len(over) > len(shared)
+
+
+def _ebit(read: _Reader, revenue: float) -> float:
+    """Operating income as tagged, or built up where the filer tags none of its own.
+
+    That is a filer that has stopped tagging it, or never did, or tags the total of
+    its segments in its place. Such a total is struck before corporate costs, so it
+    is more than revenue less costs leaves, and more than pre-tax income does before
+    interest. Disney's, DXC's and CSRA's are.
+
+    One that tags it but too thinly to tile a trailing year is refused.
     """
     try:
-        return read.flow("EBIT", tags.EBIT)
-    except MissingDataError as missing:
-        if read.still_tags(tags.EBIT):
+        tagged = read.flow("EBIT", tags.EBIT)
+    except MissingDataError:
+        built = None if read.still_tags(tags.EBIT) else _ebit_from_pretax(read, revenue)
+        if built is None:
             raise
-        return _ebit_from_pretax(read, missing)
+        why = "the filer tags no recent operating income"
+    else:
+        if not _over_revenue_less_costs(read, revenue, tagged):
+            return tagged
+        built = _ebit_from_pretax(read, revenue)
+        if built:
+            most = built[0]
+        else:  # the costs may have interest in them, as DXC's do
+            costs, _ = read.trailing(tags.OPERATING_COSTS)
+            most = revenue - costs + (_interest_expense(read) or 0.0)
+        if tagged <= most + _SAME_FIGURE * revenue:
+            return tagged
+        why = (
+            f"the {tagged:,.0f}mm the filer tags as operating income is the total of "
+            "its segments, more than revenue less costs leaves"
+        )
+        if built is None:
+            raise MissingDataError(
+                "EBIT",
+                ticker=read.facts.ticker,
+                tags_tried=list(tags.EBIT),
+                period=f"over the twelve months ended {read.as_of}",
+                hint=f"{why}, and it does not tag what EBIT would be built from",
+            )
+    ebit, source = built
+    read.provenance["EBIT"] = replace(source, note=why)
+    read.warnings.append(
+        f"EBIT: {why}, so EBIT is pre-tax income before interest, investees' income "
+        "and other non-operating income, as far as those are tagged."
+    )
+    return ebit
 
 
 def _interest_expense(read: _Reader, *, annual_ok: bool = False) -> float | None:
@@ -1056,38 +1205,113 @@ def _capitalised_interest(read: _Reader, debt: float) -> float | None:
     return value
 
 
-def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
-    """EBIT as pre-tax income plus interest expense, for a filer that tags no operating income.
+def _after_costs(read: _Reader, revenue: float) -> list[float]:
+    """What the filer's own costs leave of revenue, by their total and by their lines.
+
+    Empty where it tags neither.
+    """
+    left = []
+    for ladders in ([tags.OPERATING_COSTS], tags.COST_LINES):
+        costs = [read.trailing(ladder) for ladder in ladders]
+        if all(source.tag for _, source in costs):
+            left.append(revenue - sum(cost for cost, _ in costs))
+    return left
+
+
+def _ebit_from_pretax(
+    read: _Reader, revenue: float
+) -> tuple[float, Provenance] | None:
+    """EBIT built up from pre-tax income, for a filer that tags no operating income.
 
     IBM is the case: it files income before tax and interest expense, and no
     OperatingIncomeLoss in any period. KLA filed it until 2015 and not since.
-    Adding interest back to pre-tax income is the textbook EBIT, and it carries
-    whatever the filer books between the operating line and tax, interest earned
-    on cash included, so the warning says so. A net interest figure is not added
-    back, since it is not the expense, and without both figures the refusal stands.
+    Interest goes back, and so does what is booked beside it: other non-operating
+    income, and the share of what investees made where pre-tax income has it. A net
+    interest figure is taken as filed. Otherwise the expense is added and the income
+    taken out, unless revenue less costs says that other income already holds it, as
+    KLA's does.
+
+    Where operating income is tagged this comes within a tenth of a point of revenue
+    of it in 336 of 636 trailing years. Pre-tax income plus interest expense, the
+    rule before, did in 60. Not every filer tags each of the lines, so the warning
+    says what may be left in. None without pre-tax income or any figure for interest.
     """
     pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
-    interest = _interest_expense(read)
-    interest_tag = read.tag("interest expense")
-    if pretax is None or interest is None or tags.is_net_interest(interest_tag):
-        raise missing
+    expense = _interest_expense(read)
+    if pretax is None or expense is None:
+        return None
     source = read.provenance["pre-tax income"]
-    read.provenance["EBIT"] = Provenance(
+    net = read.trailing(tags.INTEREST_NET)
+    added = [] if net[0] else [(expense, read.provenance["interest expense"])]
+    taken = [net, read.trailing(tags.OTHER_NONOPERATING_INCOME)]
+    if tags.PRETAX_BEFORE_INVESTEES not in source.tag:
+        taken.append(read.trailing(tags.INVESTEE_INCOME))
+
+    def struck() -> float:
+        return pretax + sum(v for v, _ in added) - sum(v for v, _ in taken)
+
+    if added and not _is_left(struck(), _after_costs(read, revenue), revenue):
+        taken.insert(0, read.trailing(tags.INTEREST_INCOME))
+    lines = [("+", *line) for line in added] + [("-", *line) for line in taken]
+    lines = [line for line in lines if line[1]]
+    return struck(), Provenance(
         concept="EBIT",
-        tag=f"{source.tag} + {interest_tag}",
-        method="derived: pre-tax income plus interest expense",
+        tag=" ".join([source.tag, *(f"{sign} {line.tag}" for sign, _, line in lines)]),
+        method="derived: pre-tax income before interest and other non-operating income",
         periods=source.periods,
         forms=source.forms,
-        filed=source.filed,
-        note="no OperatingIncomeLoss is filed in the last two years",
+        filed=max(line.filed for line in (source, *(line for *_, line in lines))),
         tags_tried=list(tags.EBIT),
     )
-    read.warnings.append(
-        "EBIT: the filer tags no recent operating income, so it is pre-tax income plus "
-        "interest expense, which also carries any other income or expense booked "
-        "below the operating line, interest earned on cash among it."
+
+
+def earlier_ebit(
+    facts: CompanyFacts, as_of: date, revenue: float, later: Provenance
+) -> tuple[float | None, Provenance]:
+    """EBIT for an earlier trailing year, read the way ``later`` was, in millions.
+
+    A change between two years is the business's only where both are read one way.
+    DXC tags the total of its segments in every year. Its costs left more than that in
+    the year to September 2021, so the tag stands, where the year before would be
+    built up from pre-tax income: a loss of 3,692mm for the 1,353mm it tags.
+    """
+    if not later.method.startswith("derived"):
+        value, source = facts.resolve_ttm("EBIT", tags.EBIT, as_of, required=False)
+        return (None if value is None else value / _MM), source
+    built = _ebit_from_pretax(_Reader(facts, as_of), revenue)
+    return built or (
+        None,
+        Provenance(
+            concept="EBIT",
+            tag=None,
+            method="unavailable",
+            tags_tried=list(tags.PRETAX_INCOME),
+        ),
     )
-    return pretax + interest
+
+
+def _gross_profit(read: _Reader, revenue: float) -> float | None:
+    """Gross profit as filed, or revenue less its cost where only the cost is filed.
+
+    Alphabet, Meta and Netflix give the cost and strike no subtotal. Where a filer
+    gives both, the two come to one figure in 280 of 289 trailing years.
+    """
+    filed = read.flow("gross profit", tags.GROSS_PROFIT, required=False)
+    cost, source = read.trailing(tags.WHOLE_COST_OF_REVENUE)
+    if filed is not None or cost <= 0:
+        return filed
+    earned = read.provenance["revenue"]
+    read.provenance["gross profit"] = Provenance(
+        concept="gross profit",
+        tag=f"{earned.tag} - {source.tag}",
+        method="derived: revenue less the cost of it",
+        periods=source.periods,
+        forms=source.forms,
+        filed=max(earned.filed, source.filed),
+        note="the filer tags no gross profit for these twelve months",
+        tags_tried=[*tags.GROSS_PROFIT, *tags.WHOLE_COST_OF_REVENUE],
+    )
+    return revenue - cost
 
 
 # How far outside the range the filer's own counts allow a trailing diluted
@@ -1286,7 +1510,8 @@ def build_financials(
     read = _Reader(facts, _balance_sheet_date(facts, ticker))
 
     revenue, read.provenance["revenue"] = facts.resolve_revenue(read.as_of)
-    ebit = _ebit(read)
+    revenue /= _MM
+    ebit = _ebit(read, revenue)
     owed = _financing(read)
 
     fin = Financials(
@@ -1294,8 +1519,8 @@ def build_financials(
         entity_name=facts.entity_name,
         cik=facts.cik,
         as_of=read.as_of,
-        revenue=revenue / _MM,
-        gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
+        revenue=revenue,
+        gross_profit=_gross_profit(read, revenue),
         ebit=ebit,
         da=_depreciation(read),
         sbc=read.flow(
@@ -1322,6 +1547,7 @@ def build_financials(
         ),
         cash=read.instant("cash and equivalents", tags.CASH),
         short_term_investments=_short_term_investments(read),
+        long_term_investments=_long_term_investments(read),
         straight_debt=owed.straight,
         convertible_debt=owed.convertible,
         operating_lease_liability=owed.operating_lease,

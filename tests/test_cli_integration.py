@@ -277,7 +277,7 @@ def test_the_comps_tables_print_their_peer_counts_as_whole_numbers(tmp_path):
     text = flat(result.output)
     assert " n 3 3 0 0 0 Min 7.4x 9.6x NM NM NM " in text
     assert " EV/Revenue 3 3,967 8.5x 24.1x " in text
-    assert " EV/Gross Profit 3 3,154 11.5x 32.3x " in text
+    assert " EV/Gross Profit 3 3,154 11.4x 32.3x " in text
 
 
 def test_the_peer_statistics_are_written_as_multiples(tmp_path):
@@ -290,9 +290,9 @@ def test_the_peer_statistics_are_written_as_multiples(tmp_path):
     result = runner.invoke(C.app, args)
     assert result.exit_code == 0, result.output
     text = flat(result.output)
-    assert " n 3 3 0 0 0 Min 7.4x 9.6x NM NM NM p25 8.5x 11.5x NM NM NM " in text
-    assert " Median 9.6x 13.3x NM NM NM " in text
-    assert " EV/Revenue 3 3,967 8.5x 24.1x 33,814 95,685 103.05 271.67 " in text
+    assert " n 3 3 0 0 0 Min 7.4x 9.6x NM NM NM p25 8.5x 11.4x NM NM NM " in text
+    assert " Median 9.6x 13.2x NM NM NM " in text
+    assert " EV/Revenue 3 3,967 8.5x 24.1x 33,778 95,633 102.95 271.53 " in text
 
 
 def test_the_implied_values_print_each_kind_of_figure_as_its_kind(tmp_path):
@@ -304,7 +304,7 @@ def test_the_implied_values_print_each_kind_of_figure_as_its_kind(tmp_path):
     result = runner.invoke(C.app, ["comps", "DIS", "--as-of", AS_OF, "-c", str(config)])
     assert result.exit_code == 0, result.output
     text = flat(result.output)
-    assert " EV/Revenue 3 98,861 8.5x 24.1x 842,739 2,384,715 446.98 1,313.87 " in text
+    assert " EV/Revenue 3 98,861 8.5x 24.1x 841,825 2,383,422 450.76 1,317.43 " in text
     # The peers' own prices are quoted the same way.
     assert " CRWD 207.80 212,535 " in text
 
@@ -449,7 +449,7 @@ def test_percentages_past_a_thousand_carry_a_separator(tmp_path):
     result = run_merger_command("-c", str(_config(tmp_path, MERGER_BODY)))
     assert result.exit_code == 0
     text = flat(result.output)
-    assert " Accretion / (dilution), % -1,238.2% -1,219.7% -1,198.3% " in text
+    assert " Accretion / (dilution), % -1,237.3% -1,218.9% -1,197.5% " in text
     assert not re.search(r"\d{4}\.\d%", text)
 
 
@@ -546,11 +546,11 @@ def test_no_lease_inclusive_value_is_printed_without_a_lease_liability(tmp_path)
     assert result.exit_code == 0, result.output
     text = flat(result.output)
     assert (
-        " EV excluding operating leases 235,893. No operating lease liability is "
+        " EV excluding operating leases 228,266. No operating lease liability is "
         "read at 2026-06-27, though 773mm of operating lease cost is, so there is "
         "no figure including them. "
     ) in text
-    assert "including 235,893" not in text
+    assert "including 228,266" not in text
 
     # A filer whose liability is read keeps both figures.
     text = flat(run_value("-c", config).output)

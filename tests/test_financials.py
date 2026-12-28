@@ -28,9 +28,11 @@ from techval.financials import (
     _depreciation,
     _diluted_shares,
     _ebit,
+    _gross_profit,
     _interest_expense,
     _run_controls,
     build_financials,
+    earlier_ebit,
 )
 
 from conftest import facts_payload, load_facts, load_payload, part_of_revenue_first
@@ -291,6 +293,106 @@ def test_securities_are_the_ones_current_assets_add_up_with(filed, held):
     """
     fin = _statements_with_debt(filed)
     assert fin.short_term_investments == pytest.approx(held)
+
+
+_LINE = "LongTermInvestments"
+_OTHER_LONG = "OtherLongTermInvestments"
+_LONG_SECURITIES = "MarketableSecuritiesNoncurrent"
+_LONG_DEBT = "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent"
+_LONG_BEFORE_INTEREST = (
+    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestNoncurrent"
+)
+_ASSOCIATES = "EquityMethodInvestments"
+_AFFILIATES = "InvestmentsInAffiliatesSubsidiariesAssociatesAndJointVentures"
+_PRIVATE = "EquitySecuritiesWithoutReadilyDeterminableFairValueAmount"
+
+
+def _non_current(total: float, current: float, property_: float, goodwill: float):
+    """The lines that say how much room is left for investments."""
+    return {
+        "Assets": total,
+        "AssetsCurrent": current,
+        "PropertyPlantAndEquipmentNet": property_,
+        "Goodwill": goodwill,
+    }
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        ({_LONG_SECURITIES: 84_118.0}, 84_118.0),
+        ({_LINE: 36_348.0, _ASSOCIATES: 12_000.0, _PRIVATE: 12_400.0}, 36_348.0),
+        ({_ASSOCIATES: 3_773.0, _PRIVATE: 3_812.0}, 7_585.0),
+        ({_LONG_DEBT: 2_043.0, _OTHER_LONG: 2_073.0}, 4_116.0),
+        ({_OTHER_LONG: 131_461.0, _PRIVATE: 124_259.0}, 131_461.0),
+        ({_LINE: 248.0, _LONG_BEFORE_INTEREST: 248.0}, 248.0),
+        ({_ASSOCIATES: -14.0}, 0.0),
+        ({}, 0.0),
+    ],
+    ids=[
+        "Apple June 2026",
+        "Microsoft June 2026",
+        "Uber June 2026",
+        "ServiceNow June 2026",
+        "Alphabet June 2026",
+        "Intuit July 2026",
+        "a stake below zero",
+        "none",
+    ],
+)
+def test_long_term_investments_are_the_most_one_way_of_splitting_them_gives(
+    filed, held
+):
+    """A line for all of them, one for each kind, or amounts in a note.
+
+    Microsoft's two stakes are parts of its line. Uber has no line, and its two add.
+    ServiceNow shows its securities and its stakes on a line each. Alphabet's shares
+    in private companies are most of its line, and Intuit's line is its securities.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.long_term_investments == pytest.approx(held)
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        (
+            {
+                **_non_current(6_938.384, 1_591.311, 2_608.438, 369.596),
+                _LINE: 2_551.367,
+                _AFFILIATES: 347.71,
+            },
+            347.71,
+        ),
+        (
+            {
+                **_non_current(23_988.0, 8_658.0, 1_641.0, 153.0),
+                "IntangibleAssetsNetExcludingGoodwill": 82.0,
+                _LONG_SECURITIES: 10_355.0,
+                _ASSOCIATES: 1_312.0,
+                _PRIVATE: 7_985.0,
+            },
+            11_667.0,
+        ),
+    ],
+    ids=["U.S. Cellular September 2015", "Uber December 2018"],
+)
+def test_long_term_investments_fit_beside_the_other_non_current_assets(filed, held):
+    """U.S. Cellular's line takes in its licences and goodwill, and has no room.
+
+    Nor has the sum of Uber's three: its shares in private companies, 7,985mm, were
+    inside the 10,355mm line. The most that does fit is what each balance sheet shows.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.long_term_investments == pytest.approx(held)
+
+
+def test_long_term_investments_name_every_tag_they_were_added_from():
+    fin = _statements_with_debt({_ASSOCIATES: 3_773.0, _PRIVATE: 3_812.0})
+    source = fin.provenance["long-term investments"]
+    assert source.tag == f"{_ASSOCIATES} + {_PRIVATE}"
+    assert source.periods == ["2026-06-30"]
+    assert source.filed == "2026-07-31"
 
 
 def _tie_out(fin: Financials) -> list[str]:
@@ -1901,15 +2003,252 @@ def test_pre_tax_income_is_read_across_its_two_tags():
 
 
 def test_a_filer_with_no_operating_income_tag_gets_ebit_from_pre_tax_income():
-    """IBM files income before tax and interest expense, and no OperatingIncomeLoss at all."""
+    """IBM files income before tax and interest expense, and never operating income.
+
+    Datadog does file it, and without it the figure comes back to within a dollar
+    in a thousand of its revenue. Its net interest has its other income in it.
+    """
     payload = load_payload("DDOG")
     whole = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
     stripped = copy.deepcopy(payload)
     del stripped["facts"]["us-gaap"]["OperatingIncomeLoss"]
     fin = build_financials("DDOG", facts=CompanyFacts(stripped, "DDOG"))
-    assert fin.ebit == pytest.approx(whole.pretax_income + whole.interest_expense)
-    assert fin.provenance["EBIT"].method == "derived: pre-tax income plus interest expense"
+    assert fin.ebit == pytest.approx(whole.ebit, abs=1e-3 * whole.revenue)
+    assert fin.provenance["EBIT"].method.startswith("derived: pre-tax income")
     assert any("tags no recent operating income" in w for w in fin.warnings)
+
+
+@pytest.mark.parametrize(
+    "revenue, filed, ebit",
+    [
+        # 21st Century Fox to June 2018, when 24,093mm of costs left 6,307mm
+        (
+            30400.0,
+            {
+                "CostsAndExpenses": 24093.0,
+                tags.PRETAX_INCOME[0]: 4410.0,
+                "InterestExpense": 1248.0,
+                "InvestmentIncomeInterest": 39.0,
+                "IncomeLossFromEquityMethodInvestments": -138.0,
+                "OtherNonoperatingIncomeExpense": -550.0,
+            },
+            6307.0,
+        ),
+        # Fox to June 2026: the net figure has the interest it earned in it
+        (
+            17126.0,
+            {
+                tags.PRETAX_INCOME[0]: 2278.0,
+                "InterestExpenseNonoperating": 401.0,
+                "InvestmentIncomeInterest": 127.0,
+                "InterestIncomeExpenseNonoperatingNet": -274.0,
+                "IncomeLossFromEquityMethodInvestments": -20.0,
+                "OtherNonoperatingIncomeExpense": -773.0,
+            },
+            3345.0,
+        ),
+        # Omnicom in 2024, whose pre-tax income is struck before its investees'.
+        # It tags 2,274.6mm of operating income too, left out here
+        (
+            15689.1,
+            {
+                tags.PRETAX_INCOME[1]: 2127.6,
+                "InterestExpense": 247.9,
+                "InvestmentIncomeInterest": 100.9,
+                "IncomeLossFromEquityMethodInvestments": 6.9,
+            },
+            2274.6,
+        ),
+        # KLA to June 2026: its other income has the interest it earned in it, as
+        # the three costs show
+        (
+            13579.476,
+            {
+                "CostOfRevenue": 5255.06,
+                "ResearchAndDevelopmentExpense": 1532.118,
+                "SellingGeneralAndAdministrativeExpense": 1131.518,
+                tags.PRETAX_INCOME[0]: 5605.925,
+                "InterestExpenseNonoperating": 284.44,
+                "InvestmentIncomeInterest": 177.055,
+                "OtherNonoperatingIncomeExpense": 229.585,
+            },
+            5660.78,
+        ),
+    ],
+    ids=["21st Century Fox", "Fox", "Omnicom", "KLA"],
+)
+def test_a_derived_ebit_holds_nothing_booked_below_the_operating_line(
+    revenue, filed, ebit
+):
+    """The bridge counts the cash and the stakes that earn this income."""
+    year = ("2017-07-01", "2018-06-30")
+    facts = facts_payload({tag: [(*year, v * 1e6)] for tag, v in filed.items()})
+    read = _Reader(CompanyFacts(facts, "X"), date(2018, 6, 30))
+    assert _ebit(read, revenue) == pytest.approx(ebit)
+    formula = read.provenance["EBIT"].tag.split()
+    assert formula[0] in tags.PRETAX_INCOME
+    assert set(formula[2::2]) <= set(filed)
+
+
+def _segments_total(filed: dict[str, float], year: tuple[str, str], revenue: float):
+    """The EBIT read from a year's figures, and the reader that read it."""
+    rows = {tag: [(*year, v * 1e6)] for tag, v in filed.items()}
+    read = _Reader(CompanyFacts(facts_payload(rows), "X"), date.fromisoformat(year[1]))
+    return _ebit(read, revenue), read
+
+
+_DXC = {
+    "Revenues": 12644.0,
+    "CostsAndExpenses": 12326.0,
+    "OperatingIncomeLoss": 970.0,
+    tags.PRETAX_INCOME[0]: 318.0,
+    "InterestExpense": 216.0,
+    "InterestIncomeOperating": 181.0,
+}
+
+
+@pytest.mark.parametrize(
+    "filed, year, ebit",
+    [
+        # Disney's 13,832mm of revenue less costs, less 819mm of restructuring,
+        # is 13,013mm too
+        (
+            {
+                "Revenues": 94425.0,
+                "CostsAndExpenses": 80593.0,
+                "OperatingIncomeLoss": 17551.0,
+                tags.PRETAX_INCOME[0]: 12003.0,
+                "InterestExpense": -1812.0,
+                "InvestmentIncomeNet": 246.0,
+                "InterestIncomeExpenseNonoperatingNet": -1305.0,
+                "IncomeLossFromEquityMethodInvestments": 295.0,
+            },
+            ("2024-09-29", "2025-09-27"),
+            13013.0,
+        ),
+        # DXC, whose costs have its interest in them
+        (_DXC, ("2025-04-01", "2026-03-31"), 353.0),
+    ],
+    ids=["Disney", "DXC"],
+)
+def test_the_total_of_the_segments_is_not_the_companys_operating_income(
+    filed, year, ebit
+):
+    """It is struck before corporate costs, so revenue less costs leaves less."""
+    got, read = _segments_total(filed, year, filed["Revenues"])
+    assert got == pytest.approx(ebit)
+    assert read.provenance["EBIT"].method.startswith("derived: pre-tax income")
+    assert f"{filed['OperatingIncomeLoss']:,.0f}mm" in read.warnings[0]
+    assert "total of its segments" in read.warnings[0]
+
+
+def test_a_total_of_the_segments_with_no_pretax_income_beside_it_is_refused():
+    """Perspecta, once part of DXC, tags such a total and no pre-tax income."""
+    filed = {tag: v for tag, v in _DXC.items() if tag != tags.PRETAX_INCOME[0]}
+    with pytest.raises(MissingDataError, match="total of its segments"):
+        _segments_total(filed, ("2025-04-01", "2026-03-31"), 12644.0)
+
+
+def test_one_period_over_its_bound_leaves_operating_income_as_tagged():
+    """Crown Castle booked 362mm of other income beside its costs in late 2020. In
+    the six periods before, its operating income is revenue less costs."""
+    filed = {
+        "Revenues": [5763, 1421, 1440, 2861, 1486, 4347, 5840],
+        "CostsAndExpenses": [4204, 1057, 1057, 2113, 1052, 3166, 4339],
+        "OperatingIncomeLoss": [1559, 364, 383, 748, 434, 1181, 1863],
+        tags.PRETAX_INCOME[1]: [881, 190, 206, 397, 168, 564, 1076],
+        "InterestExpenseDebt": [683, 175, 178, 353, 168, 521, 689],
+    }
+    periods = [
+        ("2019-01-01", "2019-12-31"),
+        ("2020-01-01", "2020-03-31"),
+        ("2020-04-01", "2020-06-30"),
+        ("2020-01-01", "2020-06-30"),
+        ("2020-07-01", "2020-09-30"),
+        ("2020-01-01", "2020-09-30"),
+        ("2020-01-01", "2020-12-31"),
+    ]
+    rows = {
+        tag: [(*period, val * 1e6) for period, val in zip(periods, vals, strict=True)]
+        for tag, vals in filed.items()
+    }
+    read = _Reader(CompanyFacts(facts_payload(rows), "X"), date(2020, 12, 31))
+    assert _ebit(read, 5840.0) == pytest.approx(1863.0)
+    assert not read.warnings
+
+
+def test_an_earlier_years_ebit_is_read_the_way_the_later_ones_was():
+    """DXC tags the total of its segments in every year. Its costs left more than that
+    in the year to September 2021, so the tag stands. They left a loss the year before,
+    which on its own would be built up from pre-tax income."""
+    now, before = ("2020-10-01", "2021-09-30"), ("2019-10-01", "2020-09-30")
+    filed = {
+        "Revenues": (16_841, 18_892),
+        "CostsAndExpenses": (15_480, 22_858),
+        "OperatingIncomeLoss": (1_307, 1_353),
+        tags.PRETAX_BEFORE_INVESTEES: (1_361, -3_966),
+        "InterestExpense": (282, 390),
+        "InterestIncomeOperating": (86, 116),
+    }
+    rows = {
+        tag: [(*now, a * 1e6), (*before, b * 1e6)] for tag, (a, b) in filed.items()
+    }
+    facts = CompanyFacts(facts_payload(rows), "DXC")
+    later, earlier = date(2021, 9, 30), date(2020, 9, 30)
+    read = _Reader(facts, later)
+    assert _ebit(read, 16_841.0) == 1_307
+    tagged = read.provenance["EBIT"]
+    assert earlier_ebit(facts, earlier, 18_892.0, tagged)[0] == 1_353
+
+    built = replace(tagged, method="derived: from pre-tax income")
+    value, source = earlier_ebit(facts, earlier, 18_892.0, built)
+    assert value == -3_966 + 390 - 116 == -3_692
+    assert source.method.startswith("derived")
+
+
+def test_an_earlier_year_with_nothing_to_build_ebit_from_is_left_out():
+    """DXC tags 1,702mm for the year to September 2017 and no pre-tax income covers it,
+    so there is nothing to set beside the figure built for the year after."""
+    year = ("2016-10-01", "2017-09-30")
+    rows = {"Revenues": [(*year, 14_495e6)], "OperatingIncomeLoss": [(*year, 1_702e6)]}
+    facts = CompanyFacts(facts_payload(rows), "DXC")
+    _, tagged = facts.resolve_ttm("EBIT", tags.EBIT, date(2017, 9, 30))
+    built = replace(tagged, method="derived: from pre-tax income")
+    value, source = earlier_ebit(facts, date(2017, 9, 30), 14_495.0, built)
+    assert value is None
+    assert source.tag is None
+
+
+def _without_gross_profit(ticker: str) -> CompanyFacts:
+    payload = copy.deepcopy(load_payload(ticker))
+    del payload["facts"]["us-gaap"]["GrossProfit"]
+    return CompanyFacts(payload, ticker)
+
+
+def test_gross_profit_is_built_where_only_the_cost_of_revenue_is_filed():
+    """Alphabet, Meta and Netflix file the cost and no gross profit. Zscaler files
+    both, so what is built has to come to what it filed."""
+    filed = build_financials("ZS", facts=load_facts("ZS"))
+    built = build_financials("ZS", facts=_without_gross_profit("ZS"))
+    assert filed.provenance["gross profit"].tag == "GrossProfit"
+    assert built.gross_profit == pytest.approx(filed.gross_profit) == 2_574.894
+    source = built.provenance["gross profit"]
+    assert source.tag == f"{built.provenance['revenue'].tag} - CostOfRevenue"
+    assert source.method == "derived: revenue less the cost of it"
+    assert source.filed == filed.provenance["gross profit"].filed
+
+
+def test_the_cost_of_goods_and_services_alone_gives_no_gross_profit():
+    """The tag leaves out what other revenue costs. It is 113mm of Crown Castle's
+    costs for 2025, on 4,264mm of revenue that is mostly rent."""
+    year = ("2025-01-01", "2025-12-31")
+    filed = {
+        "Revenues": [(*year, 4264e6)],
+        "CostOfGoodsAndServicesSold": [(*year, 113e6)],
+    }
+    read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2025, 12, 31))
+    assert _gross_profit(read, 4264.0) is None
+    assert read.provenance["gross profit"].tag is None
 
 
 def test_operating_income_that_is_filed_but_cannot_be_tiled_is_still_refused():
@@ -1928,7 +2267,7 @@ def test_a_filer_that_stopped_tagging_operating_income_gets_it_derived_too():
     rows = lapsed["facts"]["us-gaap"]["OperatingIncomeLoss"]["units"]["USD"]
     lapsed["facts"]["us-gaap"]["OperatingIncomeLoss"]["units"]["USD"] = [r for r in rows if r["end"] < "2024-01-01"]
     fin = build_financials("DDOG", facts=CompanyFacts(lapsed, "DDOG"))
-    assert fin.provenance["EBIT"].method == "derived: pre-tax income plus interest expense"
+    assert fin.provenance["EBIT"].method.startswith("derived: pre-tax income")
 
 
 def _without_diluted(loss: bool):
@@ -2472,7 +2811,7 @@ def test_a_derived_ebit_takes_no_interest_from_another_year():
     }
     read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2013, 6, 30))
     with pytest.raises(MissingDataError, match="EBIT"):
-        _ebit(read)
+        _ebit(read, 40_000.0)
 
 
 @pytest.mark.parametrize(
@@ -2533,7 +2872,16 @@ def _no_operating_income() -> CompanyFacts:
     ("ticker", "facts", "about"),
     [
         ("CRWD", lambda: load_facts("CRWD"), "share split"),
-        ("VZ", lambda: load_facts("VZ"), "tie-out"),
+        (
+            "TEST",
+            lambda: _facts_with_debt(
+                {
+                    "AssetsCurrent": [("2026-06-30", 59_995e6)],
+                    "CashAndCashEquivalentsAtCarryingValue": [("2026-06-30", 6_977e6)],
+                }
+            ),
+            "tie-out",
+        ),
         (
             "VZ",
             lambda: load_facts("VZ", knowledge_date=date(2026, 3, 1)),

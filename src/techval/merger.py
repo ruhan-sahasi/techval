@@ -176,10 +176,17 @@ class Consideration:
     # Convertible notes the offer converts: the bridge at the offer price carries
     # them as equity, so the price buys their shares and no liability survives.
     convertible_converted: float = 0.0
+    # Its securities and stakes outside current assets. They come with the equity,
+    # so they are off the enterprise price, and they are no part of its net debt.
+    target_investments: float = 0.0
 
     @property
     def target_net_debt(self) -> float:
-        return self.enterprise_purchase_price - self.equity_purchase_price
+        return (
+            self.enterprise_purchase_price
+            - self.equity_purchase_price
+            + self.target_investments
+        )
 
     def rows(self) -> list[tuple[str, float]]:
         assumed = (
@@ -199,6 +206,10 @@ class Consideration:
         ) + (
             [("  prepayment premium paid on them", self.refinancing_premium_paid)]
             if self.refinancing_premium_paid
+            else []
+        ) + (
+            [("- Target long-term investments acquired", -self.target_investments)]
+            if self.target_investments
             else []
         ) + [
             ("Enterprise purchase price", self.enterprise_purchase_price),
@@ -565,7 +576,9 @@ def _net_debt(bridge: EVBridge) -> float:
     Written out rather than taken from ``bridge.net_debt`` so the reader can see
     which claims are being assumed. It reproduces that property by construction,
     including the bridge's convertible and operating lease decisions, so a
-    purchase price here and an enterprise value elsewhere are reconcilable.
+    purchase price here and an enterprise value elsewhere are reconcilable. It is
+    what leverage is quoted on, so long-term investments are not in it: a stake in
+    another company does not repay a loan.
     """
     return (
         bridge.straight_debt
@@ -734,7 +747,11 @@ def build_consideration(
         )
 
     equity_purchase_price = offer_price * (tgt_fin.diluted_shares + bought)
-    enterprise_purchase_price = equity_purchase_price + _net_debt(tgt_bridge)
+    enterprise_purchase_price = (
+        equity_purchase_price
+        + _net_debt(tgt_bridge)
+        - tgt_bridge.long_term_investments
+    )
 
     pct_cash = m.pct_cash
     pct_stock = 1.0 - pct_cash
@@ -801,6 +818,7 @@ def build_consideration(
         target_debt_repaid=repaid,
         refinancing_premium_paid=premium_paid,
         convertible_converted=converted,
+        target_investments=tgt_bridge.long_term_investments,
     )
 
 
@@ -1563,6 +1581,9 @@ def _target_book_equity(
     its current leg cannot be told apart, current liabilities are taken whole,
     and the note says that much of the borrowing is deducted twice.
 
+    Its securities and stakes outside current assets are in it, since the price
+    buys them and the enterprise price is struck net of them.
+
     Non-current operating assets are absent for the same reason as the leases:
     property, existing goodwill and intangibles, and capitalised commissions are
     not carried here. That understates book equity, which overstates the excess,
@@ -1598,7 +1619,8 @@ def _target_book_equity(
     # their shares, so deducting them as a liability too would count the claim
     # twice and push their principal into goodwill.
     borrowings = tgt_fin.total_debt_ex_leases - converted
-    book = working - borrowings - tgt_fin.nci - tgt_fin.preferred
+    investments = tgt_fin.long_term_investments
+    book = working + investments - borrowings - tgt_fin.nci - tgt_fin.preferred
     inside = (
         f", after taking back out the {financing:,.0f}mm of current debt and leases "
         "inside current liabilities so that a borrowing is deducted once and a lease "
@@ -1625,6 +1647,11 @@ def _target_book_equity(
         )
         if round(amount)
     ]
+    held = (
+        f" and {investments:,.0f}mm of long-term investments"
+        if round(investments)
+        else ""
+    )
     less = (
         f" less {listed(deducted)}"
         if deducted
@@ -1632,7 +1659,7 @@ def _target_book_equity(
     )
     notes.append(
         f"Book equity acquired of {book:,.0f}mm is working capital of "
-        f"{working:,.0f}mm{less}{inside}.{kept} Lease liabilities are left "
+        f"{working:,.0f}mm{held}{less}{inside}.{kept} Lease liabilities are left "
         "out because their right-of-use assets are not carried here and deducting "
         "one side alone would invent goodwill; non-current operating assets are "
         "missing for the same reason. Book equity is therefore understated and "
