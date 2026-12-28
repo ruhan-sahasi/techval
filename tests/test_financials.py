@@ -222,6 +222,77 @@ def test_short_term_investments_are_read_under_their_widest_name(filed, held):
     assert fin.short_term_investments == pytest.approx(held)
 
 
+def _current(total: float, cash: float, receivables: float, other: float) -> dict:
+    """The lines of current assets every one of these filers has."""
+    return {
+        "AssetsCurrent": total,
+        "CashAndCashEquivalentsAtCarryingValue": cash,
+        "AccountsReceivableNetCurrent": receivables,
+        "PrepaidExpenseAndOtherAssetsCurrent": other,
+    }
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        (
+            {
+                **_current(197_412.0, 22_443.0, 63_059.0, 3_409.0),
+                "InventoryNet": 31_575.0,
+                "AvailableForSaleSecuritiesDebtSecurities": 46_900.0,
+                "DebtSecuritiesCurrent": 34_143.0,
+                "EquitySecuritiesFvNi": 42_783.0,
+            },
+            76_926.0,
+        ),
+        (
+            {
+                **_current(8_395.145, 1_539.457, 528.237, 149.374),
+                "PrepaidExpenseCurrent": 129.49,
+                "CapitalizedContractCostNetCurrent": 197.502,
+                "AvailableForSaleSecuritiesDebtSecurities": 5_980.575,
+            },
+            5_980.575,
+        ),
+        (
+            {
+                **_current(645.279, 287.239, 119.909, 14.86),
+                "InventoryNet": 66.142,
+                "AvailableForSaleSecuritiesDebtSecurities": 157.129,
+                _IN_DEBT: 351.336,
+            },
+            157.129,
+        ),
+        ({**_current(6_728.0, 2_834.0, 2_657.0, 584.0), "Investments": 1_293.0}, 0.0),
+        (
+            {
+                **_current(26_335.0, 7_661.0, 13_955.0, 4_718.0),
+                "ShortTermInvestments": 17.0,
+            },
+            17.0,
+        ),
+    ],
+    ids=[
+        "NVIDIA July 2026",
+        "Zoom July 2024",
+        "Integrated Device Technology December 2018",
+        "Discovery June 2021",
+        "Comcast June 2026",
+    ],
+)
+def test_securities_are_the_ones_current_assets_add_up_with(filed, held):
+    """The name of the tag does not say whether they are current. The sum does.
+
+    NVIDIA and Zoom tag theirs under no name that says so. The one name of
+    Integrated Device Technology's that does also holds securities it counts as
+    cash. Discovery's investments are not current: there is 653mm of room for them.
+    Comcast's 17mm is, inside its other current assets, so the sum is no case
+    against it.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.short_term_investments == pytest.approx(held)
+
+
 def test_absent_concept_defaults_to_zero_and_says_so(ddog):
     """Datadog has no non-controlling interest, and zero is the right reading."""
     assert ddog.nci == 0.0

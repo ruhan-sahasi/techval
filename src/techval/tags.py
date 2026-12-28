@@ -263,6 +263,45 @@ SHORT_TERM_INVESTMENTS = [
     "OtherShortTermInvestments",
 ]
 
+# Securities under names that do not say whether they are current. Some filers put
+# the line on the balance sheet under one of these and others put all they hold, so
+# a figure here is read only where current assets add up with it.
+SECURITIES_OF_ANY_TERM = [
+    "MarketableSecurities",
+    "AvailableForSaleSecuritiesDebtSecurities",
+    "AvailableForSaleSecurities",
+    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
+    "Investments",
+    Kinds("DebtSecuritiesCurrent", "EquitySecuritiesFvNi"),
+]
+
+# The other lines of current assets, each by the names it goes by, the whole first.
+CURRENT_LINES = [
+    (
+        "ReceivablesNetCurrent",
+        "AccountsNotesAndLoansReceivableNetCurrent",
+        "AccountsReceivableNetCurrent",
+        "AccountsAndOtherReceivablesNetCurrent",
+    ),
+    ("InventoryNet",),
+    ("PrepaidExpenseAndOtherAssetsCurrent", "OtherAssetsCurrent"),
+    ("DeferredTaxAssetsNetCurrent",),
+    ("NontradeReceivablesCurrent",),
+    ("FundsHeldForClients",),
+    ("SettlementAssetsCurrent",),
+    ("AssetsOfDisposalGroupIncludingDiscontinuedOperationCurrent",),
+]
+
+# Lines of their own at some filers, and at others a part of a line above.
+CURRENT_LINES_OR_PARTS = [
+    "PrepaidExpenseCurrent",
+    "NotesAndLoansReceivableNetCurrent",
+    "IncomeTaxesReceivable",
+    "RestrictedCashCurrent",
+    "CapitalizedContractCostNetCurrent",
+    "DeferredCostsCurrent",
+]
+
 RECEIVABLES = [
     "AccountsReceivableNetCurrent",
     "ReceivablesNetCurrent",
@@ -605,6 +644,14 @@ DEFERRED_REVENUE_NONCURRENT = [
 # retired concept costs a missing row; there it costs an enterprise value that
 # looks right and is not.
 RETIRED_BUT_KEPT: dict[str, str] = {
+    "AvailableForSaleSecurities": (
+        "debt and equity securities together, which ASU 2016-01 split in 2018. "
+        "Twitter's 2,111mm at the end of 2014 is under it alone"
+    ),
+    "DeferredTaxAssetsNetCurrent": (
+        "a line of current assets until ASU 2015-17 made all deferred tax "
+        "non-current. Without it current assets before 2018 do not add up"
+    ),
     "SalesRevenueNet": (
         "the pre-ASC-606 top line, last used in the universe at 2018-12-31. A "
         "run dated before the 2019 adoption resolves revenue on this and on "

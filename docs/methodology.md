@@ -94,6 +94,14 @@ In the cache, 147 balance sheets give two tags at different amounts and have cur
 assets that can be added up. With the debt securities ranked first 69 of them added
 up, and with the widest name first all 147 do.
 
+Other filers put the line under a name that does not say it is current. NVIDIA's
+securities were 76,926mm in July 2026 and Zoom's 5,981mm in July 2024, and the ladder
+found nothing at either. Elsewhere the same names cover everything a filer holds, so
+one of them is read only where current assets add up with it, once cash, receivables,
+inventory and the other lines are out. That test is strict. On the 3,232 balance
+sheets that add up with the figure the ladder finds, the filers tag 1,666 other
+amounts under these names, and none of those adds up.
+
 ### 2.2 Absence means two different things
 
 A concept can be missing because the filer has none of it, or because the engine

@@ -684,6 +684,50 @@ def _financing(read: _Reader) -> _Financing:
     )
 
 
+def _left_for_securities(read: _Reader) -> list[float]:
+    """What the other lines of current assets leave, however they are added up.
+
+    A tag does not say whether it is a line of the balance sheet or a part of one,
+    so the lines that are parts at some filers are taken out and left in.
+    """
+    total = read.filed(tags.CURRENT_ASSETS)
+    if total is None:
+        return []
+    lines = [read.filed(ladder) or 0.0 for ladder in (tags.CASH, *tags.CURRENT_LINES)]
+    left = [total - sum(lines)]
+    for tag in tags.CURRENT_LINES_OR_PARTS:
+        part = read.filed([tag])
+        if part:
+            left += [amount - part for amount in left]
+    return left
+
+
+def _short_term_investments(read: _Reader) -> float:
+    """The securities among current assets, by the figure that makes those add up.
+
+    NVIDIA's 76,926mm and Zoom's 5,981mm were filed under names that do not say
+    they are current, which other filers use for all they hold. Where current assets
+    add up with one of those and not with the ladder's figure, it is the line.
+    """
+    concept = "short-term investments"
+    held = read.balance(concept, tags.SHORT_TERM_INVESTMENTS)
+    left = _left_for_securities(read)
+    slack = 1e-4 * (read.filed(tags.CURRENT_ASSETS) or 0.0)
+
+    def adds_up(value: float) -> bool:
+        return any(abs(value - amount) <= slack for amount in left)
+
+    if adds_up(held):
+        return held
+    for rung in tags.SECURITIES_OF_ANY_TERM:
+        other = read.filed([rung])
+        if other and adds_up(other):
+            read.balance(concept, [rung])
+            read.provenance[concept].note = "current assets add up with this figure"
+            return other
+    return held
+
+
 def _outside_equity(read: _Reader, nci: float) -> float | None:
     """What the balance sheet holds between its liabilities and its equity.
 
@@ -1170,9 +1214,7 @@ def build_financials(
             "basic shares", tags.BASIC_SHARES, kind="average", required=False
         ),
         cash=read.instant("cash and equivalents", tags.CASH),
-        short_term_investments=read.balance(
-            "short-term investments", tags.SHORT_TERM_INVESTMENTS
-        ),
+        short_term_investments=_short_term_investments(read),
         straight_debt=owed.straight,
         convertible_debt=owed.convertible,
         operating_lease_liability=owed.operating_lease,
