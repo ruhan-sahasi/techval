@@ -335,6 +335,16 @@ class _Reader:
         )
         return None if value is None else value / _MM
 
+    def trailing(self, ladder: Sequence[str]) -> tuple[float, Provenance]:
+        """A trailing year to build another figure from, which leaves no line.
+
+        Zero where not filed, and the source then names no tag.
+        """
+        value, source = self.facts.resolve_ttm(
+            "flow", ladder, self.as_of, required=False
+        )
+        return (value or 0.0) / _MM, source
+
     def tag(self, concept: str) -> str | None:
         """The tag a figure already read came from, None where nothing reports it."""
         return self.provenance[concept].tag
@@ -993,7 +1003,7 @@ def _capital_expenditure(read: _Reader) -> float | None:
     )
 
 
-def _ebit(read: _Reader) -> float:
+def _ebit(read: _Reader, revenue: float) -> float:
     """Operating income as tagged, or derived for a filer that does not tag it.
 
     Only a filer that has stopped tagging it, or never did, gets it derived. One
@@ -1004,7 +1014,7 @@ def _ebit(read: _Reader) -> float:
     except MissingDataError as missing:
         if read.still_tags(tags.EBIT):
             raise
-        return _ebit_from_pretax(read, missing)
+        return _ebit_from_pretax(read, revenue, missing)
 
 
 def _interest_expense(read: _Reader, *, annual_ok: bool = False) -> float | None:
@@ -1056,38 +1066,72 @@ def _capitalised_interest(read: _Reader, debt: float) -> float | None:
     return value
 
 
-def _ebit_from_pretax(read: _Reader, missing: MissingDataError) -> float:
-    """EBIT as pre-tax income plus interest expense, for a filer that tags no operating income.
+def _after_costs(read: _Reader, revenue: float) -> list[float]:
+    """What the filer's own costs leave of revenue, by their total and by their lines.
+
+    Empty where it tags neither.
+    """
+    left = []
+    for ladders in ([tags.TOTAL_COSTS], tags.COST_LINES):
+        costs = [read.trailing(ladder) for ladder in ladders]
+        if all(source.tag for _, source in costs):
+            left.append(revenue - sum(cost for cost, _ in costs))
+    return left
+
+
+def _ebit_from_pretax(
+    read: _Reader, revenue: float, missing: MissingDataError
+) -> float:
+    """EBIT built up from pre-tax income, for a filer that tags no operating income.
 
     IBM is the case: it files income before tax and interest expense, and no
     OperatingIncomeLoss in any period. KLA filed it until 2015 and not since.
-    Adding interest back to pre-tax income is the textbook EBIT, and it carries
-    whatever the filer books between the operating line and tax, interest earned
-    on cash included, so the warning says so. A net interest figure is not added
-    back, since it is not the expense, and without both figures the refusal stands.
+    Interest goes back, and so does what is booked beside it: other non-operating
+    income, and the share of what investees made where pre-tax income has it. A net
+    interest figure is taken as filed. Otherwise the expense is added and the income
+    taken out, unless revenue less costs says that other income already holds it, as
+    KLA's does.
+
+    Where operating income is tagged this comes within a tenth of a point of revenue
+    of it in 336 of 636 trailing years. Pre-tax income plus interest expense, the
+    rule before, did in 60. Not every filer tags each of the lines, so the warning
+    says what may be left in. Without pre-tax income or any figure for interest the
+    refusal stands.
     """
     pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
-    interest = _interest_expense(read)
-    interest_tag = read.tag("interest expense")
-    if pretax is None or interest is None or tags.is_net_interest(interest_tag):
+    expense = _interest_expense(read)
+    if pretax is None or expense is None:
         raise missing
     source = read.provenance["pre-tax income"]
+    net = read.trailing(tags.INTEREST_NET)
+    added = [] if net[0] else [(expense, read.provenance["interest expense"])]
+    taken = [net, read.trailing(tags.OTHER_NONOPERATING_INCOME)]
+    if tags.PRETAX_BEFORE_INVESTEES not in source.tag:
+        taken.append(read.trailing(tags.INVESTEE_INCOME))
+
+    def struck() -> float:
+        return pretax + sum(v for v, _ in added) - sum(v for v, _ in taken)
+
+    if added and not _is_left(struck(), _after_costs(read, revenue), revenue):
+        taken.insert(0, read.trailing(tags.INTEREST_INCOME))
+    lines = [("+", *line) for line in added] + [("-", *line) for line in taken]
+    lines = [line for line in lines if line[1]]
     read.provenance["EBIT"] = Provenance(
         concept="EBIT",
-        tag=f"{source.tag} + {interest_tag}",
-        method="derived: pre-tax income plus interest expense",
+        tag=" ".join([source.tag, *(f"{sign} {line.tag}" for sign, _, line in lines)]),
+        method="derived: pre-tax income before interest and other non-operating income",
         periods=source.periods,
         forms=source.forms,
-        filed=source.filed,
+        filed=max(line.filed for line in (source, *(line for *_, line in lines))),
         note="no OperatingIncomeLoss is filed in the last two years",
         tags_tried=list(tags.EBIT),
     )
     read.warnings.append(
-        "EBIT: the filer tags no recent operating income, so it is pre-tax income plus "
-        "interest expense, which also carries any other income or expense booked "
-        "below the operating line, interest earned on cash among it."
+        "EBIT: the filer tags no recent operating income, so it is pre-tax income "
+        "before interest, investees' income and other non-operating income, as far as "
+        "the filer tags them."
     )
-    return pretax + interest
+    return struck()
 
 
 # How far outside the range the filer's own counts allow a trailing diluted
@@ -1286,7 +1330,8 @@ def build_financials(
     read = _Reader(facts, _balance_sheet_date(facts, ticker))
 
     revenue, read.provenance["revenue"] = facts.resolve_revenue(read.as_of)
-    ebit = _ebit(read)
+    revenue /= _MM
+    ebit = _ebit(read, revenue)
     owed = _financing(read)
 
     fin = Financials(
@@ -1294,7 +1339,7 @@ def build_financials(
         entity_name=facts.entity_name,
         cik=facts.cik,
         as_of=read.as_of,
-        revenue=revenue / _MM,
+        revenue=revenue,
         gross_profit=read.flow("gross profit", tags.GROSS_PROFIT, required=False),
         ebit=ebit,
         da=_depreciation(read),

@@ -1901,15 +1901,91 @@ def test_pre_tax_income_is_read_across_its_two_tags():
 
 
 def test_a_filer_with_no_operating_income_tag_gets_ebit_from_pre_tax_income():
-    """IBM files income before tax and interest expense, and no OperatingIncomeLoss at all."""
+    """IBM files income before tax and interest expense, and never operating income.
+
+    Datadog does file it, and without it the figure comes back to within a dollar
+    in a thousand of its revenue. Its net interest has its other income in it.
+    """
     payload = load_payload("DDOG")
     whole = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
     stripped = copy.deepcopy(payload)
     del stripped["facts"]["us-gaap"]["OperatingIncomeLoss"]
     fin = build_financials("DDOG", facts=CompanyFacts(stripped, "DDOG"))
-    assert fin.ebit == pytest.approx(whole.pretax_income + whole.interest_expense)
-    assert fin.provenance["EBIT"].method == "derived: pre-tax income plus interest expense"
+    assert fin.ebit == pytest.approx(whole.ebit, abs=1e-3 * whole.revenue)
+    assert fin.provenance["EBIT"].method.startswith("derived: pre-tax income")
     assert any("tags no recent operating income" in w for w in fin.warnings)
+
+
+@pytest.mark.parametrize(
+    "revenue, filed, ebit",
+    [
+        # 21st Century Fox to June 2018, when 24,093mm of costs left 6,307mm
+        (
+            30400.0,
+            {
+                "CostsAndExpenses": 24093.0,
+                tags.PRETAX_INCOME[0]: 4410.0,
+                "InterestExpense": 1248.0,
+                "InvestmentIncomeInterest": 39.0,
+                "IncomeLossFromEquityMethodInvestments": -138.0,
+                "OtherNonoperatingIncomeExpense": -550.0,
+            },
+            6307.0,
+        ),
+        # Fox to June 2026: the net figure has the interest it earned in it
+        (
+            17126.0,
+            {
+                tags.PRETAX_INCOME[0]: 2278.0,
+                "InterestExpenseNonoperating": 401.0,
+                "InvestmentIncomeInterest": 127.0,
+                "InterestIncomeExpenseNonoperatingNet": -274.0,
+                "IncomeLossFromEquityMethodInvestments": -20.0,
+                "OtherNonoperatingIncomeExpense": -773.0,
+            },
+            3345.0,
+        ),
+        # Omnicom in 2024, whose pre-tax income is struck before its investees'.
+        # It tags 2,274.6mm of operating income too, left out here
+        (
+            15689.1,
+            {
+                tags.PRETAX_INCOME[1]: 2127.6,
+                "InterestExpense": 247.9,
+                "InvestmentIncomeInterest": 100.9,
+                "IncomeLossFromEquityMethodInvestments": 6.9,
+            },
+            2274.6,
+        ),
+        # KLA to June 2026: its other income has the interest it earned in it, as
+        # the three costs show
+        (
+            13579.476,
+            {
+                "CostOfRevenue": 5255.06,
+                "ResearchAndDevelopmentExpense": 1532.118,
+                "SellingGeneralAndAdministrativeExpense": 1131.518,
+                tags.PRETAX_INCOME[0]: 5605.925,
+                "InterestExpenseNonoperating": 284.44,
+                "InvestmentIncomeInterest": 177.055,
+                "OtherNonoperatingIncomeExpense": 229.585,
+            },
+            5660.78,
+        ),
+    ],
+    ids=["21st Century Fox", "Fox", "Omnicom", "KLA"],
+)
+def test_a_derived_ebit_holds_nothing_booked_below_the_operating_line(
+    revenue, filed, ebit
+):
+    """The bridge counts the cash and the stakes that earn this income."""
+    year = ("2017-07-01", "2018-06-30")
+    facts = facts_payload({tag: [(*year, v * 1e6)] for tag, v in filed.items()})
+    read = _Reader(CompanyFacts(facts, "X"), date(2018, 6, 30))
+    assert _ebit(read, revenue) == pytest.approx(ebit)
+    formula = read.provenance["EBIT"].tag.split()
+    assert formula[0] in tags.PRETAX_INCOME
+    assert set(formula[2::2]) <= set(filed)
 
 
 def test_operating_income_that_is_filed_but_cannot_be_tiled_is_still_refused():
@@ -1928,7 +2004,7 @@ def test_a_filer_that_stopped_tagging_operating_income_gets_it_derived_too():
     rows = lapsed["facts"]["us-gaap"]["OperatingIncomeLoss"]["units"]["USD"]
     lapsed["facts"]["us-gaap"]["OperatingIncomeLoss"]["units"]["USD"] = [r for r in rows if r["end"] < "2024-01-01"]
     fin = build_financials("DDOG", facts=CompanyFacts(lapsed, "DDOG"))
-    assert fin.provenance["EBIT"].method == "derived: pre-tax income plus interest expense"
+    assert fin.provenance["EBIT"].method.startswith("derived: pre-tax income")
 
 
 def _without_diluted(loss: bool):
@@ -2472,7 +2548,7 @@ def test_a_derived_ebit_takes_no_interest_from_another_year():
     }
     read = _Reader(CompanyFacts(facts_payload(filed), "X"), date(2013, 6, 30))
     with pytest.raises(MissingDataError, match="EBIT"):
-        _ebit(read)
+        _ebit(read, 40_000.0)
 
 
 @pytest.mark.parametrize(

@@ -213,6 +213,21 @@ left beside a separate line for the amortisation of acquired intangibles.
 year, even a year that is not the trailing one, and the provenance record says
 what it may leave out.
 
+A few filers tag no operating income. IBM's income statement has no such line, and
+KLA last tagged one in 2015. Their EBIT is built up from pre-tax income. Interest
+goes back, and other non-operating income and the share of what investees made come
+out, because the bridge counts the cash and the stakes that earn them. A net interest
+figure is used as filed. Where the expense and the income are tagged apart the income
+comes out as well, unless the filer's costs show that its other income already holds
+it. KLA's does: in the year to June 2026 its costs left 5,660.8mm of 13,579.5mm of
+revenue, which is pre-tax income plus interest expense less other income alone.
+
+Tried on the filers that do tag operating income, this lands within a tenth of a point
+of revenue of it in 336 of 636 trailing years. Adding back interest expense and
+nothing else did in 60. What a filer does not tag stays in, and a warning says so.
+IBM's retirement cost was 1,149mm in 2023 and 4,478mm in 2024, when it settled part of
+its pension plan. It tags only the whole, so EBIT for 2024 carries the settlement.
+
 ### 2.4 Stock splits
 
 This is the subtlest of the four and the one most likely to produce a confidently

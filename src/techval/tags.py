@@ -114,6 +114,9 @@ PRETAX_INCOME = [
     ),
 ]
 
+# Struck before the filer's share of what its investees made, as the name says.
+PRETAX_BEFORE_INVESTEES = _PRETAX_TAGS[1]
+
 TAX_EXPENSE = ["IncomeTaxExpenseBenefit"]
 
 _INTEREST_EXPENSE_TAGS = (
@@ -146,6 +149,34 @@ INTEREST_EXPENSE = [
 # expense runs either way, and a half year of net income set against a half
 # year of net expense nets off rather than adding up.
 INTEREST_EXPENSE_GROSS = frozenset(_INTEREST_EXPENSE_TAGS)
+
+
+# What a statement books between operating income and tax. Read only to build an
+# EBIT up from pre-tax income, where a filer tags no operating income. The bridge
+# counts the cash, the securities and the stakes that earn these, so an EBIT that
+# held them would have them counted twice.
+INTEREST_NET = [*_INTEREST_NET_TAGS, Renamed(*_INTEREST_NET_TAGS)]
+INTEREST_INCOME = [
+    "InvestmentIncomeInterest",
+    "InterestIncomeOther",  # IBM
+    "InterestIncomeOperating",  # DXC
+    "InvestmentIncomeNet",  # Microsoft and MongoDB
+    "InvestmentIncomeInterestAndDividend",  # Cisco
+    "InvestmentIncomeNonoperating",  # Cloudflare
+    "InterestAndOtherIncome",  # Global Payments
+]
+INVESTEE_INCOME = ["IncomeLossFromEquityMethodInvestments"]
+OTHER_NONOPERATING_INCOME = ["OtherNonoperatingIncomeExpense"]
+
+# The costs above the operating line, as one total and as the lines most filers
+# show, a tuple being the names of one line. What they leave of revenue tests an
+# EBIT, and neither is printed.
+TOTAL_COSTS = ["CostsAndExpenses"]
+COST_LINES = [
+    tuple(COST_OF_REVENUE),
+    ("ResearchAndDevelopmentExpense",),
+    ("SellingGeneralAndAdministrativeExpense",),
+]
 
 
 # Interest on money borrowed to build an asset, which joins the asset's cost and
