@@ -250,12 +250,16 @@ CASH = [
     "CashAndCashEquivalentsAtCarryingValueIncludingDiscontinuedOperations",
 ]
 
+# The widest name first. The tags for debt securities come from the notes, and are a
+# part of the line or take in some of what is counted as cash. 147 cached balance
+# sheets give two of these at different amounts and have current assets that can be
+# added up, and every one of them adds up with the first it gives here.
 SHORT_TERM_INVESTMENTS = [
+    "ShortTermInvestments",
+    "MarketableSecuritiesCurrent",
+    "AvailableForSaleSecuritiesCurrent",
     "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
     "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
-    "MarketableSecuritiesCurrent",
-    "ShortTermInvestments",
-    "AvailableForSaleSecuritiesCurrent",
     "OtherShortTermInvestments",
 ]
 

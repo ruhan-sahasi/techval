@@ -186,6 +186,42 @@ def test_stale_tag_is_skipped_for_a_current_one(zs):
     )
 
 
+_FOR_SALE = "AvailableForSaleSecuritiesCurrent"
+_IN_DEBT = "AvailableForSaleSecuritiesDebtSecuritiesCurrent"
+_BEFORE_INTEREST = "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent"
+
+
+@pytest.mark.parametrize(
+    ("filed", "held"),
+    [
+        ({_BEFORE_INTEREST: 4_116.0, "ShortTermInvestments": 5_248.0}, 5_248.0),
+        ({_IN_DEBT: 4_616.0, "MarketableSecuritiesCurrent": 5_298.0}, 5_298.0),
+        ({_IN_DEBT: 1_197.0, _FOR_SALE: 2_243.5}, 2_243.5),
+        ({_IN_DEBT: 262.3, _FOR_SALE: 176.4}, 176.4),
+        (
+            {"MarketableSecuritiesCurrent": 9.4, "ShortTermInvestments": 866.4},
+            866.4,
+        ),
+    ],
+    ids=[
+        "Airbnb 2026",
+        "Qualcomm 2021",
+        "DISH 2012",
+        "Integrated Device Technology 2012",
+        "Microchip 2011",
+    ],
+)
+def test_short_term_investments_are_read_under_their_widest_name(filed, held):
+    """A narrower tag beside it is a part, or takes in some of the cash equivalents.
+
+    Airbnb's 4,116mm of debt securities is a part of its 5,248mm. Integrated Device
+    Technology's 262.3mm is more than its current assets have room for. In each of
+    these the current assets add up with the figure expected here.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.short_term_investments == pytest.approx(held)
+
+
 def test_absent_concept_defaults_to_zero_and_says_so(ddog):
     """Datadog has no non-controlling interest, and zero is the right reading."""
     assert ddog.nci == 0.0
