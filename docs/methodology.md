@@ -559,15 +559,16 @@ shifts the regression **intercept**, not its slope. It moves alpha, not beta.
 EV = equity value
    + straight debt + convertibles (see 4.2) + finance leases
    + operating leases (see 4.1)
-   + preferred stock + non-controlling interest
+   + preferred stock + non-controlling interest (see 4.4)
    - cash and equivalents - short-term investments
+   - long-term investments (see 4.5)
 ```
 
-Simple to write down. The judgment is entirely in what counts as debt, and
-Verizon shows what it costs to get that wrong.
+Simple to write down. The judgment is mostly in what counts as debt, and Verizon
+shows what it costs to get that wrong.
 
-`techval value VZ` printed an enterprise value of 231,813mm. The right answer is
-375,261mm. Verizon stopped tagging `LongTermDebtNoncurrent` in 2013 and tags
+`techval value VZ` printed an enterprise value of 231,813mm. The right answer was
+375,261mm, before the 1,455mm of stakes that now come off too. Verizon stopped tagging `LongTermDebtNoncurrent` in 2013 and tags
 `LongTermDebtAndCapitalLeaseObligations` instead, which appeared in none of the
 three debt ladders. Every component behaved exactly as written. The stale
 thirteen-year-old value was correctly refused (§2.1), the ladder ran out of
@@ -902,6 +903,33 @@ within 4% of it, so where it is next to nothing the preference is read instead.
 Where the diluted count already holds the shares such a stock converts into, as
 T-Mobile's did in 2017, it is not a claim as well. Super Micro's 4,226mm and
 Alphabet's 18,023mm are carried in full, under tags of their own.
+
+### 4.5 Long-term investments
+
+Apple held 84,118mm of securities outside current assets at 27 June 2026, and
+Disney 7,627mm of stakes in other companies. The bridge took off cash and
+short-term investments alone, so both sat inside enterprise value and every
+multiple charged them to the operating business. How they are read is in §2.1.
+
+**Treatment.** They come off beside the cash, and every walk back to equity adds
+them. What they earn is as a rule reported below operating income, so EBIT, EBITDA
+and a DCF's flows hold nothing for them, and a multiple of any of those has not paid
+for them. Segment profit can hold it, and there it is taken out first (§10.2).
+
+**They are not net debt.** No lender counts a stake in another company as cash to
+repay a loan with. The net debt that leverage, the note on a net cash company's
+weights and the peer features quote is what it was, and enterprise value is equity
+plus net debt less long-term investments. In a merger the target's come with its
+equity: the enterprise purchase price is struck net of them, the book equity
+acquired holds them, and leverage does not move.
+
+**They count at what the balance sheet carries.** A stake under the equity method
+stands there at its cost and a share of what the investee has earned since, which
+can be far from what it would sell for. The bridge does not try to price it.
+
+**Pension deficits are still left out.** Verizon owed 11,758mm on pensions and other
+retirement plans at 30 June 2026, and IBM 8,603mm. That is ahead of the common too,
+and it is not read, so enterprise value is too low at a filer with an old plan.
 
 ---
 
@@ -1441,8 +1469,8 @@ rather than leaving them to be noticed.
    story attached.
 
 **A value that does not cover the debt is said ahead of all four.** Where the
-enterprise value is less than the debt and other claims ahead of the shares, net
-of cash, equity comes out below zero and a price with it. Shareholders cannot owe
+enterprise value is less than the debt and other claims ahead of the shares, net of
+cash and investments, equity comes out below zero and a price with it. Shareholders cannot owe
 the difference, so that figure is not a price: the shares are worth nothing on
 those assumptions, and it is how far short the value falls. The first check gives
 the enterprise value, the claims and the shortfall. The sum of the parts and the
@@ -1832,8 +1860,8 @@ dilutive at the horizon is quoted with and without the intangible amortisation,
 and a crossover any later is left as an assumption.
 
 `Financials` carries the claims a valuation needs rather than a full balance
-sheet, so book equity acquired is assembled from working capital less
-borrowings, preferred and minority interest. Convertible notes the offer
+sheet, so book equity acquired is assembled from working capital and long-term
+investments less borrowings, preferred and minority interest. Convertible notes the offer
 converts are not deducted, since the price paid already buys their shares. The
 figure is understated in a direction worth tracking. Lease liabilities are deliberately not deducted: ASC 842 books
 a right-of-use asset against the liability at inception and the two stay close,
@@ -1989,7 +2017,8 @@ of Entertainment's 4,674mm in fiscal 2025 and 67mm of Sports's 2,882mm, tagged b
 segment under `IncomeLossFromEquityMethodInvestments`. A multiple of the business
 does not value a stake in another company, so that income comes out of EBIT, and
 out of an EBITDA built from it, before the multiple is applied, and a note gives
-the amounts. At 9x and 7x it takes 4,420mm off Disney's parts.
+the amounts. At 9x and 7x it takes 4,420mm off Disney's parts. The stakes count
+once, in the 8,097mm of long-term investments added on the way to equity (§4.5).
 
 **Corporate cost is where most sum-of-the-parts analyses go wrong.** Segment
 operating income under ASC 280 is struck *before* unallocated corporate expense,

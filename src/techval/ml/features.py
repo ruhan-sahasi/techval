@@ -1037,8 +1037,8 @@ def _scale_features(
     if ev is not None and ev <= 0:
         notes.append(
             "scale_log_enterprise_value: NM, the bridge gives a negative "
-            f"enterprise value of {ev:,.0f}mm because net cash "
-            "exceeds the equity value, and a log has no real value there"
+            f"enterprise value of {ev:,.0f}mm because net cash and "
+            "investments exceed the equity value, and a log has no real value there"
         )
     return {
         "scale_log_revenue": _log_size(fin.revenue),

@@ -948,6 +948,23 @@ def test_the_consideration_calls_net_cash_net_cash(hand_case):
     assert ("+ Target net debt assumed", 400.0) in owing
 
 
+def test_the_targets_investments_come_off_its_price_and_not_its_debt(hand_case):
+    """They are bought with the equity, and no lender counts them as cash."""
+    _, a, acq, tgt = hand_case
+    owing = replace(tgt, straight_debt=400.0)
+    plain = _rerun(acq, owing, a)
+    held = _rerun(acq, replace(owing, long_term_investments=90.0), a)
+    assert held.consideration.enterprise_purchase_price == pytest.approx(3_560.0)
+    assert held.consideration.rows()[2:5] == [
+        ("Equity purchase price", pytest.approx(3_250.0)),
+        ("+ Target net debt assumed", pytest.approx(400.0)),
+        ("- Target long-term investments acquired", -90.0),
+    ]
+    assert not [r for r in plain.consideration.rows() if "investments" in r[0]]
+    (leverage,) = [c for c in plain.checks if c.startswith("Pro forma net ")]
+    assert leverage in held.checks
+
+
 def test_book_equity_that_cannot_be_formed_is_refused(pa_case):
     """No balance sheet, no goodwill. The whole price is not a plug."""
     _, a, acq, tgt = pa_case
@@ -1132,7 +1149,12 @@ def test_book_equity_deducts_a_borrowing_once_and_a_lease_not_at_all():
     book = _target_book_equity(dis, notes)
     whole = dis.current_assets - dis.current_liabilities
     assert book == pytest.approx(
-        whole + dis.current_financing - dis.total_debt_ex_leases - dis.nci - dis.preferred
+        whole
+        + dis.current_financing
+        + dis.long_term_investments
+        - dis.total_debt_ex_leases
+        - dis.nci
+        - dis.preferred
     )
     assert f"{dis.current_financing:,.0f}mm of current debt and leases" in notes[-1]
 
@@ -1143,20 +1165,22 @@ def test_book_equity_deducts_a_borrowing_once_and_a_lease_not_at_all():
 
 
 def test_the_book_equity_note_names_every_claim_it_deducts():
-    """Disney's -54,437mm is -1,586mm of working capital less 46,041mm of
-    borrowings and 6,810mm of minority interest. The note gave the borrowings and
-    then "any preferred or minority interest", so its own figures came to
-    -47,627mm. A company with nothing to deduct read "less 0mm of borrowings"."""
+    """Disney's -46,810mm is -1,586mm of working capital and 7,627mm of long-term
+    investments less 46,041mm of borrowings and 6,810mm of minority interest. The
+    note gave the borrowings and then "any preferred or minority interest", so its
+    own figures did not add up. A company with nothing to deduct read "less 0mm of
+    borrowings"."""
     dis = build_financials("DIS", facts=load_facts("DIS"))
     notes: list[str] = []
     _target_book_equity(dis, notes)
     assert notes[-1].startswith(
-        "Book equity acquired of -54,437mm is working capital of -1,586mm less "
-        "46,041mm of borrowings and 6,810mm of minority interest, after taking back "
-        "out the 8,627mm of current debt and leases"
+        "Book equity acquired of -46,810mm is working capital of -1,586mm and "
+        "7,627mm of long-term investments less 46,041mm of borrowings and 6,810mm of "
+        "minority interest, after taking back out the 8,627mm of current debt and "
+        "leases"
     )
 
-    clean = replace(dis, straight_debt=0.0, nci=0.0)
+    clean = replace(dis, straight_debt=0.0, nci=0.0, long_term_investments=0.0)
     notes = []
     _target_book_equity(clean, notes)
     assert notes[-1].startswith(

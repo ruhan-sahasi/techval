@@ -442,8 +442,8 @@ def test_the_bridge_deducts_the_claims_and_names_the_shares_it_divides_by(tmp_pa
     text = flat(sotp(tmp_path).output)
     assert (
         " Enterprise value, sum of the parts 219,347 Net debt and other claims "
-        "(41,236) Equity value 178,111 Diluted shares (mm) 1,811 Value per share "
-        "$98.35 "
+        "(41,236) Long-term investments 8,097 Equity value 186,208 Diluted shares "
+        "(mm) 1,811 Value per share $102.82 "
     ) in text
 
 
@@ -451,13 +451,13 @@ def test_the_gap_is_labelled_in_the_units_it_is_given_in(tmp_path):
     """The walk is in millions, and the gap was labelled "Gap, dollars" over a
     figure of 9,013, which read as nine thousand dollars."""
     text = flat(sotp(tmp_path).output)
-    assert " Gap, USD millions (13,492) Gap, % of market EV -5.8% " in text
+    assert " Gap, USD millions (5,395) Gap, % of market EV -2.4% " in text
     assert "Gap, dollars" not in text
 
 
-# Experiences at 15x rather than 13x lifts the parts about 11,000mm above the
-# market, where the plan as written leaves them 13,492mm below it.
-ABOVE = PLAN.replace("multiple: 13.0", "multiple: 15.0")
+# Experiences at 14x rather than 13x lifts the parts about 6,500mm above the
+# market, where the plan as written leaves them 5,395mm below it.
+ABOVE = PLAN.replace("multiple: 13.0", "multiple: 14.0")
 
 
 def test_the_conglomerate_question_is_reported_honestly(tmp_path):
@@ -477,7 +477,7 @@ def test_parts_below_the_market_make_no_break_up_argument(tmp_path):
     Below it, the errors to look for point the other way as well."""
     out = flat(sotp(tmp_path).stdout)
     assert (
-        " The parts come out 13,492mm below what the market pays for the whole, so "
+        " The parts come out 5,395mm below what the market pays for the whole, so "
         "on these multiples there is no break-up argument. The gap is still the "
         "first place to look for an error, and below the market it points to a "
         "multiple set too low, a business or holding no segment carries, or a "

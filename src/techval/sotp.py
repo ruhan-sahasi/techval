@@ -199,6 +199,8 @@ class SOTPResult:
     corporate_multiple: float | None = None
     corporate_multiple_source: str | None = None
     diluted_shares: float | None = None
+    # Securities and stakes the parts do not hold, which the equity does.
+    long_term_investments: float = 0.0
     checks: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
     flags: list[str] = field(default_factory=list)
@@ -223,11 +225,15 @@ class SOTPResult:
                 # from 223,827 to 182,591 for Disney with nothing between.
                 (
                     "Net debt and other claims",
-                    self.equity_value - self.net_enterprise_value,
+                    self.equity_value
+                    - self.net_enterprise_value
+                    - self.long_term_investments,
                 ),
-                ("Equity value", self.equity_value),
             ]
         )
+        if self.long_term_investments:
+            out.append(("Long-term investments", self.long_term_investments))
+        out.append(("Equity value", self.equity_value))
         if self.diluted_shares is not None:
             out.append(("Diluted shares (mm)", self.diluted_shares))
         out.extend(
@@ -652,11 +658,18 @@ def run_sotp(
         if round(v.investee_income)
     ]
     if held:
+        counted = (
+            f"The stakes count once, in the {bridge.long_term_investments:,.0f}mm of "
+            "long-term investments added on the way to equity."
+            if round(bridge.long_term_investments)
+            else "No amount for the stakes is read from the balance sheet, so nothing "
+            "here counts them."
+        )
         notes.append(
             "Operating income includes what companies the filer holds stakes in "
             f"earned: {listed(held)}. That is left out of the earnings a multiple is "
             "applied to, because a multiple of a business does not value a stake in "
-            "another one."
+            f"another one. {counted}"
         )
 
     # -- the holding company ----------------------------------------------- #
@@ -789,6 +802,7 @@ def run_sotp(
         equity_value=equity,
         per_share=per_share,
         diluted_shares=shares,
+        long_term_investments=bridge.long_term_investments,
         implied_vs_consolidated=reconciliation,
         conglomerate_discount_rate=rate,
         corporate_cost=corporate_cost,

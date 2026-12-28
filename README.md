@@ -129,13 +129,13 @@ Cross-checks
 
 ──────────────────────── Trading comparables: DDOG ─────────────────────────
 Ticker  Price  Market cap       EV  Revenue  Rev growth  EV/Revenue  EV/Gross Profit
-CRWD    207.8     212,535  208,305    5,396       24.3%       38.6x            51.3x
-MDB     358.4      29,214   26,829    2,783       25.5%        9.6x            13.3x
-ZS      166.1      26,612   24,835    3,353       25.4%        7.4x             9.6x
+CRWD    207.8     212,535  208,236    5,396       24.3%       38.6x            51.3x
+MDB     358.4      29,214   26,792    2,783       25.5%        9.6x            13.2x
+ZS      166.1      26,612   24,817    3,353       25.4%        7.4x             9.6x
 
 Implied value for the target    Implied price low   Implied price high
-EV/Revenue                                  103.1                271.7
-EV/Gross Profit                             109.4                288.6
+EV/Revenue                                  103.0                271.5
+EV/Gross Profit                             109.3                288.4
 ```
 
 The DCF runs on the engine's default path, growth fading from 20% to 5% and the
