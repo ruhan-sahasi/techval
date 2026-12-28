@@ -325,19 +325,18 @@ own segment names to fill in.
 pytest
 ```
 
-About a thousand tests, offline, in about a minute; GitHub Actions runs them on
-Python 3.11 and 3.12 for every push and pull request. The fixtures are frozen
-SEC payloads, pruned XBRL instance documents, real proxy statements and
+About 1,400 tests, offline, in about a minute and a half; GitHub Actions runs
+them on Python 3.11 and 3.12 for every push and pull request. The fixtures are
+frozen SEC payloads, pruned XBRL instance documents, real proxy statements and
 recorded daily closes, each carrying its retrieval date and pruning rule. Five
 companies carry the valuation tests and each is there for what it breaks:
 Datadog for convertibles, thin GAAP EBITDA and two share classes; CrowdStrike
 for a January year end and a four-for-one split; MongoDB for finance leases;
 Zscaler for a retired-tag balance; Verizon for a debt tag last used in 2013.
-The accretion/dilution test checks a worked example whose arithmetic is
-written out in its docstring. On the model side, `gradient_check` runs over
-every layer and loss, and an embargo test scores one prediction rule twice on
-identical windows to show that leakage looks like skill until the embargo
-removes it.
+The accretion/dilution test checks a worked example whose arithmetic is written
+out in its docstring. On the model side, `gradient_check` runs over every layer
+and loss, and an embargo test scores one prediction rule twice on identical
+windows to show that leakage looks like skill until the embargo removes it.
 
 ## Data sources and SEC fair access
 
