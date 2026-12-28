@@ -20052,39 +20052,40 @@ window.TECHVAL = {
   "as_of": "2025-11-14",
   "checks": [
    "Segments add to 96,294mm of revenue, 94,425mm after the 1,869mm the filer eliminates, against consolidated 94,425mm: 100.0% of the company.",
-   "FLAG: The largest segment is Experiences: 70.4% of the value of the parts at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +32.9 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
+   "FLAG: The largest segment is Experiences: 71.8% of the value of the parts at 13.0x EV/EBITDA and 37.5% of segment revenue, a wedge of +34.2 points. The mix is the valuation: the consolidated multiple this company trades on is the wrong multiple for most of its revenue.",
    "EV/EBITDA multiples supplied span 7.0x to 13.0x, the highest 1.9 times the lowest.",
-   "Capitalised corporate cost is 12,808mm, 5.4% of the gross value of the parts.",
-   "Sum of the parts is 9,013mm (3.9%) below the market enterprise value."
+   "Capitalised corporate cost is 12,868mm, 5.5% of the gross value of the parts.",
+   "Sum of the parts is 13,492mm (5.8%) below the market enterprise value."
   ],
   "consolidated_revenue": 94425.0,
   "corporate": {
    "cost": 1100.0,
-   "multiple": 11.6434,
+   "multiple": 11.6977,
    "source": "enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports",
-   "value": -12807.7
+   "value": -12867.5
   },
   "flags": [],
   "gap": {
-   "gap_pct": -0.0387069,
+   "gap_pct": -0.0579467,
    "market_ev": 232840.0,
-   "per_share_gap": -4.97654,
-   "sotp_ev": 223827.0
+   "per_share_gap": -7.4502,
+   "sotp_ev": 219347.0
   },
   "name": "WALT DISNEY CO/",
   "notes": [
-   "Corporate cost of 1,100mm a year capitalised at 11.6x for 12,808mm. Multiple source: enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports.",
+   "Operating income includes what companies the filer holds stakes in earned: 439mm for Entertainment and 67mm for Sports. That is left out of the earnings a multiple is applied to, because a multiple of a business does not value a stake in another one.",
+   "Corporate cost of 1,100mm a year capitalised at 11.7x for 12,868mm. Multiple source: enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports.",
    "No conglomerate discount is applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo. Lang and Stulz, and Berger and Ofek, find diversified firms trading 5% to 15% below the sum of imputed segment values; against that, a discount assumed rather than observed can be set to make any sum of the parts agree with any price. Set conglomerate_discount in the plan to apply one deliberately."
   ],
   "parts": [
    {
     "basis": "EV/EBITDA",
-    "enterprise_value": 49491.0,
+    "enterprise_value": 45540.0,
     "metric": "EBITDA",
-    "metric_value": 5499.0,
+    "metric_value": 5060.0,
     "multiple": 9.0,
     "name": "Entertainment",
-    "share": 0.209145,
+    "share": 0.196111,
     "source": "US diversified media peers, spot EV/EBITDA"
    },
    {
@@ -20094,21 +20095,21 @@ window.TECHVAL = {
     "metric_value": 12818.0,
     "multiple": 13.0,
     "name": "Experiences",
-    "share": 0.704182,
+    "share": 0.717585,
     "source": "listed regional park operators at a premium for pricing power"
    },
    {
     "basis": "EV/EBITDA",
-    "enterprise_value": 20510.0,
+    "enterprise_value": 20041.0,
     "metric": "EBITDA",
-    "metric_value": 2930.0,
+    "metric_value": 2863.0,
     "multiple": 7.0,
     "name": "Sports",
-    "share": 0.0866736,
+    "share": 0.0863036,
     "source": "a discount for the affiliate fee runoff"
    }
   ],
-  "per_share": 100.823,
+  "per_share": 98.3498,
   "price": 105.8,
   "reported": [
    {
@@ -20140,7 +20141,7 @@ window.TECHVAL = {
   "walk": [
    [
     "Entertainment at 9.0x EV/EBITDA",
-    49491.0
+    45540.0
    ],
    [
     "Experiences at 13.0x EV/EBITDA",
@@ -20148,15 +20149,15 @@ window.TECHVAL = {
    ],
    [
     "Sports at 7.0x EV/EBITDA",
-    20510.0
+    20041.0
    ],
    [
     "Gross value of the parts",
-    236635.0
+    232215.0
    ],
    [
     "Capitalised corporate cost",
-    -12807.7
+    -12867.5
    ],
    [
     "Conglomerate discount",
@@ -20164,7 +20165,7 @@ window.TECHVAL = {
    ],
    [
     "Enterprise value, sum of the parts",
-    223827.0
+    219347.0
    ],
    [
     "Net debt and other claims",
@@ -20172,7 +20173,7 @@ window.TECHVAL = {
    ],
    [
     "Equity value",
-    182591.0
+    178111.0
    ],
    [
     "Diluted shares (mm)",
@@ -20180,7 +20181,7 @@ window.TECHVAL = {
    ],
    [
     "Value per share",
-    100.823
+    98.3498
    ],
    [
     "Enterprise value, market",
@@ -20188,11 +20189,11 @@ window.TECHVAL = {
    ],
    [
     "Gap, USD millions",
-    -9012.52
+    -13492.3
    ],
    [
     "Gap, % of market EV",
-    -0.0387069
+    -0.0579467
    ],
    [
     "Share price",
@@ -20200,7 +20201,7 @@ window.TECHVAL = {
    ],
    [
     "Gap per share",
-    -4.97654
+    -7.4502
    ]
   ]
  },

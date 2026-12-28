@@ -172,6 +172,10 @@ class Segment:
     period_start: date | None
     period_end: date
     blanks: dict[str, str] = field(default_factory=dict)
+    # The part of operating income that companies the filer holds stakes in earned,
+    # tagged by segment where segment profit includes it. It has no column in the
+    # table: ``sotp`` leaves it out of what it values and says so.
+    investee_income: float | None = None
     # True for the row a filer with nothing on the segment axis gets: the whole
     # company, undimensioned, whose operating income is already after corporate
     # cost. A sum of the parts has nothing to break up in it.
@@ -504,6 +508,8 @@ def _row(
             blanks[heading] = _why_blank(index, crossed, heading, when, member)
 
     income = figures["Operating income"]
+    investees, keys = _value(index, tags.INVESTEE_INCOME, period, member)
+    read += keys
     row = Segment(
         name=_label(member),
         revenue=revenue,
@@ -522,6 +528,7 @@ def _row(
         period_start=start,
         period_end=end,
         blanks=blanks,
+        investee_income=investees,
     )
     return row, read
 

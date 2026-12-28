@@ -77,6 +77,9 @@ builder. It accepts any sequence of mappings or objects carrying:
                       amortisation where the filer discloses it
     ebitda            float, optional, USD millions, used directly when given and
                       otherwise built as operating_income + da
+    investee_income   float, optional, USD millions, the part of operating_income
+                      that companies the filer holds stakes in earned, which no
+                      multiple is applied to
 
 Mappings are read by key and objects by attribute, so a dataclass from the
 segment builder and a hand-typed dict both work, and the periods have to be
@@ -92,7 +95,7 @@ from typing import Any, Literal
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, equity_value_from_dcf_ev, shortfall
 from .financials import Financials
-from .prose import with_article
+from .prose import listed, with_article
 
 # Metric key -> how it prints.
 _METRICS = {"revenue": "Revenue", "ebitda": "EBITDA", "ebit": "EBIT"}
@@ -121,6 +124,9 @@ class SegmentValuation:
     ``share_of_total`` is a decimal fraction of the gross sum of segment values,
     before corporate cost and before any discount, because that is the only base
     against which the segment shares add to one.
+
+    ``investee_income`` is what companies the filer holds stakes in earned, in the
+    segment's operating income and left out of ``metric_value``.
     """
 
     name: str
@@ -130,6 +136,7 @@ class SegmentValuation:
     multiple_source: str
     enterprise_value: float
     share_of_total: float
+    investee_income: float = 0.0
 
     @property
     def multiple_label(self) -> str:
@@ -279,6 +286,21 @@ def _required(segment: Any, key: str, name: str, ticker: str | None) -> float:
     return float(value)
 
 
+def _investee_income(segment: Any, metric: str) -> float:
+    """What investees earned, where the metric is built from operating income.
+
+    A filer may put its share of what its investees earn in segment profit: 439mm
+    of the 4,674mm Disney gives Entertainment for fiscal 2025. A multiple of the
+    business does not value a stake in another company, which has its own amount on
+    the balance sheet. An EBITDA supplied as one is taken as it stands.
+    """
+    if metric == "revenue" or (
+        metric == "ebitda" and _read(segment, "ebitda") is not None
+    ):
+        return 0.0
+    return float(_read(segment, "investee_income") or 0.0)
+
+
 def _metric_value(segment: Any, metric: str, name: str, ticker: str | None) -> float:
     """The segment figure the multiple is applied to, or a raise.
 
@@ -291,8 +313,9 @@ def _metric_value(segment: Any, metric: str, name: str, ticker: str | None) -> f
     """
     if metric == "revenue":
         return _required(segment, "revenue", name, ticker)
+    investees = _investee_income(segment, metric)
     if metric == "ebit":
-        return _required(segment, "operating_income", name, ticker)
+        return _required(segment, "operating_income", name, ticker) - investees
 
     given = _read(segment, "ebitda")
     if given is not None:
@@ -308,7 +331,8 @@ def _metric_value(segment: Any, metric: str, name: str, ticker: str | None) -> f
                 "or on revenue, or supply segment D&A from the segment footnote."
             ),
         )
-    return _required(segment, "operating_income", name, ticker) + float(da)
+    own = _required(segment, "operating_income", name, ticker) - investees
+    return own + float(da)
 
 
 def _multiple_for(
@@ -449,6 +473,7 @@ def value_segments(
                 multiple_source=source,
                 enterprise_value=enterprise_value,
                 share_of_total=0.0,
+                investee_income=_investee_income(segment, metric),
             )
         )
 
@@ -620,6 +645,19 @@ def run_sotp(
     flags: list[str] = []
 
     gross = sum(v.enterprise_value for v in valuations)
+
+    held = [
+        f"{v.investee_income:,.0f}mm for {v.name}"
+        for v in valuations
+        if round(v.investee_income)
+    ]
+    if held:
+        notes.append(
+            "Operating income includes what companies the filer holds stakes in "
+            f"earned: {listed(held)}. That is left out of the earnings a multiple is "
+            "applied to, because a multiple of a business does not value a stake in "
+            "another one."
+        )
 
     # -- the holding company ----------------------------------------------- #
     if corporate_cost is None:

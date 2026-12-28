@@ -209,6 +209,30 @@ def test_both_input_shapes_are_read_the_same_way():
     )
 
 
+def test_what_investees_earned_is_not_valued_as_the_segments_own():
+    """A multiple of a business does not value a stake in another one."""
+    cable = {**CABLE, "investee_income": 200.0}
+    r = _run(segments=[cable, STUDIOS], **CORP)
+    assert [v.metric_value for v in r.segments] == pytest.approx([2_200.0, 500.0])
+    assert r.notes[0] == (
+        "Operating income includes what companies the filer holds stakes in earned: "
+        "200mm for Cable. That is left out of the earnings a multiple is applied to, "
+        "because a multiple of a business does not value a stake in another one."
+    )
+
+    # On revenue, or an EBITDA given as such, nothing is left out and nothing is said.
+    for segment, metric, value, left_out in (
+        (cable, "ebit", 1_300.0, 200.0),
+        (cable, "revenue", 6_000.0, 0.0),
+        ({**cable, "ebitda": 2_350.0}, "ebitda", 2_350.0, 0.0),
+    ):
+        priced = {**MULTIPLES, "Cable": (metric, 2.0, "a stated source")}
+        r = _run(segments=[segment, STUDIOS], multiples=priced, **CORP)
+        assert r.segments[0].metric_value == pytest.approx(value)
+        assert r.segments[0].investee_income == left_out
+        assert ("stakes" in r.notes[0]) is bool(left_out)
+
+
 def test_ebitda_needs_either_an_ebitda_or_a_da_line():
     """ASC 280 gives segment profit; D&A only where the CODM reviews it."""
     bare = {"name": "Cable", "revenue": 6_000.0, "operating_income": 1_500.0}

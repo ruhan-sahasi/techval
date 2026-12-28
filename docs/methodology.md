@@ -1983,6 +1983,14 @@ software DCF. A multiple with a blank source is refused, and so is a segment
 with no multiple at all, because dropping a segment from the sum values that
 business at zero without anyone deciding to.
 
+**What investees earn is not the segment's to multiply.** Disney puts its share
+of what companies it holds stakes in earn inside segment operating income: 439mm
+of Entertainment's 4,674mm in fiscal 2025 and 67mm of Sports's 2,882mm, tagged by
+segment under `IncomeLossFromEquityMethodInvestments`. A multiple of the business
+does not value a stake in another company, so that income comes out of EBIT, and
+out of an EBITDA built from it, before the multiple is applied, and a note gives
+the amounts. At 9x and 7x it takes 4,420mm off Disney's parts.
+
 **Corporate cost is where most sum-of-the-parts analyses go wrong.** Segment
 operating income under ASC 280 is struck *before* unallocated corporate expense,
 so adding the segments up and stopping values the holding company's own overhead
