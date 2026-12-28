@@ -780,6 +780,9 @@ of two places. One is inside equity. The other is between equity and the
 liabilities, outside both totals, where a stake goes when its holder can make the
 company buy it back. AT&T's minority holders had 15,990mm inside equity at 30 June
 2026 and 2,005mm outside it. Disney's had 4,458mm and 9,213mm in its 10-K for 2021.
+Expedia and Uber file the part inside equity as
+`NonredeemableNoncontrollingInterest`, 1,262mm and 903mm at that date, and read as
+having none until the ladder asked for it.
 
 **Treatment.** Both places are read and added, each under tags of its own. A tag
 for a claim outside equity is counted only where the balance sheet has room for

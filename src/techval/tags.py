@@ -524,7 +524,11 @@ OPERATING_LEASE_COST = [
 # holder can make the company buy the stake back. Those stand between equity and
 # the liabilities, outside both totals, under tags of their own: Disney's 10-K
 # for 2021 has 4,458mm of minority interest inside equity and 9,213mm outside it.
-NCI = ["MinorityInterest", "MinorityInterestInOperatingPartnerships"]
+NCI = [
+    "MinorityInterest",
+    "NonredeemableNoncontrollingInterest",
+    "MinorityInterestInOperatingPartnerships",
+]
 # A carrying amount is the figure on the balance sheet, so it ranks above a fair
 # or a redemption value from a note: Fox carries 86mm where the fair value is 63mm.
 NCI_OUTSIDE_EQUITY = [

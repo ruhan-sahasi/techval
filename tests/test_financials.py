@@ -1223,6 +1223,17 @@ def test_a_minority_holder_who_can_sell_back_is_a_claim():
     assert outside.tag == _REDEEMABLE
 
 
+def test_minority_interest_is_read_under_the_name_that_sets_it_against_redeemable():
+    """Uber had 180mm outside equity at 2026-06-30 and 903mm of the rest inside it.
+
+    Expedia's 1,262mm inside equity has the same tag. Both were read as nothing.
+    """
+    fin = _statements_with_debt(
+        {"NonredeemableNoncontrollingInterest": 903.0, _REDEEMABLE: 180.0}
+    )
+    assert fin.nci == pytest.approx(1_083.0)
+
+
 @pytest.mark.parametrize(
     "balances, nci, preferred",
     [

@@ -39,6 +39,7 @@
    ],
    "2026-12-27": [
     "Liabilities",
+    "NonredeemableNoncontrollingInterest",
     "RedeemableNoncontrollingInterestEquityCarryingAmount",
     "RedeemableNoncontrollingInterestEquityCommonCarryingAmount",
     "RedeemableNoncontrollingInterestEquityFairValue",
@@ -1177,6 +1178,7 @@
    "LongTermInvestments",
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
+   "NonredeemableNoncontrollingInterest",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
@@ -3034,6 +3036,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NonredeemableNoncontrollingInterest",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
@@ -3579,7 +3582,8 @@
   ],
   "NCI": [
    "MinorityInterest",
-   "MinorityInterestInOperatingPartnerships"
+   "MinorityInterestInOperatingPartnerships",
+   "NonredeemableNoncontrollingInterest"
   ],
   "NCI_OUTSIDE_EQUITY": [
    "RedeemableNoncontrollingInterestEquityCarryingAmount",
@@ -4172,6 +4176,12 @@
    "live_filers": 34,
    "newest_end": "2026-08-01",
    "newest_filer": "MRVL"
+  },
+  "NonredeemableNoncontrollingInterest": {
+   "filers": 2,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EXPE"
   },
   "NotesPayable": {
    "filers": 8,
