@@ -3067,7 +3067,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "no tag reports this; read as zero",
+      "note": "only stale tags found: FinanceLeaseLiability (last dated 2025-09-27); read as zero",
       "period": null,
       "tag": null
      },
@@ -3178,6 +3178,15 @@ window.TECHVAL = {
       "note": "InterestExpense carries a minus sign on some of this filer's facts; each is read as its size, since the concept is an expense",
       "period": "2025-06-29..2025-09-27, 2025-09-28..2026-06-27",
       "tag": "InterestExpense"
+     },
+     {
+      "concept": "capitalised interest",
+      "filed": "2025-11-13",
+      "form": "10-K",
+      "method": "latest filed fiscal year, not trailing twelve months",
+      "note": "the filer reports this only annually, so the twelve months ending on the latest balance-sheet date cannot be constructed; this is the most recent full year",
+      "period": "2024-09-29..2025-09-27",
+      "tag": "InterestCostsCapitalized"
      },
      {
       "concept": "operating lease cost",
@@ -3310,6 +3319,7 @@ window.TECHVAL = {
     "ticker": "DIS",
     "ttm_end": "2026-06-27",
     "warnings": [
+     "Capitalised interest is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months.",
      "Operating lease cost is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months."
     ]
    },
@@ -4282,7 +4292,7 @@ window.TECHVAL = {
       "filed": null,
       "form": null,
       "method": "absent, defaulted",
-      "note": "no tag reports this; read as zero",
+      "note": "only stale tags found: SeniorNotesCurrent (last dated 2024-10-31); read as zero",
       "period": null,
       "tag": null
      },

@@ -2,7 +2,8 @@
 
 Company facts are frozen SEC `companyfacts` payloads retrieved on 2026-09-10,
 pruned to the us-gaap concepts techval reads and to facts ending on or after
-2023-01-01. Prices are frozen daily closes from the same date. Between them the
+2023-01-01. `fixtures/record_companyfacts.py` adds a concept the ladders have come
+to read since. Prices are frozen daily closes from the same date. Between them the
 whole engine runs offline and deterministically.
 
 The companies are chosen for what they break:

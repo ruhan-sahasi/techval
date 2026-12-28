@@ -2533,7 +2533,16 @@ def _no_operating_income() -> CompanyFacts:
     ("ticker", "facts", "about"),
     [
         ("CRWD", lambda: load_facts("CRWD"), "share split"),
-        ("VZ", lambda: load_facts("VZ"), "tie-out"),
+        (
+            "TEST",
+            lambda: _facts_with_debt(
+                {
+                    "AssetsCurrent": [("2026-06-30", 59_995e6)],
+                    "CashAndCashEquivalentsAtCarryingValue": [("2026-06-30", 6_977e6)],
+                }
+            ),
+            "tie-out",
+        ),
         (
             "VZ",
             lambda: load_facts("VZ", knowledge_date=date(2026, 3, 1)),
