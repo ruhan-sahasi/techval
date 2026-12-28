@@ -1218,6 +1218,76 @@ def test_short_term_borrowings_add_to_current_maturities_where_the_sheet_says_so
     assert fin.current_financing - fin.operating_lease_liability == pytest.approx(due)
 
 
+_FROZEN = "LiabilitiesSubjectToCompromise"
+
+
+@pytest.mark.parametrize(
+    ("filed", "owed", "due"),
+    [
+        (
+            {
+                "LongTermDebt": 5_820.0,
+                "LongTermDebtCurrent": 5_782.0,
+                "Liabilities": 21_790.0,
+                "LiabilitiesCurrent": 7_151.0,
+                _FROZEN: 11_570.0,
+                _FROZEN + "DebtAndAccruedInterest": 11_446.0,
+            },
+            17_266.0,
+            5_782.0,
+        ),
+        (
+            {
+                "LongTermDebtCurrent": 2.028,
+                "ShortTermBorrowings": 699.148,
+                "DebtLongtermAndShorttermCombinedAmount": 2.028,
+                "Liabilities": 1_111.88,
+                _FROZEN: 1_044.026,
+                _FROZEN + "DebtAndAccruedInterest": 697.12,
+            },
+            699.148,
+            699.148,
+        ),
+        (
+            {
+                "Liabilities": 2_730.824,
+                _FROZEN: 2_643.984,
+                _FROZEN + "DebtAndAccruedInterest": 2_337.655,
+            },
+            2_337.655,
+            0.0,
+        ),
+        (
+            {
+                "LongTermDebt": 2_332.209,
+                "LongTermDebtNoncurrent": 0.0,
+                "LongTermDebtCurrent": 0.0,
+                "Liabilities": 2_723.434,
+                _FROZEN: 2_687.223,
+                _FROZEN + "DebtAndAccruedInterest": 2_359.786,
+            },
+            2_332.209,
+            None,
+        ),
+    ],
+    ids=["Frontier 2021", "Cumulus 2026", "Cumulus 2018", "Cumulus 2017"],
+)
+def test_debt_frozen_in_chapter_11_is_still_owed(filed, owed, due):
+    """It leaves the debt lines for one of its own when a filer goes bankrupt.
+
+    Cumulus's borrowings in 2026 are its frozen debt and the 2.028mm that is not, and
+    its long-term debt in 2017 is the frozen part before interest, so there it is
+    counted already. The total it states in 2026 is of the rest.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(owed)
+    assert fin.current_financing == pytest.approx(due)
+    said = [w for w in fin.warnings if "Chapter 11" in w]
+    assert len(said) == 1
+    assert f"{filed[_FROZEN + 'DebtAndAccruedInterest']:,.1f}mm" in said[0]
+    assert not [w for w in fin.warnings if "against a reported total" in w]
+
+
 # As filed, in millions: the balances, the debt they are, and the part due in a year.
 DEBT_FILED_BY_KIND = {
     # Read as debt-free, with 67mm of interest a year.

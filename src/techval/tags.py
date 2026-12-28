@@ -650,7 +650,11 @@ PREFERRED_OUTSIDE_EQUITY = [
 CURRENT_ASSETS = ["AssetsCurrent"]
 CURRENT_LIABILITIES = ["LiabilitiesCurrent"]
 LIABILITIES = ["Liabilities"]
+
+# What a filer in Chapter 11 owes from before it went in, and the debt in it.
 LIABILITIES_FROZEN = ["LiabilitiesSubjectToCompromise"]
+DEBT_FROZEN = ["LiabilitiesSubjectToCompromiseDebtAndAccruedInterest"]
+
 TOTAL_ASSETS = ["Assets"]
 EQUITY = [
     "StockholdersEquity",
@@ -696,11 +700,6 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "DeferredTaxAssetsNetCurrent": (
         "a line of current assets until ASU 2015-17 made all deferred tax "
         "non-current. Without it current assets before 2018 do not add up"
-    ),
-    "LiabilitiesSubjectToCompromise": (
-        "what a filer in Chapter 11 owes from before it filed, so nobody in the "
-        "universe has it. Frontier had 11,570mm in 2021 and Cumulus has 1,044mm "
-        "at 2026-06-30"
     ),
     "SalesRevenueNet": (
         "the pre-ASC-606 top line, last used in the universe at 2018-12-31. A "

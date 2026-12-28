@@ -85,6 +85,7 @@
     "EmployeeRelatedLiabilitiesCurrent",
     "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",
     "LiabilitiesSubjectToCompromise",
+    "LiabilitiesSubjectToCompromiseDebtAndAccruedInterest",
     "LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive",
     "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",
     "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFive",
@@ -4103,6 +4104,14 @@
   ]
  },
  "live_beyond_universe": {
+  "CMLS": [
+   "DebtLongtermAndShorttermCombinedAmount",
+   "LiabilitiesSubjectToCompromise",
+   "LiabilitiesSubjectToCompromiseDebtAndAccruedInterest",
+   "LongTermDebtCurrent",
+   "LongTermDebtNoncurrent",
+   "ShortTermBorrowings"
+  ],
   "TTEC": [
    "LongTermLineOfCredit"
   ]
@@ -4241,6 +4250,9 @@
    "LoansPayableCurrent",
    "OtherLongTermDebtCurrent",
    "SeniorNotesCurrent"
+  ],
+  "DEBT_FROZEN": [
+   "LiabilitiesSubjectToCompromiseDebtAndAccruedInterest"
   ],
   "DEBT_MATURITIES": [
    "LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive",
@@ -4995,6 +5007,12 @@
    "live_filers": 0,
    "newest_end": "2021-12-25",
    "newest_filer": "AMD"
+  },
+  "LiabilitiesSubjectToCompromiseDebtAndAccruedInterest": {
+   "filers": 0,
+   "live_filers": 0,
+   "newest_end": null,
+   "newest_filer": null
   },
   "LinesOfCreditCurrent": {
    "filers": 10,

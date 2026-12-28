@@ -58,15 +58,17 @@ from techval.ml.peer_labels import SEED  # noqa: E402
 TOLERANCE_DAYS = 20
 
 # Filers outside the seed universe who are the evidence for a debt concept nobody
-# inside it reports today. Kept under a key of their own, so the counts stay the
-# universe's.
-BEYOND = ("TTEC",)
+# inside it reports today: Cumulus is in Chapter 11, and TTEC borrows on a credit
+# line. Kept under a key of their own, so the counts stay the universe's.
+BEYOND = ("CMLS", "TTEC")
 DEBT = (
     "DEBT_NONCURRENT",
     "DEBT_CURRENT",
     "DEBT_COMBINED",
     "DEBT_NONCURRENT_BY_KIND",
     "DEBT_CURRENT_BY_KIND",
+    "DEBT_FROZEN",
+    "LIABILITIES_FROZEN",
 )
 
 # A balance below this, in USD, is a rounding artefact rather than a line the

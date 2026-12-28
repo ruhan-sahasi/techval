@@ -365,14 +365,14 @@ class _DebtLadder:
     noncurrent_tag: str | None = None
     current_tag: str | None = None
     combined_tag: str | None = None
-    beside_tag: str | None = None  # short-term borrowings outside the lines above
+    beside_tags: tuple[str, ...] = ()  # borrowings on lines of their own
 
     @property
     def source_tags(self) -> list[str]:
-        lines = [self.combined_tag or self.noncurrent_tag, self.beside_tag]
-        if not self.combined_tag:
-            lines.insert(1, self.current_tag)
-        return [tag for tag in lines if tag]
+        lines = [self.noncurrent_tag, self.current_tag]
+        if self.combined_tag:
+            lines = [self.combined_tag]
+        return [tag for tag in (*lines, *self.beside_tags) if tag]
 
     @property
     def _bundles_leases(self) -> bool:
@@ -608,7 +608,7 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     noncurrent = read.balance("long-term debt", tags.DEBT_NONCURRENT)
     current, beside = _current_debt(read)
     nc_tag, cur_tag = read.tag("long-term debt"), read.tag("current debt")
-    beside_tag = read.tag("short-term borrowings") if beside else None
+    beside_tags = (read.tag("short-term borrowings"),) if beside else ()
     split = noncurrent + current + beside
 
     # ``LongTermDebt`` is a non-current line for Adobe and Qualcomm and a total
@@ -628,7 +628,7 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
             max(noncurrent, current) + beside,
             current + beside,
             combined_tag=nc_tag,
-            beside_tag=beside_tag,
+            beside_tags=beside_tags,
         )
 
     if not (nc_tag and cur_tag):
@@ -651,7 +651,34 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
         current + beside,
         noncurrent_tag=read.tag("long-term debt"),
         current_tag=read.tag("current debt"),
-        beside_tag=beside_tag,
+        beside_tags=beside_tags,
+    )
+
+
+def _with_frozen_debt(read: _Reader, debt: _DebtLadder) -> _DebtLadder:
+    """Adds what a filer in Chapter 11 borrowed before it went in.
+
+    It leaves the debt lines for "liabilities subject to compromise" until a plan is
+    confirmed: 11,446mm of Frontier's 17,266mm at 2021-03-31. Cumulus goes on tagging
+    it as debt as well, and the debt read is then more than all that is not frozen.
+    """
+    frozen = read.filed(tags.DEBT_FROZEN)
+    if not frozen:
+        return debt
+    read.warnings.append(
+        f"The filer was in Chapter 11 at {read.as_of}, with {frozen:,.1f}mm of debt "
+        "and interest frozen until a plan is confirmed. It is counted as debt. The "
+        "plan can leave the common shares nothing, whatever the value here."
+    )
+    owed = read.filed(tags.LIABILITIES)
+    all_frozen = read.filed(tags.LIABILITIES_FROZEN) or frozen
+    if owed is not None and debt.total > owed - all_frozen:
+        return debt
+    concept = "debt frozen in Chapter 11"
+    return replace(
+        debt,
+        total=debt.total + read.balance(concept, tags.DEBT_FROZEN),
+        beside_tags=(*debt.beside_tags, read.tag(concept)),
     )
 
 
@@ -712,7 +739,7 @@ def _financing(read: _Reader) -> _Financing:
     lease the lease ladder is about to resolve, and convertible notes can be
     tagged on a straight-debt line as well as on their own.
     """
-    debt = _straight_debt(read)
+    debt = _with_frozen_debt(read, _straight_debt(read))
     finance_nc, finance_cur = _lease(
         read,
         "finance lease liability",
@@ -1500,8 +1527,10 @@ def _debt_control(
     # payable and other borrowings" and excludes the 7,701mm of finance lease it
     # reports in other liabilities, and Super Micro's 4,056mm excludes its
     # 4,664mm of convertible notes. Comparing the full stack against either would
-    # flag a balance sheet that is already right.
-    if live_totals and fin.straight_debt - max(live_totals) >= material:
+    # flag a balance sheet that is already right. Debt frozen in Chapter 11 is out of
+    # such a total too.
+    frozen = _Reader(facts, as_of).filed(tags.DEBT_FROZEN) or 0.0
+    if live_totals and fin.straight_debt - frozen - max(live_totals) >= material:
         warnings.append(
             f"Straight debt resolved to {fin.straight_debt:,.1f}mm against a "
             f"reported total of {max(live_totals):,.1f}mm at {as_of}. The usual "

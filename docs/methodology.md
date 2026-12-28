@@ -589,6 +589,11 @@ them and with neither alone, and otherwise the larger is read. All 45 of Apple's
 balance sheets and all 29 of Fidelity National's that give both lines settle that
 way. Fidelity National's debt had been read as 16,948mm for 21,174mm.
 
+When a company goes into Chapter 11 the debt it had moves to a line of liabilities
+subject to compromise, where it stays until a plan is confirmed. It is still owed
+and is counted, 11,446mm of Frontier's 17,266mm at 31 March 2021, and a warning
+says that the plan can leave the common shares nothing.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty publishes 16,014mm of
