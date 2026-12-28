@@ -1376,6 +1376,51 @@ def test_preferred_stock_counted_as_shares_is_not_a_claim_as_well():
     assert build_financials("TEST", facts=facts).preferred == 0.0
 
 
+def test_a_claim_no_tag_names_is_read_off_the_balance_sheet():
+    """BrightView's facts name nothing between its liabilities and its equity.
+
+    Its balance sheet at 2026-06-30 leaves 507.1mm there, 15% of the whole.
+    """
+    fin = _statements_with_debt(
+        {"Assets": 3_411.9, "Liabilities": 1_670.1, "StockholdersEquity": 1_234.7}
+    )
+    assert fin.preferred == pytest.approx(507.1)
+    assert fin.provenance["other claims outside equity"].tag is None
+    assert [w for w in fin.warnings if "507mm that stands between" in w]
+
+
+def test_a_part_of_equity_tagged_as_the_whole_leaves_no_claim():
+    """Take-Two tagged 41.0mm of losses booked straight to equity as all of it.
+
+    Its balance sheet for June 2018 closes on the 1,852.2mm it also gives, so the
+    1,893.2mm the other total leaves is not a claim.
+    """
+    fin = _statements_with_debt(
+        {
+            "Assets": 3_456.0,
+            "Liabilities": 1_603.8,
+            "StockholdersEquity": 1_852.2,
+            _EQUITY: -41.0,
+        }
+    )
+    assert fin.preferred == 0.0
+    assert "other claims outside equity" not in fin.provenance
+
+
+def test_a_small_claim_outside_equity_is_not_the_preferred_stock_inside_it():
+    """Invented: 20mm that no tag names, beside a line that holds only par value."""
+    fin = _statements_with_debt(
+        {
+            "Assets": 1_000.0,
+            "Liabilities": 600.0,
+            "StockholdersEquity": 380.0,
+            "PreferredStockValue": 0.0,
+            _PREFERENCE: 100.0,
+        }
+    )
+    assert fin.preferred == pytest.approx(120.0)
+
+
 def test_a_filer_with_no_claim_outside_equity_has_no_line_for_one(ddog):
     assert not [concept for concept in ddog.provenance if "outside" in concept]
 

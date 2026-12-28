@@ -22,7 +22,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Collection, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
 from . import tags
@@ -688,15 +688,17 @@ def _outside_equity(read: _Reader, nci: float) -> float | None:
     """What the balance sheet holds between its liabilities and its equity.
 
     None where the filer gives no total for its liabilities, as AT&T, Comcast and
-    Disney do not.
+    Disney do not. Of the two totals it can give for its equity, the one that
+    leaves less is right: from 2017 to 2019 Take-Two tagged its accumulated other
+    comprehensive loss as the whole of it.
     """
     total, liabilities = read.filed(tags.TOTAL_ASSETS), read.filed(tags.LIABILITIES)
-    parents, equity = (read.filed([tag]) for tag in tags.EQUITY)
-    if equity is None and parents is not None:
-        equity = parents + nci
-    if total is None or liabilities is None or equity is None:
+    if total is None or liabilities is None:
         return None
-    return total - liabilities - equity
+    parents, whole = (read.filed([tag]) for tag in tags.EQUITY)
+    equity = (whole, None if parents is None else parents + nci)
+    left = [total - liabilities - e for e in equity if e is not None]
+    return min(left, key=abs, default=None)
 
 
 def _claim_outside_equity(
@@ -715,14 +717,42 @@ def _claim_outside_equity(
     return 0.0
 
 
-def _owed_to_preferred(read: _Reader, line: float) -> float:
+def _unnamed_claim(read: _Reader, left: float) -> float:
+    """What the balance sheet leaves outside equity under no tag that was read.
+
+    BrightView's facts name nothing there and its balance sheet leaves 507mm.
+    Whatever such a line is, it is ahead of the common. A thousandth of the
+    balance sheet or less is rounding, or too little to move a value.
+    """
+    assets, source = read.facts.resolve_instant(
+        "other claims outside equity", tags.TOTAL_ASSETS, read.as_of, required=False
+    )
+    if assets is None or not assets / _MM / 1_000 < left < math.inf:
+        return 0.0
+    read.provenance[source.concept] = replace(
+        source,
+        tag=None,
+        method=(
+            "derived: total assets less liabilities, equity and the claims tagged "
+            "between them"
+        ),
+    )
+    read.warnings.append(
+        f"The {left:,.0f}mm that stands between liabilities and equity on the balance "
+        "sheet has no tag that is read here. Whatever it is, it is ahead of the "
+        "common, so it is counted with the preferred stock."
+    )
+    return left
+
+
+def _owed_to_preferred(read: _Reader, line: float, outside: float) -> float:
     """Preferred stock inside equity, whose line may hold its par value alone.
 
     Microchip's is zero, and the 1,485mm its holders are owed is in paid-in
     capital with the common's. A line is either next to nothing beside the
     liquidation preference or nearly all of it. There is no such claim where the
     diluted count holds the shares the stock converts into, as T-Mobile's did in
-    2017.
+    2017, or where the stock is what stands outside equity.
     """
     owed = read.filed(tags.PREFERRED_PREFERENCE) or 0.0
     in_the_count = any(
@@ -730,7 +760,7 @@ def _owed_to_preferred(read: _Reader, line: float) -> float:
         for tag in tags.PREFERRED_AS_SHARES
         for f in read.facts.facts(tag)
     )
-    if line >= owed / 2 or in_the_count:
+    if line + outside >= owed / 2 or in_the_count:
         return line
     owed = read.balance("preferred stock", tags.PREFERRED_PREFERENCE)
     read.provenance["preferred stock"].note = (
@@ -754,20 +784,22 @@ def _claims(read: _Reader) -> dict[str, float]:
     if abs(room - preferred) <= 0.01 * preferred:
         # Avaya's 130mm of preferred stock is outside equity and tagged as if in it.
         room = 0.0
-    redeemable_preferred = _claim_outside_equity(
+    outside_preferred = _claim_outside_equity(
         read, "preferred stock outside equity", tags.PREFERRED_OUTSIDE_EQUITY, room
     )
-    if not redeemable_preferred:
-        preferred = _owed_to_preferred(read, preferred)
-    redeemable_nci = _claim_outside_equity(
+    outside_nci = _claim_outside_equity(
         read,
         "non-controlling interest outside equity",
         tags.NCI_OUTSIDE_EQUITY,
-        room - redeemable_preferred,
+        room - outside_preferred,
     )
+    outside_preferred += _unnamed_claim(
+        read, room - outside_preferred - outside_nci
+    )
+    preferred = _owed_to_preferred(read, preferred, outside_preferred)
     return {
-        "nci": nci + redeemable_nci,
-        "preferred": preferred + redeemable_preferred,
+        "nci": nci + outside_nci,
+        "preferred": preferred + outside_preferred,
     }
 
 

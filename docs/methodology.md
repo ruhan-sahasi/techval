@@ -796,6 +796,15 @@ enough for all of the claim in 777 and for none of it in 16, and never for part.
 A filer that gives no such total, as AT&T, Comcast and Disney do not, is taken at
 its tag.
 
+Where the balance sheet leaves more than the tags explain, the rest is counted too.
+BrightView's facts name nothing between its liabilities and its equity at 30 June
+2026, and its balance sheet leaves 507mm there, 15% of the whole. It is added to the
+preferred stock with a warning that no tag says what it is, because whatever stands
+there is ahead of the common. A thousandth of the balance sheet or less is left
+out. Of the two totals a filer can give for its equity, the one that leaves less is
+used: Take-Two tagged its accumulated other comprehensive loss as its total equity
+from 2017 to 2019, which would have left 1,893mm for a claim in June 2018.
+
 Preferred stock inside equity can hide in its own line. Microchip's holds the par
 value, which rounds to zero, and the 1,485mm its holders are owed is in paid-in
 capital with the common's. Broadcom's, Crown Castle's and T-Mobile's were filed the
