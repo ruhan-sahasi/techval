@@ -294,12 +294,12 @@ CURRENT_LINES = [
 
 # Lines of their own at some filers, and at others a part of a line above.
 CURRENT_LINES_OR_PARTS = [
-    "PrepaidExpenseCurrent",
-    "NotesAndLoansReceivableNetCurrent",
-    "IncomeTaxesReceivable",
-    "RestrictedCashCurrent",
-    "CapitalizedContractCostNetCurrent",
-    "DeferredCostsCurrent",
+    ("PrepaidExpenseCurrent",),
+    ("NotesAndLoansReceivableNetCurrent",),
+    ("IncomeTaxesReceivable",),
+    ("RestrictedCashCurrent",),
+    ("CapitalizedContractCostNetCurrent",),
+    ("DeferredCostsCurrent",),
 ]
 
 # --- debt -------------------------------------------------------------------
@@ -328,7 +328,8 @@ CURRENT_LINES_OR_PARTS = [
 # Qualcomm at 2026-06-28 tags DebtCurrent 2,489mm for its balance-sheet line and
 # LongTermDebtCurrent 1,991mm for the current-maturities component, with the
 # 498mm balance commercial paper; ranking the narrow tag first read Qualcomm's
-# short-term debt 20% light.
+# short-term debt 20% light. Without ``DebtCurrent``, ``financials._current_debt``
+# looks for borrowings beside the maturities.
 #
 # **``LongTermDebt`` is a non-current line as often as it is a total, so it sits
 # at the foot of the non-current ladder rather than at the head of the combined
@@ -475,12 +476,38 @@ MAY_INCLUDE_FINANCE_LEASES = frozenset(
 DEBT_TOTAL_BY_DEFINITION = frozenset({"LongTermDebt"})
 
 # The part of long-term debt that falls due within the year, which a total holds.
-# Commercial paper and credit lines are borrowings beside it.
 CURRENT_MATURITIES = (
-    "LongTermDebtCurrent",
     "LongTermDebtAndCapitalLeaseObligationsCurrent",
+    "LongTermDebtCurrent",
     "NotesPayableCurrent",
 )
+
+# Borrowings of under a year. Beside the current maturities at some filers, over them
+# at others. Credit lines are left out: Global Payments' fund its settlement assets,
+# which are not netted against debt either.
+SHORT_TERM_BORROWINGS = [
+    "ShortTermBorrowings",
+    "CommercialPaper",
+    "OtherShortTermBorrowings",
+]
+
+# The other lines of current liabilities, which tell the two apart, as CURRENT_LINES
+# and CURRENT_LINES_OR_PARTS do for current assets.
+CURRENT_LIABILITY_LINES = [
+    ("AccountsPayableAndAccruedLiabilitiesCurrent", "AccountsPayableCurrent"),
+]
+
+CURRENT_LIABILITY_LINES_OR_PARTS = [
+    ("ContractWithCustomerLiabilityCurrent", "DeferredRevenueCurrent"),
+    ("AccruedLiabilitiesCurrent",),
+    ("OtherAccruedLiabilitiesCurrent",),
+    ("OtherLiabilitiesCurrent",),
+    ("EmployeeRelatedLiabilitiesCurrent",),
+    ("AccruedIncomeTaxesCurrent", "TaxesPayableCurrent"),
+    ("OperatingLeaseLiabilityCurrent",),
+    ("SettlementLiabilitiesCurrent",),
+    ("LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",),
+]
 
 # The non-current line of a filer that calls its bonds notes.
 NOTES_NONCURRENT = ["LongTermNotesPayable"]

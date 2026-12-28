@@ -1090,6 +1090,134 @@ def test_a_long_term_debt_that_holds_what_is_due_this_year_is_counted_once(
     assert fin.current_financing == pytest.approx(due)
 
 
+@pytest.mark.parametrize(
+    ("filed", "owed", "due"),
+    [
+        (
+            {
+                "LongTermDebtNoncurrent": 15_432.0,
+                "LongTermDebtAndCapitalLeaseObligationsCurrent": 1_516.0,
+                "ShortTermBorrowings": 4_226.0,
+                "LiabilitiesCurrent": 9_865.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 2_429.0,
+                "ContractWithCustomerLiabilityCurrent": 1_007.0,
+                "SettlementLiabilitiesCurrent": 687.0,
+            },
+            21_174.0,
+            5_742.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 71_340.0,
+                "LongTermDebtCurrent": 11_007.0,
+                "CommercialPaper": 1_997.0,
+                "LiabilitiesCurrent": 149_326.0,
+                "AccountsPayableCurrent": 64_525.0,
+                "OtherLiabilitiesCurrent": 62_259.0,
+                "ContractWithCustomerLiabilityCurrent": 9_538.0,
+            },
+            84_344.0,
+            13_004.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 5_245.0,
+                "LongTermDebtCurrent": 1_199.0,
+                "ShortTermBorrowings": 1_299.0,
+                "LiabilitiesCurrent": 10_357.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 5_787.0,
+                "ContractWithCustomerLiabilityCurrent": 3_271.0,
+            },
+            6_544.0,
+            1_299.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 58_445.0,
+                "LongTermDebtCurrent": 6_530.0,
+                "ShortTermBorrowings": 14_594.0,
+                "LiabilitiesCurrent": 42_351.0,
+                "AccountsPayableCurrent": 4_724.0,
+                "DeferredRevenueCurrent": 11_261.0,
+                "EmployeeRelatedLiabilitiesCurrent": 3_556.0,
+                "TaxesPayableCurrent": 2_439.0,
+                "OperatingLeaseLiabilityCurrent": 1_319.0,
+            },
+            73_039.0,
+            14_594.0,
+        ),
+        (
+            {
+                "LongTermDebtAndCapitalLeaseObligations": 22_392.0,
+                "LongTermDebtAndCapitalLeaseObligationsCurrent": 1_947.0,
+                "CommercialPaper": 1_394.0,
+                "LiabilitiesCurrent": 9_703.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 7_192.0,
+                "DeferredRevenueCurrent": 564.0,
+            },
+            24_339.0,
+            1_947.0,
+        ),
+        (
+            {
+                "LongTermDebtNoncurrent": 61_830.0,
+                "LongTermDebtCurrent": 4_579.0,
+                "ShortTermBorrowings": 4_579.0,
+                "LiabilitiesCurrent": 21_703.0,
+                "AccountsPayableAndAccruedLiabilitiesCurrent": 10_196.0,
+                "ContractWithCustomerLiabilityCurrent": 1_030.0,
+                "OtherLiabilitiesCurrent": 810.0,
+                "OtherAccruedLiabilitiesCurrent": 407.0,
+                "EmployeeRelatedLiabilitiesCurrent": 1_540.0,
+                "OperatingLeaseLiabilityCurrent": 3_868.0,
+            },
+            66_409.0,
+            4_579.0,
+        ),
+        (
+            {
+                "LongTermDebt": 2_500.0,
+                "LongTermNotesPayable": 1_985.0,
+                "NotesPayableCurrent": 499.0,
+                "ShortTermBorrowings": 994.0,
+                "LiabilitiesCurrent": 6_628.0,
+                "AccountsPayableCurrent": 457.0,
+                "ContractWithCustomerLiabilityCurrent": 4_036.0,
+                "EmployeeRelatedLiabilitiesCurrent": 354.0,
+                "OtherAccruedLiabilitiesCurrent": 173.0,
+                "AccruedIncomeTaxesCurrent": 63.0,
+                "OperatingLeaseLiabilityCurrent": 52.0,
+            },
+            3_494.0,
+            1_493.0,
+        ),
+    ],
+    ids=[
+        "Fidelity National 2026",
+        "Apple 2026",
+        "Applied Materials 2026",
+        "IBM 2019",
+        "Time Warner 2016",
+        "T-Mobile 2020",
+        "Autodesk 2026",
+    ],
+)
+def test_short_term_borrowings_add_to_current_maturities_where_the_sheet_says_so(
+    filed, owed, due
+):
+    """Beside them, over them or inside them, and only the first adds.
+
+    The current liabilities of Fidelity National, Apple and Autodesk add up with both
+    lines, and Autodesk's long-term debt holds its maturities already. Applied
+    Materials' and IBM's borrowings are the whole of their short-term debt, Time
+    Warner's paper is inside the line due within a year, and T-Mobile tags one line
+    under both names. IBM's current liabilities do not add up either way.
+    """
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(owed)
+    assert fin.current_financing - fin.operating_lease_liability == pytest.approx(due)
+
+
 # As filed, in millions: the balances, the debt they are, and the part due in a year.
 DEBT_FILED_BY_KIND = {
     # Read as debt-free, with 67mm of interest a year.

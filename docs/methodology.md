@@ -578,6 +578,17 @@ than all of the filer's non-current liabilities. Frontier's 5,820mm at 31 March
 2021 is such a total and was read as 11,602mm, and Autodesk's 2,300mm at 31 July
 2024 as 2,600mm.
 
+Debt due within the year can be two lines as well. `DebtCurrent` is the whole of
+it. A filer without that tag can give the current maturities of its long-term debt
+and, under another name, its borrowings of under a year, and neither name says how
+the two relate. Fidelity National's 4,226mm of borrowings at 30 June 2026 stand
+beside 1,516mm of maturities, IBM's 14,594mm at 30 June 2019 had 6,530mm of
+maturities inside it, and Time Warner's commercial paper was inside its line due
+within a year. The two are added only where current liabilities add up with both of
+them and with neither alone, and otherwise the larger is read. All 45 of Apple's
+balance sheets and all 29 of Fidelity National's that give both lines settle that
+way. Fidelity National's debt had been read as 16,948mm for 21,174mm.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty publishes 16,014mm of

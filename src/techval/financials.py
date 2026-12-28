@@ -21,7 +21,7 @@ decision, not a statement one.
 from __future__ import annotations
 
 import math
-from collections.abc import Collection, Sequence
+from collections.abc import Collection, Iterable, Sequence
 from dataclasses import dataclass, field, replace
 from datetime import date, timedelta
 
@@ -365,12 +365,14 @@ class _DebtLadder:
     noncurrent_tag: str | None = None
     current_tag: str | None = None
     combined_tag: str | None = None
+    beside_tag: str | None = None  # short-term borrowings outside the lines above
 
     @property
     def source_tags(self) -> list[str]:
-        if self.combined_tag:
-            return [self.combined_tag]
-        return [t for t in (self.noncurrent_tag, self.current_tag) if t]
+        lines = [self.combined_tag or self.noncurrent_tag, self.beside_tag]
+        if not self.combined_tag:
+            lines.insert(1, self.current_tag)
+        return [tag for tag in lines if tag]
 
     @property
     def _bundles_leases(self) -> bool:
@@ -486,6 +488,67 @@ def _explicitly_zero(facts: CompanyFacts, as_of: date, tag: str) -> bool:
     return bool(at_date) and at_date[-1].val == 0
 
 
+def _left_over(
+    read: _Reader,
+    total: Sequence[str],
+    lines: Iterable[Sequence[str]],
+    parts: Iterable[Sequence[str]],
+) -> list[float]:
+    """What a total of the balance sheet leaves once its other lines are out.
+
+    A tag does not say whether it is a line of the balance sheet or a part of one,
+    so the lines that are parts at some filers are taken out and left in. Empty
+    where the total is not filed.
+    """
+    filed = read.filed(total)
+    if filed is None:
+        return []
+    left = [filed - sum(read.filed(names) or 0.0 for names in lines)]
+    for names in parts:
+        part = read.filed(names)
+        if part:
+            left += [amount - part for amount in left]
+    return left
+
+
+def _is_left(amount: float, left: list[float], total: float) -> bool:
+    """Whether a total adds up with an amount, to a ten-thousandth of the total."""
+    return any(abs(amount - other) <= 1e-4 * total for other in left)
+
+
+def _current_debt(read: _Reader) -> tuple[float, float]:
+    """The current debt line, and the short-term borrowings beside it if any are.
+
+    ``DebtCurrent`` is the whole. Without it a filer can tag the current maturities
+    of its long-term debt and its borrowings of under a year, and the second is a
+    line beside the first at Fidelity National, the whole of the two at IBM and a
+    part of the first at Time Warner. They are added only where current liabilities
+    add up with both, and otherwise the larger is read, which may hold the other.
+    """
+    concept = "current debt"
+    current = read.balance(concept, tags.DEBT_CURRENT)
+    due = read.filed(tags.CURRENT_MATURITIES)
+    other = read.filed(tags.SHORT_TERM_BORROWINGS)
+    if read.tag(concept) == "DebtCurrent" or not due or not other or due == other:
+        return current, 0.0
+    total = read.filed(tags.CURRENT_LIABILITIES) or 0.0
+    left = _left_over(
+        read,
+        tags.CURRENT_LIABILITIES,
+        tags.CURRENT_LIABILITY_LINES,
+        tags.CURRENT_LIABILITY_LINES_OR_PARTS,
+    )
+    one_alone = _is_left(due, left, total) or _is_left(other, left, total)
+    if due > 0 and _is_left(due + other, left, total) and not one_alone:
+        return (
+            read.balance(concept, tags.CURRENT_MATURITIES),
+            read.balance("short-term borrowings", tags.SHORT_TERM_BORROWINGS),
+        )
+    if other > current:
+        current = read.balance(concept, tags.SHORT_TERM_BORROWINGS)
+    return current, 0.0
+
+
 def _holds_current_maturities(read: _Reader, debt: float, current: float) -> bool:
     """Whether ``LongTermDebt`` cannot be the non-current line, so must be the total.
 
@@ -543,9 +606,10 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     is what separates a true zero from a lost one.
     """
     noncurrent = read.balance("long-term debt", tags.DEBT_NONCURRENT)
-    current = read.balance("current debt", tags.DEBT_CURRENT)
+    current, beside = _current_debt(read)
     nc_tag, cur_tag = read.tag("long-term debt"), read.tag("current debt")
-    split = noncurrent + current
+    beside_tag = read.tag("short-term borrowings") if beside else None
+    split = noncurrent + current + beside
 
     # ``LongTermDebt`` is a non-current line for Adobe and Qualcomm and a total
     # for Microsoft and Dell, and the taxonomy does not settle which. Where the
@@ -560,7 +624,12 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
         or cur_tag in tags.CURRENT_MATURITIES
         and _holds_current_maturities(read, noncurrent, current)
     ):
-        return _DebtLadder(max(noncurrent, current), current, combined_tag=nc_tag)
+        return _DebtLadder(
+            max(noncurrent, current) + beside,
+            current + beside,
+            combined_tag=nc_tag,
+            beside_tag=beside_tag,
+        )
 
     if not (nc_tag and cur_tag):
         combined = read.balance("total debt", tags.DEBT_COMBINED)
@@ -578,10 +647,11 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
             "current debt", [*tags.DEBT_CURRENT, *tags.DEBT_CURRENT_BY_KIND]
         )
     return _DebtLadder(
-        noncurrent + current,
-        current,
+        noncurrent + current + beside,
+        current + beside,
         noncurrent_tag=read.tag("long-term debt"),
         current_tag=read.tag("current debt"),
+        beside_tag=beside_tag,
     )
 
 
@@ -711,21 +781,9 @@ def _financing(read: _Reader) -> _Financing:
 
 
 def _left_for_securities(read: _Reader) -> list[float]:
-    """What the other lines of current assets leave, however they are added up.
-
-    A tag does not say whether it is a line of the balance sheet or a part of one,
-    so the lines that are parts at some filers are taken out and left in.
-    """
-    total = read.filed(tags.CURRENT_ASSETS)
-    if total is None:
-        return []
-    lines = [read.filed(ladder) or 0.0 for ladder in (tags.CASH, *tags.CURRENT_LINES)]
-    left = [total - sum(lines)]
-    for tag in tags.CURRENT_LINES_OR_PARTS:
-        part = read.filed([tag])
-        if part:
-            left += [amount - part for amount in left]
-    return left
+    """What the other lines of current assets leave, however they are added up."""
+    lines = (tags.CASH, *tags.CURRENT_LINES)
+    return _left_over(read, tags.CURRENT_ASSETS, lines, tags.CURRENT_LINES_OR_PARTS)
 
 
 def _short_term_investments(read: _Reader) -> float:
@@ -738,16 +796,12 @@ def _short_term_investments(read: _Reader) -> float:
     concept = "short-term investments"
     held = read.balance(concept, tags.SHORT_TERM_INVESTMENTS)
     left = _left_for_securities(read)
-    slack = 1e-4 * (read.filed(tags.CURRENT_ASSETS) or 0.0)
-
-    def adds_up(value: float) -> bool:
-        return any(abs(value - amount) <= slack for amount in left)
-
-    if adds_up(held):
+    total = read.filed(tags.CURRENT_ASSETS) or 0.0
+    if _is_left(held, left, total):
         return held
     for rung in tags.SECURITIES_OF_ANY_TERM:
         other = read.filed([rung])
-        if other and adds_up(other):
+        if other and _is_left(other, left, total):
             read.balance(concept, [rung])
             read.provenance[concept].note = "current assets add up with this figure"
             return other

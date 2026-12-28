@@ -77,6 +77,13 @@
     "TemporaryEquityValueExcludingAdditionalPaidInCapital"
    ],
    "2026-12-28": [
+    "AccountsPayableAndAccruedLiabilitiesCurrent",
+    "AccountsPayableCurrent",
+    "AccruedIncomeTaxesCurrent",
+    "AccruedLiabilitiesCurrent",
+    "CommercialPaper",
+    "EmployeeRelatedLiabilitiesCurrent",
+    "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",
     "LiabilitiesSubjectToCompromise",
     "LongTermDebtMaturitiesRepaymentsOfPrincipalAfterYearFive",
     "LongTermDebtMaturitiesRepaymentsOfPrincipalInNextTwelveMonths",
@@ -84,7 +91,11 @@
     "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearFour",
     "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearThree",
     "LongTermDebtMaturitiesRepaymentsOfPrincipalInYearTwo",
-    "LongTermDebtMaturitiesRepaymentsOfPrincipalRemainderOfFiscalYear"
+    "LongTermDebtMaturitiesRepaymentsOfPrincipalRemainderOfFiscalYear",
+    "OtherAccruedLiabilitiesCurrent",
+    "OtherLiabilitiesCurrent",
+    "SettlementLiabilitiesCurrent",
+    "TaxesPayableCurrent"
    ]
   }
  },
@@ -205,12 +216,14 @@
  },
  "live_by_filer": {
   "AAPL": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "CommercialPaper",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "DepreciationDepletionAndAmortization",
@@ -231,6 +244,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -239,6 +253,8 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ABNB": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
@@ -251,6 +267,7 @@
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
    "DeferredRevenueCurrent",
+   "EmployeeRelatedLiabilitiesCurrent",
    "FundsHeldForClients",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -262,6 +279,7 @@
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -271,7 +289,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ACN": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -283,6 +303,7 @@
    "DeferredRevenueCurrent",
    "DeferredRevenueNoncurrent",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
@@ -300,6 +321,7 @@
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RedeemableNoncontrollingInterestEquityCarryingAmount",
    "Revenues",
@@ -310,7 +332,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ADBE": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -320,6 +344,7 @@
    "CostOfRevenue",
    "DebtCurrent",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -332,6 +357,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "Revenues",
    "ShareBasedCompensation",
@@ -341,13 +367,17 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ADI": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
    "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "CommercialPaper",
    "CostOfGoodsAndServicesSold",
    "Depreciation",
    "GrossProfit",
@@ -371,6 +401,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ADSK": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
@@ -382,6 +413,7 @@
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
    "DepreciationAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -398,6 +430,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -407,7 +440,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "AMAT": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -416,6 +452,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "DepreciationAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -434,6 +471,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -446,7 +484,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "AMD": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -457,6 +497,7 @@
    "CostOfGoodsAndServicesSold",
    "CostsAndExpenses",
    "DebtLongtermAndShorttermCombinedAmount",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
    "IncomeTaxExpenseBenefit",
@@ -470,7 +511,9 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherDepreciationAndAmortization",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -481,7 +524,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "AMT": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -507,6 +552,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "PrepaidExpenseCurrent",
@@ -519,7 +565,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "AMZN": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -564,7 +612,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ANET": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -588,6 +638,7 @@
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OtherLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -596,7 +647,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "APP": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -622,6 +675,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "AVGO": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
@@ -635,6 +689,7 @@
    "DebtCurrent",
    "DebtLongtermAndShorttermCombinedAmount",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -653,19 +708,24 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseCurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "BKNG": [
    "AccountsAndOtherReceivablesNetCurrent",
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -723,6 +783,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireProductiveAssets",
    "ProfitLoss",
    "Revenues",
@@ -731,6 +792,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CDNS": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableGrossCurrent",
    "Assets",
    "AssetsCurrent",
@@ -739,6 +801,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostsAndExpenses",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "InventoryNet",
    "LiabilitiesCurrent",
@@ -747,16 +810,19 @@
    "NetIncomeLoss",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ReceivablesNetCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
    "StockholdersEquity",
+   "TaxesPayableCurrent",
    "UnsecuredLongTermDebt",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CHTR": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
@@ -766,6 +832,7 @@
    "CostsAndExpenses",
    "DeferredRevenueCurrent",
    "DepreciationAmortizationAndAccretionNet",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestIncomeExpenseNonoperatingNet",
@@ -778,6 +845,7 @@
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherShortTermBorrowings",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -790,8 +858,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CMCSA": [
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -867,7 +937,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CRWD": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -877,6 +949,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "Liabilities",
    "LiabilitiesCurrent",
@@ -885,6 +958,7 @@
    "NotesAndLoansReceivableNetCurrent",
    "OperatingExpenses",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "PrepaidExpenseCurrent",
@@ -896,7 +970,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CSCO": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -909,6 +985,7 @@
    "DebtCurrent",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "EquitySecuritiesFvNi",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
@@ -940,6 +1017,7 @@
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -949,6 +1027,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "CTSH": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "Assets",
    "AssetsCurrent",
@@ -957,6 +1036,7 @@
    "DeferredRevenueCurrent",
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
    "IncomeTaxExpenseBenefit",
    "Liabilities",
@@ -969,6 +1049,7 @@
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "Revenues",
    "StockholdersEquity",
@@ -976,7 +1057,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "DASH": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -997,6 +1080,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -1010,6 +1094,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "DDOG": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
@@ -1028,6 +1113,7 @@
    "OperatingExpenses",
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -1036,7 +1122,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "DELL": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -1082,6 +1170,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "DIS": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableGrossCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
@@ -1147,6 +1236,7 @@
   ],
   "DOCU": [
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -1156,6 +1246,7 @@
    "CostOfGoodsAndServicesSold",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "Liabilities",
@@ -1173,6 +1264,8 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "DXC": [
+   "AccountsPayableCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -1183,6 +1276,7 @@
    "CostsAndExpenses",
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "FinanceLeaseLiability",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -1205,10 +1299,12 @@
    "Revenues",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "EBAY": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
@@ -1220,6 +1316,7 @@
    "DebtAndCapitalLeaseObligations",
    "DebtCurrent",
    "DepreciationAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -1236,7 +1333,9 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "PrepaidExpenseCurrent",
@@ -1253,6 +1352,7 @@
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
    "CostOfRevenue",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "Liabilities",
    "LiabilitiesCurrent",
@@ -1265,6 +1365,7 @@
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
   ],
   "EQIX": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
@@ -1301,6 +1402,7 @@
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -1313,6 +1415,7 @@
   ],
   "EXPE": [
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -1345,6 +1448,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "FIS": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -1367,11 +1471,13 @@
    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "OperatingIncomeLoss",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "SettlementAssetsCurrent",
+   "SettlementLiabilitiesCurrent",
    "ShareBasedCompensation",
    "ShortTermBorrowings",
    "StockholdersEquity",
@@ -1380,7 +1486,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "FOX": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -1406,6 +1514,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -1415,7 +1524,9 @@
    "WeightedAverageNumberOfDilutedSharesOutstanding"
   ],
   "FTNT": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -1425,6 +1536,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
    "IncomeTaxExpenseBenefit",
@@ -1450,11 +1562,13 @@
   "G": [
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfRevenue",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "Liabilities",
@@ -1465,6 +1579,7 @@
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -1473,7 +1588,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "GOOGL": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -1486,6 +1604,7 @@
    "CostOfRevenue",
    "CostsAndExpenses",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "FinanceLeaseLiability",
    "FinanceLeaseLiabilityCurrent",
    "FinanceLeaseLiabilityNoncurrent",
@@ -1509,6 +1628,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "Revenues",
@@ -1518,7 +1638,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "GPN": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -1554,6 +1676,7 @@
    "RedeemableNoncontrollingInterestEquityCarryingAmount",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "SettlementAssetsCurrent",
+   "SettlementLiabilitiesCurrent",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
    "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests",
@@ -1561,6 +1684,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "HPE": [
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
    "AmortizationOfIntangibleAssets",
@@ -1575,6 +1699,7 @@
    "DebtCurrent",
    "DebtLongtermAndShorttermCombinedAmount",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InventoryNet",
@@ -1588,6 +1713,7 @@
    "NotesAndLoansReceivableNetCurrent",
    "OperatingIncomeLoss",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireProductiveAssets",
    "Revenues",
    "ShareBasedCompensation",
@@ -1597,6 +1723,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "HPQ": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -1610,6 +1737,7 @@
    "DebtAndCapitalLeaseObligations",
    "DebtCurrent",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -1626,11 +1754,14 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireProductiveAssets",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "Revenues",
    "ShareBasedCompensation",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
@@ -1646,6 +1777,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "DeferredCostsCurrent",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "Liabilities",
    "LiabilitiesCurrent",
@@ -1658,6 +1790,7 @@
    "StockholdersEquity"
   ],
   "IBM": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
@@ -1671,6 +1804,7 @@
    "DeferredRevenueCurrent",
    "DeferredRevenueNoncurrent",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -1700,10 +1834,12 @@
    "ShortTermBorrowings",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "INTC": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -1715,6 +1851,7 @@
    "CostsAndExpenses",
    "DebtCurrent",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -1732,6 +1869,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "ProfitLoss",
    "RestrictedCashCurrent",
@@ -1743,6 +1881,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "INTU": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AdjustmentForAmortization",
    "AmortizationOfIntangibleAssets",
@@ -1755,6 +1894,7 @@
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
@@ -1780,6 +1920,7 @@
    "OperatingLeaseCost",
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -1791,6 +1932,7 @@
   ],
   "JKHY": [
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AdjustmentForAmortization",
    "Assets",
    "AssetsCurrent",
@@ -1810,6 +1952,7 @@
    "StockholdersEquity"
   ],
   "KLAC": [
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
@@ -1825,6 +1968,7 @@
    "DebtLongtermAndShorttermCombinedAmount",
    "Depreciation",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
@@ -1839,7 +1983,9 @@
    "NetIncomeLoss",
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -1850,7 +1996,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "LRCX": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -1882,15 +2030,18 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PaymentsToAcquireProductiveAssets",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
    "StockholdersEquity",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "LUMN": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -1905,6 +2056,7 @@
    "DeferredRevenueNoncurrent",
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
@@ -1917,11 +2069,13 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireProductiveAssets",
    "PrepaidExpenseCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "Revenues",
    "StockholdersEquity",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
@@ -1950,7 +2104,9 @@
    "OperatingIncomeLoss",
    "OperatingLeaseCost",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseCurrent",
    "ProfitLoss",
@@ -1961,7 +2117,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "MA": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "AvailableForSaleSecuritiesDebtSecurities",
@@ -1970,6 +2128,7 @@
    "DebtLongtermAndShorttermCombinedAmount",
    "DepreciationAmortizationAndAccretionNet",
    "DepreciationAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
@@ -1981,7 +2140,9 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
@@ -1989,12 +2150,15 @@
    "ShareBasedCompensation",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "MCHP": [
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -2003,6 +2167,7 @@
    "CostOfRevenue",
    "DeferredRevenueCurrent",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "InventoryNet",
@@ -2028,6 +2193,7 @@
   ],
   "MDB": [
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2038,6 +2204,7 @@
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
    "DeferredCostsCurrent",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "Liabilities",
    "LiabilitiesCurrent",
@@ -2049,7 +2216,9 @@
    "StockholdersEquity"
   ],
   "META": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2087,7 +2256,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "MRVL": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -2095,6 +2267,7 @@
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
    "CostOfGoodsAndServicesSold",
    "CostsAndExpenses",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseDebt",
@@ -2112,6 +2285,7 @@
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherDepreciationAndAmortization",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -2122,7 +2296,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "MSFT": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -2134,6 +2310,7 @@
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "FinanceLeaseLiability",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
@@ -2160,6 +2337,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -2169,8 +2347,11 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "MSI": [
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -2183,6 +2364,7 @@
    "CostOfGoodsAndServicesSold",
    "Depreciation",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -2199,6 +2381,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "PaymentsToAcquireProductiveAssets",
    "ProfitLoss",
@@ -2211,6 +2394,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "MU": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
@@ -2223,6 +2407,7 @@
    "DebtAndCapitalLeaseObligations",
    "DebtCurrent",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "FinanceLeaseLiability",
    "FinanceLeaseLiabilityCurrent",
    "FinanceLeaseLiabilityNoncurrent",
@@ -2240,15 +2425,18 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "ReceivablesNetCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
    "StockholdersEquity",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "NET": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
@@ -2262,6 +2450,7 @@
    "CostOfRevenue",
    "Depreciation",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "Liabilities",
@@ -2281,6 +2470,8 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "NFLX": [
+   "AccountsPayableCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "AvailableForSaleSecuritiesDebtSecurities",
@@ -2313,7 +2504,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "NOW": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -2322,6 +2515,7 @@
    "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "CommercialPaper",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
@@ -2350,7 +2544,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "NTAP": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -2358,6 +2554,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -2371,6 +2568,7 @@
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -2381,7 +2579,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "NVDA": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -2395,6 +2595,7 @@
    "DebtCurrent",
    "DebtSecuritiesCurrent",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "EquitySecuritiesFvNi",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
@@ -2415,20 +2616,24 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PaymentsToAcquireProductiveAssets",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "Revenues",
    "ShareBasedCompensation",
    "StockholdersEquity",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "NXPI": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "CommercialPaper",
    "CostOfRevenue",
    "DebtAndCapitalLeaseObligations",
    "DebtCurrent",
@@ -2450,17 +2655,22 @@
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "NXST": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -2468,6 +2678,7 @@
    "CostsAndExpenses",
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "InterestExpenseOperating",
    "Liabilities",
@@ -2482,6 +2693,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -2489,13 +2701,16 @@
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest"
   ],
   "NYT": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
    "ContractWithCustomerLiabilityCurrent",
    "CostsAndExpenses",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "LiabilitiesCurrent",
    "MarketableSecuritiesNoncurrent",
@@ -2519,6 +2734,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "Liabilities",
@@ -2527,6 +2743,7 @@
    "NetIncomeLoss",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OtherLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -2536,6 +2753,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "OMC": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -2550,6 +2768,7 @@
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
    "LiabilitiesCurrent",
+   "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",
    "LongTermNotesPayable",
    "MinorityInterest",
    "NetCashProvidedByUsedInOperatingActivities",
@@ -2558,15 +2777,19 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "ProfitLoss",
    "RedeemableNoncontrollingInterestEquityFairValue",
    "Revenues",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ON": [
+   "AccountsPayableCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -2601,6 +2824,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ORCL": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -2613,6 +2837,7 @@
    "DebtCurrent",
    "DebtLongtermAndShorttermCombinedAmount",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "FinanceLeaseLiability",
    "FinanceLeaseLiabilityCurrent",
    "FinanceLeaseLiabilityNoncurrent",
@@ -2641,6 +2866,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PreferredStockValue",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -2654,7 +2880,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "PANW": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
    "Assets",
@@ -2669,6 +2897,7 @@
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "Depreciation",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
@@ -2697,7 +2926,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "PINS": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2730,6 +2961,7 @@
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
    "CostOfRevenue",
    "CostsAndExpenses",
+   "EmployeeRelatedLiabilitiesCurrent",
    "Liabilities",
    "LiabilitiesCurrent",
    "LongTermDebt",
@@ -2743,7 +2975,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "PLTR": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2752,6 +2987,7 @@
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
    "CostOfRevenue",
    "DeferredRevenueCurrent",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "InvestmentIncomeInterest",
@@ -2764,6 +3000,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -2774,7 +3011,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "PSKY": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -2794,6 +3033,7 @@
    "NotesPayable",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
@@ -2805,7 +3045,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "PYPL": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2845,15 +3087,19 @@
   ],
   "QCOM": [
    "AccountsAndOtherReceivablesNetCurrent",
+   "AccountsPayableCurrent",
+   "AccruedIncomeTaxesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "CommercialPaper",
    "CostOfRevenue",
    "CostsAndExpenses",
    "DebtCurrent",
    "DeferredRevenueCurrent",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpense",
@@ -2868,6 +3114,7 @@
    "NetIncomeLoss",
    "OperatingIncomeLoss",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireProductiveAssets",
    "Revenues",
    "ShareBasedCompensation",
@@ -2877,6 +3124,7 @@
   ],
   "RBLX": [
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2914,8 +3162,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "ROKU": [
+   "AccountsPayableCurrent",
    "AccountsReceivableGrossCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2934,6 +3184,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -2971,6 +3222,7 @@
   ],
   "SHOP": [
    "AccountsAndOtherReceivablesNetCurrent",
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -2997,7 +3249,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "SMCI": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -3008,6 +3263,7 @@
    "ConvertibleLongTermNotesPayable",
    "CostOfRevenue",
    "DebtLongtermAndShorttermCombinedAmount",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
@@ -3041,7 +3297,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "SNAP": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -3071,7 +3329,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "SNOW": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "AvailableForSaleSecuritiesDebtSecurities",
@@ -3084,6 +3344,7 @@
    "ConvertibleDebtNoncurrent",
    "CostOfGoodsAndServicesSold",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "Liabilities",
@@ -3093,6 +3354,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -3102,6 +3364,8 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "SNPS": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
@@ -3112,6 +3376,7 @@
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -3134,6 +3399,7 @@
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
@@ -3145,7 +3411,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "STX": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -3157,6 +3425,7 @@
    "DebtLongtermAndShorttermCombinedAmount",
    "Depreciation",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesForeign",
@@ -3186,6 +3455,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "T": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
    "Assets",
    "AssetsCurrent",
@@ -3218,7 +3488,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "TEAM": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -3236,6 +3508,7 @@
    "OperatingExpenses",
    "OperatingLeaseLiability",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "ShareBasedCompensation",
@@ -3244,6 +3517,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "TMUS": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "AccountsReceivableNetCurrent",
    "Assets",
    "AssetsCurrent",
@@ -3252,6 +3526,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "CostsAndExpenses",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "FinanceLeaseLiabilityCurrent",
    "FinanceLeaseLiabilityNoncurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
@@ -3265,7 +3540,9 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseCurrent",
    "RestrictedCashCurrent",
@@ -3288,6 +3565,7 @@
    "CostOfRevenue",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "InventoryNet",
@@ -3307,7 +3585,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "TTD": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -3333,7 +3613,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "TTWO": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -3341,6 +3623,7 @@
    "ContractWithCustomerLiabilityCurrent",
    "CostOfRevenue",
    "DebtLongtermAndShorttermCombinedAmount",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "Liabilities",
    "LiabilitiesCurrent",
@@ -3357,12 +3640,14 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "TXN": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CostOfGoodsAndServicesSold",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -3377,6 +3662,7 @@
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "OperatingIncomeLoss",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RevenueFromContractWithCustomerExcludingAssessedTax",
@@ -3387,6 +3673,7 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "UBER": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
    "AllocatedShareBasedCompensationExpense",
    "AmortizationOfIntangibleAssets",
@@ -3414,6 +3701,7 @@
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "PrepaidExpenseCurrent",
@@ -3424,10 +3712,12 @@
    "ShortTermBorrowings",
    "StockholdersEquity",
    "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
+   "TaxesPayableCurrent",
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "UNIT": [
+   "AccountsPayableCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -3455,6 +3745,7 @@
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAssetsCurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "PrepaidExpenseCurrent",
    "ProfitLoss",
@@ -3465,7 +3756,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "V": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "AvailableForSaleSecuritiesDebtSecurities",
@@ -3474,6 +3767,7 @@
    "CostsAndExpenses",
    "DebtLongtermAndShorttermCombinedAmount",
    "DepreciationAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
    "InterestExpenseNonoperating",
@@ -3524,6 +3818,7 @@
   ],
   "VZ": [
    "AccountsNotesAndLoansReceivableNetCurrent",
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CapitalizedContractCostNetCurrent",
@@ -3547,6 +3842,7 @@
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "PaymentsToAcquireOtherProductiveAssets",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
@@ -3557,6 +3853,8 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "WBD": [
+   "AccountsPayableCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -3593,7 +3891,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "WDAY": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -3603,6 +3903,7 @@
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "DeferredCostsCurrent",
    "Depreciation",
+   "EmployeeRelatedLiabilitiesCurrent",
    "EquitySecuritiesFvNi",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
    "IncomeTaxExpenseBenefit",
@@ -3630,7 +3931,10 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "WDC": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -3639,6 +3943,7 @@
    "CostOfGoodsAndServicesSold",
    "Depreciation",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
@@ -3666,7 +3971,9 @@
    "WeightedAverageNumberOfSharesOutstandingBasic"
   ],
   "WMG": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AmortizationOfIntangibleAssets",
    "Assets",
    "AssetsCurrent",
@@ -3688,6 +3995,7 @@
    "NetIncomeLoss",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
+   "OtherLiabilitiesCurrent",
    "OtherLongTermDebtNoncurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "RedeemableNoncontrollingInterestEquityCarryingAmount",
@@ -3698,7 +4006,9 @@
    "TemporaryEquityCarryingAmountIncludingPortionAttributableToNoncontrollingInterests"
   ],
   "ZBRA": [
+   "AccountsPayableCurrent",
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
@@ -3729,6 +4039,7 @@
   ],
   "ZM": [
    "AccountsReceivableNetCurrent",
+   "AccruedLiabilitiesCurrent",
    "AllocatedShareBasedCompensationExpense",
    "Assets",
    "AssetsCurrent",
@@ -3772,6 +4083,7 @@
    "CostOfRevenue",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterestCurrent",
    "DepreciationDepletionAndAmortization",
+   "EmployeeRelatedLiabilitiesCurrent",
    "GrossProfit",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesDomestic",
    "InvestmentIncomeInterest",
@@ -3840,6 +4152,23 @@
   ],
   "CURRENT_LIABILITIES": [
    "LiabilitiesCurrent"
+  ],
+  "CURRENT_LIABILITY_LINES": [
+   "AccountsPayableAndAccruedLiabilitiesCurrent",
+   "AccountsPayableCurrent"
+  ],
+  "CURRENT_LIABILITY_LINES_OR_PARTS": [
+   "AccruedIncomeTaxesCurrent",
+   "AccruedLiabilitiesCurrent",
+   "ContractWithCustomerLiabilityCurrent",
+   "DeferredRevenueCurrent",
+   "EmployeeRelatedLiabilitiesCurrent",
+   "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",
+   "OperatingLeaseLiabilityCurrent",
+   "OtherAccruedLiabilitiesCurrent",
+   "OtherLiabilitiesCurrent",
+   "SettlementLiabilitiesCurrent",
+   "TaxesPayableCurrent"
   ],
   "CURRENT_LINES": [
    "AccountsAndOtherReceivablesNetCurrent",
@@ -4112,6 +4441,11 @@
    "Investments",
    "MarketableSecurities"
   ],
+  "SHORT_TERM_BORROWINGS": [
+   "CommercialPaper",
+   "OtherShortTermBorrowings",
+   "ShortTermBorrowings"
+  ],
   "SHORT_TERM_INVESTMENTS": [
    "AvailableForSaleSecuritiesCurrent",
    "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
@@ -4140,11 +4474,35 @@
    "newest_end": "2026-06-30",
    "newest_filer": "VZ"
   },
+  "AccountsPayableAndAccruedLiabilitiesCurrent": {
+   "filers": 20,
+   "live_filers": 16,
+   "newest_end": "2026-07-31",
+   "newest_filer": "SNPS"
+  },
+  "AccountsPayableCurrent": {
+   "filers": 96,
+   "live_filers": 88,
+   "newest_end": "2026-08-02",
+   "newest_filer": "AVGO"
+  },
   "AccountsReceivableNetCurrent": {
    "filers": 96,
    "live_filers": 90,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "AccruedIncomeTaxesCurrent": {
+   "filers": 53,
+   "live_filers": 28,
+   "newest_end": "2026-08-01",
+   "newest_filer": "ADI"
+  },
+  "AccruedLiabilitiesCurrent": {
+   "filers": 75,
+   "live_filers": 57,
+   "newest_end": "2026-08-01",
+   "newest_filer": "ADI"
   },
   "AdjustmentForAmortization": {
    "filers": 14,
@@ -4253,6 +4611,12 @@
    "live_filers": 95,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "CommercialPaper": {
+   "filers": 26,
+   "live_filers": 11,
+   "newest_end": "2026-08-01",
+   "newest_filer": "ADI"
   },
   "ContractWithCustomerLiabilityCurrent": {
    "filers": 87,
@@ -4431,6 +4795,12 @@
   "EarningsPerShareDiluted": {
    "filers": 103,
    "live_filers": 102,
+   "newest_end": "2026-08-02",
+   "newest_filer": "AVGO"
+  },
+  "EmployeeRelatedLiabilitiesCurrent": {
+   "filers": 82,
+   "live_filers": 61,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
@@ -4613,6 +4983,12 @@
    "live_filers": 104,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent": {
+   "filers": 35,
+   "live_filers": 5,
+   "newest_end": "2026-06-30",
+   "newest_filer": "CCI"
   },
   "LiabilitiesSubjectToCompromise": {
    "filers": 1,
@@ -4866,6 +5242,12 @@
    "newest_end": "2021-03-31",
    "newest_filer": "RBLX"
   },
+  "OtherAccruedLiabilitiesCurrent": {
+   "filers": 65,
+   "live_filers": 38,
+   "newest_end": "2026-08-02",
+   "newest_filer": "AVGO"
+  },
   "OtherAssetsCurrent": {
    "filers": 72,
    "live_filers": 48,
@@ -4877,6 +5259,12 @@
    "live_filers": 6,
    "newest_end": "2026-08-01",
    "newest_filer": "MRVL"
+  },
+  "OtherLiabilitiesCurrent": {
+   "filers": 57,
+   "live_filers": 41,
+   "newest_end": "2026-08-02",
+   "newest_filer": "AVGO"
   },
   "OtherLongTermDebtCurrent": {
    "filers": 6,
@@ -5076,6 +5464,12 @@
    "newest_end": "2026-06-30",
    "newest_filer": "FIS"
   },
+  "SettlementLiabilitiesCurrent": {
+   "filers": 6,
+   "live_filers": 2,
+   "newest_end": "2026-06-30",
+   "newest_filer": "FIS"
+  },
   "ShareBasedCompensation": {
    "filers": 101,
    "live_filers": 98,
@@ -5103,6 +5497,12 @@
   "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest": {
    "filers": 61,
    "live_filers": 45,
+   "newest_end": "2026-08-02",
+   "newest_filer": "AVGO"
+  },
+  "TaxesPayableCurrent": {
+   "filers": 52,
+   "live_filers": 22,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
