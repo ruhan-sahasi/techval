@@ -2527,7 +2527,8 @@ def test_neither_tag_for_the_whole_charge_is_always_the_whole(property_note, cas
     )
     assert value == pytest.approx(max(property_note, cash_flow))
     rungs = [" + ".join(r) if isinstance(r, tuple) else r for r in tags.DA]
-    assert source.tags_tried == [source.tag, *(r for r in rungs if r != source.tag)]
+    assert source.tags_tried[0] == source.tag
+    assert sorted(source.tags_tried) == sorted(rungs)
 
 
 def test_a_total_below_the_amortisation_alone_is_read_as_the_depreciation():
@@ -2630,6 +2631,23 @@ def test_last_years_charge_is_a_fiscal_years_where_this_years_is():
     )
     assert earlier == pytest.approx(1_076.5)
     assert source.is_earlier_year
+
+
+@pytest.mark.parametrize("lines", [(485.0, 659.0), (659.0, 485.0)])
+def test_the_larger_of_two_amortisation_lines_is_added_to_depreciation(lines):
+    """Intuit's 485mm is the line of its operating expenses. Its cash flow statement
+    adds back 659mm, with the 174mm charged to its cost of revenue."""
+    year = ("2025-08-01", "2026-07-31")
+    expense, adjustment = lines
+    value, source = _depreciation_and_amortisation(
+        {
+            "Depreciation": [(*year, 187e6)],
+            "AmortizationOfIntangibleAssets": [(*year, expense * 1e6)],
+            "AdjustmentForAmortization": [(*year, adjustment * 1e6)],
+        },
+        date(2026, 7, 31),
+    )
+    assert value == pytest.approx(846.0)
 
 
 def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():

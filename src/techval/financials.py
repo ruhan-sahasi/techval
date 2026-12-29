@@ -1087,25 +1087,27 @@ def _property_alone(facts: CompanyFacts, total: str, as_of: date) -> bool:
 
 
 def depreciation_ladder(facts: CompanyFacts, as_of: date) -> list:
-    """The D&A ladder, with the largest total filed for the trailing year first.
+    """The D&A ladder, with the largest of the totals first, and of the sums.
 
     A total for property alone is read only with the amortisation added, and after
     depreciation and amortisation filed apart: Take-Two's has some of each in it.
     """
+
+    def filed(rung: str | tuple[str, ...]) -> float:
+        value, _ = facts.resolve_ttm(
+            "D&A", [rung], as_of, required=False, allow_annual_fallback=True
+        )
+        return value or 0.0
+
     property_alone = [
         tag for tag in tags.DA_TOTALS if _property_alone(facts, tag, as_of)
     ]
-    ladder = [rung for rung in tags.DA if rung not in property_alone]
-    filed = {
-        tag: value
-        for tag in tags.DA_TOTALS
-        if tag in ladder
-        for value, _ in [facts.resolve_ttm("D&A", [tag], as_of, required=False)]
-        if value is not None
-    }
-    largest = max(filed, key=filed.get, default=None)
-    ladder.sort(key=lambda rung: rung != largest)
-    return ladder + [(tag, tags.AMORTIZATION) for tag in property_alone]
+    totals = [tag for tag in tags.DA_TOTALS if tag not in property_alone]
+    return [
+        *sorted(totals, key=filed, reverse=True),
+        *sorted(tags.DA_SUMS, key=filed, reverse=True),
+        *((tag, tags.AMORTIZATION) for tag in property_alone),
+    ]
 
 
 def earlier_depreciation(

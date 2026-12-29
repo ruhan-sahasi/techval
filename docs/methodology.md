@@ -240,6 +240,10 @@ and the two are added. Where `Depreciation` is filed apart, that is added and no
 total, which can have some of each in it: Take-Two's 198.5mm for the year to March 2026
 holds 32.1mm of the 725.7mm it amortised. On that total its EBITDA is 35mm, not 731mm.
 
+Filed apart, the amortisation can also be there twice. Intuit's is 485mm in its operating
+expenses for the year to July 2026 and 659mm in its cash flow statement, which has the
+174mm charged to its cost of revenue as well. Again the larger is read.
+
 Two tags are read only as a last resort. `OtherDepreciationAndAmortization` is
 the whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is
 left beside a separate line for the amortisation of acquired intangibles.

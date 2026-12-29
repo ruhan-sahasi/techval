@@ -213,20 +213,21 @@ DA_TOTALS = [
 AMORTIZATION = "AmortizationOfIntangibleAssets"
 ACCUMULATED_AMORTIZATION = "FiniteLivedIntangibleAssetsAccumulatedAmortization"
 
-# The combined tag first; then the components summed, for filers that publish
-# depreciation and amortisation separately but never together.
+# Depreciation and amortisation filed apart. The amortisation can be one line of the
+# operating expenses, as Intuit's 485mm is, where the cash flow statement adds back
+# 659mm. Jack Henry has the second alone.
 #
-# The composite is not a guarantee. It fires only where every component is
-# tagged over the same periods, and some filers tag neither a combined line nor
-# a separate depreciation one: CrowdStrike reports amortisation of intangibles
-# but no depreciation tag at all, so its EBITDA genuinely cannot be built from
-# company facts and the comps table flags it rather than inventing a figure.
-DA = [
-    *DA_TOTALS,
+# A sum is not a guarantee. It fires only where both are tagged over the same
+# periods, and some filers tag neither a combined line nor a separate depreciation
+# one: CrowdStrike reports amortisation of intangibles but no depreciation tag at
+# all, so its EBITDA genuinely cannot be built from company facts and the comps
+# table flags it rather than inventing a figure.
+DA_SUMS = [
     ("Depreciation", AMORTIZATION),
-    ("Depreciation", "AdjustmentForAmortization"),  # Jack Henry
-    "DepreciationNonproduction",
+    ("Depreciation", "AdjustmentForAmortization"),
 ]
+
+DA = [*DA_TOTALS, *DA_SUMS]
 
 # Read only where nothing above covers the year: the whole charge at Workday, Veeva
 # and Starz, and at Marvell and Fiserv what is left beside a separate line for the
@@ -836,10 +837,6 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "a cross-check entry rather than a resolution entry. It is read only to "
         "test a resolved figure from below, so an extra concept there can widen "
         "the net and cannot change a number"
-    ),
-    "DepreciationNonproduction": (
-        "the last rung of the D&A ladder, reported at 2025-12-31 by one filer "
-        "and read only where every rung above it is absent"
     ),
     "MinorityInterestInOperatingPartnerships": (
         "the partnership form of non-controlling interest, which is a REIT and "

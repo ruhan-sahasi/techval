@@ -4742,11 +4742,15 @@
    "Depreciation",
    "DepreciationAmortizationAndAccretionNet",
    "DepreciationAndAmortization",
-   "DepreciationDepletionAndAmortization",
-   "DepreciationNonproduction"
+   "DepreciationDepletionAndAmortization"
   ],
   "DA_OTHER": [
    "OtherDepreciationAndAmortization"
+  ],
+  "DA_SUMS": [
+   "AdjustmentForAmortization",
+   "AmortizationOfIntangibleAssets",
+   "Depreciation"
   ],
   "DA_TOTALS": [
    "DepreciationAmortizationAndAccretionNet",
