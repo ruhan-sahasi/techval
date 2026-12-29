@@ -764,6 +764,9 @@ DEFERRED_REVENUE_NONCURRENT = [
     "ContractWithCustomerLiabilityNoncurrent",
     "DeferredRevenueNoncurrent",
 ]
+# The two in one figure, read where neither is filed: Meta and Visa give no other.
+# Beside a part it can be more. Airbnb's is the money it holds for its customers.
+DEFERRED_REVENUE_TOTAL = ["ContractWithCustomerLiability", "DeferredRevenue"]
 
 # --- concepts kept past their retirement, and why ---------------------------
 #
@@ -799,6 +802,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "CostMethodInvestments": (
         "shares with no quoted price, until ASU 2016-01 gave them a measure of their "
         "own. Cisco's 978mm in July 2018 is under it alone"
+    ),
+    "DeferredRevenue": (
+        "the whole of it before ASC 606 called it a contract liability in 2018. "
+        "Discovery's 205mm in March 2016 is under it alone"
     ),
     "DeferredTaxAssetsNetCurrent": (
         "a line of current assets until ASU 2015-17 made all deferred tax "

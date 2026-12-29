@@ -2089,6 +2089,55 @@ def test_common_equity_is_what_the_claims_inside_equity_leave(balances, common):
     assert ("common equity" in fin.provenance) == (common is not None)
 
 
+@pytest.mark.parametrize(
+    "balances, owed, named",
+    [
+        pytest.param(
+            {"ContractWithCustomerLiability": 1_160.0},
+            1_160.0,
+            {"deferred revenue": "ContractWithCustomerLiability"},
+            id="Meta 2026",
+        ),
+        pytest.param(
+            {"DeferredRevenue": 148.1},
+            148.1,
+            {"deferred revenue": "DeferredRevenue"},
+            id="Scripps Networks 2017",
+        ),
+        pytest.param(
+            {
+                "DeferredRevenueCurrent": 2_831.0,
+                "ContractWithCustomerLiability": 12_224.0,
+            },
+            2_831.0,
+            {
+                "deferred revenue, current": "DeferredRevenueCurrent",
+                "deferred revenue, non-current": None,
+            },
+            id="Airbnb 2026",
+        ),
+        pytest.param(
+            {"ContractWithCustomerLiability": -181.4},
+            0.0,
+            {"deferred revenue, current": None, "deferred revenue, non-current": None},
+            id="Windstream 2019",
+        ),
+    ],
+)
+def test_deferred_revenue_is_the_total_where_no_part_is_filed(balances, owed, named):
+    """Meta's 1,160mm was read as none. A part that is filed still comes first: the
+    12,224mm Airbnb gives as the total is the money it holds for its customers.
+    Windstream once tagged its total with the sign turned."""
+    fin = _statements_with_debt(balances)
+    assert fin.deferred_revenue == pytest.approx(owed)
+    lines = {
+        concept: source.tag
+        for concept, source in fin.provenance.items()
+        if concept.startswith("deferred revenue")
+    }
+    assert lines == named
+
+
 def test_the_goodwill_in_equity_is_read_beside_it(ddog):
     assert ddog.common_equity == pytest.approx(4_367.2, abs=0.1)
     assert ddog.goodwill == pytest.approx(706.7, abs=0.1)

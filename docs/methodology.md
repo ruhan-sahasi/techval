@@ -1852,7 +1852,11 @@ first year than the run rate says they should. The write-down is shown as a memo
 rather than inside the allocation, because a full fair value exercise would add
 it to identifiable net assets and take the same amount back out of goodwill,
 which nets to nothing for EPS. Its earnings effect, which does not net to
-nothing, is charged against year-one revenue.
+nothing, is charged against year-one revenue. The balance is the current and the
+non-current part, or the one total a filer gives in place of both, as Meta does with
+1,160mm at 30 June 2026. A part comes first where one is filed, because the total can
+hold more than deferred revenue: Airbnb's 12,224mm is the money it holds for its
+customers.
 
 **The roll-forward and the sweep.** Year one covers the same trailing twelve
 months as the screen above, so the two are directly comparable and the gap

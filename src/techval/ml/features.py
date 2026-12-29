@@ -943,6 +943,30 @@ def _filed_figures(
             facts, a1, revenue_1y, fin.provenance["EBIT"]
         )
 
+    # From the line this year's is read from, so the growth rate compares like with
+    # like. A part no tag reports is zero, as the statements have it, and growth from
+    # a zero base is unavailable rather than infinite.
+    deferred_revenue_1y = None
+    if a1 is not None and "deferred revenue" in fin.provenance:
+        deferred_revenue_1y = balance(
+            "deferred revenue t-1y", tags.DEFERRED_REVENUE_TOTAL, a1, required=False
+        )
+    elif a1 is not None:
+        deferred_revenue_1y = _add(
+            balance(
+                "deferred revenue, current t-1y",
+                tags.DEFERRED_REVENUE_CURRENT,
+                a1,
+                default_when_absent=0.0,
+            ),
+            balance(
+                "deferred revenue, non-current t-1y",
+                tags.DEFERRED_REVENUE_NONCURRENT,
+                a1,
+                default_when_absent=0.0,
+            ),
+        )
+
     rnd_label = "research and development expense"
     snm_label = "selling and marketing expense"
     filed = _Filed(
@@ -967,29 +991,7 @@ def _filed_figures(
         snm=trailing(snm_label, snm_label, SNM_EXPENSE, as_of),
         assets=balance("total assets", tags.TOTAL_ASSETS, as_of, required=False),
         equity=balance("book equity", tags.EQUITY, as_of, required=False),
-        # Summed current and non-current exactly as ``build_financials`` sums the
-        # current one, so the growth rate compares like with like. Both halves
-        # default to zero when no tag reports them, which is the engine's own
-        # convention and is recorded in the provenance as a default rather than
-        # as a reading. Where nothing at all is on file the sum is zero, and
-        # growth from a zero base is reported as unavailable rather than as
-        # infinite.
-        deferred_revenue_1y=None
-        if a1 is None
-        else _add(
-            balance(
-                "deferred revenue, current t-1y",
-                tags.DEFERRED_REVENUE_CURRENT,
-                a1,
-                default_when_absent=0.0,
-            ),
-            balance(
-                "deferred revenue, non-current t-1y",
-                tags.DEFERRED_REVENUE_NONCURRENT,
-                a1,
-                default_when_absent=0.0,
-            ),
-        ),
+        deferred_revenue_1y=deferred_revenue_1y,
     )
     return filed, provenance
 

@@ -1044,6 +1044,18 @@ def _owed_to_preferred(read: _Reader, line: float, outside: float) -> float:
     return owed
 
 
+def _deferred_revenue(read: _Reader) -> float:
+    """What customers have paid for and not yet had: its two parts, or the one total."""
+    current, later = tags.DEFERRED_REVENUE_CURRENT, tags.DEFERRED_REVENUE_NONCURRENT
+    if read.filed(current) is None and read.filed(later) is None:
+        # Windstream once tagged the total with its sign turned.
+        if (read.filed(tags.DEFERRED_REVENUE_TOTAL) or 0.0) > 0:
+            return read.balance("deferred revenue", tags.DEFERRED_REVENUE_TOTAL)
+    return read.balance("deferred revenue, current", current) + read.balance(
+        "deferred revenue, non-current", later
+    )
+
+
 def _common_equity(read: _Reader, nci: float, preferred: float) -> float | None:
     """What equity leaves the common holders after these two claims inside it."""
     equity = _parents_equity(read, nci)
@@ -1753,12 +1765,7 @@ def build_financials(
             "current liabilities", tags.CURRENT_LIABILITIES, required=False
         ),
         current_financing=owed.due_within_a_year,
-        deferred_revenue=(
-            read.balance("deferred revenue, current", tags.DEFERRED_REVENUE_CURRENT)
-            + read.balance(
-                "deferred revenue, non-current", tags.DEFERRED_REVENUE_NONCURRENT
-            )
-        ),
+        deferred_revenue=_deferred_revenue(read),
         provenance=read.provenance,
         warnings=read.warnings,
         facts=facts,

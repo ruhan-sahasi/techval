@@ -603,6 +603,66 @@ def test_gross_profit_grows_the_same_where_only_the_cost_of_revenue_is_filed():
         assert built[name] == pytest.approx(filed[name]), name
 
 
+@pytest.mark.parametrize(
+    "then, growth",
+    [
+        ({"ContractWithCustomerLiability": 146.0}, 422.0 / 146.0 - 1.0),
+        (
+            {
+                "ContractWithCustomerLiabilityCurrent": 3.0,
+                "ContractWithCustomerLiability": 146.0,
+            },
+            422.0 / 146.0 - 1.0,
+        ),
+        ({"ContractWithCustomerLiabilityCurrent": 3.0}, None),
+    ],
+)
+def test_deferred_revenue_grows_from_the_line_it_is_read_from(then, growth):
+    """Micron gave the current part, 3mm, beside a total of 146mm in May 2025, and the
+    total alone, 422mm, a year later."""
+    payload = copy.deepcopy(load_payload("DDOG"))
+    gaap = payload["facts"]["us-gaap"]
+    for tag in (
+        "ContractWithCustomerLiabilityCurrent",
+        "ContractWithCustomerLiabilityNoncurrent",
+        "DeferredRevenueCurrent",
+        "DeferredRevenueNoncurrent",
+    ):
+        gaap.pop(tag, None)
+    now = {"ContractWithCustomerLiability": 422.0}
+    for end, filed, balances in (
+        ("2025-06-30", "2025-08-07", then),
+        ("2026-06-30", "2026-08-06", now),
+    ):
+        for tag, mm in balances.items():
+            rows = gaap.setdefault(tag, {"units": {"USD": []}})["units"]["USD"]
+            rows.append(
+                {
+                    "end": end,
+                    "val": mm * 1e6,
+                    "form": "10-Q",
+                    "filed": filed,
+                    "accn": "0001",
+                    "fy": int(end[:4]),
+                    "fp": "Q2",
+                }
+            )
+
+    class TotalAlone:
+        knowledge_date = D_2026_SEP
+
+        def company_facts(self, ticker: str) -> CompanyFacts:
+            return CompanyFacts(payload, ticker, knowledge_date=D_2026_SEP)
+
+    a = pinned_assumptions()
+    row = build_features("DDOG", D_2026_SEP, TotalAlone(), market_at(D_2026_SEP), a)
+    assert row.values["returns_deferred_revenue_to_revenue"] == pytest.approx(
+        422.0 / 3_966.725
+    )
+    grown = row.values["growth_deferred_revenue_1y"]
+    assert grown == (None if growth is None else pytest.approx(growth))
+
+
 # --------------------------------------------------------------------------- #
 # Winsorization
 # --------------------------------------------------------------------------- #
