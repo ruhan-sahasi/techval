@@ -529,9 +529,8 @@ def _rerun(acq, tgt, a):
 def pa_case(hand_case):
     """Full purchase accounting on the same hand-computed deal.
 
-    The target gets a balance sheet: 1,000mm of current assets against 400mm of
-    current liabilities, no debt, no preferred and no minority interest, so the
-    book equity acquired is 600mm.
+    The target gets a balance sheet: 750mm of common equity, 150mm of it goodwill
+    from a deal of its own, so the book equity acquired is 600mm.
 
         equity purchase price                       3,250.0
         less book equity acquired                     600.0
@@ -568,7 +567,7 @@ def pa_case(hand_case):
         interest in year two  875.05 x 6.0%                    52.503
     """
     _, a, acq, tgt = hand_case
-    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    tgt = replace(tgt, common_equity=750.0, goodwill=150.0)
     pa = a.merger.purchase_accounting
     pa.enabled = True
     pa.intangible_pct_of_excess = 0.40
@@ -876,11 +875,10 @@ def test_the_goodwill_check_accounts_for_the_whole_price(pa_case):
         "tax liability on the intangibles."
     )
 
-    # Book equity here nets the target's debt, and Disney's came out at -22% of
-    # the price, printed as "-22% in book equity acquired". A negative balance
-    # is one of the deductions. 2,000mm of debt takes the 600mm to -1,400mm.
+    # A negative balance is one of the deductions, where it read "-22% in book
+    # equity acquired". Here 1,250mm of losses leave the goodwill and no more.
     a.merger.purchase_accounting.target_carryforward = None
-    pa = _rerun(acq, replace(tgt, straight_debt=2000.0), a).purchase_accounting
+    pa = _rerun(acq, replace(tgt, common_equity=-1_250.0), a).purchase_accounting
     assert pa.opening.target_book_equity == pytest.approx(-1400.0)
     line = next(c for c in pa.checks if c.startswith("Goodwill of"))
     assert line.startswith(
@@ -1022,10 +1020,10 @@ def test_the_targets_investments_come_off_its_price_and_not_its_debt(hand_case):
 def test_book_equity_that_cannot_be_formed_is_refused(pa_case):
     """No balance sheet, no goodwill. The whole price is not a plug."""
     _, a, acq, tgt = pa_case
-    blind = replace(tgt, current_assets=None)
+    blind = replace(tgt, common_equity=None)
     with pytest.raises(MissingDataError) as exc:
         _rerun(acq, blind, a)
-    assert "current assets" in str(exc.value)
+    assert "no total for its equity" in str(exc.value)
     assert "book equity" in str(exc.value)
 
 
@@ -1041,7 +1039,7 @@ def test_the_goodwill_check_holds_at_any_size(pa_case):
     said so of goodwill at any share of the price. Bought near book, at 2,900mm
     of book equity against 3,250mm, goodwill is 7% of the price."""
     r, a, acq, tgt = pa_case
-    near_book = replace(tgt, current_assets=3_300.0)
+    near_book = replace(tgt, common_equity=2_900.0, goodwill=0.0)
     pa = _rerun(acq, near_book, a).purchase_accounting
     line = next(c for c in pa.checks if c.startswith("Goodwill of"))
     assert line == (
@@ -1059,7 +1057,7 @@ def test_a_bargain_purchase_gets_no_goodwill_check(pa_case):
     -6,350mm is -195% of the equity purchase price" and went on to its
     impairment testing."""
     _, a, acq, tgt = pa_case
-    rich = replace(tgt, current_assets=10_000.0, current_liabilities=400.0)
+    rich = replace(tgt, common_equity=9_600.0, goodwill=0.0)
     pa = _rerun(acq, rich, a).purchase_accounting
     assert pa.opening.goodwill_created < 0
     assert not [c for c in pa.checks if "oodwill" in c], pa.checks
@@ -1069,7 +1067,7 @@ def test_a_bargain_purchase_gets_no_goodwill_check(pa_case):
 def test_a_price_below_book_is_a_bargain_purchase_not_negative_amortisation(pa_case):
     """Nothing is written up when there is no excess, and ASC 805 is named."""
     _, a, acq, tgt = pa_case
-    rich = replace(tgt, current_assets=10_000.0, current_liabilities=400.0)
+    rich = replace(tgt, common_equity=9_600.0, goodwill=0.0)
     pa = _rerun(acq, rich, a).purchase_accounting
 
     o = pa.opening
@@ -1097,7 +1095,7 @@ def test_negative_goodwill_is_never_called_a_residual_awaiting_impairment(pa_cas
     ... Goodwill of -6,350mm is the residual and includes that liability",
     beside the note saying nothing is written up."""
     _, a, acq, tgt = pa_case
-    rich = replace(tgt, current_assets=10_000.0, current_liabilities=400.0)
+    rich = replace(tgt, common_equity=9_600.0, goodwill=0.0)
     pa = _rerun(acq, rich, a).purchase_accounting
     assert pa.opening.goodwill_created < 0
     assert not [n for n in pa.notes if "Intangibles of" in n or "impairment" in n]
@@ -1146,7 +1144,7 @@ def test_purchase_accounting_off_changes_nothing(hand_case):
     because it is the note that says none of this is modelled.
     """
     off, a, acq, tgt = hand_case
-    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    tgt = replace(tgt, common_equity=600.0)
     off = _rerun(acq, tgt, a)
     assert off.purchase_accounting is None
 
@@ -1190,59 +1188,27 @@ def test_the_grids_middle_cell_prints_the_headline(hand_case, net_income, unit):
     assert grid.loc["30.0%", "50% stock"] == pytest.approx(headline * 100.0)
 
 
-def test_book_equity_deducts_a_borrowing_once_and_a_lease_not_at_all():
-    """Disney's current debt and current leases sit inside its current liabilities.
-
-    Taken whole, current liabilities deduct the current debt there and again in
-    total borrowings, and deduct the current leg of leases the method leaves out.
-    Each borrowing now comes off once, and a separately tagged lease not at all.
-    """
-    dis = build_financials("DIS", facts=load_facts("DIS"))
-    assert dis.current_financing > 0
-    notes: list[str] = []
-    book = _target_book_equity(dis, notes)
-    whole = dis.current_assets - dis.current_liabilities
-    assert book == pytest.approx(
-        whole
-        + dis.current_financing
-        + dis.long_term_investments
-        - dis.total_debt_ex_leases
-        - dis.nci
-        - dis.preferred
-    )
-    assert f"{dis.current_financing:,.0f}mm of current debt and leases" in notes[-1]
-
-    unsplit = replace(dis, current_financing=None)
-    notes = []
-    assert _target_book_equity(unsplit, notes) == pytest.approx(book - dis.current_financing)
-    assert "deducted a second time" in notes[-1]
-
-
-def test_the_book_equity_note_names_every_claim_it_deducts():
-    """Disney's -46,810mm is -1,586mm of working capital and 7,627mm of long-term
-    investments less 46,041mm of borrowings and 6,810mm of minority interest. The
-    note gave the borrowings and then "any preferred or minority interest", so its
-    own figures did not add up. A company with nothing to deduct read "less 0mm of
-    borrowings"."""
+def test_book_equity_is_the_targets_own_less_its_goodwill():
+    """Disney's was put together from working capital, investments and debt. With its
+    parks, films and licences left out that came to -46,810mm, against the 110,032mm
+    on its balance sheet, 74,682mm of it goodwill."""
     dis = build_financials("DIS", facts=load_facts("DIS"))
     notes: list[str] = []
-    _target_book_equity(dis, notes)
-    assert notes[-1].startswith(
-        "Book equity acquired of -46,810mm is working capital of -1,586mm and "
-        "7,627mm of long-term investments less 46,041mm of borrowings and 6,810mm of "
-        "minority interest, after taking back out the 8,627mm of current debt and "
-        "leases"
-    )
+    assert _target_book_equity(dis, notes) == pytest.approx(35_350.0)
+    assert notes == [
+        "Book equity acquired of 35,350mm is the 110,032mm of common equity on DIS's "
+        "balance sheet less the 74,682mm of goodwill in it, which the goodwill created "
+        "here replaces. Any other intangibles stay in it at their carrying amount, and "
+        "their amortisation in the combined D&A, so the intangibles created here are "
+        "on top of them."
+    ]
 
-    clean = replace(dis, straight_debt=0.0, nci=0.0, long_term_investments=0.0)
     notes = []
-    _target_book_equity(clean, notes)
-    assert notes[-1].startswith(
-        "Book equity acquired of -1,586mm is working capital of -1,586mm, with no "
-        "borrowings, preferred stock or minority interest to deduct, after taking "
-        "back out the 8,627mm"
+    assert _target_book_equity(replace(dis, goodwill=0.0), notes) == 110_032.0
+    assert notes[0].startswith(
+        "Book equity acquired of 110,032mm is the common equity on DIS's balance "
+        "sheet, which gives no goodwill. "
     )
-    assert " 0mm" not in notes[-1]
 
 
 def test_the_debt_assumed_at_close_is_named_for_what_it_is(pa_case):
@@ -1281,7 +1247,7 @@ def test_the_loss_years_are_listed_as_a_sentence_lists_them(hand_case):
     acq = _company(
         "ACQ", revenue=8000, ebit=-600, da=200, net_income=-500, shares=500, cash=3000
     )
-    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    tgt = replace(tgt, common_equity=600.0)
     a.merger.purchase_accounting.enabled = True
     a.merger.synergies.pretax_cost_synergies = 0.0
     pa = _rerun(acq, tgt, a).purchase_accounting
@@ -1300,7 +1266,7 @@ def test_the_sweep_runs_on_the_tax_actually_paid_and_carries_a_loss_forward(hand
     """
     _, a, _, tgt = hand_case
     acq = _company("ACQ", revenue=8000, ebit=-600, da=200, net_income=-500, shares=500, cash=3000)
-    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    tgt = replace(tgt, common_equity=600.0)
     a.merger.purchase_accounting.enabled = True
     a.merger.synergies.pretax_cost_synergies = 900.0
     a.merger.synergies.phase_in_year_one = 0.1
@@ -1341,7 +1307,10 @@ def test_the_sweep_moves_working_capital_at_the_two_balance_sheets_ratio(hand_ca
     """
     _, a, acq, tgt = hand_case
     acq = replace(acq, current_assets=3_500.0, current_liabilities=2_400.0, current_financing=0.0)
-    tgt = replace(tgt, current_assets=1_000.0, current_liabilities=1_000.0, current_financing=0.0)
+    tgt = replace(
+        tgt, current_assets=1_000.0, current_liabilities=1_000.0, current_financing=0.0,
+        common_equity=0.0,
+    )
     assert acq.operating_working_capital + tgt.operating_working_capital == -1_900.0
     a.merger.purchase_accounting.enabled = True
     a.dcf.revenue_growth_start = 0.10
@@ -1367,20 +1336,6 @@ def test_working_capital_that_cannot_be_read_does_not_move_and_says_why(pa_case)
     assert any(n.startswith("Working capital does not move") and acq.ticker in n for n in pa.notes)
 
 
-def test_the_opening_balance_sheet_shows_the_financing_taken_out(pa_case):
-    """The book equity line moves by it, so the table says by how much."""
-    r, a, acq, tgt = pa_case
-    labels = [label for label, _ in r.purchase_accounting.opening.rows()]
-    assert not any("out of current liabilities" in label for label in labels)
-
-    opened = _rerun(acq, replace(tgt, current_financing=50.0), a).purchase_accounting.opening
-    rows = dict(opened.rows())
-    assert rows["Memo: current debt and leases out of current liabilities"] == 50.0
-    assert opened.target_book_equity == pytest.approx(
-        r.purchase_accounting.opening.target_book_equity + 50.0
-    )
-
-
 def test_a_book_loss_smaller_than_the_amortisation_still_pays_tax(hand_case):
     """The step-up amortisation is a book charge only, so it can turn a profit into a book loss.
 
@@ -1390,7 +1345,7 @@ def test_a_book_loss_smaller_than_the_amortisation_still_pays_tax(hand_case):
     """
     _, a, _, tgt = hand_case
     acq = _company("ACQ", revenue=8000, ebit=-220, da=200, net_income=-170, shares=500, cash=3000)
-    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    tgt = replace(tgt, common_equity=600.0)
     a.merger.purchase_accounting.enabled = True
     a.merger.synergies.pretax_cost_synergies = 900.0
     a.merger.synergies.phase_in_year_one = 0.1
@@ -1480,7 +1435,7 @@ def test_a_loss_year_carries_its_unused_cap_and_a_zero_cap_releases_nothing(hand
     """
     _, a, _, tgt = hand_case
     acq = _company("ACQ", revenue=8000, ebit=-600, da=200, net_income=-500, shares=500, cash=3000)
-    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    tgt = replace(tgt, common_equity=600.0)
     pa = a.merger.purchase_accounting
     pa.enabled = True
     a.merger.synergies.pretax_cost_synergies = 900.0
@@ -1537,7 +1492,7 @@ def test_the_screen_keeps_the_cost_to_achieve_out_of_run_rate_eps(hand_case):
     assert "kept out of this walk" in note and "With merger.purchase_accounting on" in note
 
     a.merger.purchase_accounting.enabled = True
-    tgt = replace(tgt, current_assets=1000.0, current_liabilities=400.0)
+    tgt = replace(tgt, common_equity=600.0)
     note = next(n for n in _rerun(acq, tgt, a).accretion.notes if "300mm cost to achieve" in n)
     assert "charges it over 2 years as an operating expense" in note
 
@@ -2028,14 +1983,15 @@ def test_notes_the_offer_converts_are_not_deducted_from_book_equity(pa_case):
     """In the money, the notes' shares are in the price paid, so they are equity.
 
     500mm of notes convertible at 20.00 are 25mm shares, inside the 100mm of
-    diluted WASO. Book equity still deducted the principal as a liability, so
-    the same company bought the day after the notes converted had 500mm more
-    book equity and 348mm less goodwill.
+    diluted WASO. The balance sheet deducts the principal as a liability, so
+    the same company bought the day after the notes converted would have 500mm
+    more book equity and 348mm less goodwill.
     """
     _, a, acq, tgt = pa_case
     a.merger.target_conversion_price = 20.0
     outstanding = replace(
-        tgt, convertible_debt=500.0, basic_shares=75.0, diluted_shares=100.0
+        tgt, convertible_debt=500.0, common_equity=250.0, basic_shares=75.0,
+        diluted_shares=100.0,
     )
     converted = replace(
         tgt, convertible_debt=0.0, basic_shares=100.0, diluted_shares=100.0
@@ -2116,6 +2072,7 @@ def _notes_twins(tgt, interest: float):
     outstanding = replace(
         tgt,
         convertible_debt=500.0,
+        common_equity=tgt.common_equity - 500.0,
         basic_shares=100.0,
         diluted_shares=100.0,
         interest_expense=interest,

@@ -2039,6 +2039,63 @@ def test_a_part_of_equity_tagged_as_the_whole_leaves_no_claim():
     assert "other claims outside equity" not in fin.provenance
 
 
+@pytest.mark.parametrize(
+    "balances, common",
+    [
+        pytest.param(
+            {
+                "StockholdersEquity": 6_451.0,
+                "PreferredStockValue": 0.0,
+                _PREFERENCE: 1_485.0,
+            },
+            4_966.0,
+            id="Microchip 2026",
+        ),
+        pytest.param(
+            {_EQUITY: 126_434.0, "MinorityInterest": 15_990.0, _REDEEMABLE: 2_005.0},
+            110_444.0,
+            id="AT&T 2026",
+        ),
+        pytest.param(
+            {
+                "Assets": 6_034.0,
+                "Liabilities": 5_571.0,
+                "StockholdersEquity": 333.0,
+                "PreferredStockValue": 130.0,
+                "TemporaryEquityCarryingAmountAttributableToParent": 130.0,
+            },
+            333.0,
+            id="Avaya 2021",
+        ),
+        pytest.param(
+            {
+                "Assets": 3_456.0,
+                "Liabilities": 1_603.8,
+                "StockholdersEquity": 1_852.2,
+                _EQUITY: -41.0,
+            },
+            1_852.2,
+            id="Take-Two 2018",
+        ),
+        pytest.param({"Assets": 1_000.0}, None, id="no equity filed"),
+    ],
+)
+def test_common_equity_is_what_the_claims_inside_equity_leave(balances, common):
+    """Microchip's 1,485mm of preferred stock is in its equity, and AT&T gives one
+    total with its minority holders' 15,990mm in it. The 2,005mm more that AT&T's can
+    sell back is outside it, as is the 130mm that Avaya tags as if it were inside."""
+    fin = _statements_with_debt(balances)
+    assert fin.common_equity == (None if common is None else pytest.approx(common))
+    assert ("common equity" in fin.provenance) == (common is not None)
+
+
+def test_the_goodwill_in_equity_is_read_beside_it(ddog):
+    assert ddog.common_equity == pytest.approx(4_367.2, abs=0.1)
+    assert ddog.goodwill == pytest.approx(706.7, abs=0.1)
+    assert ddog.provenance["goodwill"].tag == "Goodwill"
+    assert _statements_with_debt({"StockholdersEquity": 10.0}).goodwill == 0.0
+
+
 def test_a_small_claim_outside_equity_is_not_the_preferred_stock_inside_it():
     """Invented: 20mm that no tag names, beside a line that holds only par value."""
     fin = _statements_with_debt(

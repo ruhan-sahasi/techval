@@ -4901,6 +4901,9 @@
    "CapitalLeaseObligationsNoncurrent",
    "FinanceLeaseLiabilityNoncurrent"
   ],
+  "GOODWILL": [
+   "Goodwill"
+  ],
   "GROSS_PROFIT": [
    "GrossProfit"
   ],

@@ -1923,26 +1923,18 @@ combined company beyond what it is worth to the acquirer alone. A deal still
 dilutive at the horizon is quoted with and without the intangible amortisation,
 and a crossover any later is left as an assumption.
 
-`Financials` carries the claims a valuation needs rather than a full balance
-sheet, so book equity acquired is assembled from working capital and long-term
-investments less borrowings, preferred and minority interest. Convertible notes the offer
-converts are not deducted, since the price paid already buys their shares. The
-figure is understated in a direction worth tracking. Lease liabilities are deliberately not deducted: ASC 842 books
-a right-of-use asset against the liability at inception and the two stay close,
-so subtracting the liability while the matching asset is absent from the object
-would conjure hundreds of millions of goodwill out of an accounting entry.
-That holds for the current leg too, so the current debt, convertible notes and
-lease liabilities inside current liabilities are taken back out of them first: a
-borrowing is then deducted once, with total debt, and a lease not at all. Taken
-whole, current liabilities would deduct Disney's current debt twice. Where debt
-resolves only as a total its current leg cannot be told apart, and the note says
-that much is deducted twice. Non-current operating assets are missing for the
-same reason as the leases. Book equity is
-therefore understated, and the excess, the write-up and the amortisation are
-overstated, which makes the deal look more dilutive here than a full opening
-balance sheet would make it, not less. A price at or below book equity is treated
-as a bargain purchase under ASC 805, with the difference flagged and kept out of
-the pro forma rather than carried as negative goodwill.
+Book equity acquired is the common equity on the target's balance sheet less the
+goodwill in it. That goodwill is what was left over in deals of the target's own,
+74,682mm of Disney's 110,032mm, and the acquirer books its own in place of it. Any
+other intangibles stay at their carrying amount, because the D&A held flat in the
+roll-forward goes on charging for them, and what the deal creates is a write-up on
+top. Minority interest and preferred stock come out of equity first where they stand
+inside it (§4.4). Convertible notes the offer converts go back in, since the price
+paid already buys their shares. Built up instead from working capital, investments
+and debt, the figure would leave out property, films, licences and spectrum: Verizon's
+would be -163,074mm, where its balance sheet has 73,256mm. A price at or below book
+equity is treated as a bargain purchase under ASC 805, with the difference flagged
+and kept out of the pro forma rather than carried as negative goodwill.
 
 ### 8.3 What is still not modelled
 

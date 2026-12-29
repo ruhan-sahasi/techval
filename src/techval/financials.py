@@ -87,6 +87,11 @@ class Financials:
     # balance sheet carries them at. EBIT holds none of what they earn.
     long_term_investments: float = 0.0
 
+    # Equity on the balance sheet less what in it is the minority's and the preferred
+    # holders', None where the filer gives no total for it, and the goodwill in it.
+    common_equity: float | None = None
+    goodwill: float = 0.0
+
     # A point-in-time share count, when one has been built. ``diluted_shares``
     # stays as filed so the two can always be compared and so the EPS tie-out
     # control keeps comparing like with like.
@@ -939,21 +944,36 @@ def _long_term_investments(read: _Reader) -> float:
     return read.added(concept, best)
 
 
-def _outside_equity(read: _Reader, nci: float) -> float | None:
-    """What the balance sheet holds between its liabilities and its equity.
-
-    None where the filer gives no total for its liabilities, as AT&T, Comcast and
-    Disney do not. Of the two totals it can give for its equity, the one that
-    leaves less is right: from 2017 to 2019 Take-Two tagged its accumulated other
-    comprehensive loss as the whole of it.
-    """
+def _assets_less_liabilities(read: _Reader) -> float | None:
+    """None where the filer gives no total for its liabilities, as AT&T, Comcast and
+    Disney do not."""
     total, liabilities = read.filed(tags.TOTAL_ASSETS), read.filed(tags.LIABILITIES)
-    if total is None or liabilities is None:
-        return None
-    parents, whole = (read.filed([tag]) for tag in tags.EQUITY)
-    equity = (whole, None if parents is None else parents + nci)
-    left = [total - liabilities - e for e in equity if e is not None]
-    return min(left, key=abs, default=None)
+    return None if total is None or liabilities is None else total - liabilities
+
+
+def _parents_equity(read: _Reader, nci: float) -> tuple[float, str] | None:
+    """Equity without the minority's part of it, and the tag that gives it.
+
+    A filer can give two totals, and the one that leaves less between its liabilities
+    and its assets is right: from 2017 to 2019 Take-Two tagged its accumulated other
+    comprehensive loss as the whole of its equity.
+    """
+    parents, whole = tags.EQUITY
+    found = [
+        (total - less, tag)
+        for tag, less in ((parents, 0.0), (whole, nci))
+        if (total := read.filed([tag])) is not None
+    ]
+    net = _assets_less_liabilities(read)
+    if net is None:
+        return found[0] if found else None
+    return min(found, key=lambda equity: abs(net - nci - equity[0]), default=None)
+
+
+def _outside_equity(read: _Reader, nci: float) -> float | None:
+    """What the balance sheet holds between its liabilities and its equity."""
+    net, equity = _assets_less_liabilities(read), _parents_equity(read, nci)
+    return None if net is None or equity is None else net - nci - equity[0]
 
 
 def _claim_outside_equity(
@@ -1024,20 +1044,38 @@ def _owed_to_preferred(read: _Reader, line: float, outside: float) -> float:
     return owed
 
 
-def _claims(read: _Reader) -> dict[str, float]:
-    """Minority interest and preferred stock: what beside debt is ahead of the common.
+def _common_equity(read: _Reader, nci: float, preferred: float) -> float | None:
+    """What equity leaves the common holders after these two claims inside it."""
+    equity = _parents_equity(read, nci)
+    if equity is None:
+        return None
+    concept = "common equity"
+    whole = read.instant(concept, [equity[1]])
+    common = equity[0] - preferred
+    if common != whole:
+        _note(
+            read.provenance[concept],
+            f"less {whole - common:,.1f}mm of minority interest and preferred stock "
+            "in it",
+        )
+    return common
 
-    Each can stand inside equity, or outside it where the holder can make the
-    company buy the stake back. Preferred stock is read first there, because
-    Western Digital tags the same 876mm as its preferred stock and as redeemable
-    minority interest.
+
+def _claims(read: _Reader) -> dict[str, float | None]:
+    """Minority interest and preferred stock, and the equity they leave the common.
+
+    They are what beside debt is ahead of it. Each can stand inside equity, or
+    outside it where the holder can make the company buy the stake back. Preferred
+    stock is read first there, because Western Digital tags the same 876mm as its
+    preferred stock and as redeemable minority interest.
     """
     nci = read.balance("non-controlling interest", tags.NCI)
     preferred = read.balance("preferred stock", tags.PREFERRED)
     outside = _outside_equity(read, nci)
     room = math.inf if outside is None else outside
-    if abs(room - preferred) <= 0.01 * preferred:
-        # Avaya's 130mm of preferred stock is outside equity and tagged as if in it.
+    # Avaya's 130mm of preferred stock is outside equity and tagged as if in it.
+    misplaced = 0 < preferred and abs(room - preferred) <= 0.01 * preferred
+    if misplaced:
         room = 0.0
     outside_preferred = _claim_outside_equity(
         read, "preferred stock outside equity", tags.PREFERRED_OUTSIDE_EQUITY, room
@@ -1055,6 +1093,8 @@ def _claims(read: _Reader) -> dict[str, float]:
     return {
         "nci": nci + outside_nci,
         "preferred": preferred + outside_preferred,
+        "common_equity": _common_equity(read, nci, 0.0 if misplaced else preferred),
+        "goodwill": read.balance("goodwill", tags.GOODWILL),
     }
 
 

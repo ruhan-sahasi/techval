@@ -357,6 +357,8 @@ PRIVATE_STAKES = [
     "CostMethodInvestments",
 ]
 
+GOODWILL = ["Goodwill"]
+
 # The largest other lines outside current assets, each by the names it goes by.
 NONCURRENT_LINES = [
     (
@@ -364,7 +366,7 @@ NONCURRENT_LINES = [
         "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulated"
         "DepreciationAndAmortization",
     ),
-    ("Goodwill",),
+    tuple(GOODWILL),
     ("IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"),
 ]
 

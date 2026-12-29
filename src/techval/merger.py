@@ -305,23 +305,10 @@ class OpeningBalanceSheet:
     deferred_tax_liability: float
     deferred_revenue_haircut: float
     target_debt_refinanced: float
-    # Taken back out of current liabilities before book equity is formed, so a
-    # borrowing is deducted once. None where the target's debt has no split.
-    target_current_financing: float | None = None
     # On the target's carryforward, an identifiable asset acquired.
     deferred_tax_asset: float = 0.0
 
     def rows(self) -> list[tuple[str, float]]:
-        memo = (
-            []
-            if self.target_current_financing is None
-            else [
-                (
-                    "Memo: current debt and leases out of current liabilities",
-                    self.target_current_financing,
-                )
-            ]
-        )
         return [
             ("Equity purchase price", self.equity_purchase_price),
             ("- Book equity acquired", _charge(self.target_book_equity)),
@@ -344,7 +331,7 @@ class OpeningBalanceSheet:
             ("Goodwill created", self.goodwill_created),
             ("Memo: deferred revenue written down", self.deferred_revenue_haircut),
             ("Memo: target debt assumed or refinanced", self.target_debt_refinanced),
-        ] + memo
+        ]
 
 
 @dataclass
@@ -1580,109 +1567,48 @@ def _rule_of_thumb_checks(
 def _target_book_equity(
     tgt_fin: Financials, notes: list[str], converted: float = 0.0
 ) -> float:
-    """Book equity acquired, built from the balance sheet items this engine carries.
+    """What the target's balance sheet gives its common holders, less its goodwill.
 
-    Goodwill is the price paid less the book equity bought, so this figure sets
-    the whole allocation. It is assembled rather than read, because ``Financials``
-    carries the claims a valuation needs and not a full balance sheet, and the
-    two places that bite are worth naming.
+    Goodwill is the price paid less the book equity bought, so this figure sets the
+    whole allocation. The goodwill already there is what was left over in deals of the
+    target's own, and the acquirer books its own instead. Its other intangibles stay at
+    their carrying amount: the D&A the roll-forward holds flat still charges for them,
+    and what is created here is the write-up on top.
 
-    Operating and finance lease liabilities are NOT deducted. ASC 842 books a
-    right-of-use asset against the liability at inception and the two stay close
-    for the life of the lease. Subtracting the liability while the matching asset
-    is absent from this object would understate book equity by the whole lease
-    balance, which for a company with a large office footprint is hundreds of
-    millions of goodwill conjured out of an accounting entry.
-
-    The current debt, convertible notes and lease liabilities inside current
-    liabilities are taken back out of them, so a borrowing is deducted once, with
-    total debt below, and a lease not at all. Where debt resolves only as a total
-    its current leg cannot be told apart, current liabilities are taken whole,
-    and the note says that much of the borrowing is deducted twice.
-
-    Its securities and stakes outside current assets are in it, since the price
-    buys them and the enterprise price is struck net of them.
-
-    Non-current operating assets are absent for the same reason as the leases:
-    property, existing goodwill and intangibles, and capitalised commissions are
-    not carried here. That understates book equity, which overstates the excess,
-    the write-up and the amortisation charge. The deal therefore looks more
-    dilutive here than a full opening balance sheet would make it, not less.
+    ``converted`` is the notes the offer turns into shares. The balance sheet has
+    deducted them as a liability and the price buys their shares, so they go back.
     """
-    missing = [
-        label
-        for label, value in (
-            ("current assets", tgt_fin.current_assets),
-            ("current liabilities", tgt_fin.current_liabilities),
-        )
-        if value is None
-    ]
-    if missing:
+    if tgt_fin.common_equity is None:
         raise MissingDataError(
             "target book equity",
             ticker=tgt_fin.ticker,
             hint=(
                 "purchase accounting allocates the price paid less the book equity "
-                "acquired, and " + " and ".join(missing) + " did not resolve from the "
-                "filings, so that book equity cannot be formed. Allocating the entire "
-                "purchase price to goodwill instead would be a made-up number, so the "
-                "run stops here"
+                "acquired, and the filings give no total for its equity. Allocating "
+                "the entire purchase price to goodwill instead would be a made-up "
+                "number, so the run stops here"
             ),
         )
-    assert tgt_fin.current_assets is not None
-    assert tgt_fin.current_liabilities is not None
-
-    financing = tgt_fin.current_financing
-    working = tgt_fin.current_assets - tgt_fin.current_liabilities + (financing or 0.0)
-    # Notes the offer converts become equity at close, and the price paid buys
-    # their shares, so deducting them as a liability too would count the claim
-    # twice and push their principal into goodwill.
-    borrowings = tgt_fin.total_debt_ex_leases - converted
-    investments = tgt_fin.long_term_investments
-    book = working + investments - borrowings - tgt_fin.nci - tgt_fin.preferred
-    inside = (
-        f", after taking back out the {financing:,.0f}mm of current debt and leases "
-        "inside current liabilities so that a borrowing is deducted once and a lease "
-        "not at all"
-        if financing is not None
-        else ". The current part of the debt cannot be told apart from a total, so "
-        "it is inside current liabilities and deducted a second time with the "
-        "borrowings"
-    )
-    kept = (
-        f" The {converted:,.0f}mm of convertible notes the offer converts are not "
-        "deducted, because the price buys their shares."
-        if converted
-        else ""
-    )
-    # Each claim with its amount, so the sentence adds up to the book equity it
-    # opens with; a claim the target does not carry is not written as 0mm.
-    deducted = [
-        f"{amount:,.0f}mm of {claim}"
-        for amount, claim in (
-            (borrowings, "borrowings"),
-            (tgt_fin.preferred, "preferred stock"),
-            (tgt_fin.nci, "minority interest"),
-        )
-        if round(amount)
-    ]
-    held = (
-        f" and {investments:,.0f}mm of long-term investments"
-        if round(investments)
-        else ""
-    )
-    less = (
-        f" less {listed(deducted)}"
-        if deducted
-        else ", with no borrowings, preferred stock or minority interest to deduct"
-    )
+    goodwill = tgt_fin.goodwill
+    book = tgt_fin.common_equity - goodwill + converted
+    sheet = f"common equity on {tgt_fin.ticker}'s balance sheet"
     notes.append(
-        f"Book equity acquired of {book:,.0f}mm is working capital of "
-        f"{working:,.0f}mm{held}{less}{inside}.{kept} Lease liabilities are left "
-        "out because their right-of-use assets are not carried here and deducting "
-        "one side alone would invent goodwill; non-current operating assets are "
-        "missing for the same reason. Book equity is therefore understated and "
-        "goodwill overstated, which makes the deal look more dilutive here, not less."
+        f"Book equity acquired of {book:,.0f}mm is the "
+        + (
+            f"{tgt_fin.common_equity:,.0f}mm of {sheet} less the {goodwill:,.0f}mm of "
+            "goodwill in it, which the goodwill created here replaces."
+            if goodwill
+            else f"{sheet}, which gives no goodwill."
+        )
+        + (
+            f" The {converted:,.0f}mm of convertible notes the offer converts is added "
+            "back, because the price buys their shares."
+            if converted
+            else ""
+        )
+        + " Any other intangibles stay in it at their carrying amount, and their "
+        "amortisation in the combined D&A, so the intangibles created here are on top "
+        "of them."
     )
     return book
 
@@ -1768,7 +1694,6 @@ def _opening_balance_sheet(
         deferred_tax_liability=dtl,
         deferred_revenue_haircut=haircut,
         target_debt_refinanced=refinanced,
-        target_current_financing=tgt_fin.current_financing,
         deferred_tax_asset=dta,
     )
 

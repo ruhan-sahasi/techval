@@ -1167,6 +1167,24 @@ window.TECHVAL = {
       "tag": "PreferredStockValue"
      },
      {
+      "concept": "common equity",
+      "filed": "2026-08-27",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-08-27",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "Goodwill"
+     },
+     {
       "concept": "current assets",
       "filed": "2026-08-27",
       "form": "10-Q",
@@ -2518,6 +2536,24 @@ window.TECHVAL = {
       "tag": null
      },
      {
+      "concept": "common equity",
+      "filed": "2026-08-06",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-30",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-08-06",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-30",
+      "tag": "Goodwill"
+     },
+     {
       "concept": "current assets",
       "filed": "2026-08-06",
       "form": "10-Q",
@@ -3268,6 +3304,24 @@ window.TECHVAL = {
       "note": null,
       "period": "2026-06-27",
       "tag": "PreferredStockValue"
+     },
+     {
+      "concept": "common equity",
+      "filed": "2026-08-05",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-27",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-08-05",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-27",
+      "tag": "Goodwill"
      },
      {
       "concept": "current assets",
@@ -4518,6 +4572,24 @@ window.TECHVAL = {
       "tag": null
      },
      {
+      "concept": "common equity",
+      "filed": "2026-09-01",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-09-01",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "Goodwill"
+     },
+     {
       "concept": "current assets",
       "filed": "2026-09-01",
       "form": "10-Q",
@@ -5699,6 +5771,24 @@ window.TECHVAL = {
       "note": null,
       "period": "2026-07-31",
       "tag": "PreferredStockValue"
+     },
+     {
+      "concept": "common equity",
+      "filed": "2026-09-03",
+      "form": "10-K",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-09-03",
+      "form": "10-K",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "Goodwill"
      },
      {
       "concept": "current assets",
@@ -20230,7 +20320,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "ef2f7a126e9a4f3f",
+  "engine": "73c858cf56d4f582",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
