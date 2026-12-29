@@ -4748,6 +4748,11 @@
   "DA_OTHER": [
    "OtherDepreciationAndAmortization"
   ],
+  "DA_TOTALS": [
+   "DepreciationAmortizationAndAccretionNet",
+   "DepreciationAndAmortization",
+   "DepreciationDepletionAndAmortization"
+  ],
   "DEBT_COMBINED": [
    "DebtAndCapitalLeaseObligations",
    "DebtLongtermAndShorttermCombinedAmount",
@@ -5037,6 +5042,9 @@
   ],
   "TOTAL_ASSETS": [
    "Assets"
+  ],
+  "WHOLE_COST_OF_REVENUE": [
+   "CostOfRevenue"
   ]
  },
  "concepts": {

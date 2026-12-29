@@ -525,7 +525,7 @@ def test_the_bridge_names_the_earnings_its_multiples_use_in_a_sentence(tmp_path)
     text = flat(run_value("-c", config).output)
     assert (
         " Multiples pair this EV with EBITDA (after operating lease cost, per ASC "
-        "842) of 78mm. "
+        "842) of 85mm. "
     ) in text
     args = ["value", "ZS", "--as-of", "2024-06-30", "-c", config]
     result = runner.invoke(C.app, args)

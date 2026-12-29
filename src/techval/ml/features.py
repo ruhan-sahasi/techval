@@ -92,6 +92,7 @@ from ..financials import (
     LookaheadError,
     assert_no_lookahead,
     build_financials,
+    earlier_depreciation,
     earlier_ebit,
 )
 from ..market import MarketData, PriceSeries
@@ -932,7 +933,11 @@ def _filed_figures(
             "cost of revenue t-1y", "cost of revenue", tags.WHOLE_COST_OF_REVENUE, a1
         )
         gross_profit_1y = _add(revenue_1y, None if cost is None else -cost)
-    ebit_1y = None
+    ebit_1y = da_1y = None
+    if a1 is not None:
+        da_1y, provenance["D&A t-1y"] = earlier_depreciation(
+            facts, a1, fin.provenance["D&A"]
+        )
     if revenue_1y is not None:
         ebit_1y, provenance["EBIT t-1y"] = earlier_ebit(
             facts, a1, revenue_1y, fin.provenance["EBIT"]
@@ -946,7 +951,7 @@ def _filed_figures(
         revenue_3y=revenue("revenue t-3y", a3),
         gross_profit_1y=gross_profit_1y,
         ebit_1y=ebit_1y,
-        da_1y=trailing("D&A t-1y", "D&A", tags.DA, a1),
+        da_1y=da_1y,
         net_income_1y=trailing("net income t-1y", "net income", tags.NET_INCOME, a1),
         cfo_1y=trailing(
             "cash from operations t-1y", "cash from operations", tags.CFO, a1

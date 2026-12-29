@@ -89,8 +89,8 @@ CIK 1561550   twelve months ended 2026-06-30
 Revenue                        3,966.7
 Gross profit                   3,154.0   79.5% of revenue
 EBIT                              16.3    0.4% of revenue
-D&A                               62.0
-EBITDA                            78.3    2.0% of revenue
+D&A                               69.1
+EBITDA                            85.4    2.2% of revenue
 Stock-based compensation         823.0   20.7% of revenue
 Net income                       177.6
 Capital expenditure               46.9

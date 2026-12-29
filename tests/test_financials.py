@@ -534,7 +534,24 @@ def test_a_diluted_count_the_filed_periods_support_is_kept(ddog):
 
 def test_ebitda_is_ebit_plus_da(ddog):
     assert ddog.ebitda == pytest.approx(ddog.ebit + ddog.da)
-    assert ddog.ebitda == pytest.approx(78.3, rel=1e-2)
+    assert ddog.ebitda == pytest.approx(85.4, rel=1e-2)
+
+
+def test_the_larger_of_two_totals_for_one_year_is_the_charge(ddog):
+    """Datadog gives 62.0mm for its property and software and 69.1mm for everything.
+
+    The 7.0mm between them is the amortisation of what it bought in acquisitions.
+    """
+    part, bought = (
+        _trailing(ddog, tag)
+        for tag in (
+            "DepreciationDepletionAndAmortization",
+            "AmortizationOfIntangibleAssets",
+        )
+    )
+    assert (part, bought) == pytest.approx((62.0, 7.0), abs=0.1)
+    assert ddog.da == pytest.approx(part + bought, abs=0.1)
+    assert ddog.provenance["D&A"].tag == "DepreciationAndAmortization"
 
 
 def test_ebitda_is_none_when_da_cannot_be_built(crwd):
@@ -571,6 +588,12 @@ def _at(fin, tag):
     """A tag's balance at the filer's balance-sheet date, USD millions, zero if absent."""
     value, _ = load_facts(fin.ticker).resolve_instant(tag, [tag], fin.as_of, required=False)
     return (value or 0.0) / 1e6
+
+
+def _trailing(fin, tag):
+    """A tag's trailing year at the filer's balance-sheet date, USD millions."""
+    value, _ = load_facts(fin.ticker).resolve_ttm(tag, [tag], fin.as_of)
+    return value / 1e6
 
 
 def test_operating_working_capital_takes_the_financing_back_out(ddog, mdb, vz):
@@ -2485,6 +2508,25 @@ def _depreciation_and_amortisation(filed: dict, as_of: date):
 def _capital_spending(filed: dict, as_of: date):
     read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
     return _capital_expenditure(read), read.provenance["capital expenditure"]
+
+
+@pytest.mark.parametrize(
+    "property_note, cash_flow", [(602.8, 940.0), (158.9, 37.5)], ids=["eBay", "HubSpot"]
+)
+def test_neither_tag_for_the_whole_charge_is_always_the_whole(property_note, cash_flow):
+    """eBay's year to 2011 has the whole under one of the two and HubSpot's to
+    June 2026 has it under the other, so the size says which, not the name."""
+    year = ("2025-07-01", "2026-06-30")
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationDepletionAndAmortization": [(*year, property_note * 1e6)],
+            "DepreciationAndAmortization": [(*year, cash_flow * 1e6)],
+        },
+        date(2026, 6, 30),
+    )
+    assert value == pytest.approx(max(property_note, cash_flow))
+    rungs = [" + ".join(r) if isinstance(r, tuple) else r for r in tags.DA]
+    assert source.tags_tried == [source.tag, *(r for r in rungs if r != source.tag)]
 
 
 def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():

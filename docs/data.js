@@ -76,7 +76,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
+      "flag": "EV/EBITDA is NM: 921x exceeds the 100x cut-off on an EBITDA margin of 2.2%.",
       "ticker": "DDOG"
      },
      {
@@ -265,7 +265,7 @@ window.TECHVAL = {
        3966.72,
        0.315203,
        0.795123,
-       0.0197465,
+       0.0215341,
        19.8298,
        24.9393,
        null,
@@ -2020,7 +2020,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
-      "pct_of_revenue": 0.01563,
+      "pct_of_revenue": 0.0174176,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2033,18 +2033,18 @@ window.TECHVAL = {
           "filed": "2026-02-18",
           "form": "10-K",
           "start": "2025-01-01",
-          "value": 49.2
+          "value": 55.756
          },
          {
           "end": "2025-06-30",
           "filed": "2026-08-06",
           "form": "10-Q",
           "start": "2025-01-01",
-          "value": 21.3
+          "value": 24.077
          }
         ],
         "start": "2025-07-01",
-        "value": 27.9
+        "value": 31.679
        },
        {
         "derived_from": null,
@@ -2052,25 +2052,25 @@ window.TECHVAL = {
         "filed": "2026-08-06",
         "form": "10-Q",
         "start": "2026-01-01",
-        "value": 34.1
+        "value": 37.412
        }
       ],
       "raw_urls": {
-       "DepreciationDepletionAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/DepreciationDepletionAndAmortization.json"
+       "DepreciationAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/DepreciationAndAmortization.json"
       },
       "source": "filing",
-      "tag": "DepreciationDepletionAndAmortization",
+      "tag": "DepreciationAndAmortization",
       "unit": "usd",
-      "value": 62.0
+      "value": 69.091
      },
      {
       "key": "ebitda",
       "label": "EBITDA",
       "method": "EBIT plus D&A",
-      "pct_of_revenue": 0.0197465,
+      "pct_of_revenue": 0.0215341,
       "source": "derived",
       "unit": "usd",
-      "value": 78.329
+      "value": 85.42
      },
      {
       "filed": "2026-08-06",
@@ -2380,7 +2380,7 @@ window.TECHVAL = {
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
       "period": "2025-07-01..2025-12-31, 2026-01-01..2026-06-30",
-      "tag": "DepreciationDepletionAndAmortization"
+      "tag": "DepreciationAndAmortization"
      },
      {
       "concept": "stock-based compensation",
@@ -3400,7 +3400,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
+      "flag": "EV/EBITDA is NM: 921x exceeds the 100x cut-off on an EBITDA margin of 2.2%.",
       "ticker": "DDOG"
      },
      {
@@ -3588,7 +3588,7 @@ window.TECHVAL = {
        3966.72,
        0.315203,
        0.795123,
-       0.0197465,
+       0.0215341,
        19.8298,
        24.9393,
        null,
@@ -4745,7 +4745,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
+      "flag": "EV/EBITDA is NM: 921x exceeds the 100x cut-off on an EBITDA margin of 2.2%.",
       "ticker": "DDOG"
      },
      {
@@ -4930,7 +4930,7 @@ window.TECHVAL = {
        3966.72,
        0.315203,
        0.795123,
-       0.0197465,
+       0.0215341,
        19.8298,
        24.9393,
        null,
@@ -20230,7 +20230,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "ae2e6917a4f96a03",
+  "engine": "fcd7bb0833403dd8",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

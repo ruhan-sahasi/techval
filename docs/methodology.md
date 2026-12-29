@@ -225,6 +225,14 @@ The engine reports that rather than publishing an EBITDA missing its
 depreciation, and the comp table keeps the company with its revenue multiples
 intact and a flag on the one it could not form.
 
+Three tags are defined as the whole charge, and a filer with two of them has often put
+one on a part: the depreciation of its property and software, before the amortisation of
+what it bought in acquisitions. Datadog's year to June 2026 is 62.0mm under
+`DepreciationDepletionAndAmortization` and 69.1mm under `DepreciationAndAmortization`,
+and the 7.0mm between them is that amortisation. HubSpot has them the other way round,
+so the larger is read and not one of the two by name. Of the 264 fiscal years in the
+cache where two disagree, the amortisation is the whole difference in 100.
+
 Two tags are read only as a last resort. `OtherDepreciationAndAmortization` is
 the whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is
 left beside a separate line for the amortisation of acquired intangibles.

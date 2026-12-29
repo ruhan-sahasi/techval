@@ -77,8 +77,8 @@ def _revenue_under_a_new_tag(gaap: dict) -> None:
 
 def _depreciation_and_amortisation_apart(gaap: dict) -> None:
     """No combined line, as IBM files them."""
-    gaap.pop("DepreciationAndAmortization")
-    rows = gaap.pop("DepreciationDepletionAndAmortization")["units"]["USD"]
+    gaap.pop("DepreciationDepletionAndAmortization")
+    rows = gaap.pop("DepreciationAndAmortization")["units"]["USD"]
     shares = {"Depreciation": 0.75, "AmortizationOfIntangibleAssets": 0.25}
     for tag, share in shares.items():
         part = [{**row, "val": row["val"] * share} for row in rows]

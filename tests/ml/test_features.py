@@ -548,6 +548,39 @@ def test_the_change_in_ebit_margin_compares_one_measure_with_itself():
     assert row.provenance["EBIT t-1y"].method.startswith("derived")
 
 
+def test_the_change_in_ebitda_margin_adds_back_one_measure_of_depreciation():
+    """Datadog's whole charge was 69.1mm and 53.7mm the year before. The line for its
+    property and software alone gives 48.2mm for the earlier of the two."""
+    row = _row("DDOG", D_2026_SEP, pinned_assumptions())
+    this_year = (16.329 + 69.091) / 3_966.725
+    last_year = (-18.250 + 53.675) / 3_016.056
+    assert row.values["margin_ebitda"] == pytest.approx(this_year)
+    assert row.values["margin_ebitda_chg_1y"] == pytest.approx(this_year - last_year)
+    assert row.provenance["D&A t-1y"].tag == "DepreciationAndAmortization"
+
+
+def test_last_years_depreciation_is_read_from_a_tag_of_last_resort_too():
+    """Workday's whole charge is under one, so its EBITDA margin had no change."""
+    payload = copy.deepcopy(load_payload("DDOG"))
+    gaap = payload["facts"]["us-gaap"]
+    gaap["OtherDepreciationAndAmortization"] = gaap.pop("DepreciationAndAmortization")
+    del gaap["DepreciationDepletionAndAmortization"]
+
+    class LastResort:
+        knowledge_date = D_2026_SEP
+
+        def company_facts(self, ticker: str) -> CompanyFacts:
+            return CompanyFacts(payload, ticker, knowledge_date=D_2026_SEP)
+
+    a = pinned_assumptions()
+    usual = _row("DDOG", D_2026_SEP, a).values
+    renamed = build_features(
+        "DDOG", D_2026_SEP, LastResort(), market_at(D_2026_SEP), a
+    ).values
+    for name in ("margin_ebitda", "margin_ebitda_chg_1y"):
+        assert renamed[name] == pytest.approx(usual[name]), name
+
+
 def test_gross_profit_grows_the_same_where_only_the_cost_of_revenue_is_filed():
     """Last year's was read from its own tag alone, so a filer that gives only the
     cost, as Alphabet does, had a gross margin with no growth or change in it."""

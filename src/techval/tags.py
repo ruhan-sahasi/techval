@@ -198,6 +198,16 @@ def is_net_interest(tag: str | None) -> bool:
 
 # --- cash flow --------------------------------------------------------------
 
+# Each is defined as the whole charge, and a filer with two of them has one on the
+# whole and the other on a part: the depreciation of its property and software,
+# before the amortisation of what it bought in acquisitions. Which is which differs.
+# Datadog and Salesforce have the whole under the third, HubSpot and DXC the first.
+DA_TOTALS = [
+    "DepreciationDepletionAndAmortization",
+    "DepreciationAmortizationAndAccretionNet",
+    "DepreciationAndAmortization",
+]
+
 # The combined tag first; then the components summed, for filers that publish
 # depreciation and amortisation separately but never together.
 #
@@ -207,9 +217,7 @@ def is_net_interest(tag: str | None) -> bool:
 # but no depreciation tag at all, so its EBITDA genuinely cannot be built from
 # company facts and the comps table flags it rather than inventing a figure.
 DA = [
-    "DepreciationDepletionAndAmortization",
-    "DepreciationAmortizationAndAccretionNet",
-    "DepreciationAndAmortization",
+    *DA_TOTALS,
     ("Depreciation", "AmortizationOfIntangibleAssets"),
     ("Depreciation", "AdjustmentForAmortization"),  # Jack Henry
     "DepreciationNonproduction",

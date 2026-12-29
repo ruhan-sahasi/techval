@@ -1063,9 +1063,38 @@ def _or_last_resort(
     return value
 
 
+def depreciation_ladder(facts: CompanyFacts, as_of: date) -> list:
+    """The D&A ladder, with the largest total filed for the trailing year first."""
+    filed = {
+        tag: value
+        for tag in tags.DA_TOTALS
+        for value, _ in [facts.resolve_ttm("D&A", [tag], as_of, required=False)]
+        if value is not None
+    }
+    largest = max(filed, key=filed.get, default=None)
+    return sorted(tags.DA, key=lambda rung: rung != largest)
+
+
+def earlier_depreciation(
+    facts: CompanyFacts, as_of: date, later: Provenance
+) -> tuple[float | None, Provenance]:
+    """D&A for an earlier trailing year, under the tag ``later`` came from if filed."""
+    ladder = depreciation_ladder(facts, as_of)
+    if later.tag:
+        parts = tuple(later.tag.split(" + "))
+        same = parts if len(parts) > 1 else later.tag
+        ladder = [same, *(rung for rung in ladder if rung != same)]
+    value, source = facts.resolve_ttm("D&A", ladder, as_of, required=False)
+    return (None if value is None else value / _MM), source
+
+
 def _depreciation(read: _Reader) -> float | None:
     return _or_last_resort(
-        read, "D&A", tags.DA, tags.DA_OTHER, "the amortisation of acquired intangibles"
+        read,
+        "D&A",
+        depreciation_ladder(read.facts, read.as_of),
+        tags.DA_OTHER,
+        "the amortisation of acquired intangibles",
     )
 
 
