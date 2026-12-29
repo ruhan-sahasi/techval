@@ -92,6 +92,7 @@ from ..financials import (
     LookaheadError,
     assert_no_lookahead,
     build_financials,
+    earlier_depreciation,
     earlier_ebit,
 )
 from ..market import MarketData, PriceSeries
@@ -932,11 +933,34 @@ def _filed_figures(
             "cost of revenue t-1y", "cost of revenue", tags.WHOLE_COST_OF_REVENUE, a1
         )
         gross_profit_1y = _add(revenue_1y, None if cost is None else -cost)
-    ebit_1y = None
+    ebit_1y = da_1y = None
+    if a1 is not None:
+        da_1y, provenance["D&A t-1y"] = earlier_depreciation(
+            facts, a1, fin.provenance["D&A"]
+        )
     if revenue_1y is not None:
         ebit_1y, provenance["EBIT t-1y"] = earlier_ebit(
             facts, a1, revenue_1y, fin.provenance["EBIT"]
         )
+
+    # Each line filed this year against the same line a year before. One no tag reports
+    # this year has not fallen to nothing, and is left out of both.
+    deferred_revenue_1y = None
+    for concept, ladder in (
+        ("deferred revenue", tags.DEFERRED_REVENUE_TOTAL),
+        ("deferred revenue, current", tags.DEFERRED_REVENUE_CURRENT),
+        ("deferred revenue, non-current", tags.DEFERRED_REVENUE_NONCURRENT),
+    ):
+        source = fin.provenance.get(concept)
+        if a1 is None or source is None or source.tag is None:
+            continue
+        line = balance(
+            f"{concept} t-1y",
+            [source.tag, *(tag for tag in ladder if tag != source.tag)],
+            a1,
+            default_when_absent=0.0,
+        )
+        deferred_revenue_1y = (deferred_revenue_1y or 0.0) + (line or 0.0)
 
     rnd_label = "research and development expense"
     snm_label = "selling and marketing expense"
@@ -946,7 +970,7 @@ def _filed_figures(
         revenue_3y=revenue("revenue t-3y", a3),
         gross_profit_1y=gross_profit_1y,
         ebit_1y=ebit_1y,
-        da_1y=trailing("D&A t-1y", "D&A", tags.DA, a1),
+        da_1y=da_1y,
         net_income_1y=trailing("net income t-1y", "net income", tags.NET_INCOME, a1),
         cfo_1y=trailing(
             "cash from operations t-1y", "cash from operations", tags.CFO, a1
@@ -962,29 +986,7 @@ def _filed_figures(
         snm=trailing(snm_label, snm_label, SNM_EXPENSE, as_of),
         assets=balance("total assets", tags.TOTAL_ASSETS, as_of, required=False),
         equity=balance("book equity", tags.EQUITY, as_of, required=False),
-        # Summed current and non-current exactly as ``build_financials`` sums the
-        # current one, so the growth rate compares like with like. Both halves
-        # default to zero when no tag reports them, which is the engine's own
-        # convention and is recorded in the provenance as a default rather than
-        # as a reading. Where nothing at all is on file the sum is zero, and
-        # growth from a zero base is reported as unavailable rather than as
-        # infinite.
-        deferred_revenue_1y=None
-        if a1 is None
-        else _add(
-            balance(
-                "deferred revenue, current t-1y",
-                tags.DEFERRED_REVENUE_CURRENT,
-                a1,
-                default_when_absent=0.0,
-            ),
-            balance(
-                "deferred revenue, non-current t-1y",
-                tags.DEFERRED_REVENUE_NONCURRENT,
-                a1,
-                default_when_absent=0.0,
-            ),
-        ),
+        deferred_revenue_1y=deferred_revenue_1y,
     )
     return filed, provenance
 

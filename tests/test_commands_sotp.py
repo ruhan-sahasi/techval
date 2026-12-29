@@ -242,9 +242,9 @@ def test_a_multiple_without_a_source_is_refused(tmp_path):
     assert "missing: source" in result.stdout
 
 
-@pytest.mark.parametrize("multiple", ["9x", "null", "[9, 10]"])
+@pytest.mark.parametrize("multiple", ["9x", "null", "[9, 10]", "yes"])
 def test_a_segment_multiple_that_is_not_a_number_is_refused(tmp_path, multiple):
-    """``float`` raised on each of these, so the answer was a traceback."""
+    """``float`` raised on the first three, a traceback, and took ``yes`` for 1.0x."""
     result = sotp(
         tmp_path,
         "segments:\n  Entertainment:\n    metric: ebitda\n"

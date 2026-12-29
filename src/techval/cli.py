@@ -271,6 +271,10 @@ def _render_financials(fin) -> None:
         ("EBITDA", fin.ebitda),
         ("Stock-based compensation", fin.sbc),
         ("Net income", fin.net_income),
+    ]
+    if fin.net_income_to_common is not None:
+        rows.append(("Net income to common", fin.net_income_to_common))
+    rows += [
         ("Capital expenditure", fin.capex),
         # Current debt and leases out: the balance the DCF's working capital
         # note reads, so it is on the page that note points back to.
@@ -357,6 +361,10 @@ def _render_purchase_accounting(pa) -> None:
         ("Intangible amortisation", "intangible_amortisation", 0),
         ("EBIT", "ebit", 0), ("Interest", "interest", 0),
         ("Taxes", "taxes", 0), ("Net income", "net_income", 0),
+    ]
+    if any(y.net_income_to_common is not None for y in pa.years):
+        rows.append(("Net income to common", "net_income_to_common", 0))
+    rows += [
         ("Diluted shares (mm)", "shares", 1), ("EPS", "eps", 3),
         # The sweep runs on cash, so the tax actually paid sits beside it.
         ("Cash taxes", "cash_taxes", 0),

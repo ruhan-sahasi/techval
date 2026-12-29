@@ -117,6 +117,11 @@
     "SellingGeneralAndAdministrativeExpense",
     "SettlementLiabilitiesCurrent",
     "TaxesPayableCurrent"
+   ],
+   "2026-12-29": [
+    "ContractWithCustomerLiability",
+    "DeferredRevenue",
+    "NetIncomeLossAvailableToCommonStockholdersDiluted"
    ]
   }
  },
@@ -245,6 +250,7 @@
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
    "CommercialPaper",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "DepreciationDepletionAndAmortization",
@@ -287,6 +293,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "CostOfRevenue",
    "CostsAndExpenses",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
@@ -304,6 +311,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OtherAccruedLiabilitiesCurrent",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -347,6 +355,7 @@
    "MinorityInterest",
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OperatingLeaseCost",
    "OperatingLeaseLiabilityCurrent",
@@ -372,6 +381,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfRevenue",
    "DebtCurrent",
@@ -496,6 +506,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "DepreciationAndAmortization",
@@ -612,6 +623,7 @@
    "MinorityInterest",
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OperatingLeaseCost",
    "OperatingLeaseLiability",
@@ -695,6 +707,7 @@
    "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
@@ -711,6 +724,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OtherLiabilitiesCurrent",
@@ -746,6 +760,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OtherNonoperatingIncomeExpense",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -766,6 +781,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
@@ -895,6 +911,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostsAndExpenses",
@@ -1063,6 +1080,7 @@
    "CapitalizedContractCostNetCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
@@ -1100,6 +1118,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
@@ -1161,6 +1180,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "DeferredRevenueCurrent",
    "DepreciationAndAmortization",
    "DepreciationDepletionAndAmortization",
@@ -1200,6 +1220,7 @@
    "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ConvertibleLongTermNotesPayable",
    "CostsAndExpenses",
@@ -1270,6 +1291,7 @@
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
@@ -1297,6 +1319,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "NotesAndLoansReceivableNetCurrent",
    "OperatingExpenses",
    "OperatingIncomeLoss",
@@ -1374,6 +1397,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
@@ -1430,6 +1454,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostsAndExpenses",
@@ -1526,6 +1551,7 @@
    "LiabilitiesCurrent",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "PropertyPlantAndEquipmentNet",
@@ -1795,6 +1821,7 @@
    "AvailableForSaleSecuritiesDebtSecurities",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ConvertiblePreferredStockNonredeemableOrRedeemableIssuerOptionValue",
    "CostOfRevenue",
@@ -1922,6 +1949,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "NotesAndLoansReceivableNetCurrent",
    "OperatingIncomeLoss",
    "OtherAssetsCurrent",
@@ -1947,6 +1975,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
@@ -1969,6 +1998,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "NontradeReceivablesCurrent",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
@@ -2052,6 +2082,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherNonoperatingIncomeExpense",
@@ -2210,6 +2241,7 @@
    "AvailableForSaleSecuritiesDebtSecurities",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
@@ -2328,6 +2360,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OtherAssetsCurrent",
@@ -2368,6 +2401,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OperatingLeaseCost",
    "OperatingLeaseLiabilityNoncurrent",
@@ -2481,6 +2515,7 @@
    "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
@@ -2507,6 +2542,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "CostOfRevenue",
    "CostsAndExpenses",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
@@ -2574,6 +2610,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherAccruedLiabilitiesCurrent",
@@ -2602,6 +2639,7 @@
    "AvailableForSaleSecuritiesDebtSecurities",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
@@ -2713,6 +2751,7 @@
    "AvailableForSaleSecuritiesDebtSecuritiesNoncurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "CostOfGoodsAndServicesSold",
    "DebtAndCapitalLeaseObligations",
    "DebtCurrent",
@@ -2923,6 +2962,7 @@
    "AvailableForSaleSecuritiesDebtSecurities",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
@@ -3176,6 +3216,7 @@
    "LongTermDebtNoncurrent",
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
@@ -3199,6 +3240,7 @@
    "AssetsCurrent",
    "AvailableForSaleSecuritiesDebtSecuritiesCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostsAndExpenses",
@@ -3231,6 +3273,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "NotesPayableCurrent",
    "OperatingIncomeLoss",
    "OperatingLeaseCost",
@@ -3369,6 +3412,7 @@
    "AvailableForSaleSecuritiesDebtSecurities",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "CostOfRevenue",
    "DeferredRevenueCurrent",
    "EmployeeRelatedLiabilitiesCurrent",
@@ -3382,6 +3426,7 @@
    "MinorityInterest",
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
@@ -3404,6 +3449,7 @@
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostsAndExpenses",
    "DebtAndCapitalLeaseObligations",
@@ -3468,6 +3514,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "NotesAndLoansReceivableNetCurrent",
    "OperatingExpenses",
    "OperatingIncomeLoss",
@@ -3579,6 +3626,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "Goodwill",
@@ -3642,6 +3690,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfGoodsAndServicesSold",
    "EquityMethodInvestments",
@@ -3698,6 +3747,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "NontradeReceivablesCurrent",
    "OperatingExpenses",
    "OperatingIncomeLoss",
@@ -3803,6 +3853,7 @@
    "Assets",
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfRevenue",
@@ -3901,6 +3952,7 @@
    "AvailableForSaleSecuritiesDebtSecurities",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostsAndExpenses",
    "DebtCurrent",
@@ -3917,6 +3969,7 @@
    "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityNoncurrent",
    "OtherNonoperatingIncomeExpense",
@@ -3940,6 +3993,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
@@ -3971,6 +4025,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostsAndExpenses",
    "DepreciationDepletionAndAmortization",
@@ -4028,6 +4083,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OtherAssetsCurrent",
@@ -4078,6 +4134,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostOfRevenue",
    "DebtLongtermAndShorttermCombinedAmount",
@@ -4124,6 +4181,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OtherLiabilitiesCurrent",
    "OtherNonoperatingIncomeExpense",
@@ -4168,6 +4226,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "NonredeemableNoncontrollingInterest",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
@@ -4197,6 +4256,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "CostsAndExpenses",
    "DeferredRevenueCurrent",
@@ -4218,6 +4278,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "OperatingLeaseLiabilityCurrent",
    "OperatingLeaseLiabilityNoncurrent",
@@ -4243,6 +4304,7 @@
    "AvailableForSaleSecuritiesDebtSecurities",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "CostsAndExpenses",
    "DebtLongtermAndShorttermCombinedAmount",
    "DepreciationAndAmortization",
@@ -4311,6 +4373,7 @@
    "CapitalizedContractCostNetCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostsAndExpenses",
@@ -4376,6 +4439,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingIncomeLoss",
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PrepaidExpenseAndOtherAssetsCurrent",
@@ -4399,6 +4463,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "DebtSecuritiesAvailableForSaleExcludingAccruedInterest",
    "DeferredCostsCurrent",
@@ -4464,6 +4529,7 @@
    "NetCashProvidedByUsedInOperatingActivities",
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
@@ -4526,6 +4592,7 @@
    "AssetsCurrent",
    "CashAndCashEquivalentsAtCarryingValue",
    "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+   "ContractWithCustomerLiability",
    "ContractWithCustomerLiabilityCurrent",
    "ContractWithCustomerLiabilityNoncurrent",
    "CostOfGoodsAndServicesSold",
@@ -4742,11 +4809,20 @@
    "Depreciation",
    "DepreciationAmortizationAndAccretionNet",
    "DepreciationAndAmortization",
-   "DepreciationDepletionAndAmortization",
-   "DepreciationNonproduction"
+   "DepreciationDepletionAndAmortization"
   ],
   "DA_OTHER": [
    "OtherDepreciationAndAmortization"
+  ],
+  "DA_SUMS": [
+   "AdjustmentForAmortization",
+   "AmortizationOfIntangibleAssets",
+   "Depreciation"
+  ],
+  "DA_TOTALS": [
+   "DepreciationAmortizationAndAccretionNet",
+   "DepreciationAndAmortization",
+   "DepreciationDepletionAndAmortization"
   ],
   "DEBT_COMBINED": [
    "DebtAndCapitalLeaseObligations",
@@ -4829,6 +4905,13 @@
    "ContractWithCustomerLiabilityNoncurrent",
    "DeferredRevenueNoncurrent"
   ],
+  "DEFERRED_REVENUE_TOTAL": [
+   "ContractWithCustomerLiability",
+   "DeferredRevenue"
+  ],
+  "DEPRECIATION": [
+   "Depreciation"
+  ],
   "DILUTED_SHARES": [
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
@@ -4859,6 +4942,9 @@
   "FINANCE_LEASE_NONCURRENT": [
    "CapitalLeaseObligationsNoncurrent",
    "FinanceLeaseLiabilityNoncurrent"
+  ],
+  "GOODWILL": [
+   "Goodwill"
   ],
   "GROSS_PROFIT": [
    "GrossProfit"
@@ -4901,6 +4987,9 @@
   "INVESTEE_INCOME": [
    "IncomeLossFromEquityMethodInvestments"
   ],
+  "LEFT_TO_AMORTIZE": [
+   "FiniteLivedIntangibleAssetsNet"
+  ],
   "LIABILITIES": [
    "Liabilities"
   ],
@@ -4937,6 +5026,10 @@
    "NetIncomeLoss",
    "NetIncomeLossAvailableToCommonStockholdersBasic",
    "ProfitLoss"
+  ],
+  "NET_INCOME_TO_COMMON": [
+   "NetIncomeLossAvailableToCommonStockholdersBasic",
+   "NetIncomeLossAvailableToCommonStockholdersDiluted"
   ],
   "NONCURRENT_LINES": [
    "FiniteLivedIntangibleAssetsNet",
@@ -5037,6 +5130,9 @@
   ],
   "TOTAL_ASSETS": [
    "Assets"
+  ],
+  "WHOLE_COST_OF_REVENUE": [
+   "CostOfRevenue"
   ]
  },
  "concepts": {
@@ -5202,6 +5298,12 @@
    "newest_end": "2026-08-01",
    "newest_filer": "ADI"
   },
+  "ContractWithCustomerLiability": {
+   "filers": 58,
+   "live_filers": 39,
+   "newest_end": "2026-08-02",
+   "newest_filer": "AVGO"
+  },
   "ContractWithCustomerLiabilityCurrent": {
    "filers": 87,
    "live_filers": 73,
@@ -5333,6 +5435,12 @@
    "live_filers": 10,
    "newest_end": "2026-07-31",
    "newest_filer": "MDB"
+  },
+  "DeferredRevenue": {
+   "filers": 32,
+   "live_filers": 0,
+   "newest_end": "2025-12-31",
+   "newest_filer": "EPAM"
   },
   "DeferredRevenueCurrent": {
    "filers": 73,
@@ -5835,6 +5943,12 @@
   "NetIncomeLossAvailableToCommonStockholdersBasic": {
    "filers": 61,
    "live_filers": 34,
+   "newest_end": "2026-08-01",
+   "newest_filer": "MRVL"
+  },
+  "NetIncomeLossAvailableToCommonStockholdersDiluted": {
+   "filers": 50,
+   "live_filers": 28,
    "newest_end": "2026-08-01",
    "newest_filer": "MRVL"
   },

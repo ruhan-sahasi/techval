@@ -30,8 +30,10 @@ from techval.financials import (
     _ebit,
     _gross_profit,
     _interest_expense,
+    _net_income_to_common,
     _run_controls,
     build_financials,
+    earlier_depreciation,
     earlier_ebit,
 )
 
@@ -534,7 +536,24 @@ def test_a_diluted_count_the_filed_periods_support_is_kept(ddog):
 
 def test_ebitda_is_ebit_plus_da(ddog):
     assert ddog.ebitda == pytest.approx(ddog.ebit + ddog.da)
-    assert ddog.ebitda == pytest.approx(78.3, rel=1e-2)
+    assert ddog.ebitda == pytest.approx(85.4, rel=1e-2)
+
+
+def test_the_larger_of_two_totals_for_one_year_is_the_charge(ddog):
+    """Datadog gives 62.0mm for its property and software and 69.1mm for everything.
+
+    The 7.0mm between them is the amortisation of what it bought in acquisitions.
+    """
+    part, bought = (
+        _trailing(ddog, tag)
+        for tag in (
+            "DepreciationDepletionAndAmortization",
+            "AmortizationOfIntangibleAssets",
+        )
+    )
+    assert (part, bought) == pytest.approx((62.0, 7.0), abs=0.1)
+    assert ddog.da == pytest.approx(part + bought, abs=0.1)
+    assert ddog.provenance["D&A"].tag == "DepreciationAndAmortization"
 
 
 def test_ebitda_is_none_when_da_cannot_be_built(crwd):
@@ -571,6 +590,12 @@ def _at(fin, tag):
     """A tag's balance at the filer's balance-sheet date, USD millions, zero if absent."""
     value, _ = load_facts(fin.ticker).resolve_instant(tag, [tag], fin.as_of, required=False)
     return (value or 0.0) / 1e6
+
+
+def _trailing(fin, tag):
+    """A tag's trailing year at the filer's balance-sheet date, USD millions."""
+    value, _ = load_facts(fin.ticker).resolve_ttm(tag, [tag], fin.as_of)
+    return value / 1e6
 
 
 def test_operating_working_capital_takes_the_financing_back_out(ddog, mdb, vz):
@@ -665,6 +690,64 @@ def test_the_eps_tie_out_quotes_both_figures_in_dollars(ddog):
         r"\$\d+\.\d\d summed from the filings\.",
         line,
     ), line
+
+
+_BASIC = "NetIncomeLossAvailableToCommonStockholdersBasic"
+_DILUTED = "NetIncomeLossAvailableToCommonStockholdersDiluted"
+
+
+@pytest.mark.parametrize(
+    "net_income, basic, diluted, shares, eps, common",
+    [
+        # 111.2mm of dividends on its preferred stock.
+        pytest.param(478.4, 367.2, None, 548.0, 0.68, 367.2, id="Microchip"),
+        # What it may have to pay for stakes in its subsidiaries went up.
+        pytest.param(134.7, -258.0, -258.0, 232.4, -1.11, -258.0, id="Live Nation"),
+        # Net income is only filed with the loss of its minority holders in it.
+        pytest.param(
+            1_696.7, 1_765.8, 1_765.8, 462.8, 3.82, 1_765.8, id="American Tower"
+        ),
+        # A share for unvested stock is taken out of the basic figure alone.
+        pytest.param(2_230.5, 2_195.8, 2_270.1, 697.3, 3.26, None, id="Super Micro"),
+        # The interest its convertible notes would save is added to this one.
+        pytest.param(209.3, None, 226.1, 122.9, 1.86, None, id="Etsy"),
+        pytest.param(478.4, 367.2, None, 548.0, None, None, id="no EPS to judge by"),
+    ],
+)
+def test_the_filed_eps_says_what_the_common_holders_earned(
+    net_income, basic, diluted, shares, eps, common
+):
+    year = ("2025-07-01", "2026-06-30")
+    filed = {_BASIC: basic, _DILUTED: diluted}
+    flows = {tag: [(*year, v * 1e6)] for tag, v in filed.items() if v is not None}
+    if eps is not None:
+        flows["EarningsPerShareDiluted"] = [(*year, eps)]
+    read = _reader(flows, date(2026, 6, 30))
+    assert _net_income_to_common(read, net_income, shares) == (
+        None if common is None else pytest.approx(common)
+    )
+    assert ("net income to common" in read.provenance) == (common is not None)
+
+
+def test_eps_ties_out_for_a_filer_with_preferred_dividends():
+    """Microchip's 0.87 a share against the 0.68 filed was put down to a mixed share
+    count. The count was right, and a quarter of the income was the preferred's."""
+    payload = copy.deepcopy(load_payload("DDOG"))
+    gaap = payload["facts"]["us-gaap"]
+    gaap[_BASIC] = copy.deepcopy(gaap["NetIncomeLoss"])
+    for tag in (_BASIC, "EarningsPerShareDiluted"):
+        for rows in gaap[tag]["units"].values():
+            for row in rows:
+                row["val"] *= 0.6
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.net_income_to_common == pytest.approx(0.6 * fin.net_income)
+    assert fin.common_earnings == fin.net_income_to_common
+    assert not any("EPS tie-out" in w for w in fin.warnings)
+
+
+def test_all_of_net_income_is_the_common_holders_where_nothing_goes_ahead(ddog):
+    assert ddog.net_income_to_common is None
+    assert ddog.common_earnings == ddog.net_income
 
 
 def test_provenance_records_every_reported_line(ddog):
@@ -1956,6 +2039,112 @@ def test_a_part_of_equity_tagged_as_the_whole_leaves_no_claim():
     assert "other claims outside equity" not in fin.provenance
 
 
+@pytest.mark.parametrize(
+    "balances, common",
+    [
+        pytest.param(
+            {
+                "StockholdersEquity": 6_451.0,
+                "PreferredStockValue": 0.0,
+                _PREFERENCE: 1_485.0,
+            },
+            4_966.0,
+            id="Microchip 2026",
+        ),
+        pytest.param(
+            {_EQUITY: 126_434.0, "MinorityInterest": 15_990.0, _REDEEMABLE: 2_005.0},
+            110_444.0,
+            id="AT&T 2026",
+        ),
+        pytest.param(
+            {
+                "Assets": 6_034.0,
+                "Liabilities": 5_571.0,
+                "StockholdersEquity": 333.0,
+                "PreferredStockValue": 130.0,
+                "TemporaryEquityCarryingAmountAttributableToParent": 130.0,
+            },
+            333.0,
+            id="Avaya 2021",
+        ),
+        pytest.param(
+            {
+                "Assets": 3_456.0,
+                "Liabilities": 1_603.8,
+                "StockholdersEquity": 1_852.2,
+                _EQUITY: -41.0,
+            },
+            1_852.2,
+            id="Take-Two 2018",
+        ),
+        pytest.param({"Assets": 1_000.0}, None, id="no equity filed"),
+    ],
+)
+def test_common_equity_is_what_the_claims_inside_equity_leave(balances, common):
+    """Microchip's 1,485mm of preferred stock is in its equity, and AT&T gives one
+    total with its minority holders' 15,990mm in it. The 2,005mm more that AT&T's can
+    sell back is outside it, as is the 130mm that Avaya tags as if it were inside."""
+    fin = _statements_with_debt(balances)
+    assert fin.common_equity == (None if common is None else pytest.approx(common))
+    assert ("common equity" in fin.provenance) == (common is not None)
+
+
+@pytest.mark.parametrize(
+    "balances, owed, named",
+    [
+        pytest.param(
+            {"ContractWithCustomerLiability": 1_160.0},
+            1_160.0,
+            {"deferred revenue": "ContractWithCustomerLiability"},
+            id="Meta 2026",
+        ),
+        pytest.param(
+            {"DeferredRevenue": 148.1},
+            148.1,
+            {"deferred revenue": "DeferredRevenue"},
+            id="Scripps Networks 2017",
+        ),
+        pytest.param(
+            {
+                "DeferredRevenueCurrent": 2_831.0,
+                "ContractWithCustomerLiability": 12_224.0,
+            },
+            2_831.0,
+            {
+                "deferred revenue, current": "DeferredRevenueCurrent",
+                "deferred revenue, non-current": None,
+            },
+            id="Airbnb 2026",
+        ),
+        pytest.param(
+            {"ContractWithCustomerLiability": -181.4},
+            0.0,
+            {"deferred revenue, current": None, "deferred revenue, non-current": None},
+            id="Windstream 2019",
+        ),
+    ],
+)
+def test_deferred_revenue_is_the_total_where_no_part_is_filed(balances, owed, named):
+    """Meta's 1,160mm was read as none. A part that is filed still comes first: the
+    12,224mm Airbnb gives as the total is the money it holds for its customers.
+    Windstream once tagged its total with the sign turned."""
+    fin = _statements_with_debt(balances)
+    assert fin.deferred_revenue == pytest.approx(owed)
+    lines = {
+        concept: source.tag
+        for concept, source in fin.provenance.items()
+        if concept.startswith("deferred revenue")
+    }
+    assert lines == named
+
+
+def test_the_goodwill_in_equity_is_read_beside_it(ddog):
+    assert ddog.common_equity == pytest.approx(4_367.2, abs=0.1)
+    assert ddog.goodwill == pytest.approx(706.7, abs=0.1)
+    assert ddog.provenance["goodwill"].tag == "Goodwill"
+    assert _statements_with_debt({"StockholdersEquity": 10.0}).goodwill == 0.0
+
+
 def test_a_small_claim_outside_equity_is_not_the_preferred_stock_inside_it():
     """Invented: 20mm that no tag names, beside a line that holds only par value."""
     fin = _statements_with_debt(
@@ -2477,14 +2666,194 @@ def test_operating_cash_flow_is_read_across_a_change_of_tag():
     assert source.tag == f"{total}ContinuingOperations then {total}"
 
 
-def _depreciation_and_amortisation(filed: dict, as_of: date):
-    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+def _reader(filed: dict, as_of: date, balances: dict | None = None) -> _Reader:
+    """A reader of these flows, and of one balance under each of these tags."""
+    payload = facts_payload(filed)
+    for tag, (end, value) in (balances or {}).items():
+        row = {"end": end, "val": value, "form": "10-K", "filed": end}
+        payload["facts"]["us-gaap"][tag] = {"units": {"USD": [row]}}
+    return _Reader(CompanyFacts(payload, "X"), as_of)
+
+
+def _depreciation_and_amortisation(filed: dict, as_of: date, balances=None):
+    read = _reader(filed, as_of, balances)
     return _depreciation(read), read.provenance["D&A"]
 
 
 def _capital_spending(filed: dict, as_of: date):
-    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    read = _reader(filed, as_of)
     return _capital_expenditure(read), read.provenance["capital expenditure"]
+
+
+@pytest.mark.parametrize(
+    "property_note, cash_flow", [(602.8, 940.0), (158.9, 37.5)], ids=["eBay", "HubSpot"]
+)
+def test_neither_tag_for_the_whole_charge_is_always_the_whole(property_note, cash_flow):
+    """eBay's year to 2011 has the whole under one of the two and HubSpot's to
+    June 2026 has it under the other, so the size says which, not the name."""
+    year = ("2025-07-01", "2026-06-30")
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationDepletionAndAmortization": [(*year, property_note * 1e6)],
+            "DepreciationAndAmortization": [(*year, cash_flow * 1e6)],
+        },
+        date(2026, 6, 30),
+    )
+    assert value == pytest.approx(max(property_note, cash_flow))
+    rungs = [" + ".join(r) if isinstance(r, tuple) else r for r in tags.DA]
+    assert source.tags_tried[0] == source.tag
+    assert sorted(source.tags_tried) == sorted(rungs)
+
+
+def test_a_total_below_the_amortisation_alone_is_read_as_the_depreciation():
+    """Cisco's 700mm for the year to July 2026 is the depreciation of its property,
+    and its EBITDA was built without the 916mm it amortised."""
+    year = ("2025-07-27", "2026-07-25")
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationDepletionAndAmortization": [(*year, 700e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 916e6)],
+        },
+        date(2026, 7, 25),
+    )
+    assert value == pytest.approx(1_616.0)
+    assert source.tag == (
+        "DepreciationDepletionAndAmortization + AmortizationOfIntangibleAssets"
+    )
+    assert source.note == (
+        "DepreciationDepletionAndAmortization is less than the amortisation of "
+        "intangibles alone, so it is not read as the whole charge"
+    )
+
+
+def test_depreciation_filed_apart_is_read_and_not_a_total_with_some_of_each():
+    """Take-Two's 198.5mm for the year to March 2026 is one line of its income
+    statement, and 32.1mm of the 725.7mm it amortised is in it already."""
+    year = ("2025-04-01", "2026-03-31")
+    before, latest = ("2025-04-01", "2025-06-30"), ("2026-04-01", "2026-06-30")
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationDepletionAndAmortization": [
+                (*before, 50.4e6), (*year, 198.5e6), (*latest, 48.2e6)
+            ],
+            "Depreciation": [(*before, 42.1e6), (*year, 166.4e6), (*latest, 40.1e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 725.7e6)],
+        },
+        date(2026, 6, 30),
+    )
+    assert value == pytest.approx(892.1)
+    assert source.tag == "Depreciation + AmortizationOfIntangibleAssets"
+    assert source.is_earlier_year
+    assert "is less than the amortisation" in source.note
+
+
+def test_what_has_been_amortised_to_date_is_not_the_years_charge():
+    """Arista's 10-K for 2024 tagged the 159.9mm its intangibles had lost since it
+    bought them as the year's, beside a whole charge of 62.0mm."""
+    year = ("2024-01-01", "2024-12-31")
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationDepletionAndAmortization": [(*year, 62.0e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 159.9e6)],
+        },
+        date(2024, 12, 31),
+        {"FiniteLivedIntangibleAssetsAccumulatedAmortization": (year[1], 159.9e6)},
+    )
+    assert value == pytest.approx(62.0)
+    assert source.tag == "DepreciationDepletionAndAmortization"
+    assert source.note is None
+
+
+def test_last_years_charge_has_the_amortisation_in_it_where_this_years_has():
+    """Cisco amortised 698mm in the year to July 2024, just under the 700mm of
+    depreciation, and 1,028mm in the year after."""
+    then, now = ("2023-07-30", "2024-07-27"), ("2024-07-28", "2025-07-26")
+    payload = facts_payload(
+        {
+            "DepreciationDepletionAndAmortization": [(*then, 700e6), (*now, 700e6)],
+            "AmortizationOfIntangibleAssets": [(*then, 698e6), (*now, 1_028e6)],
+        }
+    )
+    read = _Reader(CompanyFacts(payload, "X"), date(2025, 7, 26))
+    assert _depreciation(read) == pytest.approx(1_728.0)
+    earlier, _ = earlier_depreciation(
+        read.facts, date(2024, 7, 27), read.provenance["D&A"]
+    )
+    assert earlier == pytest.approx(1_398.0)
+
+
+def test_last_years_charge_is_a_fiscal_years_where_this_years_is():
+    """Take-Two gives its amortisation in its 10-K alone. The change in its margin
+    was blank once the fiscal year stood in for the trailing one."""
+    then, now = ("2024-04-01", "2025-03-31"), ("2025-04-01", "2026-03-31")
+    payload = facts_payload(
+        {
+            "Depreciation": [(*then, 153.9e6), (*now, 166.4e6)],
+            "AmortizationOfIntangibleAssets": [(*then, 922.6e6), (*now, 725.7e6)],
+        }
+    )
+    read = _Reader(CompanyFacts(payload, "X"), date(2026, 6, 30))
+    assert _depreciation(read) == pytest.approx(892.1)
+    earlier, source = earlier_depreciation(
+        read.facts, date(2025, 6, 30), read.provenance["D&A"]
+    )
+    assert earlier == pytest.approx(1_076.5)
+    assert source.is_earlier_year
+
+
+@pytest.mark.parametrize("lines", [(485.0, 659.0), (659.0, 485.0)])
+def test_the_larger_of_two_amortisation_lines_is_added_to_depreciation(lines):
+    """Intuit's 485mm is the line of its operating expenses. Its cash flow statement
+    adds back 659mm, with the 174mm charged to its cost of revenue."""
+    year = ("2025-08-01", "2026-07-31")
+    expense, adjustment = lines
+    value, source = _depreciation_and_amortisation(
+        {
+            "Depreciation": [(*year, 187e6)],
+            "AmortizationOfIntangibleAssets": [(*year, expense * 1e6)],
+            "AdjustmentForAmortization": [(*year, adjustment * 1e6)],
+        },
+        date(2026, 7, 31),
+    )
+    assert value == pytest.approx(846.0)
+
+
+@pytest.mark.parametrize(
+    "depreciation, held, at",
+    [(25_237.0, 8_894.0, "2026-06-30"), (2_122.0, 238.0, "2025-12-31")],
+    ids=["Alphabet", "Texas Instruments"],
+)
+def test_depreciation_stands_alone_where_little_is_left_to_amortise(
+    depreciation, held, at
+):
+    """Neither tags any amortisation, so neither had an EBITDA."""
+    year = ("2025-07-01", "2026-06-30")
+    read = _reader(
+        {"Depreciation": [(*year, depreciation * 1e6)]},
+        date(2026, 6, 30),
+        {"FiniteLivedIntangibleAssetsNet": (at, held * 1e6)},
+    )
+    assert _depreciation(read) == pytest.approx(depreciation)
+    assert read.provenance["D&A"].tag == "Depreciation"
+    assert read.warnings == [
+        "D&A is depreciation alone, because the filer tags no amortisation. It had "
+        f"{held:,.0f}mm of intangible assets left to amortise at {at}."
+    ]
+
+
+@pytest.mark.parametrize(
+    "balances",
+    [{"FiniteLivedIntangibleAssetsNet": ("2025-05-04", 34_053e6)}, {}],
+    ids=["much to amortise", "not said"],
+)
+def test_depreciation_alone_is_no_charge_for_a_filer_that_may_amortise_more(balances):
+    """Broadcom's 589mm was beside 34,053mm of intangibles, 8,062mm of which went
+    that fiscal year, and until its next 10-K nothing it tagged said so."""
+    year = ("2024-05-06", "2025-05-04")
+    read = _reader({"Depreciation": [(*year, 589e6)]}, date(2025, 5, 4), balances)
+    assert _depreciation(read) is None
+    assert read.provenance["D&A"].tag is None
+    assert read.warnings == []
 
 
 def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():

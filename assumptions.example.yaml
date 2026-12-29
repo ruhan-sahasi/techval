@@ -227,9 +227,8 @@ merger:
 
   # The opening balance sheet a merger model builds. Off, the module stays the
   # year-one screen it is documented as. On, it books goodwill, writes up
-  # intangibles with the deferred tax on the step-up, haircuts the target's
-  # deferred revenue to fair value, and runs the deal forward with the
-  # acquisition debt paid down from free cash flow.
+  # intangibles with the deferred tax on the step-up, and runs the deal forward
+  # with the acquisition debt paid down from free cash flow.
   purchase_accounting:
     enabled: false
     # Share of the price above book equity that goes to identifiable
@@ -238,9 +237,11 @@ merger:
     # screen's intangible_life_years above.
     intangible_pct_of_excess: 0.40
     intangible_life_years: 7
-    # Acquired deferred revenue is written down to the cost of delivering it
-    # plus a margin, and the revenue it would have recognised is gone for good.
-    deferred_revenue_haircut: 0.40
+    # Share of the target's deferred revenue written off at close, and so out of
+    # year-one revenue. None since ASU 2021-08, for fiscal years beginning after
+    # 15 December 2022. A deal from before then wrote it down to the cost of
+    # delivering it plus a margin.
+    deferred_revenue_haircut: 0.0
     projection_years: 3
     debt_repayment_pct_of_fcf: 0.50   # free cash flow swept to the new debt
     # Federal NOL carryforwards at close, USD millions, from the tax footnotes,

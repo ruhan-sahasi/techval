@@ -27,7 +27,7 @@ from datetime import date, timedelta
 from itertools import combinations
 
 from . import tags
-from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip
+from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip, latest_annual
 from .errors import MissingDataError, StaleDataError
 from .prose import counted, dollars, listed
 
@@ -74,6 +74,10 @@ class Financials:
     current_liabilities: float | None
     deferred_revenue: float
 
+    # What net income leaves for the common shares, after preferred dividends and
+    # whatever else is ahead of them. None where that is all of it.
+    net_income_to_common: float | None = None
+
     # Debt, convertible notes and lease liabilities falling due within the year:
     # the financing inside current liabilities. None where the debt resolved only
     # as a total, whose current leg cannot be told apart.
@@ -82,6 +86,11 @@ class Financials:
     # Securities outside current assets and stakes in other companies, at what the
     # balance sheet carries them at. EBIT holds none of what they earn.
     long_term_investments: float = 0.0
+
+    # Equity on the balance sheet less what in it is the minority's and the preferred
+    # holders', None where the filer gives no total for it, and the goodwill in it.
+    common_equity: float | None = None
+    goodwill: float = 0.0
 
     # A point-in-time share count, when one has been built. ``diluted_shares``
     # stays as filed so the two can always be compared and so the EPS tie-out
@@ -120,6 +129,20 @@ class Financials:
     def ebitda(self) -> float | None:
         """EBIT plus D&A. After operating lease cost, per ASC 842."""
         return None if self.da is None else self.ebit + self.da
+
+    @property
+    def common_earnings(self) -> float:
+        """The year's earnings for the common shares, which EPS and a P/E divide."""
+        if self.net_income_to_common is None:
+            return self.net_income
+        return self.net_income_to_common
+
+    @property
+    def common_earnings_name(self) -> str:
+        """What a report calls ``common_earnings``."""
+        if self.net_income_to_common is None:
+            return "net income"
+        return "net income to common"
 
     @property
     def ebitdar(self) -> float | None:
@@ -921,21 +944,36 @@ def _long_term_investments(read: _Reader) -> float:
     return read.added(concept, best)
 
 
-def _outside_equity(read: _Reader, nci: float) -> float | None:
-    """What the balance sheet holds between its liabilities and its equity.
-
-    None where the filer gives no total for its liabilities, as AT&T, Comcast and
-    Disney do not. Of the two totals it can give for its equity, the one that
-    leaves less is right: from 2017 to 2019 Take-Two tagged its accumulated other
-    comprehensive loss as the whole of it.
-    """
+def _assets_less_liabilities(read: _Reader) -> float | None:
+    """None where the filer gives no total for its liabilities, as AT&T, Comcast and
+    Disney do not."""
     total, liabilities = read.filed(tags.TOTAL_ASSETS), read.filed(tags.LIABILITIES)
-    if total is None or liabilities is None:
-        return None
-    parents, whole = (read.filed([tag]) for tag in tags.EQUITY)
-    equity = (whole, None if parents is None else parents + nci)
-    left = [total - liabilities - e for e in equity if e is not None]
-    return min(left, key=abs, default=None)
+    return None if total is None or liabilities is None else total - liabilities
+
+
+def _parents_equity(read: _Reader, nci: float) -> tuple[float, str] | None:
+    """Equity without the minority's part of it, and the tag that gives it.
+
+    A filer can give two totals, and the one that leaves less between its liabilities
+    and its assets is right: from 2017 to 2019 Take-Two tagged its accumulated other
+    comprehensive loss as the whole of its equity.
+    """
+    parents, whole = tags.EQUITY
+    found = [
+        (total - less, tag)
+        for tag, less in ((parents, 0.0), (whole, nci))
+        if (total := read.filed([tag])) is not None
+    ]
+    net = _assets_less_liabilities(read)
+    if net is None:
+        return found[0] if found else None
+    return min(found, key=lambda equity: abs(net - nci - equity[0]), default=None)
+
+
+def _outside_equity(read: _Reader, nci: float) -> float | None:
+    """What the balance sheet holds between its liabilities and its equity."""
+    net, equity = _assets_less_liabilities(read), _parents_equity(read, nci)
+    return None if net is None or equity is None else net - nci - equity[0]
 
 
 def _claim_outside_equity(
@@ -1006,20 +1044,50 @@ def _owed_to_preferred(read: _Reader, line: float, outside: float) -> float:
     return owed
 
 
-def _claims(read: _Reader) -> dict[str, float]:
-    """Minority interest and preferred stock: what beside debt is ahead of the common.
+def _deferred_revenue(read: _Reader) -> float:
+    """What customers have paid for and not yet had: its two parts, or the one total."""
+    current, later = tags.DEFERRED_REVENUE_CURRENT, tags.DEFERRED_REVENUE_NONCURRENT
+    if read.filed(current) is None and read.filed(later) is None:
+        # Windstream once tagged the total with its sign turned.
+        if (read.filed(tags.DEFERRED_REVENUE_TOTAL) or 0.0) > 0:
+            return read.balance("deferred revenue", tags.DEFERRED_REVENUE_TOTAL)
+    return read.balance("deferred revenue, current", current) + read.balance(
+        "deferred revenue, non-current", later
+    )
 
-    Each can stand inside equity, or outside it where the holder can make the
-    company buy the stake back. Preferred stock is read first there, because
-    Western Digital tags the same 876mm as its preferred stock and as redeemable
-    minority interest.
+
+def _common_equity(read: _Reader, nci: float, preferred: float) -> float | None:
+    """What equity leaves the common holders after these two claims inside it."""
+    equity = _parents_equity(read, nci)
+    if equity is None:
+        return None
+    concept = "common equity"
+    whole = read.instant(concept, [equity[1]])
+    common = equity[0] - preferred
+    if common != whole:
+        _note(
+            read.provenance[concept],
+            f"less {whole - common:,.1f}mm of minority interest and preferred stock "
+            "in it",
+        )
+    return common
+
+
+def _claims(read: _Reader) -> dict[str, float | None]:
+    """Minority interest and preferred stock, and the equity they leave the common.
+
+    They are what beside debt is ahead of it. Each can stand inside equity, or
+    outside it where the holder can make the company buy the stake back. Preferred
+    stock is read first there, because Western Digital tags the same 876mm as its
+    preferred stock and as redeemable minority interest.
     """
     nci = read.balance("non-controlling interest", tags.NCI)
     preferred = read.balance("preferred stock", tags.PREFERRED)
     outside = _outside_equity(read, nci)
     room = math.inf if outside is None else outside
-    if abs(room - preferred) <= 0.01 * preferred:
-        # Avaya's 130mm of preferred stock is outside equity and tagged as if in it.
+    # Avaya's 130mm of preferred stock is outside equity and tagged as if in it.
+    misplaced = 0 < preferred and abs(room - preferred) <= 0.01 * preferred
+    if misplaced:
         room = 0.0
     outside_preferred = _claim_outside_equity(
         read, "preferred stock outside equity", tags.PREFERRED_OUTSIDE_EQUITY, room
@@ -1037,6 +1105,8 @@ def _claims(read: _Reader) -> dict[str, float]:
     return {
         "nci": nci + outside_nci,
         "preferred": preferred + outside_preferred,
+        "common_equity": _common_equity(read, nci, 0.0 if misplaced else preferred),
+        "goodwill": read.balance("goodwill", tags.GOODWILL),
     }
 
 
@@ -1054,19 +1124,126 @@ def _or_last_resort(
         return fuller
     value = read.flow(concept, [*ladder, *last], required=False, annual_ok=True)
     if value is not None:
-        source = read.provenance[concept]
-        caution = (
+        _note(
+            read.provenance[concept],
             "no other tag covers the year, and some filers leave "
-            f"{may_omit} out of this one"
+            f"{may_omit} out of this one",
         )
-        source.note = f"{source.note}; {caution}" if source.note else caution
     return value
 
 
-def _depreciation(read: _Reader) -> float | None:
-    return _or_last_resort(
-        read, "D&A", tags.DA, tags.DA_OTHER, "the amortisation of acquired intangibles"
+def _note(source: Provenance, text: str) -> None:
+    """Add a remark to what the provenance of a figure says already."""
+    source.note = f"{source.note}; {text}" if source.note else text
+
+
+def _property_alone(facts: CompanyFacts, total: str, as_of: date) -> bool:
+    """Whether a D&A total is less than the amortisation filed for the same year.
+
+    It is then the depreciation of property, as Cisco's 700mm for the year to July 2026
+    is beside 916mm amortised. An amount that the balance sheet gives as amortised to
+    date is not a year's: Arista's 10-K for 2024 tagged 159.9mm as both.
+    """
+    amortized = {(f.start, f.end): f.val for f in facts.facts(tags.AMORTIZATION)}
+    shared = [f for f in facts.facts(total) if (f.start, f.end) in amortized]
+    year = latest_annual(shared, as_of)
+    if year is None or year.end <= as_of - timedelta(days=364):
+        return False
+    charge = amortized[year.start, year.end]
+    to_date = facts.facts(tags.ACCUMULATED_AMORTIZATION)
+    return year.val < charge and all(
+        (f.end, f.val) != (year.end, charge) for f in to_date
     )
+
+
+def depreciation_ladder(facts: CompanyFacts, as_of: date) -> list:
+    """The D&A ladder, with the largest of the totals first, and of the sums.
+
+    A total for property alone is read only with the amortisation added, and after
+    depreciation and amortisation filed apart: Take-Two's has some of each in it.
+    """
+
+    def filed(rung: str | tuple[str, ...]) -> float:
+        value, _ = facts.resolve_ttm(
+            "D&A", [rung], as_of, required=False, allow_annual_fallback=True
+        )
+        return value or 0.0
+
+    property_alone = [
+        tag for tag in tags.DA_TOTALS if _property_alone(facts, tag, as_of)
+    ]
+    totals = [tag for tag in tags.DA_TOTALS if tag not in property_alone]
+    return [
+        *sorted(totals, key=filed, reverse=True),
+        *sorted(tags.DA_SUMS, key=filed, reverse=True),
+        *((tag, tags.AMORTIZATION) for tag in property_alone),
+    ]
+
+
+def earlier_depreciation(
+    facts: CompanyFacts, as_of: date, later: Provenance
+) -> tuple[float | None, Provenance]:
+    """D&A for an earlier trailing year, under the tag ``later`` came from if filed.
+
+    A fiscal year stands in for it only where one did for the later year.
+    """
+    ladder = depreciation_ladder(facts, as_of)
+    if later.tag:
+        parts = tuple(later.tag.split(" + "))
+        same = parts if len(parts) > 1 else later.tag
+        ladder = [same, *(rung for rung in ladder if rung != same)]
+    value, source = facts.resolve_ttm(
+        "D&A",
+        ladder,
+        as_of,
+        required=False,
+        allow_annual_fallback=later.is_earlier_year,
+    )
+    return (None if value is None else value / _MM), source
+
+
+def _depreciation_alone(read: _Reader) -> float | None:
+    """Depreciation as the whole charge, where the filer has little to amortise.
+
+    Little is less than half a year's depreciation, which its amortisation is then a
+    fraction of. Where the filer does not say what it has, nothing is read.
+    """
+    depreciation, source = read.trailing(tags.DEPRECIATION)
+    left, held = read.facts.resolve_instant(
+        "intangibles",
+        tags.LEFT_TO_AMORTIZE,
+        read.as_of,
+        tolerance_days=366,
+        required=False,
+    )
+    if left is None or left / _MM >= depreciation / 2:
+        return None
+    read.provenance["D&A"] = replace(source, concept="D&A")
+    read.warnings.append(
+        "D&A is depreciation alone, because the filer tags no amortisation. It had "
+        f"{left / _MM:,.0f}mm of intangible assets left to amortise at "
+        f"{held.periods[0]}."
+    )
+    return depreciation
+
+
+def _depreciation(read: _Reader) -> float | None:
+    ladder = depreciation_ladder(read.facts, read.as_of)
+    value = _or_last_resort(
+        read,
+        "D&A",
+        ladder,
+        tags.DA_OTHER,
+        "the amortisation of acquired intangibles",
+    )
+    for tag in tags.DA_TOTALS:
+        if tag not in ladder:
+            _note(
+                read.provenance["D&A"],
+                f"{tag} is less than the amortisation of intangibles alone, so it is "
+                "not read as the whole charge",
+            )
+    return _depreciation_alone(read) if value is None else value
 
 
 def _capital_expenditure(read: _Reader) -> float | None:
@@ -1495,6 +1672,31 @@ def _working_capital_source(
     )
 
 
+def _net_income_to_common(
+    read: _Reader, net_income: float, diluted_shares: float
+) -> float | None:
+    """What the common holders earned, None where that is all of net income.
+
+    The filed EPS is the judge: the figure tagged for them is used where it comes
+    nearer to that, over the same count, than net income does. Super Micro's has a part
+    for unvested stock taken out, which its diluted EPS puts back.
+    """
+    eps, _ = read.facts.resolve_ttm(
+        "reported diluted EPS", tags.EPS_DILUTED, read.as_of, required=False
+    )
+    common, source = read.trailing(tags.NET_INCOME_TO_COMMON)
+    if eps is None or source.tag is None or not diluted_shares:
+        return None
+    if source.tag == tags.NET_INCOME_TO_COMMON[1] and common >= net_income:
+        return None
+    if abs(common / diluted_shares - eps) >= abs(net_income / diluted_shares - eps):
+        return None
+    read.provenance["net income to common"] = replace(
+        source, concept="net income to common"
+    )
+    return common
+
+
 def build_financials(
     ticker: str,
     *,
@@ -1563,15 +1765,13 @@ def build_financials(
             "current liabilities", tags.CURRENT_LIABILITIES, required=False
         ),
         current_financing=owed.due_within_a_year,
-        deferred_revenue=(
-            read.balance("deferred revenue, current", tags.DEFERRED_REVENUE_CURRENT)
-            + read.balance(
-                "deferred revenue, non-current", tags.DEFERRED_REVENUE_NONCURRENT
-            )
-        ),
+        deferred_revenue=_deferred_revenue(read),
         provenance=read.provenance,
         warnings=read.warnings,
         facts=facts,
+    )
+    fin.net_income_to_common = _net_income_to_common(
+        read, fin.net_income, fin.diluted_shares
     )
     if fin.operating_working_capital is not None:
         read.provenance["operating working capital"] = _working_capital_source(
@@ -1838,7 +2038,7 @@ def _run_controls(
         "reported diluted EPS", tags.EPS_DILUTED, as_of, required=False
     )
     if eps_reported is not None and fin.diluted_shares:
-        implied = fin.net_income / fin.diluted_shares
+        implied = fin.common_earnings / fin.diluted_shares
         # Compared in cents per share rather than as a ratio. A relative test
         # switches itself off exactly where it is needed most: a filer near
         # breakeven has an EPS close to zero, so any tolerance expressed as a
@@ -1847,7 +2047,7 @@ def _run_controls(
         tolerance = max(0.02, 0.10 * abs(eps_reported))
         if abs(implied - eps_reported) > tolerance:
             warnings.append(
-                f"EPS tie-out: net income over diluted shares gives "
+                f"EPS tie-out: {fin.common_earnings_name} over diluted shares gives "
                 f"{dollars(implied)}, against {dollars(eps_reported)} summed from the "
                 "filings. A gap this size usually means share counts from either "
                 "side of a corporate action have been mixed."

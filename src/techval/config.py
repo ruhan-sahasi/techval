@@ -216,9 +216,9 @@ class PurchaseAccountingAssumptions(_Base):
         False,
         description=(
             "On, the merger module builds goodwill, writes up identifiable intangibles, "
-            "books the deferred tax liability on the step-up, haircuts acquired deferred "
-            "revenue and runs the deal forward with debt amortisation. Off, it stays the "
-            "year-one screening tool it is documented as."
+            "books the deferred tax liability on the step-up and runs the deal forward "
+            "with debt amortisation. Off, it stays the year-one screening tool it is "
+            "documented as."
         ),
     )
     intangible_pct_of_excess: float = Field(
@@ -233,14 +233,15 @@ class PurchaseAccountingAssumptions(_Base):
     )
     intangible_life_years: int = Field(7, ge=1, le=40)
     deferred_revenue_haircut: float = Field(
-        0.40,
+        0.0,
         ge=0.0,
         le=1.0,
         description=(
-            "Write-down of acquired deferred revenue to fair value, which is the cost of "
-            "delivering the service plus a margin, not the amount billed. The haircut "
-            "permanently destroys revenue the target would have recognised, which is why "
-            "SaaS acquisitions look worse in year one than the run rate suggests."
+            "Write-down of acquired deferred revenue at close, taken out of year one. "
+            "None since ASU 2021-08: in fiscal years beginning after 15 December 2022 "
+            "the acquirer carries the target's balance over under ASC 606. A deal from "
+            "before then wrote it down to the cost of delivering the service plus a "
+            "margin, so for one of those set the share it lost."
         ),
     )
     projection_years: int = Field(3, ge=1, le=10)

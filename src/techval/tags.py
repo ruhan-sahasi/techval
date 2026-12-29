@@ -101,6 +101,13 @@ NET_INCOME = [
     "NetIncomeLossAvailableToCommonStockholdersBasic",
 ]
 
+# What of it was the common holders'. The second also adds back what the shares a
+# diluted count supposes would have saved, the interest on convertible notes mostly.
+NET_INCOME_TO_COMMON = [
+    "NetIncomeLossAvailableToCommonStockholdersBasic",
+    "NetIncomeLossAvailableToCommonStockholdersDiluted",
+]
+
 _PRETAX_TAGS = (
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
@@ -198,22 +205,42 @@ def is_net_interest(tag: str | None) -> bool:
 
 # --- cash flow --------------------------------------------------------------
 
-# The combined tag first; then the components summed, for filers that publish
-# depreciation and amortisation separately but never together.
-#
-# The composite is not a guarantee. It fires only where every component is
-# tagged over the same periods, and some filers tag neither a combined line nor
-# a separate depreciation one: CrowdStrike reports amortisation of intangibles
-# but no depreciation tag at all, so its EBITDA genuinely cannot be built from
-# company facts and the comps table flags it rather than inventing a figure.
-DA = [
+# Each is defined as the whole charge, and a filer with two of them has one on the
+# whole and the other on a part: the depreciation of its property and software,
+# before the amortisation of what it bought in acquisitions. Which is which differs.
+# Datadog and Salesforce have the whole under the third, HubSpot and DXC the first.
+DA_TOTALS = [
     "DepreciationDepletionAndAmortization",
     "DepreciationAmortizationAndAccretionNet",
     "DepreciationAndAmortization",
-    ("Depreciation", "AmortizationOfIntangibleAssets"),
-    ("Depreciation", "AdjustmentForAmortization"),  # Jack Henry
-    "DepreciationNonproduction",
 ]
+
+# A total can be filed for property alone, and one that is less than the amortisation
+# of the same year is. Arista has tagged the second of these as if it were the first.
+AMORTIZATION = "AmortizationOfIntangibleAssets"
+ACCUMULATED_AMORTIZATION = "FiniteLivedIntangibleAssetsAccumulatedAmortization"
+
+# Depreciation and amortisation filed apart. The amortisation can be one line of the
+# operating expenses, as Intuit's 485mm is, where the cash flow statement adds back
+# 659mm. Jack Henry has the second alone.
+#
+# A sum is not a guarantee. It fires only where both are tagged over the same
+# periods, and some filers tag neither a combined line nor a separate depreciation
+# one: CrowdStrike reports amortisation of intangibles but no depreciation tag at
+# all, so its EBITDA genuinely cannot be built from company facts and the comps
+# table flags it rather than inventing a figure.
+DA_SUMS = [
+    ("Depreciation", AMORTIZATION),
+    ("Depreciation", "AdjustmentForAmortization"),
+]
+
+DA = [*DA_TOTALS, *DA_SUMS]
+
+# Depreciation with no amortisation beside it is Alphabet's and Texas Instruments'
+# whole charge but for a little, and was next to none of Broadcom's before its 10-K for
+# 2025. What there is left to amortise tells them apart.
+DEPRECIATION = ["Depreciation"]
+LEFT_TO_AMORTIZE = ["FiniteLivedIntangibleAssetsNet"]
 
 # Read only where nothing above covers the year: the whole charge at Workday, Veeva
 # and Starz, and at Marvell and Fiserv what is left beside a separate line for the
@@ -330,6 +357,8 @@ PRIVATE_STAKES = [
     "CostMethodInvestments",
 ]
 
+GOODWILL = ["Goodwill"]
+
 # The largest other lines outside current assets, each by the names it goes by.
 NONCURRENT_LINES = [
     (
@@ -337,7 +366,7 @@ NONCURRENT_LINES = [
         "PropertyPlantAndEquipmentAndFinanceLeaseRightOfUseAssetAfterAccumulated"
         "DepreciationAndAmortization",
     ),
-    ("Goodwill",),
+    tuple(GOODWILL),
     ("IntangibleAssetsNetExcludingGoodwill", "FiniteLivedIntangibleAssetsNet"),
 ]
 
@@ -735,6 +764,9 @@ DEFERRED_REVENUE_NONCURRENT = [
     "ContractWithCustomerLiabilityNoncurrent",
     "DeferredRevenueNoncurrent",
 ]
+# The two in one figure, read where neither is filed: Meta and Visa give no other.
+# Beside a part it can be more. Airbnb's is the money it holds for its customers.
+DEFERRED_REVENUE_TOTAL = ["ContractWithCustomerLiability", "DeferredRevenue"]
 
 # --- concepts kept past their retirement, and why ---------------------------
 #
@@ -770,6 +802,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "CostMethodInvestments": (
         "shares with no quoted price, until ASU 2016-01 gave them a measure of their "
         "own. Cisco's 978mm in July 2018 is under it alone"
+    ),
+    "DeferredRevenue": (
+        "the whole of it before ASC 606 called it a contract liability in 2018. "
+        "Discovery's 205mm in March 2016 is under it alone"
     ),
     "DeferredTaxAssetsNetCurrent": (
         "a line of current assets until ASU 2015-17 made all deferred tax "
@@ -823,10 +859,6 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "a cross-check entry rather than a resolution entry. It is read only to "
         "test a resolved figure from below, so an extra concept there can widen "
         "the net and cannot change a number"
-    ),
-    "DepreciationNonproduction": (
-        "the last rung of the D&A ladder, reported at 2025-12-31 by one filer "
-        "and read only where every rung above it is absent"
     ),
     "MinorityInterestInOperatingPartnerships": (
         "the partnership form of non-controlling interest, which is a REIT and "

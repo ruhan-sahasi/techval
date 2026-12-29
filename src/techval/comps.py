@@ -159,6 +159,7 @@ class PeerMetrics:
     # multiplies a multiple by these, so they must be the same figures.
     ebitda: float | None
     ebit: float | None
+    # What the P/E divides: the common holders' part, where that is not all of it.
     net_income: float
     gross_profit: float | None
     revenue_growth: float | None
@@ -171,6 +172,12 @@ class PeerMetrics:
     ev_ebit: float | None
     pe: float | None
     flags: list[str] = field(default_factory=list)
+    # "net income", or "net income to common" where the two differ.
+    net_income_name: str = "net income"
+
+    def named(self, metric: str, text: str) -> str:
+        """How a sentence about this company names one of the ``MULTIPLES`` metrics."""
+        return self.net_income_name if metric == "net_income" else text
 
     def row(self) -> dict[str, object]:
         return {
@@ -551,6 +558,7 @@ def compute_peer_metrics(
         else f"the {ebit_label} is {ebit_margin:.1%}"
     )
 
+    earnings = fin.common_earnings
     ev_ebitda = take("EV/EBITDA", ev_numerator, ebitda, ebitda_note)
     if ev_ebitda is not None and ev_ebitda > assumptions.comps.ev_ebitda_nm_threshold:
         # Above the cut-off the multiple is measuring how close the margin is to
@@ -572,7 +580,8 @@ def compute_peer_metrics(
         revenue=fin.revenue,
         ebitda=ebitda,
         ebit=ebit_den,
-        net_income=fin.net_income,
+        net_income=earnings,
+        net_income_name=fin.common_earnings_name,
         gross_profit=fin.gross_profit,
         revenue_growth=growth,
         ebitda_margin=ebitda_margin,
@@ -599,13 +608,13 @@ def compute_peer_metrics(
             take(
                 "P/E",
                 bridge.equity_value,
-                fin.net_income,
-                f"GAAP net income is a loss of {-fin.net_income:,.0f}mm"
-                if fin.net_income < 0
+                earnings,
+                f"GAAP {fin.common_earnings_name} is a loss of {-earnings:,.0f}mm"
+                if earnings < 0
                 else "",
             ),
             assumptions.comps.pe_nm_threshold,
-            f"on a net margin of {(fin.net_income / fin.revenue if fin.revenue else 0):.1%}",
+            f"on a net margin of {(earnings / fin.revenue if fin.revenue else 0):.1%}",
         ),
         flags=flags,
     )
@@ -670,6 +679,7 @@ def _implied_frame(
 
     for attr, label, metric_attr, metric_text in MULTIPLES:
         metric = getattr(target, metric_attr)
+        metric_text = target.named(metric_attr, metric_text)
         vals = _observed(peers, attr)
 
         if metric is None or metric <= 0:
@@ -706,9 +716,9 @@ def _implied_frame(
             ev_high = enterprise_value_from_equity(equity_high, bridge)
             notes.append(
                 f"{label} is an equity multiple, so implied equity value is the "
-                "multiple times net income directly. The enterprise value shown for "
-                "that row is that equity value plus the claims ahead of it, less cash "
-                "and investments."
+                f"multiple times {metric_text} directly. The enterprise value shown "
+                "for that row is that equity value plus the claims ahead of it, less "
+                "cash and investments."
             )
         else:
             ev_low, ev_high = low_m * metric, high_m * metric
@@ -926,6 +936,7 @@ def _warranted_fit(
 ) -> RegressionFit:
     """The fit read at the target, or the refusal that says why there is none."""
     label, metric_attr, metric_text = _BY_ATTR[dependent]
+    metric_text = target.named(metric_attr, metric_text)
     y, design = _usable_peers(peers, dependent, drivers, notes)
     n, k = len(y), len(drivers)
     if n < fewest:

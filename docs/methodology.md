@@ -225,6 +225,31 @@ The engine reports that rather than publishing an EBITDA missing its
 depreciation, and the comp table keeps the company with its revenue multiples
 intact and a flag on the one it could not form.
 
+Depreciation with no amortisation is read where the filer shows that little is missing.
+Alphabet and Texas Instruments tag none. At June 2026 Alphabet had 8,894mm of intangible
+assets left to amortise and had depreciated 25,237mm in the year. Below half a year's
+depreciation the depreciation is read alone, and a warning says so. Broadcom's 589mm in
+May 2025 was beside 34,053mm, so it was left blank.
+
+Three tags are defined as the whole charge, and a filer with two of them has often put
+one on a part: the depreciation of its property and software, before the amortisation of
+what it bought in acquisitions. Datadog's year to June 2026 is 62.0mm under
+`DepreciationDepletionAndAmortization` and 69.1mm under `DepreciationAndAmortization`,
+and the 7.0mm between them is that amortisation. HubSpot has them the other way round,
+so the larger is read and not one of the two by name. Of the 264 fiscal years in the
+cache where two disagree, the amortisation is the whole difference in 100.
+
+One of the three can also be all a filer has, on its property alone. Cisco's 700mm for
+the year to July 2026 is, beside 916mm of `AmortizationOfIntangibleAssets`. A total that
+is less than the amortisation filed for its year is therefore read as the depreciation,
+and the two are added. Where `Depreciation` is filed apart, that is added and not the
+total, which can have some of each in it: Take-Two's 198.5mm for the year to March 2026
+holds 32.1mm of the 725.7mm it amortised. On that total its EBITDA is 35mm, not 731mm.
+
+Filed apart, the amortisation can also be there twice. Intuit's is 485mm in its operating
+expenses for the year to July 2026 and 659mm in its cash flow statement, which has the
+174mm charged to its cost of revenue as well. Again the larger is read.
+
 Two tags are read only as a last resort. `OtherDepreciationAndAmortization` is
 the whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is
 left beside a separate line for the amortisation of acquired intangibles.
@@ -420,9 +445,23 @@ it is left out rather than taken for the nearest one. A guess there would give a
 market capitalisation wrong by three times that looks entirely ordinary. §2.2 makes
 the same choice about a wrong zero and §7 about a not-meaningful multiple.
 
-The control: net income divided by TTM diluted shares must reproduce diluted EPS
-summed from the filings. A gap above 10% is reported, because that is precisely
-what mixing units on either side of a corporate action looks like.
+The control: what the common holders earned divided by TTM diluted shares must
+reproduce diluted EPS summed from the filings. A gap above 10% is reported, because
+that is precisely what mixing units on either side of a corporate action looks like.
+
+**What the common holders earned is not always net income.** Preferred dividends
+come out of it first, and so does a rise in what a company may have to pay for stakes
+in its subsidiaries. What is left is tagged
+`NetIncomeLossAvailableToCommonStockholdersBasic`, or its diluted twin. The filed EPS
+decides whether to use it: it replaces net income where, over the same share count,
+it comes nearer to that EPS. Microchip's net income of 478.4mm for the year to June
+2026 is 0.87 a share, and the 367.2mm left after its preferred dividends is 0.67,
+against 0.68 filed. Live Nation's 134.7mm left its common holders a loss of 258.0mm.
+Super Micro's tag takes out a part for unvested shares that its diluted EPS puts back,
+so it stays on net income. Of 4,401 trailing years at 224 filers, 430 change and those
+that miss the filed EPS by more than the control allows fall from 300 to 159. The
+figure has its own line under net income where the two differ, and the P/E (§7) and
+every per-share figure of a merger (§8) divide it.
 
 Some filings state the count itself in the wrong unit. XBRL counts shares, and of
 the 229 filers checked 34 have at some time filed a weighted count in thousands or
@@ -1506,6 +1545,10 @@ compute at scale. Gross profit is closer to the economics being bought.
 cash flow margin variant is more common in growth equity; EBITDA margin is used
 here because it is comparable across the set from filings alone.
 
+**P/E** is struck on what the common holders earned, after preferred dividends and
+anything else ahead of them (§2.4). Microchip's on all of its net income would be
+nearly a quarter too low.
+
 A multiple whose denominator is negative, or which exceeds a configured
 cut-off, is suppressed and flagged as **not meaningful** rather than quietly
 printed: 100x for EV/EBITDA and EV/EBIT, 75x for P/E, which is lower because
@@ -1715,6 +1758,9 @@ S = [EPS_standalone * N_pf - (NI_acq + NI_tgt - D)] / (1 - t) / phi
 
 `N_pf` does not depend on `S`, so this is exact and needs no iteration.
 
+`NI` is each side's income to common (§2.4). A target's preferred stock is assumed
+with its debt, so its dividends still come out ahead of the acquirer's holders.
+
 **Contribution analysis** compares each side's share of combined revenue, EBITDA,
 EBIT and net income against pro forma ownership, to show whether the target's
 owners receive more of the combined company than the earnings they bring.
@@ -1756,9 +1802,9 @@ artefact of the transaction and the street quotes cash EPS.
 default. Switched on it builds the opening balance sheet and rolls the combined
 company forward, adding a result rather than restating the year-one screen.
 
-A reviewer should start with the pieces most often got wrong, the goodwill
-plug, the amortisation split, the missing tax basis and the deferred revenue
-haircut, and then read how the years after close are built.
+A reviewer should start with the pieces most often got wrong, the goodwill plug, the
+amortisation split, the missing tax basis and what becomes of deferred revenue, and
+then read how the years after close are built.
 
 **Goodwill is a plug, and the deferred tax liability makes it bigger.** The
 excess of the equity purchase price over the book equity acquired is allocated
@@ -1796,17 +1842,25 @@ back only `(1 - t)` of the charge and not the whole of it. Adding back the full
 amortisation overstates cash generation by the tax on it, and with it how fast
 the acquisition debt is repaid.
 
-**The deferred revenue haircut destroys revenue outright.** Acquired deferred
-revenue is remeasured at fair value, which is the cost of delivering the service
-plus a normal margin rather than the amount billed. The difference is revenue the
-target would have recognised and the combined company never will. For a
-subscription business carrying a year of billings in deferred revenue that is a
-visible hole in year-one revenue, and it is why SaaS deals look worse in the
-first year than the run rate says they should. The write-down is shown as a memo
-rather than inside the allocation, because a full fair value exercise would add
-it to identifiable net assets and take the same amount back out of goodwill,
-which nets to nothing for EPS. Its earnings effect, which does not net to
-nothing, is charged against year-one revenue.
+**Deferred revenue comes over whole.** An acquirer used to remeasure it at fair
+value, the cost of delivering the service plus a normal margin rather than the amount
+billed, and the difference was revenue the target would have recognised and the
+combined company never did. For a subscription business carrying a year of billings
+in it that was a visible hole in year one, and the reason software deals looked worse
+in the first year than the run rate said they should. ASU 2021-08 ended it for
+fiscal years beginning after 15 December 2022. The acquirer now measures contract
+liabilities under ASC 606, as if it had signed the contracts itself, which as a rule
+leaves the target's balance where it was. Nothing is written down by default. For a
+deal from before then, `merger.purchase_accounting.deferred_revenue_haircut` is the
+share of the balance lost, and it is charged against year-one revenue. It is shown as
+a memo rather than inside the allocation, because a full fair value exercise would add
+it to identifiable net assets and take the same amount back out of goodwill, which
+nets to nothing for EPS.
+
+The balance is the current and the non-current part, or the one total a filer gives
+in place of both, as Meta does with 1,160mm at 30 June 2026. A part comes first where
+one is filed, because the total can hold more than deferred revenue: Airbnb's 12,224mm
+is the money it holds for its customers.
 
 **The roll-forward and the sweep.** Year one covers the same trailing twelve
 months as the screen above, so the two are directly comparable and the gap
@@ -1866,6 +1920,10 @@ the hand-computed deal, which is accretive from year one, a $1,000mm year-one
 cost turns year one dilutive and accretion returns in year two. A cost spread
 past the horizon is only partly charged, and the note gives the rest.
 
+What either company's net income owes ahead of its common holders is held flat and
+taken out of EPS in every year, for the combined company and for the acquirer alone.
+It stays in the cash flow, which is struck before dividends of any kind.
+
 A deal that crosses from dilution to accretion has the move broken into its
 parts, per share after tax: the charges that ended, the synergies that reached
 their run rate, the interest the sweep saved, and what growth is worth to the
@@ -1873,26 +1931,18 @@ combined company beyond what it is worth to the acquirer alone. A deal still
 dilutive at the horizon is quoted with and without the intangible amortisation,
 and a crossover any later is left as an assumption.
 
-`Financials` carries the claims a valuation needs rather than a full balance
-sheet, so book equity acquired is assembled from working capital and long-term
-investments less borrowings, preferred and minority interest. Convertible notes the offer
-converts are not deducted, since the price paid already buys their shares. The
-figure is understated in a direction worth tracking. Lease liabilities are deliberately not deducted: ASC 842 books
-a right-of-use asset against the liability at inception and the two stay close,
-so subtracting the liability while the matching asset is absent from the object
-would conjure hundreds of millions of goodwill out of an accounting entry.
-That holds for the current leg too, so the current debt, convertible notes and
-lease liabilities inside current liabilities are taken back out of them first: a
-borrowing is then deducted once, with total debt, and a lease not at all. Taken
-whole, current liabilities would deduct Disney's current debt twice. Where debt
-resolves only as a total its current leg cannot be told apart, and the note says
-that much is deducted twice. Non-current operating assets are missing for the
-same reason as the leases. Book equity is
-therefore understated, and the excess, the write-up and the amortisation are
-overstated, which makes the deal look more dilutive here than a full opening
-balance sheet would make it, not less. A price at or below book equity is treated
-as a bargain purchase under ASC 805, with the difference flagged and kept out of
-the pro forma rather than carried as negative goodwill.
+Book equity acquired is the common equity on the target's balance sheet less the
+goodwill in it. That goodwill is what was left over in deals of the target's own,
+74,682mm of Disney's 110,032mm, and the acquirer books its own in place of it. Any
+other intangibles stay at their carrying amount, because the D&A held flat in the
+roll-forward goes on charging for them, and what the deal creates is a write-up on
+top. Minority interest and preferred stock come out of equity first where they stand
+inside it (§4.4). Convertible notes the offer converts go back in, since the price
+paid already buys their shares. Built up instead from working capital, investments
+and debt, the figure would leave out property, films, licences and spectrum: Verizon's
+would be -163,074mm, where its balance sheet has 73,256mm. A price at or below book
+equity is treated as a bargain purchase under ASC 805, with the difference flagged
+and kept out of the pro forma rather than carried as negative goodwill.
 
 ### 8.3 What is still not modelled
 
@@ -2334,6 +2384,13 @@ reported: net debt over a negative EBITDA is a negative multiple that sorts to t
 conservative end of the column and means the opposite, so it comes back absent
 with the reason, in the same spirit as the NM the comp tables print. Winsorization
 is the answer to a denominator that is small, never to one whose sign has flipped.
+
+**A change is struck on one measure in both years.** Last year's D&A is read under the
+tag this year's came from, its EBIT by the route this year's took, and its deferred
+revenue on the lines filed this year alone. Electronic Arts tags two current balances
+of it, 70mm and 1,498mm in September 2023 and only the second a year later, and growth
+from the first to the second was 2,007%. A line that is no longer tagged has not fallen
+by 100% either, so AppLovin's growth in deferred revenue is absent in 2026.
 
 **Winsorization is cross-sectional at each date**, at the 1st and 99th percentiles,
 and every value moved is counted by feature and by date. Pooling across dates would

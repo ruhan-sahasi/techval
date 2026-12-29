@@ -76,7 +76,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
+      "flag": "EV/EBITDA is NM: 921x exceeds the 100x cut-off on an EBITDA margin of 2.2%.",
       "ticker": "DDOG"
      },
      {
@@ -265,7 +265,7 @@ window.TECHVAL = {
        3966.72,
        0.315203,
        0.795123,
-       0.0197465,
+       0.0215341,
        19.8298,
        24.9393,
        null,
@@ -1167,6 +1167,24 @@ window.TECHVAL = {
       "tag": "PreferredStockValue"
      },
      {
+      "concept": "common equity",
+      "filed": "2026-08-27",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-08-27",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "Goodwill"
+     },
+     {
       "concept": "current assets",
       "filed": "2026-08-27",
       "form": "10-Q",
@@ -2020,7 +2038,7 @@ window.TECHVAL = {
       "label": "D&A",
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
-      "pct_of_revenue": 0.01563,
+      "pct_of_revenue": 0.0174176,
       "periods": [
        {
         "derived_from": "2025-01-01..2025-12-31 less 2025-01-01..2025-06-30",
@@ -2033,18 +2051,18 @@ window.TECHVAL = {
           "filed": "2026-02-18",
           "form": "10-K",
           "start": "2025-01-01",
-          "value": 49.2
+          "value": 55.756
          },
          {
           "end": "2025-06-30",
           "filed": "2026-08-06",
           "form": "10-Q",
           "start": "2025-01-01",
-          "value": 21.3
+          "value": 24.077
          }
         ],
         "start": "2025-07-01",
-        "value": 27.9
+        "value": 31.679
        },
        {
         "derived_from": null,
@@ -2052,25 +2070,25 @@ window.TECHVAL = {
         "filed": "2026-08-06",
         "form": "10-Q",
         "start": "2026-01-01",
-        "value": 34.1
+        "value": 37.412
        }
       ],
       "raw_urls": {
-       "DepreciationDepletionAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/DepreciationDepletionAndAmortization.json"
+       "DepreciationAndAmortization": "https://data.sec.gov/api/xbrl/companyconcept/CIK0001561550/us-gaap/DepreciationAndAmortization.json"
       },
       "source": "filing",
-      "tag": "DepreciationDepletionAndAmortization",
+      "tag": "DepreciationAndAmortization",
       "unit": "usd",
-      "value": 62.0
+      "value": 69.091
      },
      {
       "key": "ebitda",
       "label": "EBITDA",
       "method": "EBIT plus D&A",
-      "pct_of_revenue": 0.0197465,
+      "pct_of_revenue": 0.0215341,
       "source": "derived",
       "unit": "usd",
-      "value": 78.329
+      "value": 85.42
      },
      {
       "filed": "2026-08-06",
@@ -2380,7 +2398,7 @@ window.TECHVAL = {
       "method": "2 periods tiled to twelve months, some recovered by subtraction",
       "note": null,
       "period": "2025-07-01..2025-12-31, 2026-01-01..2026-06-30",
-      "tag": "DepreciationDepletionAndAmortization"
+      "tag": "DepreciationAndAmortization"
      },
      {
       "concept": "stock-based compensation",
@@ -2516,6 +2534,24 @@ window.TECHVAL = {
       "note": "no tag reports this; read as zero",
       "period": null,
       "tag": null
+     },
+     {
+      "concept": "common equity",
+      "filed": "2026-08-06",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-30",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-08-06",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-30",
+      "tag": "Goodwill"
      },
      {
       "concept": "current assets",
@@ -3270,6 +3306,24 @@ window.TECHVAL = {
       "tag": "PreferredStockValue"
      },
      {
+      "concept": "common equity",
+      "filed": "2026-08-05",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-27",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-08-05",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-06-27",
+      "tag": "Goodwill"
+     },
+     {
       "concept": "current assets",
       "filed": "2026-08-05",
       "form": "10-Q",
@@ -3400,7 +3454,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
+      "flag": "EV/EBITDA is NM: 921x exceeds the 100x cut-off on an EBITDA margin of 2.2%.",
       "ticker": "DDOG"
      },
      {
@@ -3588,7 +3642,7 @@ window.TECHVAL = {
        3966.72,
        0.315203,
        0.795123,
-       0.0197465,
+       0.0215341,
        19.8298,
        24.9393,
        null,
@@ -4518,6 +4572,24 @@ window.TECHVAL = {
       "tag": null
      },
      {
+      "concept": "common equity",
+      "filed": "2026-09-01",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-09-01",
+      "form": "10-Q",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "Goodwill"
+     },
+     {
       "concept": "current assets",
       "filed": "2026-09-01",
       "form": "10-Q",
@@ -4745,7 +4817,7 @@ window.TECHVAL = {
       "ticker": "DDOG"
      },
      {
-      "flag": "EV/EBITDA is NM: 1,004x exceeds the 100x cut-off on an EBITDA margin of 2.0%.",
+      "flag": "EV/EBITDA is NM: 921x exceeds the 100x cut-off on an EBITDA margin of 2.2%.",
       "ticker": "DDOG"
      },
      {
@@ -4930,7 +5002,7 @@ window.TECHVAL = {
        3966.72,
        0.315203,
        0.795123,
-       0.0197465,
+       0.0215341,
        19.8298,
        24.9393,
        null,
@@ -5699,6 +5771,24 @@ window.TECHVAL = {
       "note": null,
       "period": "2026-07-31",
       "tag": "PreferredStockValue"
+     },
+     {
+      "concept": "common equity",
+      "filed": "2026-09-03",
+      "form": "10-K",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "StockholdersEquity"
+     },
+     {
+      "concept": "goodwill",
+      "filed": "2026-09-03",
+      "form": "10-K",
+      "method": "balance sheet, latest instant",
+      "note": null,
+      "period": "2026-07-31",
+      "tag": "Goodwill"
      },
      {
       "concept": "current assets",
@@ -19946,7 +20036,7 @@ window.TECHVAL = {
    "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
    "Exchange ratio: an offer of $215.93 against CRWD at $207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
    "Target shares are the trailing-twelve-month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change-of-control vesting of options and restricted stock and after any convertible settles. For a company still issuing equity every quarter, the average understates that count, so the equity purchase price here is a floor, not a bid.",
-   "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, the deferred revenue haircut, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
+   "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
   ],
   "ownership": {
    "acquirer": 0.924736,
@@ -20230,7 +20320,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "82ddd8288edef7a0",
+  "engine": "9e4bbd9c6f7b1fe9",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
