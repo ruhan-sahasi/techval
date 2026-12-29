@@ -2381,6 +2381,13 @@ conservative end of the column and means the opposite, so it comes back absent
 with the reason, in the same spirit as the NM the comp tables print. Winsorization
 is the answer to a denominator that is small, never to one whose sign has flipped.
 
+**A change is struck on one measure in both years.** Last year's D&A is read under the
+tag this year's came from, its EBIT by the route this year's took, and its deferred
+revenue on the lines filed this year alone. Electronic Arts tags two current balances
+of it, 70mm and 1,498mm in September 2023 and only the second a year later, and growth
+from the first to the second was 2,007%. A line that is no longer tagged has not fallen
+by 100% either, so AppLovin's growth in deferred revenue is absent in 2026.
+
 **Winsorization is cross-sectional at each date**, at the 1st and 99th percentiles,
 and every value moved is counted by feature and by date. Pooling across dates would
 set the bound from the level of whichever era dominates the sample, and a 2021

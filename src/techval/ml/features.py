@@ -943,29 +943,24 @@ def _filed_figures(
             facts, a1, revenue_1y, fin.provenance["EBIT"]
         )
 
-    # From the line this year's is read from, so the growth rate compares like with
-    # like. A part no tag reports is zero, as the statements have it, and growth from
-    # a zero base is unavailable rather than infinite.
+    # Each line filed this year against the same line a year before. One no tag reports
+    # this year has not fallen to nothing, and is left out of both.
     deferred_revenue_1y = None
-    if a1 is not None and "deferred revenue" in fin.provenance:
-        deferred_revenue_1y = balance(
-            "deferred revenue t-1y", tags.DEFERRED_REVENUE_TOTAL, a1, required=False
+    for concept, ladder in (
+        ("deferred revenue", tags.DEFERRED_REVENUE_TOTAL),
+        ("deferred revenue, current", tags.DEFERRED_REVENUE_CURRENT),
+        ("deferred revenue, non-current", tags.DEFERRED_REVENUE_NONCURRENT),
+    ):
+        source = fin.provenance.get(concept)
+        if a1 is None or source is None or source.tag is None:
+            continue
+        line = balance(
+            f"{concept} t-1y",
+            [source.tag, *(tag for tag in ladder if tag != source.tag)],
+            a1,
+            default_when_absent=0.0,
         )
-    elif a1 is not None:
-        deferred_revenue_1y = _add(
-            balance(
-                "deferred revenue, current t-1y",
-                tags.DEFERRED_REVENUE_CURRENT,
-                a1,
-                default_when_absent=0.0,
-            ),
-            balance(
-                "deferred revenue, non-current t-1y",
-                tags.DEFERRED_REVENUE_NONCURRENT,
-                a1,
-                default_when_absent=0.0,
-            ),
-        )
+        deferred_revenue_1y = (deferred_revenue_1y or 0.0) + (line or 0.0)
 
     rnd_label = "research and development expense"
     snm_label = "selling and marketing expense"

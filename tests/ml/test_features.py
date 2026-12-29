@@ -29,6 +29,7 @@ from datetime import date, timedelta
 import numpy as np
 import pytest
 
+from techval import tags
 from techval.config import Assumptions
 from techval.edgar import CompanyFacts
 from techval.errors import ConfigError, MissingDataError
@@ -604,32 +605,64 @@ def test_gross_profit_grows_the_same_where_only_the_cost_of_revenue_is_filed():
 
 
 @pytest.mark.parametrize(
-    "then, growth",
+    "then, now, growth",
     [
-        ({"ContractWithCustomerLiability": 146.0}, 422.0 / 146.0 - 1.0),
-        (
+        pytest.param(
             {
                 "ContractWithCustomerLiabilityCurrent": 3.0,
                 "ContractWithCustomerLiability": 146.0,
             },
+            {"ContractWithCustomerLiability": 422.0},
             422.0 / 146.0 - 1.0,
+            id="Micron 2026",
         ),
-        ({"ContractWithCustomerLiabilityCurrent": 3.0}, None),
+        pytest.param(
+            {
+                "DeferredRevenueCurrent": 154.0,
+                "DeferredRevenueNoncurrent": 177.0,
+            },
+            {"ContractWithCustomerLiability": 304.0},
+            None,
+            id="First Data 2018",
+        ),
+        pytest.param(
+            {
+                "ContractWithCustomerLiabilityCurrent": 70.0,
+                "DeferredRevenueCurrent": 1_498.0,
+            },
+            {"DeferredRevenueCurrent": 1_475.0},
+            1_475.0 / 1_498.0 - 1.0,
+            id="Electronic Arts 2024",
+        ),
+        pytest.param(
+            {
+                "ContractWithCustomerLiabilityCurrent": 3_621.0,
+                "ContractWithCustomerLiabilityNoncurrent": 3_100.0,
+            },
+            {"ContractWithCustomerLiabilityCurrent": 3_783.0},
+            3_783.0 / 3_621.0 - 1.0,
+            id="Hewlett Packard Enterprise 2024",
+        ),
+        pytest.param(
+            {"ContractWithCustomerLiabilityCurrent": 45.0},
+            {},
+            None,
+            id="AppLovin 2026",
+        ),
     ],
 )
-def test_deferred_revenue_grows_from_the_line_it_is_read_from(then, growth):
-    """Micron gave the current part, 3mm, beside a total of 146mm in May 2025, and the
-    total alone, 422mm, a year later."""
+def test_deferred_revenue_grows_on_the_lines_filed_this_year(then, now, growth):
+    """Each set against the same line a year before. Electronic Arts' two are different
+    balances, and growth between them was 2,007%. AppLovin stopped tagging its own,
+    which is not the fall of 100% it was read as."""
     payload = copy.deepcopy(load_payload("DDOG"))
     gaap = payload["facts"]["us-gaap"]
     for tag in (
-        "ContractWithCustomerLiabilityCurrent",
-        "ContractWithCustomerLiabilityNoncurrent",
-        "DeferredRevenueCurrent",
-        "DeferredRevenueNoncurrent",
+        *tags.DEFERRED_REVENUE_CURRENT,
+        *tags.DEFERRED_REVENUE_NONCURRENT,
+        *tags.DEFERRED_REVENUE_TOTAL,
     ):
         gaap.pop(tag, None)
-    now = {"ContractWithCustomerLiability": 422.0}
     for end, filed, balances in (
         ("2025-06-30", "2025-08-07", then),
         ("2026-06-30", "2026-08-06", now),
@@ -648,16 +681,16 @@ def test_deferred_revenue_grows_from_the_line_it_is_read_from(then, growth):
                 }
             )
 
-    class TotalAlone:
+    class Refiled:
         knowledge_date = D_2026_SEP
 
         def company_facts(self, ticker: str) -> CompanyFacts:
             return CompanyFacts(payload, ticker, knowledge_date=D_2026_SEP)
 
     a = pinned_assumptions()
-    row = build_features("DDOG", D_2026_SEP, TotalAlone(), market_at(D_2026_SEP), a)
+    row = build_features("DDOG", D_2026_SEP, Refiled(), market_at(D_2026_SEP), a)
     assert row.values["returns_deferred_revenue_to_revenue"] == pytest.approx(
-        422.0 / 3_966.725
+        sum(now.values()) / 3_966.725
     )
     grown = row.values["growth_deferred_revenue_1y"]
     assert grown == (None if growth is None else pytest.approx(growth))
