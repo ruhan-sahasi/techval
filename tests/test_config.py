@@ -25,6 +25,7 @@ from pydantic import BaseModel
 from techval.config import (
     Assumptions,
     NOLAssumptions,
+    PurchaseAccountingAssumptions,
     ml_cache_root,
 )
 from techval.errors import ConfigError
@@ -324,6 +325,16 @@ def test_the_example_states_the_carryforward_at_its_defaults():
         assert key in text, f"{key} is missing from the worked example"
     a = Assumptions.load(EXAMPLE)
     assert a.dcf.nol == NOLAssumptions()
+
+
+def test_the_example_states_purchase_accounting_at_its_defaults():
+    """The rules a deal is booked under are not a judgment about the one in it.
+
+    The file went on writing the target's deferred revenue down by 40%, so a copy of
+    it kept the rule that ASU 2021-08 ended.
+    """
+    a = Assumptions.load(EXAMPLE)
+    assert a.merger.purchase_accounting == PurchaseAccountingAssumptions()
 
 
 # Left as commented lines, because setting either changes what a run reads: a

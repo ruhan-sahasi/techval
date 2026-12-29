@@ -74,11 +74,11 @@ printing a negative earnings yield and pretending it means something.
 
 **What the screen leaves out.** Left at its default the module stops here: no
 opening balance sheet, no goodwill, no deferred tax liability on the step-up, no
-deferred revenue haircut, no debt paydown or share buyback over time, and no
-purchase-accounting step-up amortisation unless the config asks for it. Year-one
-EPS built on two sets of trailing-twelve-month figures is a screening tool that
-tells you the shape of a deal and roughly what it costs. It is not a merger
-model, and no one should take a bid to a board on it.
+debt paydown or share buyback over time, and no purchase-accounting step-up
+amortisation unless the config asks for it. Year-one EPS built on two sets of
+trailing-twelve-month figures is a screening tool that tells you the shape of a deal
+and roughly what it costs. It is not a merger model, and no one should take a bid to
+a board on it.
 
 **What ``merger.purchase_accounting.enabled`` adds.** Switched on, the module
 builds the opening balance sheet and rolls the combined company forward, and the
@@ -116,13 +116,12 @@ free cash flow gets back only ``(1 - t)`` of the amortisation, not the whole of
 it. Adding back the full charge overstates cash generation by the tax on it, and
 therefore overstates how fast the acquisition debt is repaid.
 
-*The deferred revenue haircut destroys revenue outright.* Acquired deferred
-revenue is remeasured at fair value, which is the cost of delivering the service
-plus a normal margin rather than the amount billed. The difference is revenue the
-target would have recognised and the combined company never will. For a
-subscription business with a year of billings sitting in deferred revenue that is
-a visible hole in year-one revenue, and it is why SaaS deals look worse in the
-first year than the run rate says they should.
+*Deferred revenue comes over whole.* ASU 2021-08 has the acquirer measure it under
+ASC 606, as if it had signed the contracts itself, in fiscal years beginning after
+15 December 2022. Before that it was remeasured at the cost of delivering the
+service plus a normal margin, and the difference was revenue the target would have
+recognised and the combined company never did, which left a visible hole in the first
+year of a software deal. ``deferred_revenue_haircut`` models one from then.
 """
 
 from __future__ import annotations
@@ -329,7 +328,11 @@ class OpeningBalanceSheet:
             else []
         ) + [
             ("Goodwill created", self.goodwill_created),
-            ("Memo: deferred revenue written down", self.deferred_revenue_haircut),
+        ] + (
+            [("Memo: deferred revenue written down", self.deferred_revenue_haircut)]
+            if self.deferred_revenue_haircut
+            else []
+        ) + [
             ("Memo: target debt assumed or refinanced", self.target_debt_refinanced),
         ]
 
@@ -670,8 +673,8 @@ def _leverage_path(
             f"{at_horizon / last:,.1f}x {label}."
         )
     # The headline check divides the same net debt by trailing pro forma
-    # EBITDA. This one divides by year one, after the deferred revenue haircut,
-    # so it names the year: DDOG for MDB gave 145.4x and 149.3x.
+    # EBITDA. This one divides by year one, after any deferred revenue haircut,
+    # so it names the year: DDOG for MDB gave 145.4x and 149.3x with one of 40%.
     opening += f" is {at_close / first:,.1f}x year-one {label}, "
     if at_horizon < 0:
         return f"{opening}turning to {ending} by year {year}."
@@ -1613,6 +1616,33 @@ def _target_book_equity(
     return book
 
 
+def _deferred_revenue_note(tgt_fin: Financials, haircut: float) -> list[str]:
+    """What becomes at close of what the target's customers have paid for ahead."""
+    owed = f"{tgt_fin.ticker}'s deferred revenue of {tgt_fin.deferred_revenue:,.0f}mm"
+    if haircut and tgt_fin.deferred_revenue:
+        return [
+            f"{owed} is written down by {haircut:.0%}, or "
+            f"{haircut * tgt_fin.deferred_revenue:,.0f}mm, as an acquirer did before "
+            "ASU 2021-08, which has it carry the balance over in fiscal years "
+            "beginning after 15 December 2022. The write-down is shown as a memo "
+            "rather than inside the allocation above: a full fair value exercise would "
+            "add it to identifiable net assets and take the same amount back out of "
+            "goodwill, which nets to nothing for EPS. Its earnings effect, which does "
+            "not net to nothing, is charged against year-one revenue below."
+        ]
+    if haircut:
+        return [f"{tgt_fin.ticker}'s filings give no deferred revenue to write down."]
+    if tgt_fin.deferred_revenue:
+        return [
+            f"{owed} carries over whole, so none of it is lost to year one. ASU "
+            "2021-08 has an acquirer measure it under ASC 606, as if it had signed the "
+            "contracts itself, in fiscal years beginning after 15 December 2022. For a "
+            "deal from before then, set "
+            "merger.purchase_accounting.deferred_revenue_haircut."
+        ]
+    return []
+
+
 # How a bargain purchase is carried, wherever the negative goodwill comes from:
 # a price at or below book, or a carryforward worth more than the premium.
 _BARGAIN_GAIN = (
@@ -1741,15 +1771,7 @@ def _opening_balance_sheet(
                 f"{-goodwill:,.0f}mm " + _BARGAIN_GAIN
             )
         notes.append(line)
-    notes.append(
-        f"Deferred revenue of {tgt_fin.deferred_revenue:,.0f}mm is written down by "
-        f"{pa.deferred_revenue_haircut:.0%} to {haircut:,.0f}mm of fair value "
-        "adjustment. The write-down is shown as a memo rather than inside the "
-        "allocation above: a full fair value exercise would add it to identifiable "
-        "net assets and take the same amount back out of goodwill, which nets to "
-        "nothing for EPS. Its earnings effect, which does not net to nothing, is "
-        "charged against year-one revenue below."
-    )
+    notes.extend(_deferred_revenue_note(tgt_fin, pa.deferred_revenue_haircut))
     if cons.target_debt_repaid:
         left = refinanced - cons.target_debt_repaid
         notes.append(
@@ -2174,8 +2196,13 @@ def _roll_forward_notes(
             "balance sheets carry together with current debt and leases taken out, "
             "so growth "
             + ("releases cash into" if basis.nwc_pct < 0 else "takes cash out of")
-            + " the sweep. It is struck on revenue before the deferred revenue "
-            "haircut, which moves no cash."
+            + " the sweep."
+            + (
+                " It is struck on revenue before the deferred revenue haircut, which "
+                "moves no cash."
+                if opening.deferred_revenue_haircut
+                else ""
+            )
         )
     idle = _idle_cash_note(years)
     if idle is not None:
@@ -2212,8 +2239,8 @@ def build_purchase_accounting(
     **Year one is the trailing twelve months.** Growth starts in year two, so
     year one of this projection covers the same period as the year-one screen
     above and the two are directly comparable. The gap between them is exactly
-    the purchase accounting: the intangible amortisation, the deferred revenue
-    haircut, and a combined tax charge struck at one rate.
+    the purchase accounting: the intangible amortisation, a deferred revenue
+    haircut where one is set, and a combined tax charge struck at one rate.
     """
     m = assumptions.merger
     pa = m.purchase_accounting
@@ -2427,10 +2454,16 @@ def _crossover_check(
         life = assumptions.merger.purchase_accounting.intangible_life_years
         return _still_dilutive(accretion_by_year, years[-1], life, tax_rate)
     if turns == 1:
-        return (
-            f"Accretive from year one, at {dollars(first, 3)} per share after the "
-            "intangible amortisation and the deferred revenue haircut."
-        )
+        charged = [
+            name
+            for name, amount in (
+                ("the intangible amortisation", years[0].intangible_amortisation),
+                ("the deferred revenue haircut", opening.deferred_revenue_haircut),
+            )
+            if amount
+        ]
+        after = f" after {listed(charged)}" if charged else ""
+        return f"Accretive from year one, at {dollars(first, 3)} per share{after}."
     then = accretion_by_year[turns - 1][1]
     moved = _what_moved(
         basis, opening, years[0], years[turns - 1], then - first, assumptions, tax_rate
@@ -2813,7 +2846,13 @@ def run_merger(
         )
         notes.append(
             "Purchase accounting is on. The opening balance sheet, the intangible "
-            "write-up and the deferred tax on it, the deferred revenue haircut and a "
+            "write-up and the deferred tax on it, "
+            + (
+                "the deferred revenue haircut "
+                if purchase_accounting.opening.deferred_revenue_haircut
+                else ""
+            )
+            + "and a "
             f"{assumptions.merger.purchase_accounting.projection_years}-year pro forma "
             "with a debt sweep are in purchase_accounting. The year-one figures above "
             "are unchanged by it and stay on a cash EPS basis, so the difference "
@@ -2822,9 +2861,9 @@ def run_merger(
     else:
         notes.append(
             "Not modelled: the opening balance sheet, goodwill, deferred tax on any "
-            "step-up, the deferred revenue haircut, debt paydown and buybacks after "
-            "year one, and the transaction structure. This is year-one EPS on two sets "
-            "of trailing figures. It screens deals; it does not price one."
+            "step-up, debt paydown and buybacks after year one, and the transaction "
+            "structure. This is year-one EPS on two sets of trailing figures. It "
+            "screens deals; it does not price one."
         )
 
     return MergerResult(

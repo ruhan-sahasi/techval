@@ -450,7 +450,7 @@ def test_percentages_past_a_thousand_carry_a_separator(tmp_path):
     result = run_merger_command("-c", str(_config(tmp_path, MERGER_BODY)))
     assert result.exit_code == 0
     text = flat(result.output)
-    assert " Accretion / (dilution), % -1,231.8% -1,213.4% -1,192.1% " in text
+    assert " Accretion / (dilution), % -1,231.7% -1,213.4% -1,192.1% " in text
     assert not re.search(r"\d{4}\.\d%", text)
 
 

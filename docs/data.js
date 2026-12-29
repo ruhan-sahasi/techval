@@ -20036,7 +20036,7 @@ window.TECHVAL = {
    "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
    "Exchange ratio: an offer of $215.93 against CRWD at $207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
    "Target shares are the trailing-twelve-month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change-of-control vesting of options and restricted stock and after any convertible settles. For a company still issuing equity every quarter, the average understates that count, so the equity purchase price here is a floor, not a bid.",
-   "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, the deferred revenue haircut, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
+   "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
   ],
   "ownership": {
    "acquirer": 0.924736,
@@ -20320,7 +20320,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "dc654c791f87a603",
+  "engine": "9e4bbd9c6f7b1fe9",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,

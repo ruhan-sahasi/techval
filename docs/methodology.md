@@ -1802,9 +1802,9 @@ artefact of the transaction and the street quotes cash EPS.
 default. Switched on it builds the opening balance sheet and rolls the combined
 company forward, adding a result rather than restating the year-one screen.
 
-A reviewer should start with the pieces most often got wrong, the goodwill
-plug, the amortisation split, the missing tax basis and the deferred revenue
-haircut, and then read how the years after close are built.
+A reviewer should start with the pieces most often got wrong, the goodwill plug, the
+amortisation split, the missing tax basis and what becomes of deferred revenue, and
+then read how the years after close are built.
 
 **Goodwill is a plug, and the deferred tax liability makes it bigger.** The
 excess of the equity purchase price over the book equity acquired is allocated
@@ -1842,21 +1842,25 @@ back only `(1 - t)` of the charge and not the whole of it. Adding back the full
 amortisation overstates cash generation by the tax on it, and with it how fast
 the acquisition debt is repaid.
 
-**The deferred revenue haircut destroys revenue outright.** Acquired deferred
-revenue is remeasured at fair value, which is the cost of delivering the service
-plus a normal margin rather than the amount billed. The difference is revenue the
-target would have recognised and the combined company never will. For a
-subscription business carrying a year of billings in deferred revenue that is a
-visible hole in year-one revenue, and it is why SaaS deals look worse in the
-first year than the run rate says they should. The write-down is shown as a memo
-rather than inside the allocation, because a full fair value exercise would add
-it to identifiable net assets and take the same amount back out of goodwill,
-which nets to nothing for EPS. Its earnings effect, which does not net to
-nothing, is charged against year-one revenue. The balance is the current and the
-non-current part, or the one total a filer gives in place of both, as Meta does with
-1,160mm at 30 June 2026. A part comes first where one is filed, because the total can
-hold more than deferred revenue: Airbnb's 12,224mm is the money it holds for its
-customers.
+**Deferred revenue comes over whole.** An acquirer used to remeasure it at fair
+value, the cost of delivering the service plus a normal margin rather than the amount
+billed, and the difference was revenue the target would have recognised and the
+combined company never did. For a subscription business carrying a year of billings
+in it that was a visible hole in year one, and the reason software deals looked worse
+in the first year than the run rate said they should. ASU 2021-08 ended it for
+fiscal years beginning after 15 December 2022. The acquirer now measures contract
+liabilities under ASC 606, as if it had signed the contracts itself, which as a rule
+leaves the target's balance where it was. Nothing is written down by default. For a
+deal from before then, `merger.purchase_accounting.deferred_revenue_haircut` is the
+share of the balance lost, and it is charged against year-one revenue. It is shown as
+a memo rather than inside the allocation, because a full fair value exercise would add
+it to identifiable net assets and take the same amount back out of goodwill, which
+nets to nothing for EPS.
+
+The balance is the current and the non-current part, or the one total a filer gives
+in place of both, as Meta does with 1,160mm at 30 June 2026. A part comes first where
+one is filed, because the total can hold more than deferred revenue: Airbnb's 12,224mm
+is the money it holds for its customers.
 
 **The roll-forward and the sweep.** Year one covers the same trailing twelve
 months as the screen above, so the two are directly comparable and the gap

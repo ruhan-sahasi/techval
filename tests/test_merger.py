@@ -9,7 +9,7 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from techval.config import Assumptions
+from techval.config import Assumptions, PurchaseAccountingAssumptions
 from techval.edgar import Provenance
 from techval.errors import ConfigError, MissingDataError, NotMeaningfulError
 from techval.ev_bridge import build_ev_bridge
@@ -752,7 +752,9 @@ def test_deferred_revenue_haircut_destroys_year_one_revenue(pa_case):
     down once, at close.
     """
     _, a, acq, tgt = pa_case
-    billed = replace(tgt, deferred_revenue=500.0)
+    working = {"current_assets": 1_000.0, "current_liabilities": 900.0}
+    acq = replace(acq, current_financing=0.0, **working)
+    billed = replace(tgt, deferred_revenue=500.0, current_financing=0.0, **working)
 
     a.merger.purchase_accounting.deferred_revenue_haircut = 0.0
     clean = _rerun(acq, billed, a).purchase_accounting
@@ -768,6 +770,53 @@ def test_deferred_revenue_haircut_destroys_year_one_revenue(pa_case):
         clean.years[0].ebitda - 200.0 * margin
     )
     assert cut.years[0].eps < clean.years[0].eps
+
+    assert ("Memo: deferred revenue written down", 200.0) in cut.opening.rows()
+    said = " ".join(cut.notes)
+    assert (
+        "TGT's deferred revenue of 500mm is written down by 40%, or 200mm, as an "
+        "acquirer did before ASU 2021-08"
+    ) in said
+    assert "revenue before the deferred revenue haircut, which moves no cash" in said
+
+
+def test_deferred_revenue_comes_over_whole_unless_a_write_down_is_set(pa_case):
+    """ASU 2021-08 has an acquirer carry the target's balance over under ASC 606.
+
+    A write-down of 40% was the default, which took 200mm of this target's 500mm out
+    of year one in a deal of 2026.
+    """
+    _, a, acq, tgt = pa_case
+    default = PurchaseAccountingAssumptions().deferred_revenue_haircut
+    a.merger.purchase_accounting.deferred_revenue_haircut = default
+    r = _rerun(acq, replace(tgt, deferred_revenue=500.0), a)
+    built = r.purchase_accounting
+    assert built.years[0].revenue == pytest.approx(9_500.0)
+    assert not [label for label, _ in built.opening.rows() if "revenue" in label]
+    assert (
+        "TGT's deferred revenue of 500mm carries over whole, so none of it is lost to "
+        "year one. ASU 2021-08 has an acquirer measure it under ASC 606, as if it had "
+        "signed the contracts itself, in fiscal years beginning after 15 December "
+        "2022. For a deal from before then, set "
+        "merger.purchase_accounting.deferred_revenue_haircut."
+    ) in built.notes
+    said = " ".join([*r.notes, *r.checks, *built.notes, *built.checks])
+    assert "revenue haircut" not in said
+
+
+def test_deferred_revenue_the_target_does_not_have_is_not_written_down(pa_case):
+    """Texas Instruments' was "0mm written down by 40% to 0mm"."""
+    r, a, acq, tgt = pa_case
+    assert a.merger.purchase_accounting.deferred_revenue_haircut == 0.40
+    built = r.purchase_accounting
+    assert "TGT's filings give no deferred revenue to write down." in built.notes
+    assert not [label for label, _ in built.opening.rows() if "revenue" in label]
+    said = " ".join([*r.notes, *r.checks, *built.notes, *built.checks])
+    assert "revenue haircut" not in said
+
+    a.merger.purchase_accounting.deferred_revenue_haircut = 0.0
+    quiet = _rerun(acq, tgt, a).purchase_accounting
+    assert not [note for note in quiet.notes if "deferred revenue" in note]
 
 
 def test_the_sweep_pays_down_debt_and_interest_falls_with_it(pa_case):
@@ -1163,7 +1212,7 @@ def test_purchase_accounting_off_changes_nothing(hand_case):
     assert on.notes[:-1] == off.notes[:-1]
     assert off.notes[-1].startswith("Not modelled")
     assert on.notes[-1].startswith("Purchase accounting is on")
-    assert "the deferred revenue haircut and a 3-year pro forma with a debt sweep" in (
+    assert "the deferred tax on it, and a 3-year pro forma with a debt sweep" in (
         on.notes[-1]
     )
 
