@@ -229,6 +229,12 @@ DA_SUMS = [
 
 DA = [*DA_TOTALS, *DA_SUMS]
 
+# Depreciation with no amortisation beside it is Alphabet's and Texas Instruments'
+# whole charge but for a little, and was next to none of Broadcom's before its 10-K for
+# 2025. What there is left to amortise tells them apart.
+DEPRECIATION = ["Depreciation"]
+LEFT_TO_AMORTIZE = ["FiniteLivedIntangibleAssetsNet"]
+
 # Read only where nothing above covers the year: the whole charge at Workday, Veeva
 # and Starz, and at Marvell and Fiserv what is left beside a separate line for the
 # amortisation of acquired intangibles, as at AMD since 2025.

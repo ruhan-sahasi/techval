@@ -2501,13 +2501,22 @@ def test_operating_cash_flow_is_read_across_a_change_of_tag():
     assert source.tag == f"{total}ContinuingOperations then {total}"
 
 
-def _depreciation_and_amortisation(filed: dict, as_of: date):
-    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+def _reader(filed: dict, as_of: date, balances: dict | None = None) -> _Reader:
+    """A reader of these flows, and of one balance under each of these tags."""
+    payload = facts_payload(filed)
+    for tag, (end, value) in (balances or {}).items():
+        row = {"end": end, "val": value, "form": "10-K", "filed": end}
+        payload["facts"]["us-gaap"][tag] = {"units": {"USD": [row]}}
+    return _Reader(CompanyFacts(payload, "X"), as_of)
+
+
+def _depreciation_and_amortisation(filed: dict, as_of: date, balances=None):
+    read = _reader(filed, as_of, balances)
     return _depreciation(read), read.provenance["D&A"]
 
 
 def _capital_spending(filed: dict, as_of: date):
-    read = _Reader(CompanyFacts(facts_payload(filed), "X"), as_of)
+    read = _reader(filed, as_of)
     return _capital_expenditure(read), read.provenance["capital expenditure"]
 
 
@@ -2577,23 +2586,17 @@ def test_what_has_been_amortised_to_date_is_not_the_years_charge():
     """Arista's 10-K for 2024 tagged the 159.9mm its intangibles had lost since it
     bought them as the year's, beside a whole charge of 62.0mm."""
     year = ("2024-01-01", "2024-12-31")
-    payload = facts_payload(
+    value, source = _depreciation_and_amortisation(
         {
             "DepreciationDepletionAndAmortization": [(*year, 62.0e6)],
             "AmortizationOfIntangibleAssets": [(*year, 159.9e6)],
-        }
+        },
+        date(2024, 12, 31),
+        {"FiniteLivedIntangibleAssetsAccumulatedAmortization": (year[1], 159.9e6)},
     )
-    payload["facts"]["us-gaap"][tags.ACCUMULATED_AMORTIZATION] = {
-        "units": {
-            "USD": [
-                {"end": year[1], "val": 159.9e6, "form": "10-K", "filed": "2025-02-19"}
-            ]
-        }
-    }
-    read = _Reader(CompanyFacts(payload, "X"), date(2024, 12, 31))
-    assert _depreciation(read) == pytest.approx(62.0)
-    assert read.tag("D&A") == "DepreciationDepletionAndAmortization"
-    assert read.provenance["D&A"].note is None
+    assert value == pytest.approx(62.0)
+    assert source.tag == "DepreciationDepletionAndAmortization"
+    assert source.note is None
 
 
 def test_last_years_charge_has_the_amortisation_in_it_where_this_years_has():
@@ -2648,6 +2651,44 @@ def test_the_larger_of_two_amortisation_lines_is_added_to_depreciation(lines):
         date(2026, 7, 31),
     )
     assert value == pytest.approx(846.0)
+
+
+@pytest.mark.parametrize(
+    "depreciation, held, at",
+    [(25_237.0, 8_894.0, "2026-06-30"), (2_122.0, 238.0, "2025-12-31")],
+    ids=["Alphabet", "Texas Instruments"],
+)
+def test_depreciation_stands_alone_where_little_is_left_to_amortise(
+    depreciation, held, at
+):
+    """Neither tags any amortisation, so neither had an EBITDA."""
+    year = ("2025-07-01", "2026-06-30")
+    read = _reader(
+        {"Depreciation": [(*year, depreciation * 1e6)]},
+        date(2026, 6, 30),
+        {"FiniteLivedIntangibleAssetsNet": (at, held * 1e6)},
+    )
+    assert _depreciation(read) == pytest.approx(depreciation)
+    assert read.provenance["D&A"].tag == "Depreciation"
+    assert read.warnings == [
+        "D&A is depreciation alone, because the filer tags no amortisation. It had "
+        f"{held:,.0f}mm of intangible assets left to amortise at {at}."
+    ]
+
+
+@pytest.mark.parametrize(
+    "balances",
+    [{"FiniteLivedIntangibleAssetsNet": ("2025-05-04", 34_053e6)}, {}],
+    ids=["much to amortise", "not said"],
+)
+def test_depreciation_alone_is_no_charge_for_a_filer_that_may_amortise_more(balances):
+    """Broadcom's 589mm was beside 34,053mm of intangibles, 8,062mm of which went
+    that fiscal year, and until its next 10-K nothing it tagged said so."""
+    year = ("2024-05-06", "2025-05-04")
+    read = _reader({"Depreciation": [(*year, 589e6)]}, date(2025, 5, 4), balances)
+    assert _depreciation(read) is None
+    assert read.provenance["D&A"].tag is None
+    assert read.warnings == []
 
 
 def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():

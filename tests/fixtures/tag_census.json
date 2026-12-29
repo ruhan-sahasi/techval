@@ -4838,6 +4838,9 @@
    "ContractWithCustomerLiabilityNoncurrent",
    "DeferredRevenueNoncurrent"
   ],
+  "DEPRECIATION": [
+   "Depreciation"
+  ],
   "DILUTED_SHARES": [
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
@@ -4909,6 +4912,9 @@
   ],
   "INVESTEE_INCOME": [
    "IncomeLossFromEquityMethodInvestments"
+  ],
+  "LEFT_TO_AMORTIZE": [
+   "FiniteLivedIntangibleAssetsNet"
   ],
   "LIABILITIES": [
    "Liabilities"

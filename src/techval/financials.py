@@ -1132,6 +1132,31 @@ def earlier_depreciation(
     return (None if value is None else value / _MM), source
 
 
+def _depreciation_alone(read: _Reader) -> float | None:
+    """Depreciation as the whole charge, where the filer has little to amortise.
+
+    Little is less than half a year's depreciation, which its amortisation is then a
+    fraction of. Where the filer does not say what it has, nothing is read.
+    """
+    depreciation, source = read.trailing(tags.DEPRECIATION)
+    left, held = read.facts.resolve_instant(
+        "intangibles",
+        tags.LEFT_TO_AMORTIZE,
+        read.as_of,
+        tolerance_days=366,
+        required=False,
+    )
+    if left is None or left / _MM >= depreciation / 2:
+        return None
+    read.provenance["D&A"] = replace(source, concept="D&A")
+    read.warnings.append(
+        "D&A is depreciation alone, because the filer tags no amortisation. It had "
+        f"{left / _MM:,.0f}mm of intangible assets left to amortise at "
+        f"{held.periods[0]}."
+    )
+    return depreciation
+
+
 def _depreciation(read: _Reader) -> float | None:
     ladder = depreciation_ladder(read.facts, read.as_of)
     value = _or_last_resort(
@@ -1148,7 +1173,7 @@ def _depreciation(read: _Reader) -> float | None:
                 f"{tag} is less than the amortisation of intangibles alone, so it is "
                 "not read as the whole charge",
             )
-    return value
+    return _depreciation_alone(read) if value is None else value
 
 
 def _capital_expenditure(read: _Reader) -> float | None:

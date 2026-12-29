@@ -225,6 +225,12 @@ The engine reports that rather than publishing an EBITDA missing its
 depreciation, and the comp table keeps the company with its revenue multiples
 intact and a flag on the one it could not form.
 
+Depreciation with no amortisation is read where the filer shows that little is missing.
+Alphabet and Texas Instruments tag none. At June 2026 Alphabet had 8,894mm of intangible
+assets left to amortise and had depreciated 25,237mm in the year. Below half a year's
+depreciation the depreciation is read alone, and a warning says so. Broadcom's 589mm in
+May 2025 was beside 34,053mm, so it was left blank.
+
 Three tags are defined as the whole charge, and a filer with two of them has often put
 one on a part: the depreciation of its property and software, before the amortisation of
 what it bought in acquisitions. Datadog's year to June 2026 is 62.0mm under
