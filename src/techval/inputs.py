@@ -74,6 +74,22 @@ def read_json(path: Path, what: str, shape: type | None = None) -> Any:
     return data
 
 
+class _WordsAsText(yaml.SafeLoader):
+    """YAML with ``ON``, ``yes`` and ``true`` left as the words they are.
+
+    YAML 1.1 reads those and their opposites as booleans, so ON Semiconductor's
+    ticker in a peer list arrived as True and was refused, and a rate written
+    ``on`` was taken for 100%. A switch loses nothing: its field reads each of
+    the words as the boolean it names.
+    """
+
+
+_WordsAsText.yaml_implicit_resolvers = {
+    first: [rule for rule in rules if rule[0] != "tag:yaml.org,2002:bool"]
+    for first, rules in yaml.SafeLoader.yaml_implicit_resolvers.items()
+}
+
+
 def read_yaml(path: Path) -> object:
     """A YAML file's contents, or a ConfigError naming the file and the reason.
 
@@ -86,7 +102,7 @@ def read_yaml(path: Path) -> object:
     """
     try:
         with Path(path).open("rb") as handle:
-            return yaml.safe_load(handle)
+            return yaml.load(handle, Loader=_WordsAsText)
     except OSError as exc:
         reason = exc.strerror or exc
         raise ConfigError(f"{path} could not be opened: {reason}.") from exc

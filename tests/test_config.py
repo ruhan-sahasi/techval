@@ -206,6 +206,36 @@ def test_a_file_that_is_not_a_mapping_is_refused_by_what_it_holds(tmp_path, body
     )
 
 
+@pytest.mark.parametrize("ticker", ["ON", "TRUE", "on"])
+def test_a_ticker_that_is_a_word_for_yes_stays_a_ticker(tmp_path, ticker):
+    """ON Semiconductor's is a boolean to YAML 1.1, and was refused as not text."""
+    path = _write(tmp_path, f"comps:\n  peers: [ADI, {ticker}, TXN]\n")
+    assert Assumptions.load(path).comps.peers == ["ADI", ticker, "TXN"]
+
+
+@pytest.mark.parametrize(
+    "word, meant",
+    [("on", True), ("Yes", True), ("TRUE", True), ("off", False), ("No", False)],
+)
+def test_a_switch_takes_any_word_yaml_has_for_yes_and_no(tmp_path, word, meant):
+    path = _write(tmp_path, f"dcf:\n  mid_year_convention: {word}\n")
+    assert Assumptions.load(path).dcf.mid_year_convention is meant
+
+
+def test_a_rate_written_as_a_switch_is_refused(tmp_path):
+    """``on`` reached the field as True, which it took for a premium of 100%."""
+    path = _write(tmp_path, "market:\n  size_premium: on\n")
+    with pytest.raises(ConfigError, match="market.size_premium: .* valid number"):
+        Assumptions.load(path)
+
+
+def test_a_file_holding_only_the_word_off_is_not_an_empty_one(tmp_path):
+    """It was read as False, and so as no settings: every default, unannounced."""
+    path = _write(tmp_path, "off\n")
+    with pytest.raises(ConfigError, match="and holds a single value"):
+        Assumptions.load(path)
+
+
 def test_a_directory_named_as_the_file_is_refused(tmp_path):
     """open() raised IsADirectoryError, which no command catches."""
     with pytest.raises(ConfigError) as exc:
