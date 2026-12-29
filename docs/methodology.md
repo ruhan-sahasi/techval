@@ -233,6 +233,13 @@ and the 7.0mm between them is that amortisation. HubSpot has them the other way 
 so the larger is read and not one of the two by name. Of the 264 fiscal years in the
 cache where two disagree, the amortisation is the whole difference in 100.
 
+One of the three can also be all a filer has, on its property alone. Cisco's 700mm for
+the year to July 2026 is, beside 916mm of `AmortizationOfIntangibleAssets`. A total that
+is less than the amortisation filed for its year is therefore read as the depreciation,
+and the two are added. Where `Depreciation` is filed apart, that is added and not the
+total, which can have some of each in it: Take-Two's 198.5mm for the year to March 2026
+holds 32.1mm of the 725.7mm it amortised. On that total its EBITDA is 35mm, not 731mm.
+
 Two tags are read only as a last resort. `OtherDepreciationAndAmortization` is
 the whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is
 left beside a separate line for the amortisation of acquired intangibles.

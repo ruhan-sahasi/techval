@@ -208,6 +208,11 @@ DA_TOTALS = [
     "DepreciationAndAmortization",
 ]
 
+# A total can be filed for property alone, and one that is less than the amortisation
+# of the same year is. Arista has tagged the second of these as if it were the first.
+AMORTIZATION = "AmortizationOfIntangibleAssets"
+ACCUMULATED_AMORTIZATION = "FiniteLivedIntangibleAssetsAccumulatedAmortization"
+
 # The combined tag first; then the components summed, for filers that publish
 # depreciation and amortisation separately but never together.
 #
@@ -218,7 +223,7 @@ DA_TOTALS = [
 # company facts and the comps table flags it rather than inventing a figure.
 DA = [
     *DA_TOTALS,
-    ("Depreciation", "AmortizationOfIntangibleAssets"),
+    ("Depreciation", AMORTIZATION),
     ("Depreciation", "AdjustmentForAmortization"),  # Jack Henry
     "DepreciationNonproduction",
 ]

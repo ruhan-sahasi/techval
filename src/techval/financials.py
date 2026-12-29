@@ -27,7 +27,7 @@ from datetime import date, timedelta
 from itertools import combinations
 
 from . import tags
-from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip
+from .edgar import CompanyFacts, EdgarClient, Provenance, UnitSlip, latest_annual
 from .errors import MissingDataError, StaleDataError
 from .prose import counted, dollars, listed
 
@@ -1054,48 +1054,99 @@ def _or_last_resort(
         return fuller
     value = read.flow(concept, [*ladder, *last], required=False, annual_ok=True)
     if value is not None:
-        source = read.provenance[concept]
-        caution = (
+        _note(
+            read.provenance[concept],
             "no other tag covers the year, and some filers leave "
-            f"{may_omit} out of this one"
+            f"{may_omit} out of this one",
         )
-        source.note = f"{source.note}; {caution}" if source.note else caution
     return value
 
 
+def _note(source: Provenance, text: str) -> None:
+    """Add a remark to what the provenance of a figure says already."""
+    source.note = f"{source.note}; {text}" if source.note else text
+
+
+def _property_alone(facts: CompanyFacts, total: str, as_of: date) -> bool:
+    """Whether a D&A total is less than the amortisation filed for the same year.
+
+    It is then the depreciation of property, as Cisco's 700mm for the year to July 2026
+    is beside 916mm amortised. An amount that the balance sheet gives as amortised to
+    date is not a year's: Arista's 10-K for 2024 tagged 159.9mm as both.
+    """
+    amortized = {(f.start, f.end): f.val for f in facts.facts(tags.AMORTIZATION)}
+    shared = [f for f in facts.facts(total) if (f.start, f.end) in amortized]
+    year = latest_annual(shared, as_of)
+    if year is None or year.end <= as_of - timedelta(days=364):
+        return False
+    charge = amortized[year.start, year.end]
+    to_date = facts.facts(tags.ACCUMULATED_AMORTIZATION)
+    return year.val < charge and all(
+        (f.end, f.val) != (year.end, charge) for f in to_date
+    )
+
+
 def depreciation_ladder(facts: CompanyFacts, as_of: date) -> list:
-    """The D&A ladder, with the largest total filed for the trailing year first."""
+    """The D&A ladder, with the largest total filed for the trailing year first.
+
+    A total for property alone is read only with the amortisation added, and after
+    depreciation and amortisation filed apart: Take-Two's has some of each in it.
+    """
+    property_alone = [
+        tag for tag in tags.DA_TOTALS if _property_alone(facts, tag, as_of)
+    ]
+    ladder = [rung for rung in tags.DA if rung not in property_alone]
     filed = {
         tag: value
         for tag in tags.DA_TOTALS
+        if tag in ladder
         for value, _ in [facts.resolve_ttm("D&A", [tag], as_of, required=False)]
         if value is not None
     }
     largest = max(filed, key=filed.get, default=None)
-    return sorted(tags.DA, key=lambda rung: rung != largest)
+    ladder.sort(key=lambda rung: rung != largest)
+    return ladder + [(tag, tags.AMORTIZATION) for tag in property_alone]
 
 
 def earlier_depreciation(
     facts: CompanyFacts, as_of: date, later: Provenance
 ) -> tuple[float | None, Provenance]:
-    """D&A for an earlier trailing year, under the tag ``later`` came from if filed."""
+    """D&A for an earlier trailing year, under the tag ``later`` came from if filed.
+
+    A fiscal year stands in for it only where one did for the later year.
+    """
     ladder = depreciation_ladder(facts, as_of)
     if later.tag:
         parts = tuple(later.tag.split(" + "))
         same = parts if len(parts) > 1 else later.tag
         ladder = [same, *(rung for rung in ladder if rung != same)]
-    value, source = facts.resolve_ttm("D&A", ladder, as_of, required=False)
+    value, source = facts.resolve_ttm(
+        "D&A",
+        ladder,
+        as_of,
+        required=False,
+        allow_annual_fallback=later.is_earlier_year,
+    )
     return (None if value is None else value / _MM), source
 
 
 def _depreciation(read: _Reader) -> float | None:
-    return _or_last_resort(
+    ladder = depreciation_ladder(read.facts, read.as_of)
+    value = _or_last_resort(
         read,
         "D&A",
-        depreciation_ladder(read.facts, read.as_of),
+        ladder,
         tags.DA_OTHER,
         "the amortisation of acquired intangibles",
     )
+    for tag in tags.DA_TOTALS:
+        if tag not in ladder:
+            _note(
+                read.provenance["D&A"],
+                f"{tag} is less than the amortisation of intangibles alone, so it is "
+                "not read as the whole charge",
+            )
+    return value
 
 
 def _capital_expenditure(read: _Reader) -> float | None:

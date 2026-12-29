@@ -32,6 +32,7 @@ from techval.financials import (
     _interest_expense,
     _run_controls,
     build_financials,
+    earlier_depreciation,
     earlier_ebit,
 )
 
@@ -2527,6 +2528,108 @@ def test_neither_tag_for_the_whole_charge_is_always_the_whole(property_note, cas
     assert value == pytest.approx(max(property_note, cash_flow))
     rungs = [" + ".join(r) if isinstance(r, tuple) else r for r in tags.DA]
     assert source.tags_tried == [source.tag, *(r for r in rungs if r != source.tag)]
+
+
+def test_a_total_below_the_amortisation_alone_is_read_as_the_depreciation():
+    """Cisco's 700mm for the year to July 2026 is the depreciation of its property,
+    and its EBITDA was built without the 916mm it amortised."""
+    year = ("2025-07-27", "2026-07-25")
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationDepletionAndAmortization": [(*year, 700e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 916e6)],
+        },
+        date(2026, 7, 25),
+    )
+    assert value == pytest.approx(1_616.0)
+    assert source.tag == (
+        "DepreciationDepletionAndAmortization + AmortizationOfIntangibleAssets"
+    )
+    assert source.note == (
+        "DepreciationDepletionAndAmortization is less than the amortisation of "
+        "intangibles alone, so it is not read as the whole charge"
+    )
+
+
+def test_depreciation_filed_apart_is_read_and_not_a_total_with_some_of_each():
+    """Take-Two's 198.5mm for the year to March 2026 is one line of its income
+    statement, and 32.1mm of the 725.7mm it amortised is in it already."""
+    year = ("2025-04-01", "2026-03-31")
+    before, latest = ("2025-04-01", "2025-06-30"), ("2026-04-01", "2026-06-30")
+    value, source = _depreciation_and_amortisation(
+        {
+            "DepreciationDepletionAndAmortization": [
+                (*before, 50.4e6), (*year, 198.5e6), (*latest, 48.2e6)
+            ],
+            "Depreciation": [(*before, 42.1e6), (*year, 166.4e6), (*latest, 40.1e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 725.7e6)],
+        },
+        date(2026, 6, 30),
+    )
+    assert value == pytest.approx(892.1)
+    assert source.tag == "Depreciation + AmortizationOfIntangibleAssets"
+    assert source.is_earlier_year
+    assert "is less than the amortisation" in source.note
+
+
+def test_what_has_been_amortised_to_date_is_not_the_years_charge():
+    """Arista's 10-K for 2024 tagged the 159.9mm its intangibles had lost since it
+    bought them as the year's, beside a whole charge of 62.0mm."""
+    year = ("2024-01-01", "2024-12-31")
+    payload = facts_payload(
+        {
+            "DepreciationDepletionAndAmortization": [(*year, 62.0e6)],
+            "AmortizationOfIntangibleAssets": [(*year, 159.9e6)],
+        }
+    )
+    payload["facts"]["us-gaap"][tags.ACCUMULATED_AMORTIZATION] = {
+        "units": {
+            "USD": [
+                {"end": year[1], "val": 159.9e6, "form": "10-K", "filed": "2025-02-19"}
+            ]
+        }
+    }
+    read = _Reader(CompanyFacts(payload, "X"), date(2024, 12, 31))
+    assert _depreciation(read) == pytest.approx(62.0)
+    assert read.tag("D&A") == "DepreciationDepletionAndAmortization"
+    assert read.provenance["D&A"].note is None
+
+
+def test_last_years_charge_has_the_amortisation_in_it_where_this_years_has():
+    """Cisco amortised 698mm in the year to July 2024, just under the 700mm of
+    depreciation, and 1,028mm in the year after."""
+    then, now = ("2023-07-30", "2024-07-27"), ("2024-07-28", "2025-07-26")
+    payload = facts_payload(
+        {
+            "DepreciationDepletionAndAmortization": [(*then, 700e6), (*now, 700e6)],
+            "AmortizationOfIntangibleAssets": [(*then, 698e6), (*now, 1_028e6)],
+        }
+    )
+    read = _Reader(CompanyFacts(payload, "X"), date(2025, 7, 26))
+    assert _depreciation(read) == pytest.approx(1_728.0)
+    earlier, _ = earlier_depreciation(
+        read.facts, date(2024, 7, 27), read.provenance["D&A"]
+    )
+    assert earlier == pytest.approx(1_398.0)
+
+
+def test_last_years_charge_is_a_fiscal_years_where_this_years_is():
+    """Take-Two gives its amortisation in its 10-K alone. The change in its margin
+    was blank once the fiscal year stood in for the trailing one."""
+    then, now = ("2024-04-01", "2025-03-31"), ("2025-04-01", "2026-03-31")
+    payload = facts_payload(
+        {
+            "Depreciation": [(*then, 153.9e6), (*now, 166.4e6)],
+            "AmortizationOfIntangibleAssets": [(*then, 922.6e6), (*now, 725.7e6)],
+        }
+    )
+    read = _Reader(CompanyFacts(payload, "X"), date(2026, 6, 30))
+    assert _depreciation(read) == pytest.approx(892.1)
+    earlier, source = earlier_depreciation(
+        read.facts, date(2025, 6, 30), read.provenance["D&A"]
+    )
+    assert earlier == pytest.approx(1_076.5)
+    assert source.is_earlier_year
 
 
 def test_amortisation_filed_as_an_adjustment_is_added_to_depreciation():
