@@ -572,6 +572,46 @@ def test_ev_ebit_is_applied_to_the_ebit_it_was_struck_on(assumptions):
     assert frame.loc["EV/EBIT", "Implied price low"] == pytest.approx(20.0)
 
 
+def _ahead_of_the_common(net_income, to_common):
+    """A company some of whose net income is not its common holders'."""
+    return hand_financials(
+        ticker="AHEAD", entity_name="Ahead", cik=1, as_of=date(2026, 6, 30),
+        revenue=4_400.0, ebit=600.0, da=900.0, net_income=net_income,
+        net_income_to_common=to_common, diluted_shares=100.0,
+    )
+
+
+def test_a_pe_divides_what_the_common_holders_earned(assumptions):
+    """Microchip's divided 478mm, 111mm of it the dividends on its preferred stock."""
+    fin = _ahead_of_the_common(478.4, 367.2)
+    empty = CompanyFacts({"cik": 1, "entityName": "Ahead", "facts": {}}, "AHEAD")
+    peers = [compute_peer_metrics(fin, empty, 100.0, assumptions) for _ in range(3)]
+    assert peers[0].pe == pytest.approx(10_000.0 / 367.2)
+    notes: list[str] = []
+    frame = _implied_frame(
+        peers[0], build_ev_bridge(fin, 100.0, assumptions), peers, assumptions, notes
+    )
+    assert frame.loc["P/E", "Target metric"] == pytest.approx(367.2)
+    assert frame.loc["P/E", "Implied price low"] == pytest.approx(100.0)
+    assert "the multiple times net income to common directly" in _about(notes, "P/E")[0]
+
+
+def test_a_loss_to_the_common_holders_has_no_pe(assumptions):
+    """Live Nation's net income of 135mm left its common holders a loss of 258mm."""
+    fin = _ahead_of_the_common(134.7, -258.0)
+    empty = CompanyFacts({"cik": 1, "entityName": "Ahead", "facts": {}}, "AHEAD")
+    metrics = compute_peer_metrics(fin, empty, 100.0, assumptions)
+    assert metrics.pe is None
+    assert "P/E is NM: GAAP net income to common is a loss of 258mm." in metrics.flags
+    notes: list[str] = []
+    _implied_frame(
+        metrics, build_ev_bridge(fin, 100.0, assumptions), [metrics], assumptions, notes
+    )
+    assert "AHEAD's own net income to common of -258mm is not positive" in " ".join(
+        _about(notes, "P/E")
+    )
+
+
 def test_every_multiple_of_the_targets_own_returns_its_enterprise_value(assumptions):
     """P/E lands on equity, and its enterprise value is found from there.
 

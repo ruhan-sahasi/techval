@@ -101,6 +101,13 @@ NET_INCOME = [
     "NetIncomeLossAvailableToCommonStockholdersBasic",
 ]
 
+# What of it was the common holders'. The second also adds back what the shares a
+# diluted count supposes would have saved, the interest on convertible notes mostly.
+NET_INCOME_TO_COMMON = [
+    "NetIncomeLossAvailableToCommonStockholdersBasic",
+    "NetIncomeLossAvailableToCommonStockholdersDiluted",
+]
+
 _PRETAX_TAGS = (
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
     "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",

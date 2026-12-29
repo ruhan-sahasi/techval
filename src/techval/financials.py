@@ -74,6 +74,10 @@ class Financials:
     current_liabilities: float | None
     deferred_revenue: float
 
+    # What net income leaves for the common shares, after preferred dividends and
+    # whatever else is ahead of them. None where that is all of it.
+    net_income_to_common: float | None = None
+
     # Debt, convertible notes and lease liabilities falling due within the year:
     # the financing inside current liabilities. None where the debt resolved only
     # as a total, whose current leg cannot be told apart.
@@ -120,6 +124,20 @@ class Financials:
     def ebitda(self) -> float | None:
         """EBIT plus D&A. After operating lease cost, per ASC 842."""
         return None if self.da is None else self.ebit + self.da
+
+    @property
+    def common_earnings(self) -> float:
+        """The year's earnings for the common shares, which EPS and a P/E divide."""
+        if self.net_income_to_common is None:
+            return self.net_income
+        return self.net_income_to_common
+
+    @property
+    def common_earnings_name(self) -> str:
+        """What a report calls ``common_earnings``."""
+        if self.net_income_to_common is None:
+            return "net income"
+        return "net income to common"
 
     @property
     def ebitdar(self) -> float | None:
@@ -1602,6 +1620,31 @@ def _working_capital_source(
     )
 
 
+def _net_income_to_common(
+    read: _Reader, net_income: float, diluted_shares: float
+) -> float | None:
+    """What the common holders earned, None where that is all of net income.
+
+    The filed EPS is the judge: the figure tagged for them is used where it comes
+    nearer to that, over the same count, than net income does. Super Micro's has a part
+    for unvested stock taken out, which its diluted EPS puts back.
+    """
+    eps, _ = read.facts.resolve_ttm(
+        "reported diluted EPS", tags.EPS_DILUTED, read.as_of, required=False
+    )
+    common, source = read.trailing(tags.NET_INCOME_TO_COMMON)
+    if eps is None or source.tag is None or not diluted_shares:
+        return None
+    if source.tag == tags.NET_INCOME_TO_COMMON[1] and common >= net_income:
+        return None
+    if abs(common / diluted_shares - eps) >= abs(net_income / diluted_shares - eps):
+        return None
+    read.provenance["net income to common"] = replace(
+        source, concept="net income to common"
+    )
+    return common
+
+
 def build_financials(
     ticker: str,
     *,
@@ -1679,6 +1722,9 @@ def build_financials(
         provenance=read.provenance,
         warnings=read.warnings,
         facts=facts,
+    )
+    fin.net_income_to_common = _net_income_to_common(
+        read, fin.net_income, fin.diluted_shares
     )
     if fin.operating_working_capital is not None:
         read.provenance["operating working capital"] = _working_capital_source(
@@ -1945,7 +1991,7 @@ def _run_controls(
         "reported diluted EPS", tags.EPS_DILUTED, as_of, required=False
     )
     if eps_reported is not None and fin.diluted_shares:
-        implied = fin.net_income / fin.diluted_shares
+        implied = fin.common_earnings / fin.diluted_shares
         # Compared in cents per share rather than as a ratio. A relative test
         # switches itself off exactly where it is needed most: a filer near
         # breakeven has an EPS close to zero, so any tolerance expressed as a
@@ -1954,7 +2000,7 @@ def _run_controls(
         tolerance = max(0.02, 0.10 * abs(eps_reported))
         if abs(implied - eps_reported) > tolerance:
             warnings.append(
-                f"EPS tie-out: net income over diluted shares gives "
+                f"EPS tie-out: {fin.common_earnings_name} over diluted shares gives "
                 f"{dollars(implied)}, against {dollars(eps_reported)} summed from the "
                 "filings. A gap this size usually means share counts from either "
                 "side of a corporate action have been mixed."

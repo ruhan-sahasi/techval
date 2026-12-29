@@ -122,6 +122,33 @@ def test_a_line_read_from_two_tags_shows_its_sum_and_links_to_each(
     assert moved["raw_urls"] == {name: f"{served}{name}.json" for name in names}
 
 
+def test_the_statement_shows_net_income_to_common_where_the_two_differ(
+    ddog, ddog_payload, committed
+):
+    """A P/E and an EPS are struck on it, so the page has to give it."""
+    payload = copy.deepcopy(ddog_payload)
+    gaap = payload["facts"]["us-gaap"]
+    common = "NetIncomeLossAvailableToCommonStockholdersBasic"
+    gaap[common] = copy.deepcopy(gaap["NetIncomeLoss"])
+    for tag in (common, "EarningsPerShareDiluted"):
+        for rows in gaap[tag]["units"].values():
+            for row in rows:
+                row["val"] *= 0.6
+    lines = _value(payload, committed)["statements"]["lines"]
+    keys = [line["key"] for line in lines]
+    at = keys.index("net_income")
+    assert keys[at + 1] == "net_income_to_common"
+    whole, part = lines[at], lines[at + 1]
+    assert part["label"] == "Net income to common"
+    assert part["value"] == pytest.approx(0.6 * whole["value"], abs=0.01)
+    assert (part["source"], part["tag"]) == ("filing", common)
+    assert len(part["periods"]) == len(whole["periods"]) > 0
+    # Datadog has nothing ahead of its common holders, and no line to say so.
+    assert "net_income_to_common" not in [
+        line["key"] for line in ddog["statements"]["lines"]
+    ]
+
+
 def _beta_source(company: dict) -> str:
     rows = company["wacc"]["rows"]
     return next(r["source"] for r in rows if r["label"] == "Levered beta")

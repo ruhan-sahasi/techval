@@ -92,6 +92,7 @@ STATEMENT_LINES: tuple[tuple[str, str, str | None, str], ...] = (
     ("ebitda", "EBITDA", None, "usd"),
     ("sbc", "Stock-based compensation", "stock-based compensation", "usd"),
     ("net_income", "Net income", "net income", "usd"),
+    ("net_income_to_common", "Net income to common", "net income to common", "usd"),
     ("capex", "Capital expenditure", "capital expenditure", "usd"),
     ("operating_working_capital", "Working capital, ex financing", "operating working capital", "usd"),
     ("diluted_shares", "Diluted shares (mm)", "diluted shares", "shares"),
@@ -154,6 +155,9 @@ def statement_section(fin: Financials, facts: CompanyFacts, short_name: str | No
     lines = []
     for attr, label, concept, unit in STATEMENT_LINES:
         value = getattr(fin, attr)
+        if attr == "net_income_to_common" and value is None:
+            # All of the net income above is the common holders'.
+            continue
         row: dict[str, Any] = {"key": attr, "label": label, "value": _num(value), "unit": unit}
         # Every dollar line but revenue itself is read against revenue: the
         # DCF's capex and D&A assumptions are shares of revenue, so the

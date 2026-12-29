@@ -30,6 +30,7 @@ from techval.financials import (
     _ebit,
     _gross_profit,
     _interest_expense,
+    _net_income_to_common,
     _run_controls,
     build_financials,
     earlier_depreciation,
@@ -689,6 +690,64 @@ def test_the_eps_tie_out_quotes_both_figures_in_dollars(ddog):
         r"\$\d+\.\d\d summed from the filings\.",
         line,
     ), line
+
+
+_BASIC = "NetIncomeLossAvailableToCommonStockholdersBasic"
+_DILUTED = "NetIncomeLossAvailableToCommonStockholdersDiluted"
+
+
+@pytest.mark.parametrize(
+    "net_income, basic, diluted, shares, eps, common",
+    [
+        # 111.2mm of dividends on its preferred stock.
+        pytest.param(478.4, 367.2, None, 548.0, 0.68, 367.2, id="Microchip"),
+        # What it may have to pay for stakes in its subsidiaries went up.
+        pytest.param(134.7, -258.0, -258.0, 232.4, -1.11, -258.0, id="Live Nation"),
+        # Net income is only filed with the loss of its minority holders in it.
+        pytest.param(
+            1_696.7, 1_765.8, 1_765.8, 462.8, 3.82, 1_765.8, id="American Tower"
+        ),
+        # A share for unvested stock is taken out of the basic figure alone.
+        pytest.param(2_230.5, 2_195.8, 2_270.1, 697.3, 3.26, None, id="Super Micro"),
+        # The interest its convertible notes would save is added to this one.
+        pytest.param(209.3, None, 226.1, 122.9, 1.86, None, id="Etsy"),
+        pytest.param(478.4, 367.2, None, 548.0, None, None, id="no EPS to judge by"),
+    ],
+)
+def test_the_filed_eps_says_what_the_common_holders_earned(
+    net_income, basic, diluted, shares, eps, common
+):
+    year = ("2025-07-01", "2026-06-30")
+    filed = {_BASIC: basic, _DILUTED: diluted}
+    flows = {tag: [(*year, v * 1e6)] for tag, v in filed.items() if v is not None}
+    if eps is not None:
+        flows["EarningsPerShareDiluted"] = [(*year, eps)]
+    read = _reader(flows, date(2026, 6, 30))
+    assert _net_income_to_common(read, net_income, shares) == (
+        None if common is None else pytest.approx(common)
+    )
+    assert ("net income to common" in read.provenance) == (common is not None)
+
+
+def test_eps_ties_out_for_a_filer_with_preferred_dividends():
+    """Microchip's 0.87 a share against the 0.68 filed was put down to a mixed share
+    count. The count was right, and a quarter of the income was the preferred's."""
+    payload = copy.deepcopy(load_payload("DDOG"))
+    gaap = payload["facts"]["us-gaap"]
+    gaap[_BASIC] = copy.deepcopy(gaap["NetIncomeLoss"])
+    for tag in (_BASIC, "EarningsPerShareDiluted"):
+        for rows in gaap[tag]["units"].values():
+            for row in rows:
+                row["val"] *= 0.6
+    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
+    assert fin.net_income_to_common == pytest.approx(0.6 * fin.net_income)
+    assert fin.common_earnings == fin.net_income_to_common
+    assert not any("EPS tie-out" in w for w in fin.warnings)
+
+
+def test_all_of_net_income_is_the_common_holders_where_nothing_goes_ahead(ddog):
+    assert ddog.net_income_to_common is None
+    assert ddog.common_earnings == ddog.net_income
 
 
 def test_provenance_records_every_reported_line(ddog):

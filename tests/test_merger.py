@@ -147,6 +147,33 @@ def test_pro_forma_earnings_match_hand_arithmetic(hand_case):
     assert a.accretion_pct == pytest.approx((exact_eps - 2.0) / 2.0, rel=1e-12)
 
 
+def test_a_deal_is_struck_on_what_the_common_holders_earned(hand_case):
+    """Each side's EPS and P/E are its common holders'. With 200mm of the acquirer's
+    1,000mm going to preferred stock it earns 1.60 a share, and is at 37.5x."""
+    _, a, acq, tgt = hand_case
+    r = _rerun(replace(acq, net_income_to_common=800.0), tgt, a)
+    walk = r.accretion
+    assert walk.components[:2] == [
+        ("ACQ net income to common (standalone)", 800.0),
+        ("+ TGT net income", 200.0),
+    ]
+    assert walk.acquirer_eps_standalone == pytest.approx(1.60)
+    assert ("Pro forma net income to common", pytest.approx(1039.9)) in walk.rows()
+    assert walk.pro_forma_eps == pytest.approx(1039.9 / (500 + 1625 / 60))
+    assert any("ACQ paper yielding 2.67% (37.5x)" in c for c in r.checks)
+    row = r.contribution[-1]
+    assert (row.metric, row.acquirer, row.target) == (
+        "Net income to common", 800.0, 200.0
+    )
+    assert any("20.0% of combined net income to common" in c for c in r.checks)
+    # The grid's middle cell is the deal itself.
+    assert r.sensitivity.iloc[2, 2] == pytest.approx(100 * walk.accretion_pct)
+
+    r = _rerun(acq, replace(tgt, net_income_to_common=-50.0), a)
+    assert r.accretion.components[1] == ("+ TGT net income to common", -50.0)
+    assert any("TGT earns -50mm" in c for c in r.checks)
+
+
 def test_components_sum_to_pro_forma_net_income(hand_case):
     r, _, _, _ = hand_case
     assert sum(v for _, v in r.accretion.components) == pytest.approx(
@@ -664,6 +691,33 @@ def test_year_one_is_the_headline_less_the_after_tax_amortisation(pa_case):
     )
     assert first.eps == pytest.approx(
         r.accretion.pro_forma_eps - after_tax_charge / first.shares, rel=1e-12
+    )
+
+
+def test_the_years_are_struck_on_what_the_common_holders_earn(pa_case):
+    """What goes ahead of the common holders is held flat, on both sides of the
+    comparison, so year one still ties to the headline."""
+    _, a, acq, tgt = pa_case
+    whole = _rerun(acq, tgt, a).purchase_accounting
+    assert all(y.net_income_to_common is None for y in whole.years)
+
+    r = _rerun(
+        replace(acq, net_income_to_common=800.0),
+        replace(tgt, net_income_to_common=170.0),
+        a,
+    )
+    pa = r.purchase_accounting
+    for year, before in zip(pa.years, whole.years):
+        assert year.net_income == pytest.approx(before.net_income)
+        assert year.net_income_to_common == pytest.approx(before.net_income - 230.0)
+        assert year.eps == pytest.approx(year.net_income_to_common / year.shares)
+        assert year.cash_flow == pytest.approx(before.cash_flow)
+    first = pa.years[0]
+    after_tax = first.intangible_amortisation * (1 - a.tax.marginal_tax_rate)
+    charge = after_tax / first.shares
+    assert first.eps == pytest.approx(r.accretion.pro_forma_eps - charge)
+    assert pa.accretion_by_year[0][1] == pytest.approx(
+        r.accretion.accretion_dollars - charge
     )
 
 

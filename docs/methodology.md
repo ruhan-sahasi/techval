@@ -445,9 +445,23 @@ it is left out rather than taken for the nearest one. A guess there would give a
 market capitalisation wrong by three times that looks entirely ordinary. §2.2 makes
 the same choice about a wrong zero and §7 about a not-meaningful multiple.
 
-The control: net income divided by TTM diluted shares must reproduce diluted EPS
-summed from the filings. A gap above 10% is reported, because that is precisely
-what mixing units on either side of a corporate action looks like.
+The control: what the common holders earned divided by TTM diluted shares must
+reproduce diluted EPS summed from the filings. A gap above 10% is reported, because
+that is precisely what mixing units on either side of a corporate action looks like.
+
+**What the common holders earned is not always net income.** Preferred dividends
+come out of it first, and so does a rise in what a company may have to pay for stakes
+in its subsidiaries. What is left is tagged
+`NetIncomeLossAvailableToCommonStockholdersBasic`, or its diluted twin. The filed EPS
+decides whether to use it: it replaces net income where, over the same share count,
+it comes nearer to that EPS. Microchip's net income of 478.4mm for the year to June
+2026 is 0.87 a share, and the 367.2mm left after its preferred dividends is 0.67,
+against 0.68 filed. Live Nation's 134.7mm left its common holders a loss of 258.0mm.
+Super Micro's tag takes out a part for unvested shares that its diluted EPS puts back,
+so it stays on net income. Of 4,401 trailing years at 224 filers, 430 change and those
+that miss the filed EPS by more than the control allows fall from 300 to 159. The
+figure has its own line under net income where the two differ, and the P/E (§7) and
+every per-share figure of a merger (§8) divide it.
 
 Some filings state the count itself in the wrong unit. XBRL counts shares, and of
 the 229 filers checked 34 have at some time filed a weighted count in thousands or
@@ -1531,6 +1545,10 @@ compute at scale. Gross profit is closer to the economics being bought.
 cash flow margin variant is more common in growth equity; EBITDA margin is used
 here because it is comparable across the set from filings alone.
 
+**P/E** is struck on what the common holders earned, after preferred dividends and
+anything else ahead of them (§2.4). Microchip's on all of its net income would be
+nearly a quarter too low.
+
 A multiple whose denominator is negative, or which exceeds a configured
 cut-off, is suppressed and flagged as **not meaningful** rather than quietly
 printed: 100x for EV/EBITDA and EV/EBIT, 75x for P/E, which is lower because
@@ -1740,6 +1758,9 @@ S = [EPS_standalone * N_pf - (NI_acq + NI_tgt - D)] / (1 - t) / phi
 
 `N_pf` does not depend on `S`, so this is exact and needs no iteration.
 
+`NI` is each side's income to common (§2.4). A target's preferred stock is assumed
+with its debt, so its dividends still come out ahead of the acquirer's holders.
+
 **Contribution analysis** compares each side's share of combined revenue, EBITDA,
 EBIT and net income against pro forma ownership, to show whether the target's
 owners receive more of the combined company than the earnings they bring.
@@ -1890,6 +1911,10 @@ before it, as a credit agreement adds back one-time integration cost. On
 the hand-computed deal, which is accretive from year one, a $1,000mm year-one
 cost turns year one dilutive and accretion returns in year two. A cost spread
 past the horizon is only partly charged, and the note gives the rest.
+
+What either company's net income owes ahead of its common holders is held flat and
+taken out of EPS in every year, for the combined company and for the acquirer alone.
+It stays in the cash flow, which is struck before dividends of any kind.
 
 A deal that crosses from dilution to accretion has the move broken into its
 parts, per share after tax: the charges that ended, the synergies that reached

@@ -228,9 +228,10 @@ class Consideration:
 class AccretionResult:
     """Year-one EPS effect and the walk that produces it.
 
-    ``components`` sum exactly to ``pro_forma_net_income``. ``accretion_pct`` is
-    None when standalone EPS is not positive, in which case only the cents figure
-    carries meaning and ``notes`` says so.
+    ``components`` sum exactly to ``pro_forma_net_income``, which is the common
+    holders' part of it, as EPS is. ``accretion_pct`` is None when standalone EPS is
+    not positive, in which case only the cents figure carries meaning and ``notes``
+    says so.
     """
 
     acquirer_eps_standalone: float
@@ -242,10 +243,12 @@ class AccretionResult:
     breakeven_synergies: float | None
     components: list[tuple[str, float]]
     notes: list[str] = field(default_factory=list)
+    # "net income", or "net income to common" where either side's differ.
+    net_income_name: str = "net income"
 
     def rows(self) -> list[tuple[str, float]]:
         out = list(self.components)
-        out.append(("Pro forma net income", self.pro_forma_net_income))
+        out.append((f"Pro forma {self.net_income_name}", self.pro_forma_net_income))
         out.append(("Pro forma diluted shares (mm)", self.pro_forma_shares))
         out.append(("Acquirer standalone EPS", self.acquirer_eps_standalone))
         out.append(("Pro forma EPS", self.pro_forma_eps))
@@ -391,6 +394,8 @@ class ProFormaYear:
     change_in_working_capital: float = 0.0
     capped_carryforward: float = 0.0
     cost_to_achieve: float = 0.0
+    # What EPS divides, where that is not the whole of ``net_income``.
+    net_income_to_common: float | None = None
 
 
 @dataclass
@@ -1114,8 +1119,11 @@ def _run_accretion(
     converted_interest, converted_note = _converted_interest(tgt_fin, cons, rate)
 
     components: list[tuple[str, float]] = [
-        (f"{acq_fin.ticker} net income (standalone)", acq_fin.net_income),
-        (f"+ {tgt_fin.ticker} net income", tgt_fin.net_income),
+        (
+            f"{acq_fin.ticker} {acq_fin.common_earnings_name} (standalone)",
+            acq_fin.common_earnings,
+        ),
+        (f"+ {tgt_fin.ticker} {tgt_fin.common_earnings_name}", tgt_fin.common_earnings),
         ("+ After-tax synergies", synergy_after_tax),
         ("- After-tax interest on new debt", _charge(interest_new_debt)),
         ("- After-tax interest foregone on cash used", _charge(interest_foregone)),
@@ -1140,7 +1148,7 @@ def _run_accretion(
     pro_forma_net_income = sum(v for _, v in components)
     pro_forma_shares = acq_fin.diluted_shares + cons.new_shares_issued
 
-    standalone_eps = acq_fin.net_income / acq_fin.diluted_shares
+    standalone_eps = acq_fin.common_earnings / acq_fin.diluted_shares
     pro_forma_eps = pro_forma_net_income / pro_forma_shares
     accretion_dollars = pro_forma_eps - standalone_eps
     try:
@@ -1224,12 +1232,19 @@ def _run_accretion(
         ),
         components=components,
         notes=notes,
+        net_income_name=_net_income_name(acq_fin, tgt_fin),
     )
 
 
 # --------------------------------------------------------------------------- #
 # contribution, sensitivity, checks
 # --------------------------------------------------------------------------- #
+
+
+def _net_income_name(acq_fin: Financials, tgt_fin: Financials) -> str:
+    """What both sides' earnings are called together: to common where either's are."""
+    either = tgt_fin if acq_fin.net_income_to_common is None else acq_fin
+    return either.common_earnings_name
 
 
 def _contribution(
@@ -1239,7 +1254,11 @@ def _contribution(
         ("Revenue", acq_fin.revenue, tgt_fin.revenue),
         ("EBITDA", acq_fin.ebitda, tgt_fin.ebitda),
         ("EBIT", acq_fin.ebit, tgt_fin.ebit),
-        ("Net income", acq_fin.net_income, tgt_fin.net_income),
+        (
+            _net_income_name(acq_fin, tgt_fin).capitalize(),
+            acq_fin.common_earnings,
+            tgt_fin.common_earnings,
+        ),
     ]
     rows: list[ContributionRow] = []
     negative: list[str] = []
@@ -1310,7 +1329,7 @@ def accretion_sensitivity(
     """
     base_premium = _offer_price(tgt_price, assumptions) / tgt_price - 1.0
     premiums = [base_premium + k * premium_step for k in (-2, -1, 0, 1, 2)]
-    standalone_eps = acq_fin.net_income / acq_fin.diluted_shares
+    standalone_eps = acq_fin.common_earnings / acq_fin.diluted_shares
     in_percent = standalone_eps >= _MIN_EPS_FOR_PERCENT
 
     data: list[list[float]] = []
@@ -1404,8 +1423,8 @@ def _rule_of_thumb_checks(
     checks: list[str] = []
 
     acq_equity = acq_bridge.equity_value
-    acq_ni = acq_fin.net_income
-    tgt_ni = tgt_fin.net_income
+    acq_ni = acq_fin.common_earnings
+    tgt_ni = tgt_fin.common_earnings
 
     acq_yield = acq_ni / acq_equity if acq_ni > 0 and acq_equity > 0 else None
     tgt_yield = tgt_ni / cons.equity_purchase_price if tgt_ni > 0 else None
@@ -1882,6 +1901,10 @@ class _Basis:
 
     ``nwc_pct`` is None where ``unread`` names a company whose balance sheet does
     not give its working capital.
+
+    ``ahead_of_common`` is what the two net incomes owe before the common holders,
+    preferred dividends above all. It comes out of EPS and not out of the cash flow,
+    which is struck before any dividend.
     """
 
     revenue: float
@@ -1891,6 +1914,11 @@ class _Basis:
     nonoperating: float
     nwc_pct: float | None
     unread: list[str]
+    ahead_of_common: float
+
+
+def _ahead_of_common(fin: Financials) -> float:
+    return fin.net_income - fin.common_earnings
 
 
 def _pro_forma_basis(
@@ -1953,6 +1981,7 @@ def _pro_forma_basis(
         nonoperating=nonoperating,
         nwc_pct=None if unread else sum(held) / revenue,
         unread=unread,
+        ahead_of_common=_ahead_of_common(acq_fin) + _ahead_of_common(tgt_fin),
     )
 
 
@@ -2054,6 +2083,7 @@ def _roll_forward(
         pretax = ebit + basis.nonoperating - foregone - fee - interest
         taxes = pretax * tax_rate
         net_income = pretax - taxes
+        to_common = net_income - basis.ahead_of_common
 
         taxable = pretax + amortisation
         used, carryforward, capped, cap_unused = (
@@ -2091,7 +2121,7 @@ def _roll_forward(
                 taxes=taxes,
                 net_income=net_income,
                 shares=shares,
-                eps=net_income / shares,
+                eps=to_common / shares,
                 debt_balance=debt,
                 cash_flow=cash_flow,
                 debt_repaid=repaid,
@@ -2100,6 +2130,7 @@ def _roll_forward(
                 change_in_working_capital=change_in_working_capital,
                 capped_carryforward=capped,
                 cost_to_achieve=achieve,
+                net_income_to_common=to_common if basis.ahead_of_common else None,
             )
         )
     return years
@@ -2120,11 +2151,12 @@ def _accretion_path(
     EPS whenever the filed effective rate equals the rate in use.
     """
     nonoperating = acq_fin.pretax_income - acq_fin.ebit
+    ahead = _ahead_of_common(acq_fin)
     path: list[tuple[int, float, float | None]] = []
     for y in years:
         revenue = acq_fin.revenue * (1.0 + growth) ** (y.year - 1)
         pretax = revenue * acq_fin.ebit_margin + nonoperating
-        standalone = pretax * (1.0 - tax_rate) / acq_fin.diluted_shares
+        standalone = (pretax * (1.0 - tax_rate) - ahead) / acq_fin.diluted_shares
         amount = y.eps - standalone
         divides = in_percent and standalone >= _MIN_EPS_FOR_PERCENT
         path.append((y.year, amount, amount / standalone if divides else None))
@@ -2274,7 +2306,7 @@ def build_purchase_accounting(
     years = _roll_forward(basis, opening, cons, shares, assumptions, tax_rate)
 
     # The test the headline figure uses, so the two never disagree about the unit.
-    standalone_eps = acq_fin.net_income / acq_fin.diluted_shares
+    standalone_eps = acq_fin.common_earnings / acq_fin.diluted_shares
     in_percent = standalone_eps >= _MIN_EPS_FOR_PERCENT
     growth = assumptions.dcf.revenue_growth_start
     accretion_by_year = _accretion_path(acq_fin, years, growth, tax_rate, in_percent)
@@ -2814,11 +2846,12 @@ def run_merger(
                 "would be a negative number pretending to be a leverage ratio."
             )
 
-    ni_row = next((r for r in contribution if r.metric == "Net income"), None)
+    ni_row = next((r for r in contribution if r.metric.startswith("Net income")), None)
     if ni_row is not None and ni_row.target_pct is not None:
         checks.append(
             f"{tgt_fin.ticker} takes {ownership['target']:.1%} of the pro forma "
-            f"share count for {ni_row.target_pct:.1%} of combined net income. Its "
+            f"share count for {ni_row.target_pct:.1%} of combined "
+            f"{ni_row.metric.lower()}. Its "
             "owners receive "
             + ("more" if ownership["target"] > ni_row.target_pct else "less")
             + " of the combined company than the earnings they bring. On an "

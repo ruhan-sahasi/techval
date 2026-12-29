@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import replace
 from datetime import date
 from pathlib import Path
 
@@ -680,6 +681,31 @@ def test_the_accretion_row_prints_the_dollars_the_model_computed(tmp_path):
         if pct is not None:
             shown = f"{pct:,.1%}"
             assert shown in joined, f"{shown} is missing from the percent row"
+
+
+def test_net_income_to_common_has_a_line_of_its_own_where_it_differs(tmp_path):
+    """EPS divides it, and the net income printed above gives another EPS."""
+    config = _config(tmp_path, MERGER_BODY)
+    assumptions, client, market = C._setup(config, True, AS_OF)
+    datadog, acq_price, acq_bridge = C._load("DDOG", client, market, assumptions)
+    tgt_fin, tgt_price, tgt_bridge = C._load("MDB", client, market, assumptions)
+
+    def printed(fin):
+        deal = run_merger(
+            fin, tgt_fin, acq_bridge, tgt_bridge, acq_price, tgt_price, assumptions
+        )
+        with C.console.capture() as out:
+            C._render_financials(fin)
+            C._render_purchase_accounting(deal.purchase_accounting)
+        years = deal.purchase_accounting.years
+        return flat(out.get()), [y.net_income_to_common for y in years]
+
+    assert "to common" not in printed(datadog)[0]
+    common = datadog.net_income - 100.0
+    text, years = printed(replace(datadog, net_income_to_common=common))
+    assert f" Net income to common {common:,.1f} Capital expenditure " in text
+    cells = " ".join(f"({-y:,.0f})" if y < 0 else f"{y:,.0f}" for y in years)
+    assert f" Net income to common {cells} Diluted shares (mm) " in text
 
 
 # --------------------------------------------------------------------------- #
