@@ -1105,6 +1105,23 @@ def compute_wacc(
             "equity risk premium and the beta before going further."
         )
 
+    if weight_debt and cost_of_equity < pretax_cost_of_debt:
+        # The two are estimated apart, so nothing makes them agree, and which of them
+        # is wrong is not in the filings.
+        said = (
+            f"The cost of equity, {cost_of_equity:.2%}, is below the "
+            f"{pretax_cost_of_debt:.2%} pre-tax cost of debt, though shareholders are "
+            f"paid after lenders. Either the beta of {beta.levered:.3f} is too low, "
+            "and the WACC with it, or the cost of debt is too high, and the WACC with "
+            "it."
+        )
+        if assumptions.cost_of_debt.method != "override":
+            said += (
+                " The yield on its bonds would say which. cost_of_debt.override_rate "
+                "takes one."
+            )
+        notes.append(said)
+
     if bridge.net_debt < 0:
         # The gap is stated rather than assumed small: a net-cash filer can still
         # carry a debt weight of several percent.

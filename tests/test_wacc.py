@@ -346,6 +346,58 @@ def test_the_net_cash_note_states_the_gap_rather_than_calling_it_small(
     )
 
 
+def _cheaper_than_debt(wacc_result) -> list[str]:
+    """What the report says of a cost of equity below the cost of debt."""
+    return [n for n in wacc_result.notes if "paid after lenders" in n]
+
+
+def test_equity_that_comes_out_cheaper_than_debt_is_said(ddog, ddog_bridge, market):
+    """Lumen's came to 5.05% beside debt at 22.80%, and its report did not say so.
+
+    Its operating income covers 0.2 times its interest, which rates it in default,
+    and its shares move little with the index.
+    """
+    a = pinned_assumptions()
+    w = compute_wacc(replace(ddog, ebit=2.0), ddog_bridge, market, a)
+    assert w.cost_of_equity < w.pretax_cost_of_debt
+    assert _cheaper_than_debt(w) == [
+        f"The cost of equity, {w.cost_of_equity:.2%}, is below the "
+        f"{w.pretax_cost_of_debt:.2%} pre-tax cost of debt, though shareholders are "
+        f"paid after lenders. Either the beta of {w.levered_beta:.3f} is too low, and "
+        "the WACC with it, or the cost of debt is too high, and the WACC with it. The "
+        "yield on its bonds would say which. cost_of_debt.override_rate takes one."
+    ]
+
+
+def test_a_rate_that_was_set_is_not_said_to_need_setting(ddog, ddog_bridge, market):
+    a = pinned_assumptions()
+    a.cost_of_debt.method = "override"
+    a.cost_of_debt.override_rate = 0.2
+    (note,) = _cheaper_than_debt(compute_wacc(ddog, ddog_bridge, market, a))
+    assert note.endswith("or the cost of debt is too high, and the WACC with it.")
+
+
+def test_equity_dearer_than_debt_has_nothing_said_of_it(
+    ddog, ddog_bridge, market, assumptions
+):
+    """Datadog's is 11.32% beside debt at 11.27%."""
+    w = compute_wacc(ddog, ddog_bridge, market, assumptions)
+    assert w.cost_of_equity > w.pretax_cost_of_debt
+    assert not _cheaper_than_debt(w)
+
+
+def test_the_rate_on_debt_a_filer_does_not_have_is_not_compared(ddog, market):
+    a = pinned_assumptions()
+    a.cost_of_debt.method = "override"
+    a.cost_of_debt.override_rate = 0.2
+    free = replace(
+        ddog, straight_debt=0.0, convertible_debt=0.0, finance_lease_liability=0.0
+    )
+    w = compute_wacc(free, build_ev_bridge(free, market.spot("DDOG"), a), market, a)
+    assert w.weight_debt == 0.0
+    assert not _cheaper_than_debt(w)
+
+
 def _beta_source(wacc_result) -> str:
     return next(r["source"] for r in wacc_result.buildup_rows() if "OLS" in r["source"])
 

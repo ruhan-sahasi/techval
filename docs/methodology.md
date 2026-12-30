@@ -1227,6 +1227,15 @@ is negligible. The saving grace is that the debt weight is near zero, so the
 number barely reaches the WACC, and the output says as much. For a company with
 meaningful debt *and* net cash, override the rate.
 
+Shareholders are paid after lenders, so equity should cost more than debt. The two are
+estimated apart, one from how the share price moves with the index and the other from
+interest coverage, and nothing makes them agree. Lumen's equity comes out at 5.05% and
+its debt at 22.80%. Where equity is the cheaper the output says so and changes neither,
+because the filings do not say which is wrong. A beta that is too low makes the WACC too
+low, and a rating that is too harsh makes it too high. The yield on the company's bonds
+would tell them apart. At the bottom of the table some of the gap is real: the spread
+there is what a lender is promised, and part of it pays for defaults.
+
 ### 5.5 Weights
 
 Market value of equity against **gross** book debt, not net. The tax shield
