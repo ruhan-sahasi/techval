@@ -268,3 +268,94 @@ def test_a_losing_quarter_is_still_recovered():
         "net income", tags.NET_INCOME, date(2025, 9, 30)
     )
     assert income == pytest.approx(10.0 - 30.0 + 45.0)
+
+
+# Fourth quarters filed with the sign turned round, in millions, all from 10-Ks:
+# the nine months before, the quarter as filed, its year, and the nine months after.
+TURNED = {
+    "Interpublic made 433.0mm": (
+        "OperatingIncomeLoss", 2014, 355.4, -433.0, 788.4, 415.5,
+    ),
+    "Amazon was charged 205mm": ("IncomeTaxExpenseBenefit", 2014, -38, -205, 167, 498),
+    "SBA wrote off 131.4mm": (
+        "DepreciationAmortizationAndAccretionNet",
+        2012, 277.11, -131.357, 408.467, 400.006,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", TURNED)
+def test_a_quarter_filed_with_its_sign_turned_round_is_read_from_the_year(case):
+    """Interpublic made 848.5mm to September 2015, and it read as a loss of 17.5mm."""
+    tag, year, nine_months, quarter, whole, later = TURNED[case]
+    filed = [
+        (f"{year}-01-01", f"{year}-09-30", nine_months),
+        (f"{year}-10-01", f"{year}-12-31", quarter),
+        (f"{year}-01-01", f"{year}-12-31", whole),
+        (f"{year + 1}-01-01", f"{year + 1}-09-30", later),
+    ]
+    value, source = CompanyFacts(facts_payload({tag: filed}), "X").resolve_ttm(
+        "flow", [tag], date(year + 1, 9, 30)
+    )
+    assert value == pytest.approx(later - quarter)
+    assert "recovered by subtraction" in source.method
+
+
+def test_a_losing_quarter_filed_as_a_profit_is_a_loss():
+    """Coupa's 10-Ks give each quarter's operating loss without its minus sign."""
+    payload = facts_payload(
+        {
+            "OperatingIncomeLoss": [
+                ("2017-02-01", "2017-10-31", -35.905),
+                ("2017-11-01", "2018-01-31", 9.057),
+                ("2017-02-01", "2018-01-31", -44.962),
+                ("2018-02-01", "2018-10-31", -32.611),
+            ]
+        }
+    )
+    ebit, _ = CompanyFacts(payload, "COUP").resolve_ttm(
+        "EBIT", tags.EBIT, date(2018, 10, 31)
+    )
+    assert ebit == pytest.approx(-9.057 - 32.611)
+
+
+def test_a_restated_year_leaves_its_fourth_quarter_as_filed():
+    """Starz restated 2011 without the businesses it had left, but not the nine months.
+
+    The year less those is minus 436.967mm, within 1.1% of the reverse of the quarter's
+    432.579mm of revenue, and the quarter is right.
+    """
+    payload = facts_payload(
+        {
+            "SalesRevenueNet": [
+                ("2011-01-01", "2011-09-30", 2_051.0),
+                ("2011-10-01", "2011-12-31", 432.579),
+                ("2011-01-01", "2011-12-31", 1_614.033),
+            ]
+        }
+    )
+    facts = CompanyFacts(payload, "STRZA").facts("SalesRevenueNet")
+    assert sorted(f.val for f in facts) == [432.579, 1_614.033, 2_051.0]
+
+
+def test_two_figures_from_a_filing_turned_throughout_do_not_outvote_the_rest():
+    """Crown Castle filed its first half of 2022 with the tax turned round.
+
+    The half less its second quarter leaves the reverse of the first, which it filed
+    again the right way, as it did the year.
+    """
+    payload = facts_payload(
+        {
+            "IncomeTaxExpenseBenefit": [
+                ("2022-01-01", "2022-03-31", 6.0),
+                ("2022-04-01", "2022-06-30", -5.0),
+                ("2022-01-01", "2022-06-30", -11.0),
+                ("2022-01-01", "2022-12-31", 16.0),
+                ("2023-01-01", "2023-03-31", 7.0),
+            ]
+        }
+    )
+    tax, _ = CompanyFacts(payload, "CCI").resolve_ttm(
+        "tax", tags.TAX_EXPENSE, date(2023, 3, 31)
+    )
+    assert tax == pytest.approx(16.0 - 6.0 + 7.0)

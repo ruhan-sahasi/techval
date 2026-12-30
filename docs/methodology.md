@@ -184,6 +184,17 @@ nothing for either company.
    twelve months to June 2012. It filed the second half's quarters as well, and
    those make 14,388mm. Where nothing else covers the year, as with Groupon's
    2011 revenue filed as 1.61mm, the figure is refused.
+
+   A fourth quarter is tagged in a table of the 10-K, apart from the statements, and
+   no 10-Q repeats it. Some are filed with the sign turned round, 56 of them at 15
+   of the 229 filers in the cache. Where the year less nine months is the exact
+   reverse of the quarter as filed, the quarter is left out and recovered like one
+   never filed. Interpublic's fourth quarter of 2014 is filed as a loss of 433.0mm,
+   and its operating income for the year to September 2015 read as minus 17.5mm for
+   848.5mm. The reverse has to be exact. Restated without the businesses it had
+   left, Starz's 2011 comes within 1.1% of one by chance. And it has to be the year
+   that says so: Crown Castle filed its first half of 2022 with the tax turned
+   throughout, and a half less its own second quarter agrees with itself.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.
@@ -250,6 +261,12 @@ Filed apart, the amortisation can also be there twice. Intuit's is 485mm in its 
 expenses for the year to July 2026 and 659mm in its cash flow statement, which has the
 174mm charged to its cost of revenue as well. Again the larger is read.
 
+Digital Realty has filed what it spends on its buildings under
+`PaymentsToDevelopRealEstateAssets` since 2009 and has never used the tags for
+property, plant and equipment. It is read as capital spending, 3,264mm for the year
+to 31 March 2026. The buildings it buys had a line of their own until 2020 and are
+not in it.
+
 Two tags are read only as a last resort. `OtherDepreciationAndAmortization` is
 the whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is
 left beside a separate line for the amortisation of acquired intangibles.
@@ -267,6 +284,16 @@ rent: it is 113mm of Crown Castle's costs for 2025, on 4,264mm of revenue that i
 mostly rent. Amazon and Accenture file only that one, so theirs stay blank. A cost of
 revenue can also be given before depreciation, which its tag does not say, and a
 gross profit built on it is then before depreciation as well.
+
+PayPal, ON, Marvell and Shopify now tag pre-tax income in their 10-Ks alone, which
+leaves no trailing year between them. Theirs is net income before the tax on it, the
+minority's share included: 5,059mm and 1,023mm make 6,082mm for PayPal in the year to
+March 2026. Tried on 808 trailing years that are tagged, that comes to within half a
+percent of the figure filed in 797, once the share of what investees made is allowed
+for. It is left blank where a business sold or to be sold is in net income, because the
+tax line leaves that one's tax out: Silicon Labs made 2,184mm on one in 2021. So is it
+where others hold part of the company and only the parent's income is filed, as in
+Oracle's 10-Q for August 2021.
 
 A few filers tag no operating income. IBM's income statement has no such line, and
 KLA last tagged one in 2015. Their EBIT is built up from pre-tax income. Interest
@@ -670,6 +697,14 @@ it. A kind that equals the rest together is their total and is read alone. A
 missing current leg is looked for the same way, except beside `LongTermDebt`,
 which may hold it already.
 
+None of one kind is not none of the others. Cadence's 10-K for 2023 has nothing drawn
+on its credit line and 349mm of notes due within the year, and the zero had been read
+as all of its current debt. A credit line that is the only debt a filer tags is the
+whole of it: Syntel had drawn 138mm at the end of 2013, and only the 7mm due within the
+year was read. A few names are kept that no filer uses now, for a valuation dated when
+one did. Qualcomm's debt in December 2010 was 1,089mm of
+`ShortTermBankLoansAndNotesPayable`, and it had read as debt-free.
+
 `LongTermDebt` is the non-current line at most filers and the total at some, and
 nothing in its definition says which. The current maturities beside it are added
 unless it can only be the total: a non-current balance of zero is tagged, or it
@@ -678,6 +713,18 @@ covers the current notes and the non-current ones tagged beside it, or it is mor
 than all of the filer's non-current liabilities. Frontier's 5,820mm at 31 March
 2021 is such a total and was read as 11,602mm, and Autodesk's 2,300mm at 31 July
 2024 as 2,600mm.
+
+A filer can also have long-term debt on more than one line. Cumulus had its loan under
+`LongTermDebtNoncurrent`, 1,706mm at 30 September 2017, and 606mm of senior notes on a
+line of their own. Salesforce had a loan on a building, a bank loan and a credit line,
+198mm, 497mm and 197mm at 31 January 2017, and only the first was read. The names do not
+say whether one line holds another, and Equinix's `LongTermDebt` does hold the loans it
+tags again as `LongTermLoansPayable`. So a line is added where the non-current
+liabilities, less their other lines, come to the debt with it and not without it. They
+do at 42 of 9,863 balance sheets read as first filed, at five filers. Salesforce's next
+annual report bears it out. Where there is room for such a line and no proof, a warning
+names it, as it does Cablevision's 1,958mm of bank loans at the end of 2015 and the
+4,716mm T-Mobile owed Deutsche Telekom at the end of 2020.
 
 Debt due within the year can be two lines as well. `DebtCurrent` is the whole of
 it. A filer without that tag can give the current maturities of its long-term debt
@@ -695,22 +742,31 @@ subject to compromise, where it stays until a plan is confirmed. It is still owe
 and is counted, 11,446mm of Frontier's 17,266mm at 31 March 2021, and a warning
 says that the plan can leave the common shares nothing.
 
+Digital Realty's balance sheet is not split into current and not. It gives each kind
+of borrowing a line and has no total: `SeniorNotes` of 16,014mm, `UnsecuredDebt` of
+432mm, `SecuredDebt` of 842mm and a `LineOfCredit` of 708mm at 31 March 2026. The names
+do not say whether they overlap, and for 2019 its senior notes are tagged twice. So the
+four are added only where they are what its other lines leave of its liabilities. They
+are at its 22 quarter ends since December 2020, all but one to a ten-thousandth of the
+liabilities, and at none of the 41 before, when its credit line had a name of its own.
+Its 10-Ks for 2020 and 2021 left the credit line without a tag, so a run dated between
+either of them and the next 10-Q is still refused.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
-materially short the run refuses. Digital Realty publishes 16,014mm of
-`SeniorNotes` and 842mm of `SecuredDebt` and no total concept of any kind, so a
-single-tag ladder cannot add its stack up without assuming the pieces do not
-overlap, and at the end of 2019 its `UnsecuredDebt` was its `SeniorNotes`, tagged
-twice. T-Mobile tags its long-term debt under a dimension the `companyfacts`
-API does not return (§2.6). Both stop rather than print a fragment.
+materially short the run refuses. Digital Realty's earlier dates do, and so does
+Cablevision at the end of 2009, with 4,939mm of bank loans beside the 204mm the ladders
+read. So does T-Mobile, which tags its long-term debt under a dimension the
+`companyfacts` API does not return (§2.6). Each stops rather than print a fragment.
 
 What that is worth across the committed census: 82 filers report a material
 long-term debt line or a debt total, and the ladders reach 81 of them. Counting
 any material debt line, current borrowings included, they reach 82 of 83. The
-one they miss is Digital Realty, and it refuses. Microsoft's 66,594mm of finance
-leases, reported only under the combined concept, had been reading as zero. No
-count for the ladders before the fix is quoted, because the census was recorded
-against today's ladders and no committed fixture holds the old ones.
+one they miss is Digital Realty, whose debt is read by kind as above. Microsoft's
+66,594mm of finance leases, reported only under the combined concept, had been
+reading as zero. No count for the ladders before the fix is quoted, because the
+census was recorded against today's ladders and no committed fixture holds the
+old ones.
 
 `tests/test_tags.py` is the guard against it recurring. It holds a committed
 census of which concepts the seed universe still reports, recorded per concept
@@ -798,6 +854,17 @@ and it is consistent with the earnings figures in every multiple built on it.
 It is also an average over a past window, so a company issuing steadily ends
 that window above its own average, and it reflects the awards outstanding
 across the window rather than the ones outstanding now.
+
+The balance sheet is not an average. Salesforce borrowed to buy its own shares in early
+2026. At July its bridge held the debt, and 8% of its 896.0mm shares were ones it no
+longer had. So the bridge compares the year's basic average with that of the latest
+quarter alone, which a 10-K does not give and the year less nine months does.
+Where they are 3% of the count apart or more, as they are in one trailing year in ten,
+it says which way equity value leans and by how much. The count itself is left as it is.
+Tried at six dates, the number of shares on the filing's cover was on the side of the
+average this says in 677 of 725 trailing years, and in 73 of the 75 that are 3% or more
+apart. A merger says it of its target at any distance, and calls the price a floor only
+where the count has not been falling. The cover's was below the average at 279 of 754.
 
 **A treasury-stock count at today's price** answers the second, and is what a
 live model uses for a point-in-time equity value. `dilution.method:
@@ -1180,6 +1247,15 @@ coverage reads 1.4x, which maps to a speculative rating. Its actual default risk
 is negligible. The saving grace is that the debt weight is near zero, so the
 number barely reaches the WACC, and the output says as much. For a company with
 meaningful debt *and* net cash, override the rate.
+
+Shareholders are paid after lenders, so equity should cost more than debt. The two are
+estimated apart, one from how the share price moves with the index and the other from
+interest coverage, and nothing makes them agree. Lumen's equity comes out at 5.05% and
+its debt at 22.80%. Where equity is the cheaper the output says so and changes neither,
+because the filings do not say which is wrong. A beta that is too low makes the WACC too
+low, and a rating that is too harsh makes it too high. The yield on the company's bonds
+would tell them apart. At the bottom of the table some of the gap is real: the spread
+there is what a lender is promised, and part of it pays for defaults.
 
 ### 5.5 Weights
 

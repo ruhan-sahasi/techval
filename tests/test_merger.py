@@ -2422,9 +2422,8 @@ def test_notes_carried_as_debt_for_want_of_a_strike_name_the_setting_for_it(hand
 
 
 def test_a_clause_that_opens_a_sentence_is_set_off(hand_case):
-    """Without the comma, three of these misread on the way through: "forces
-    the repayment that is a cost of the deal", "part of the price the two
-    diverge" and "every quarter the average understates"."""
+    """Without the comma, two of these misread on the way through: "forces the
+    repayment that is a cost of the deal" and "part of the price the two diverge"."""
     _, a, acq, tgt = hand_case
     acq = replace(acq, convertible_debt=300.0)
     tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
@@ -2436,9 +2435,37 @@ def test_a_clause_that_opens_a_sentence_is_set_off(hand_case):
         "forma net debt is overstated by up to that amount.",
         "forces the repayment, that is a cost of the deal;",
         "Where cash funds part of the price, the two diverge,",
-        "For a company still issuing equity every quarter, the average understates",
     ):
         assert clause in said, clause
+
+
+def _target_shares_note(hand_case, **counts) -> str:
+    _, a, acq, tgt = hand_case
+    notes = _rerun(acq, replace(tgt, **counts), a).notes
+    (said,) = [n for n in notes if n.startswith("Target shares are")]
+    return said
+
+
+def test_the_price_is_called_a_floor_only_where_the_count_is_not_falling(hand_case):
+    """It was called one for every target. In 279 of 754 trailing years of real filers
+    the count on the cover is below the average the price is struck on."""
+    settled = "and after any convertible settles."
+    assert _target_shares_note(hand_case).endswith(settled)
+
+    rising = _target_shares_note(hand_case, latest_basic_shares=104.0)
+    assert rising.endswith(
+        f"{settled} TGT's basic count averaged 100.0mm over the year and 104.0mm in "
+        "its latest quarter, so the equity purchase price here is a floor, not a bid."
+    )
+    level = _target_shares_note(hand_case, latest_basic_shares=100.0)
+    assert level.endswith("is a floor, not a bid.")
+
+    falling = _target_shares_note(hand_case, latest_basic_shares=92.0)
+    assert falling.endswith(
+        f"{settled} TGT's basic count averaged 100.0mm over the year and 92.0mm in "
+        "its latest quarter, which pulls the other way: on that count the equity "
+        "purchase price here would be about 8.0% lower."
+    )
 
 
 def test_a_modifier_of_several_words_is_hyphenated(hand_case):

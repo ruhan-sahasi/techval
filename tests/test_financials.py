@@ -30,7 +30,9 @@ from techval.financials import (
     _ebit,
     _gross_profit,
     _interest_expense,
+    _latest_basic_shares,
     _net_income_to_common,
+    _pretax_income,
     _run_controls,
     build_financials,
     earlier_depreciation,
@@ -522,6 +524,44 @@ def test_a_diluted_count_below_the_basic_one_is_rebuilt():
     assert fin.as_of == date(2025, 4, 30)
     assert fin.diluted_shares == pytest.approx(fin.basic_shares) == pytest.approx(984.92, abs=0.005)
     assert any("gave 977.25mm, outside the 984.92mm to " in w for w in fin.warnings)
+
+
+# Basic shares in millions, as filed.
+BASIC_COUNTS = {
+    "Salesforce to July 2026, whose 10-Q gives the quarter": (
+        [
+            ("2025-02-01", "2025-07-31", 958.0),
+            ("2025-02-01", "2026-01-31", 950.0),
+            ("2026-02-01", "2026-07-31", 844.0),
+            ("2026-05-01", "2026-07-31", 820.0),
+        ],
+        820.0,
+    ),
+    "Palo Alto to July 2026, whose 10-K gives the year alone": (
+        [("2025-08-01", "2026-04-30", 729.0), ("2025-08-01", "2026-07-31", 749.0)],
+        (749.0 * 365 - 729.0 * 273) / 92,
+    ),
+    "a year with no quarter to be had from it": (
+        [("2025-08-01", "2026-07-31", 749.0)],
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", BASIC_COUNTS)
+def test_the_latest_quarters_own_share_count_is_read(case):
+    rows, quarter = BASIC_COUNTS[case]
+    tag = "WeightedAverageNumberOfSharesOutstandingBasic"
+    read = _reader({tag: [(a, b, n * 1e6) for a, b, n in rows]}, date(2026, 7, 31))
+    assert _latest_basic_shares(read) == (quarter and pytest.approx(quarter))
+
+
+def test_the_statements_carry_the_latest_quarters_share_count(ddog):
+    """Datadog's basic count is 3.9mm above the average its year is struck on."""
+    assert ddog.basic_shares == pytest.approx(352.33, abs=0.005)
+    assert ddog.latest_basic_shares == pytest.approx(356.253)
+    assert ddog.count_drift == pytest.approx((356.253 - 352.33) / 366.9, abs=1e-4)
+    assert replace(ddog, latest_basic_shares=None).count_drift is None
 
 
 def test_a_diluted_count_the_filed_periods_support_is_kept(ddog):
@@ -1612,19 +1652,299 @@ def test_a_finance_lease_reported_only_as_a_total_is_not_read_as_zero():
     assert fin.finance_lease_liability == pytest.approx(66_594.0)
 
 
+@pytest.mark.parametrize(
+    ("balances", "debt"),
+    [
+        (
+            {"UnsecuredLongTermDebt": 6_253.212, "UnsecuredDebtCurrent": 516.663},
+            6_769.875,
+        ),
+        (
+            {"LongTermNotesPayable": 14_780, "NotesAndLoansPayableCurrent": 2_255},
+            17_035,
+        ),
+        ({"ShortTermBankLoansAndNotesPayable": 1_089}, 1_089),
+        ({"LinesOfCreditCurrent": 7.363, "LineOfCredit": 138.375}, 138.375),
+    ],
+    ids=[
+        "Analog Devices 2021",
+        "Oracle 2010",
+        "Qualcomm 2010",
+        "Syntel 2013, a credit line and the part of it due",
+    ],
+)
+def test_debt_is_read_under_each_name_filers_have_given_it(balances, debt):
+    """Qualcomm's was read as none at all, and Analog Devices' without the part due."""
+    assert _statements_with_debt(balances).straight_debt == pytest.approx(debt)
+
+
+def test_none_of_one_kind_of_debt_is_not_none_of_the_others():
+    """Cadence had drawn nothing on its credit line at the end of 2023, and that was
+    read as nothing due within the year. It had 349.3mm of notes to repay.
+    """
+    fin = _statements_with_debt(
+        {
+            "LinesOfCreditCurrent": 0.0,
+            "UnsecuredDebtCurrent": 349.285,
+            "UnsecuredLongTermDebt": 299.771,
+        }
+    )
+    assert fin.straight_debt == pytest.approx(649.056)
+    assert fin.current_financing == pytest.approx(349.285)
+
+
+def test_a_credit_line_is_not_added_to_the_line_that_holds_it():
+    """Rocket Fuel's was 71.5mm before costs in March 2017, and 70.9mm on its balance
+    sheet as debt due within the year.
+    """
+    fin = _statements_with_debt({"DebtCurrent": 70.915, "LineOfCredit": 71.5})
+    assert fin.straight_debt == pytest.approx(70.915)
+
+
+@pytest.mark.parametrize(
+    ("balances", "seen"),
+    [
+        ({"UnsecuredDebt": 8_973.190, "SecuredDebt": 104.934}, "UnsecuredDebt"),
+        (
+            {"SecuredLongTermDebt": 204.4, "LongTermLoansFromBank": 4_938.8},
+            "LongTermLoansFromBank",
+        ),
+        (
+            {"LongTermDebtNoncurrent": 85.6, "ConvertibleNotesPayable": 1_696.3},
+            "ConvertibleNotesPayable",
+        ),
+        ({"LongTermDebt": 5.9, "LineOfCredit": 227.0}, "LineOfCredit"),
+    ],
+    ids=["Digital Realty 2019", "Cablevision 2009", "Super Micro 2024", "Cypress 2014"],
+)
+def test_debt_the_ladders_do_not_reach_is_refused(balances, seen):
+    """Digital Realty owed 9,078mm on these two lines and was read as owing nothing."""
+    with pytest.raises(MissingDataError, match=seen):
+        _statements_with_debt(balances)
+
+
+# Digital Realty's liabilities as filed, in millions, its borrowings first. It splits
+# none of them into current and not, and gives no total of the borrowings.
+UNSPLIT_SHEETS = {
+    "March 2026": {
+        "SeniorNotes": 16_013.977,
+        "UnsecuredDebt": 432.450,
+        "SecuredDebt": 842.245,
+        "LineOfCredit": 707.961,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 2_419.888,
+        "DeferredIncomeTaxLiabilitiesNet": 1_093.955,
+        "OperatingLeaseLiability": 1_218.509,
+        "SecurityDepositLiability": 733.974,
+        "Liabilities": 23_462.959,
+    },
+    "December 2023, with a dividend declared and a building being sold": {
+        "SeniorNotes": 13_422.342,
+        "UnsecuredDebt": 1_560.305,
+        "SecuredDebt": 630.973,
+        "LineOfCredit": 1_812.287,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 2_168.984,
+        "DeferredIncomeTaxLiabilitiesNet": 1_151.096,
+        "DividendsPayableCurrentAndNoncurrent": 387.988,
+        "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation": 39.001,
+        "OperatingLeaseLiability": 1_542.094,
+        "SecurityDepositLiability": 401.867,
+        "Liabilities": 23_116.937,
+    },
+}
+
+# The same company's, where the kinds with a tag are not its debt.
+SHORT_SHEETS = {
+    "September 2018, the credit line under a name of its own": {
+        "UnsecuredDebt": 7_130.541,
+        "SecuredDebt": 106.072,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 1_059.355,
+        "SecurityDepositLiability": 233.667,
+        "Liabilities": 10_681.095,
+    },
+    "December 2019, the senior notes tagged twice": {
+        "SeniorNotes": 8_973.190,
+        "UnsecuredDebt": 8_973.190,
+        "SecuredDebt": 104.934,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 1_007.761,
+        "DeferredIncomeTaxLiabilitiesNet": 147.381,
+        "DividendsPayableCurrentAndNoncurrent": 234.620,
+        "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation": 2.700,
+        "OperatingLeaseLiability": 693.539,
+        "SecurityDepositLiability": 208.724,
+        "Liabilities": 12_418.566,
+    },
+}
+
+
+@pytest.mark.parametrize("sheet", UNSPLIT_SHEETS)
+def test_debt_with_no_total_is_its_kinds_where_liabilities_add_up_with_them(sheet):
+    """Every command refused Digital Realty."""
+    filed = UNSPLIT_SHEETS[sheet]
+    fin = _statements_with_debt(filed)
+    kinds = ["SeniorNotes", "UnsecuredDebt", "SecuredDebt", "LineOfCredit"]
+    assert fin.straight_debt == pytest.approx(sum(filed[kind] for kind in kinds))
+    assert fin.debt_basis == " + ".join(kinds)
+    assert fin.current_financing is None
+
+
+@pytest.mark.parametrize("sheet", SHORT_SHEETS)
+def test_kinds_of_debt_liabilities_do_not_add_up_with_are_refused(sheet):
+    with pytest.raises(MissingDataError, match="straight debt"):
+        _statements_with_debt(SHORT_SHEETS[sheet])
+
+
+# Long-term debt on more than one line of the balance sheet, and the liabilities it has
+# to add up with, as filed and in millions. The figure after each is all the filer owed
+# but convertible notes.
+OWN_LINE_SHEETS = {
+    "Cumulus 2017, senior notes beside its loan": (
+        {
+            "LongTermDebtNoncurrent": 1_705.560,
+            "LongTermDebtCurrent": 0.0,
+            "SeniorLongTermNotes": 605.665,
+            "DeferredTaxLiabilitiesNoncurrent": 393.939,
+            "OtherLiabilitiesNoncurrent": 27.235,
+            "LiabilitiesCurrent": 100.166,
+            "Liabilities": 2_832.565,
+        },
+        2_311.225,
+    ),
+    "Iridium 2018, senior notes beside a credit line tagged twice": (
+        {
+            "LongTermDebt": 1_505.948,
+            "LongTermLineOfCredit": 1_505.948,
+            "LongTermDebtCurrent": 180.0,
+            "SeniorLongTermNotes": 350.531,
+            "DeferredTaxLiabilitiesNoncurrent": 259.248,
+            "DeferredRevenueNoncurrent": 61.892,
+            "OtherLiabilitiesNoncurrent": 4.134,
+            "LiabilitiesCurrent": 325.151,
+            "Liabilities": 2_506.904,
+        },
+        2_036.479,
+    ),
+    "Salesforce 2017, two loans of nearly one size and a third": (
+        {
+            "SecuredLongTermDebt": 198.268,
+            "LongTermLineOfCredit": 196.542,
+            "LongTermLoansFromBank": 497.221,
+            "ConvertibleLongTermNotesPayable": 1_116.360,
+            "DeferredRevenueNoncurrent": 37.113,
+            "OtherLiabilitiesNoncurrent": 780.939,
+            "LiabilitiesCurrent": 7_258.353,
+            "Liabilities": 10_084.796,
+        },
+        892.031,
+    ),
+}
+
+# The same names for debt that the line read already holds.
+ONE_LINE_SHEETS = {
+    "Equinix 2025, a total": (
+        {
+            "LongTermDebt": 15_887.0,
+            "SeniorLongTermNotes": 13_898.0,
+            "LongTermLoansPayable": 662.0,
+            "FinanceLeaseLiabilityNoncurrent": 2_155.0,
+            "OperatingLeaseLiabilityNoncurrent": 1_380.0,
+            "ContractWithCustomerLiabilityNoncurrent": 158.0,
+            "OtherLiabilitiesNoncurrent": 744.0,
+            "LiabilitiesCurrent": 3_327.0,
+            "Liabilities": 22_166.0,
+        },
+        15_887.0,
+    ),
+    "Cumulus 2023, a line and its two parts": (
+        {
+            "LongTermDebtNoncurrent": 672.424,
+            "SecuredLongTermDebt": 328.287,
+            "OtherLongTermDebtNoncurrent": 344.137,
+            "DeferredIncomeTaxLiabilitiesNet": 12.325,
+            "FinanceLeaseLiabilityNoncurrent": 2.168,
+            "OperatingLeaseLiabilityNoncurrent": 113.141,
+            "OtherLiabilitiesNoncurrent": 6.200,
+            "LiabilitiesCurrent": 143.739,
+            "Liabilities": 1_153.719,
+        },
+        672.424,
+    ),
+}
+
+CABLEVISION_2015 = {
+    "LongTermDebt": 5_860.642,
+    "LongTermLoansFromBank": 1_958.166,
+    "SecuredLongTermDebt": 774.703,
+    "CapitalLeaseObligationsNoncurrent": 25.616,
+    "DeferredRevenueNoncurrent": 4.244,
+    "DeferredTaxLiabilitiesNoncurrent": 704.835,
+    "LiabilityForUncertainTaxPositionsNoncurrent": 3.490,
+    "OtherLiabilitiesNoncurrent": 161.524,
+    "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent": 99.228,
+    "LiabilitiesCurrent": 2_188.642,
+    "Liabilities": 11_778.877,
+}
+
+
+@pytest.mark.parametrize("sheet", OWN_LINE_SHEETS)
+def test_long_term_debt_on_a_line_of_its_own_is_counted(sheet):
+    filed, debt = OWN_LINE_SHEETS[sheet]
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(debt)
+    assert fin.convertible_debt == filed.get("ConvertibleLongTermNotesPayable", 0.0)
+
+
+@pytest.mark.parametrize("sheet", ONE_LINE_SHEETS)
+def test_long_term_debt_the_line_read_holds_is_not_counted_again(sheet):
+    filed, debt = ONE_LINE_SHEETS[sheet]
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(debt)
+    assert not [w for w in fin.warnings if "line of its own" in w]
+
+
+def test_long_term_debt_that_may_be_on_its_own_line_is_named():
+    """Cablevision's bank loans and secured debt at the end of 2015. The liabilities
+    have room for each and miss adding up with both by a note of 1.3mm.
+    """
+    fin = _statements_with_debt(CABLEVISION_2015)
+    assert fin.straight_debt == pytest.approx(5_860.642)
+    (note,) = [w for w in fin.warnings if "line of its own" in w]
+    assert "LongTermLoansFromBank 1,958.2mm and SecuredLongTermDebt 774.7mm" in note
+
+
+def test_what_is_owed_to_an_affiliate_is_named_beside_the_debt():
+    """T-Mobile owed Deutsche Telekom 4,716mm at the end of 2020 and nothing said so. It
+    gives a total for its long-term liabilities and none for all of them.
+    """
+    fin = _statements_with_debt(
+        {
+            "LongTermDebtNoncurrent": 61_830.0,
+            "LongTermDebtCurrent": 4_579.0,
+            "DueToAffiliateNoncurrent": 4_716.0,
+            "DeferredIncomeTaxLiabilitiesNet": 9_966.0,
+            "FinanceLeaseLiabilityNoncurrent": 1_444.0,
+            "OperatingLeaseLiabilityNoncurrent": 26_719.0,
+            "OtherLiabilitiesNoncurrent": 5_412.0,
+            "LiabilitiesCurrent": 21_703.0,
+            "LiabilitiesNoncurrent": 113_115.0,
+        }
+    )
+    assert fin.straight_debt == pytest.approx(66_409.0)
+    (note,) = [w for w in fin.warnings if "line of its own" in w]
+    assert note.startswith("DueToAffiliateNoncurrent 4,716.0mm is filed at")
+    assert "7,744.0mm of the long-term liabilities is under no other name" in note
+
+
 # --------------------------------------------------------------------------- #
 # the debt control
 # --------------------------------------------------------------------------- #
 
 
 def test_debt_outside_every_ladder_refuses_rather_than_reading_zero():
-    """Digital Realty's shape: a real debt stack no single tag adds up.
+    """16,014mm of SeniorNotes, no total concept of any kind and no total of the
+    liabilities to test them by.
 
-    16,014mm of SeniorNotes and 842mm of SecuredDebt, with no total concept of
-    any kind. Summing instrument classes assumes they do not overlap, which
-    nothing in the fact set establishes, so the engine refuses and names what it
-    can see. An enterprise value of equity less cash would have been the
-    alternative.
+    There may be other debt beside them, so the engine refuses and names what it can
+    see. An enterprise value of equity less cash would have been the alternative.
     """
     facts = _facts_with_debt({"SeniorNotes": [("2026-06-30", 16_014e6)]})
     with pytest.raises(MissingDataError) as exc:
@@ -2189,6 +2509,109 @@ def test_pre_tax_income_is_read_across_its_two_tags():
         current: [("2021-02-01", "2021-10-31", 7076e6)],
     }
     assert _read_pretax(filed, date(2021, 10, 31)) == pytest.approx(8546.0)
+
+
+# As filed. Both now tag pre-tax income in their 10-Ks alone, PayPal since 2019 and ON
+# since 2023, which leaves no trailing year between them.
+NO_PRETAX_TAG = {
+    "PayPal to March 2026": (
+        {
+            "NetIncomeLoss": [
+                ("2025-01-01", "2025-03-31", 1287e6),
+                ("2025-01-01", "2025-12-31", 5233e6),
+                ("2026-01-01", "2026-03-31", 1113e6),
+            ],
+            "IncomeTaxExpenseBenefit": [
+                ("2025-01-01", "2025-03-31", 316e6),
+                ("2025-01-01", "2025-12-31", 1059e6),
+                ("2026-01-01", "2026-03-31", 280e6),
+            ],
+        },
+        date(2026, 3, 31),
+        5059.0 + 1023.0,
+    ),
+    "ON to July 2026, the minority's share of the income in it": (
+        {
+            "NetIncomeLoss": [
+                ("2025-01-01", "2025-07-04", -315.8e6),
+                ("2025-01-01", "2025-12-31", 121.0e6),
+                ("2026-01-01", "2026-07-03", 193.4e6),
+            ],
+            "ProfitLoss": [
+                ("2025-01-01", "2025-07-04", -313.5e6),
+                ("2025-01-01", "2025-12-31", 123.6e6),
+                ("2026-01-01", "2026-07-03", 194.6e6),
+            ],
+            "IncomeTaxExpenseBenefit": [
+                ("2025-01-01", "2025-07-04", -45.3e6),
+                ("2025-01-01", "2025-12-31", 7.7e6),
+                ("2026-01-01", "2026-07-03", 31.7e6),
+            ],
+        },
+        date(2026, 7, 3),
+        631.7 + 84.7,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", NO_PRETAX_TAG)
+def test_pre_tax_income_no_tag_gives_is_net_income_before_the_tax_on_it(case):
+    filed, as_of, pretax = NO_PRETAX_TAG[case]
+    read = _reader(filed, as_of)
+    assert _pretax_income(read) == pytest.approx(pretax)
+    assert read.provenance["pre-tax income"].method.startswith("derived: net income")
+
+
+def test_pre_tax_income_filed_is_not_built_up(ddog):
+    assert ddog.provenance["pre-tax income"].tag in tags.PRETAX_INCOME
+
+
+def test_net_income_with_a_business_sold_in_it_gives_no_pre_tax_income():
+    """Silicon Labs made 2,184mm of its income to October 2021 from one it sold.
+
+    The tax it files is on what it kept, so the two do not go together.
+    """
+    filed = {
+        "ProfitLoss": [
+            ("2019-12-29", "2020-10-03", 3.583e6),
+            ("2019-12-29", "2021-01-02", 12.531e6),
+            ("2021-01-03", "2021-10-02", 2120.497e6),
+        ],
+        "IncomeTaxExpenseBenefit": [
+            ("2019-12-29", "2020-10-03", -11.9e6),
+            ("2019-12-29", "2021-01-02", 2.77e6),
+            ("2021-01-03", "2021-10-02", 12.543e6),
+        ],
+    }
+    as_of = date(2021, 10, 2)
+    assert _pretax_income(_reader(filed, as_of)) == pytest.approx(2156.658)
+    filed["IncomeLossFromDiscontinuedOperationsNetOfTax"] = [
+        ("2021-01-03", "2021-10-02", 2183.884e6)
+    ]
+    assert _pretax_income(_reader(filed, as_of)) is None
+
+
+def test_a_minority_whose_income_is_not_filed_leaves_no_pre_tax_income():
+    """Oracle's 10-Q to August 2021 gives its own net income, not the whole company's.
+
+    Others held 411mm of the group, and the filing does not say what they earned.
+    """
+    filed = {
+        "NetIncomeLoss": [
+            ("2020-06-01", "2020-08-31", 2251e6),
+            ("2020-06-01", "2021-05-31", 13746e6),
+            ("2021-06-01", "2021-08-31", 2457e6),
+        ],
+        "IncomeTaxExpenseBenefit": [
+            ("2020-06-01", "2020-08-31", 344e6),
+            ("2020-06-01", "2021-05-31", -747e6),
+            ("2021-06-01", "2021-08-31", 224e6),
+        ],
+    }
+    as_of = date(2021, 8, 31)
+    held = {"MinorityInterest": ("2021-08-31", 411e6)}
+    assert _pretax_income(_reader(filed, as_of, held)) is None
+    assert _pretax_income(_reader(filed, as_of)) == pytest.approx(13952.0 - 867.0)
 
 
 def test_a_filer_with_no_operating_income_tag_gets_ebit_from_pre_tax_income():
@@ -2949,6 +3372,23 @@ def test_capital_spending_is_read_across_a_change_of_tag():
         "PaymentsToAcquireProductiveAssets then "
         "PaymentsToAcquirePropertyPlantAndEquipment"
     )
+
+
+def test_what_a_property_company_builds_is_its_capital_spending():
+    """Digital Realty has had it under this tag since 2009, and none of the others."""
+    value, source = _capital_spending(
+        {
+            "PaymentsToDevelopRealEstateAssets": [
+                ("2025-01-01", "2025-03-31", 787.303e6),
+                ("2025-01-01", "2025-12-31", 3_181.179e6),
+                ("2026-01-01", "2026-03-31", 870.038e6),
+            ]
+        },
+        date(2026, 3, 31),
+    )
+    assert value == pytest.approx(3_263.914)
+    assert source.tag == "PaymentsToDevelopRealEstateAssets"
+    assert source.note is None
 
 
 def test_other_productive_assets_are_capital_spending_where_nothing_else_is_filed():

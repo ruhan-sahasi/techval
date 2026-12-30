@@ -130,6 +130,15 @@ PRETAX_BEFORE_INVESTEES = _PRETAX_TAGS[1]
 
 TAX_EXPENSE = ["IncomeTaxExpenseBenefit"]
 
+# The whole company's income, which that tax is on, and then the parent's part of it.
+WHOLE_INCOME = ["ProfitLoss", "NetIncomeLoss"]
+
+# After a tax of its own, which is not in that line.
+DISCONTINUED = [
+    "IncomeLossFromDiscontinuedOperationsNetOfTax",
+    "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
+]
+
 _INTEREST_EXPENSE_TAGS = (
     "InterestExpenseDebt",
     "InterestExpense",
@@ -265,6 +274,7 @@ CAPEX = [
         "PaymentsToAcquireProductiveAssets",
     ),
     "PaymentsForCapitalImprovements",
+    "PaymentsToDevelopRealEstateAssets",  # all of Digital Realty's
 ]
 
 # Read only where nothing above covers the year: the whole line at Verizon, Workday
@@ -477,6 +487,10 @@ DEBT_COMBINED = [
     "LongTermDebt",
 ]
 
+# All that is drawn on a credit line, and the part of it due within the year.
+CREDIT_LINE = ["LineOfCredit"]
+CREDIT_LINE_DUE = "LinesOfCreditCurrent"
+
 # Consulted when neither a line nor a total above resolves. The filer has put
 # each kind of borrowing on its balance sheet under the kind's own name. TTEC's
 # long-term debt is LongTermLineOfCredit and nothing else, 855mm at 2026-06-30;
@@ -511,7 +525,44 @@ DEBT_CURRENT_BY_KIND = [
         "LoansPayableCurrent",  # 1 filer
         "OtherLongTermDebtCurrent",  # 1 filer
     ),
+    "NotesAndLoansPayableCurrent",  # 1 filer, and Oracle and HP in 2010
 ]
+
+# Consulted last, for a valuation dated when they were in use. No filer has a balance
+# under either now, so they are kept out of the ladder above, where a name going quiet
+# is a sign that its filers have moved to another.
+DEBT_CURRENT_PAST = ["UnsecuredDebtCurrent", "ShortTermBankLoansAndNotesPayable"]
+
+# Names for long-term debt that can be on a line of its own beside the one read above.
+# They can as well be a part of that line or a second name for it, so one is counted
+# only where the liabilities add up with it. See ``financials._with_own_lines``.
+DEBT_ON_ITS_OWN_LINE = (
+    "SeniorLongTermNotes",
+    "LongTermLineOfCredit",
+    "LongTermLoansPayable",
+    "LongTermLoansFromBank",
+    "SecuredLongTermDebt",
+    "OtherLongTermDebtNoncurrent",
+)
+
+# T-Mobile's debt to its parent, 14,586mm at the end of 2017. The name does not say that
+# it was borrowed, so it is never added to the debt, only named beside it.
+OWED_TO_AFFILIATES = ("DueToAffiliateNoncurrent",)
+
+# A property company does not split its balance sheet into current and not. Digital
+# Realty's has a line for each kind of borrowing and no total. At other filers the first
+# two of these are totals and a credit line is a part of one, so they are the debt only
+# where they are what the other lines below leave of the liabilities.
+UNSPLIT_DEBT = [Kinds("SeniorNotes", "UnsecuredDebt", "SecuredDebt", "LineOfCredit")]
+
+UNSPLIT_LIABILITY_LINES = (
+    "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent",
+    "DeferredIncomeTaxLiabilitiesNet",
+    "DividendsPayableCurrentAndNoncurrent",
+    "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation",
+    "OperatingLeaseLiability",
+    "SecurityDepositLiability",
+)
 
 # Concepts whose NAME says "debt and capital lease obligations". A figure read off
 # one of them already contains the finance leases the lease ladders would add a
@@ -604,6 +655,16 @@ CURRENT_LIABILITY_LINES_OR_PARTS = [
     ("LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",),
 ]
 
+NONCURRENT_LIABILITY_LINES_OR_PARTS = [
+    ("OtherLiabilitiesNoncurrent",),
+    ("ContractWithCustomerLiabilityNoncurrent", "DeferredRevenueNoncurrent"),
+    ("DeferredTaxLiabilitiesNoncurrent", "DeferredIncomeTaxLiabilitiesNet"),
+    ("AccruedIncomeTaxesNoncurrent", "LiabilityForUncertainTaxPositionsNoncurrent"),
+    ("OperatingLeaseLiabilityNoncurrent",),
+    ("FinanceLeaseLiabilityNoncurrent", "CapitalLeaseObligationsNoncurrent"),
+    ("PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",),
+]
+
 # The non-current line of a filer that calls its bonds notes.
 NOTES_NONCURRENT = ["LongTermNotesPayable"]
 
@@ -659,7 +720,11 @@ DEBT_CROSSCHECK = DEBT_TOTALS + [
     "LongTermDebtAndCapitalLeaseObligations",
     "SeniorNotes",
     "SecuredDebt",
+    "UnsecuredDebt",
     "ConvertibleDebt",
+    "ConvertibleNotesPayable",
+    "LineOfCredit",
+    "LongTermLoansFromBank",
 ]
 
 CONVERTIBLE_NONCURRENT = [
@@ -745,6 +810,7 @@ PREFERRED_OUTSIDE_EQUITY = [
 CURRENT_ASSETS = ["AssetsCurrent"]
 CURRENT_LIABILITIES = ["LiabilitiesCurrent"]
 LIABILITIES = ["Liabilities"]
+NONCURRENT_LIABILITIES = ["LiabilitiesNoncurrent"]
 
 # What a filer in Chapter 11 owes from before it went in, and the debt in it.
 LIABILITIES_FROZEN = ["LiabilitiesSubjectToCompromise"]
@@ -799,6 +865,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "the same split, for securities outside current assets. Apple's 207,944mm "
         "at the end of 2017 is under it alone"
     ),
+    "ConvertibleNotesPayable": (
+        "Super Micro's name for the 1,696mm it had just borrowed at 2024-03-31. It is "
+        "in no line the ladders read, and without it that debt goes unseen"
+    ),
     "CostMethodInvestments": (
         "shares with no quoted price, until ASU 2016-01 gave them a measure of their "
         "own. Cisco's 978mm in July 2018 is under it alone"
@@ -811,10 +881,31 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "a line of current assets until ASU 2015-17 made all deferred tax "
         "non-current. Without it current assets before 2018 do not add up"
     ),
+    "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation": (
+        "filed only while something is being sold. Without Digital Realty's 39.0mm "
+        "its liabilities at the end of 2023 do not add up with its debt"
+    ),
+    "DeferredTaxLiabilitiesNoncurrent": (
+        "the deferred tax line until filers moved to DeferredIncomeTaxLiabilitiesNet, "
+        "last used in the universe in 2021. The liabilities of Cumulus in 2017 and of "
+        "Iridium in 2018 do not add up with their debt without it"
+    ),
+    "DueToAffiliateNoncurrent": (
+        "T-Mobile's debt to Deutsche Telekom until 2023, which no other line of its "
+        "balance sheet holds"
+    ),
+    "LongTermLoansFromBank": (
+        "4,939mm of Cablevision's debt at the end of 2009, when its senior notes had "
+        "no tag. It shows that the 204mm the ladders read is not all of it"
+    ),
     "SalesRevenueNet": (
         "the pre-ASC-606 top line, last used in the universe at 2018-12-31. A "
         "run dated before the 2019 adoption resolves revenue on this and on "
         "nothing else"
+    ),
+    "ShortTermBankLoansAndNotesPayable": (
+        "about 1,000mm of bank loans that Qualcomm had from 2010 to 2012, the only "
+        "debt it had"
     ),
     "SalesRevenueServicesNet": (
         "the pre-ASC-606 services top line, same 2018 cutover, and the tag a "
@@ -831,6 +922,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     ),
     "CapitalLeaseObligationsCurrent": "the current half of the same 2019 rename",
     "CapitalLeaseObligationsNoncurrent": "the non-current half of the same rename",
+    "UnsecuredDebtCurrent": (
+        "what Analog Devices had due within a year until 2021, 517mm that October, and "
+        "Cadence until 2024"
+    ),
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted": (
         "the one share count of a filer with a net loss, for both basic and "
         "diluted. 31 of the universe have used it, HubSpot last, in 2022, and 23 "
@@ -878,7 +973,7 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "it by"
     ),
     "PaymentsForCapitalImprovements": (
-        "the last rung of the capex ladder, and the one a filer with no "
+        "the rung of the capex ladder that a filer with no "
         "PaymentsToAcquirePropertyPlantAndEquipment line falls back to"
     ),
 }

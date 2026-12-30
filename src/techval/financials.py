@@ -97,6 +97,10 @@ class Financials:
     # control keeps comparing like with like.
     valuation_shares: float | None = None
 
+    # The basic average over the last quarter alone. The two above are averages over
+    # the year, and the balance sheet is at its end.
+    latest_basic_shares: float | None = None
+
     # The finance lease liability that is already inside ``straight_debt``,
     # because the filer tags its debt line with a concept whose name is "debt and
     # capital lease obligations". It is reported here and excluded from
@@ -275,6 +279,18 @@ class Financials:
         used and what the other would have given.
         """
         return self.valuation_shares or self.diluted_shares
+
+    @property
+    def count_drift(self) -> float | None:
+        """How far the latest quarter's basic count is from the year's average.
+
+        A share of the diluted count, so of any equity value struck on it. Tried at
+        six dates, the count on the filing's cover was on the side of the average
+        this says in 677 of 725 trailing years.
+        """
+        if self.latest_basic_shares is None or self.basic_shares is None:
+            return None
+        return (self.latest_basic_shares - self.basic_shares) / self.diluted_shares
 
     def provenance_rows(self) -> list[dict[str, str]]:
         return [p.as_row() for p in self.provenance.values()]
@@ -621,6 +637,30 @@ def _holds_current_maturities(read: _Reader, debt: float, current: float) -> boo
     return debt > owed - due - (read.filed(tags.LIABILITIES_FROZEN) or 0.0)
 
 
+def _unsplit_debt(read: _Reader) -> float:
+    """The debt of a filer that gives it by kind and not by when it falls due, or zero.
+
+    A credit line with no other kind beside it is all of it. Syntel had drawn 138.4mm
+    at the end of 2013, and only the 7.4mm due within the year has a line of its own.
+
+    Otherwise the kinds are added where they are what the other liabilities leave.
+    Digital Realty files 16,014.0mm of senior notes, 432.5mm of term loans, 842.2mm of
+    secured debt and 708.0mm on its credit line at 2026-03-31, and no total. They come
+    to 17,996.6mm, and so does all it owes less its other lines. That is so at its 22
+    quarter ends since December 2020, though two 10-Ks left the credit line to the next
+    10-Q, and at none of the 41 before. The line then had a name of its own.
+    """
+    kinds = read.filed(tags.UNSPLIT_DEBT)
+    if not kinds:
+        return 0.0
+    if kinds != read.filed(tags.CREDIT_LINE):
+        owed = read.filed(tags.LIABILITIES)
+        other = sum(read.filed([tag]) or 0.0 for tag in tags.UNSPLIT_LIABILITY_LINES)
+        if owed is None or abs(owed - other - kinds) > 1e-3 * owed:
+            return 0.0
+    return read.balance("total debt", tags.UNSPLIT_DEBT)
+
+
 def _straight_debt(read: _Reader) -> _DebtLadder:
     """Borrowings, from the balance-sheet split, or a combined tag if that is all.
 
@@ -648,9 +688,12 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     answer whenever it is larger, and it is taken INSTEAD of the split rather
     than added to it, so the overlap can never be counted twice.
 
-    *A leg still missing after that* is looked for by kind. TTEC tags its
-    borrowings as a line of credit and Cadence as unsecured debt, neither with a
+    *A leg still missing after that*, or filed as zero, is looked for by kind. TTEC tags
+    its borrowings as a line of credit and Cadence as unsecured debt, neither with a
     total, and both read as though they had none.
+
+    *No long-term leg after that either* is a filer that gives its debt by kind and not
+    by when it falls due. See ``_unsplit_debt``.
 
     Nothing here fabricates the missing leg. A filer that reports no debt concept
     at all still resolves zero, which for Datadog is the truth; ``_debt_control``
@@ -687,23 +730,106 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
         comb_tag = read.tag("total debt")
         if comb_tag and combined > split:
             return _DebtLadder(combined, combined_tag=comb_tag)
-    if not nc_tag:
+    # None of one kind is not none of the rest. Cadence's 10-K for 2023 has nothing
+    # drawn on its credit line and 349.3mm of notes due within the year.
+    if not noncurrent:
         noncurrent = read.balance(
             "long-term debt", [*tags.DEBT_NONCURRENT, *tags.DEBT_NONCURRENT_BY_KIND]
         )
     # Equinix's LongTermDebt holds the notes it also tags as current, so beside
     # a figure that may be the total a missing current leg is left missing.
-    if not cur_tag and nc_tag not in tags.DEBT_TOTAL_BY_DEFINITION:
+    if not current and nc_tag not in tags.DEBT_TOTAL_BY_DEFINITION:
         current = read.balance(
-            "current debt", [*tags.DEBT_CURRENT, *tags.DEBT_CURRENT_BY_KIND]
+            "current debt",
+            [
+                *tags.DEBT_CURRENT,
+                *tags.DEBT_CURRENT_BY_KIND,
+                *tags.DEBT_CURRENT_PAST,
+            ],
         )
+    cur_tag = read.tag("current debt")
+    if not read.tag("long-term debt") and cur_tag in (None, tags.CREDIT_LINE_DUE):
+        unsplit = _unsplit_debt(read)
+        if unsplit > current:
+            return _DebtLadder(
+                unsplit, current + beside, combined_tag=read.tag("total debt")
+            )
     return _DebtLadder(
         noncurrent + current + beside,
         current + beside,
         noncurrent_tag=read.tag("long-term debt"),
-        current_tag=read.tag("current debt"),
+        current_tag=cur_tag,
         beside_tags=beside_tags,
     )
+
+
+def _long_term_left(read: _Reader, debt: _DebtLadder) -> tuple[list[float], float]:
+    """What the long-term liabilities leave after the debt read and their other lines.
+
+    With the total it is taken from, and empty where the filer does not say what of its
+    debt or its liabilities is long-term. T-Mobile totals the long-term ones alone.
+    """
+    total, lines = tags.LIABILITIES, [tags.CURRENT_LIABILITIES]
+    if read.filed(total) is None:
+        total, lines = tags.NONCURRENT_LIABILITIES, []
+    elif read.filed(tags.CURRENT_LIABILITIES) is None:
+        return [], 0.0
+    if debt.current_or_none is None:
+        return [], 0.0
+    left = _left_over(
+        read,
+        total,
+        [*lines, tags.CONVERTIBLE_NONCURRENT],
+        tags.NONCURRENT_LIABILITY_LINES_OR_PARTS,
+    )
+    long_term = debt.total - debt.current_or_none
+    return [owed - long_term for owed in left], read.filed(total) or 0.0
+
+
+def _with_own_lines(read: _Reader, debt: _DebtLadder) -> _DebtLadder:
+    """Adds long-term debt on lines beside the one the ladders read.
+
+    Cumulus has its loan under ``LongTermDebtNoncurrent``, 1,705.6mm at 2017-09-30, and
+    605.7mm of senior notes on another line. The name of the second does not say
+    whether the first holds it, and at Equinix the first does. So it is added where the
+    long-term liabilities come to the debt with it and not without it: Cumulus's less
+    their other lines are 2,311.2mm.
+
+    Where they have room for it but do not add up, it is named in a warning.
+    """
+    held = {tag for source in debt.source_tags for tag in source.split(" + ")}
+    beside = {
+        tag: owed
+        for tag in (*tags.DEBT_ON_ITS_OWN_LINE, *tags.OWED_TO_AFFILIATES)
+        if tag not in held and (owed := read.filed([tag]))
+    }
+    left, total = _long_term_left(read, debt) if beside else ([], 0.0)
+    if not left or _is_left(0.0, left, total):
+        return debt
+    known = [tag for tag in beside if tag in tags.DEBT_ON_ITS_OWN_LINE]
+    for count in range(1, len(known) + 1):
+        for lines in combinations(known, count):
+            if _is_left(sum(beside[tag] for tag in lines), left, total):
+                concept = "long-term debt on its own line"
+                return replace(
+                    debt,
+                    total=debt.total + read.added(concept, lines),
+                    beside_tags=(*debt.beside_tags, read.tag(concept)),
+                )
+    room = min(left)
+    fits = [
+        f"{tag} {owed:,.1f}mm"
+        for tag, owed in beside.items()
+        if _MATERIAL_DEBT <= owed <= room
+    ]
+    if fits:
+        read.warnings.append(
+            f"{listed(fits)} {'is' if len(fits) == 1 else 'are'} filed at {read.as_of} "
+            f"beside the {debt.total:,.1f}mm of debt read, and {room:,.1f}mm of the "
+            "long-term liabilities is under no other name. There may be debt on a line "
+            "of its own that is not counted."
+        )
+    return debt
 
 
 def _with_frozen_debt(read: _Reader, debt: _DebtLadder) -> _DebtLadder:
@@ -790,7 +916,7 @@ def _financing(read: _Reader) -> _Financing:
     lease the lease ladder is about to resolve, and convertible notes can be
     tagged on a straight-debt line as well as on their own.
     """
-    debt = _with_frozen_debt(read, _straight_debt(read))
+    debt = _with_frozen_debt(read, _with_own_lines(read, _straight_debt(read)))
     finance_nc, finance_cur = _lease(
         read,
         "finance lease liability",
@@ -1395,6 +1521,42 @@ def _after_costs(read: _Reader, revenue: float) -> list[float]:
     return left
 
 
+def _pretax_income(read: _Reader) -> float | None:
+    """Pre-tax income as filed, or net income before the tax on it.
+
+    PayPal, ON, Marvell and Shopify now tag it in their 10-Ks alone, which leaves no
+    trailing year between them. Tried on 808 trailing years that are tagged, the two
+    come to within half a percent of the figure filed in 797, once the share of what
+    investees made is allowed for.
+
+    None where a business sold or to be sold is in net income, since its tax is not in
+    the tax line, or where others hold part of the company and only the parent's income
+    is filed.
+    """
+    concept = "pre-tax income"
+    filed = read.flow(concept, tags.PRETAX_INCOME, required=False)
+    if filed is not None:
+        return filed
+    income, source = read.trailing(tags.WHOLE_INCOME)
+    tax, taxed = read.trailing(tags.TAX_EXPENSE)
+    if source.tag is None or taxed.tag is None:
+        return None
+    if any(any(flows) for flows in read.by_period(tags.DISCONTINUED).values()):
+        return None
+    minority = read.filed(tags.NCI) or read.filed(tags.NCI_OUTSIDE_EQUITY)
+    if minority and source.tag != tags.WHOLE_INCOME[0]:
+        return None
+    read.provenance[concept] = replace(
+        source,
+        concept=concept,
+        tag=f"{source.tag} + {taxed.tag}",
+        method="derived: net income before the tax on it",
+        filed=max(source.filed, taxed.filed),
+        tags_tried=read.provenance[concept].tags_tried,
+    )
+    return income + tax
+
+
 def _ebit_from_pretax(
     read: _Reader, revenue: float
 ) -> tuple[float, Provenance] | None:
@@ -1413,7 +1575,7 @@ def _ebit_from_pretax(
     rule before, did in 60. Not every filer tags each of the lines, so the warning
     says what may be left in. None without pre-tax income or any figure for interest.
     """
-    pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
+    pretax = _pretax_income(read)
     expense = _interest_expense(read)
     if pretax is None or expense is None:
         return None
@@ -1566,6 +1728,21 @@ def _within_filed_dilution(read: _Reader, diluted: float) -> float:
         f"{dilution:,.2f}mm of dilution filed for {period}."
     )
     return rebuilt
+
+
+def _latest_basic_shares(read: _Reader) -> float | None:
+    """The basic average over the quarter ending at the balance sheet, in millions.
+
+    Basic rather than diluted, because a quarter recovered from diluted averages is
+    not the quarter's own; see ``_within_filed_dilution``.
+    """
+    _, source = read.facts.resolve_ttm(
+        "basic shares", tags.BASIC_SHARES, read.as_of, kind="average", required=False
+    )
+    if source.tag is None:
+        return None
+    count = read.facts.quarter_average(source.tag, read.as_of)
+    return None if count is None else count / _MM
 
 
 def _diluted_shares(read: _Reader) -> float:
@@ -1729,7 +1906,7 @@ def build_financials(
             "stock-based compensation", tags.SBC, required=False, annual_ok=True
         ),
         net_income=read.flow("net income", tags.NET_INCOME),
-        pretax_income=read.flow("pre-tax income", tags.PRETAX_INCOME, required=False),
+        pretax_income=_pretax_income(read),
         tax_expense=read.flow("income tax expense", tags.TAX_EXPENSE, required=False),
         interest_expense=_interest_expense(read, annual_ok=True),
         capitalised_interest=_capitalised_interest(
@@ -1747,6 +1924,7 @@ def build_financials(
         basic_shares=read.flow(
             "basic shares", tags.BASIC_SHARES, kind="average", required=False
         ),
+        latest_basic_shares=_latest_basic_shares(read),
         cash=read.instant("cash and equivalents", tags.CASH),
         short_term_investments=_short_term_investments(read),
         long_term_investments=_long_term_investments(read),
@@ -1860,10 +2038,9 @@ def _debt_control(
     of varies and the message says which:
 
     *A live concept above the resolved figure* is a tagging gap. Digital Realty
-    reports 16,014mm of ``SeniorNotes`` and 842mm of ``SecuredDebt`` at
-    2026-03-31 and no total concept at all, so a single-tag ladder resolves zero
-    against a real debt stack and there is no honest way to add the pieces up
-    without knowing they do not overlap.
+    reports 106mm of ``SecuredDebt`` and 7,131mm of ``UnsecuredDebt`` at 2018-09-30,
+    no total concept, and 2,151mm of liabilities under no name at all, so the ladder
+    resolves zero against a real debt stack and no sum of what is there is all of it.
 
     *A stale concept above the resolved figure* is a retired tag or a
     dimensioned one, and the two cannot be told apart from company facts.
