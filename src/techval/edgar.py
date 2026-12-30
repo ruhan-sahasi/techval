@@ -998,7 +998,7 @@ class CompanyFacts:
                 )
             )
         out.sort(key=lambda f: (f.end, f.days))
-        return out
+        return _without_turned_quarters(out)
 
     # -- resolution through a fallback ladder ------------------------------ #
 
@@ -1477,6 +1477,33 @@ def _to_integral(facts: list[Fact]) -> list[Fact]:
     the end. Every period rule below then applies to averages unchanged.
     """
     return [replace(f, val=f.val * f.days) for f in facts if f.start is not None]
+
+
+def _without_turned_quarters(facts: list[Fact]) -> list[Fact]:
+    """The facts, less any fourth quarter filed with its sign turned round.
+
+    No 10-Q covers a fourth quarter. It is tagged in a table of the 10-K, apart from
+    the statements, and nothing filed later puts it right. Interpublic's for 2014 is
+    minus 433.0mm of operating income, in a year that made 788.4mm and had made 355.4mm
+    of it by September, and the twelve months to September 2015 read as a loss of 17.5mm
+    where it made 848.5mm. A quarter is left out where the year less nine months is its
+    exact reverse, and is then recovered by subtraction as one never filed is. Near is
+    not enough: a restated year has come within 1.1% of it.
+    """
+    flows = {(f.start, f.end): f.val for f in facts if f.start is not None}
+    years = {end: start for start, end in flows if 350 <= (end - start).days + 1 <= 380}
+
+    def turned(f: Fact) -> bool:
+        if f.start is None or f.days > 100 or f.end not in years or not f.val:
+            return False
+        year = (years[f.end], f.end)
+        nine_months = flows.get((year[0], f.start - timedelta(days=1)))
+        return (
+            nine_months is not None
+            and abs(flows[year] - nine_months + f.val) <= 0.002 * abs(f.val)
+        )
+
+    return [f for f in facts if not turned(f)]
 
 
 def derive_periods(

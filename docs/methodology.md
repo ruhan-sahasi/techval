@@ -184,6 +184,17 @@ nothing for either company.
    twelve months to June 2012. It filed the second half's quarters as well, and
    those make 14,388mm. Where nothing else covers the year, as with Groupon's
    2011 revenue filed as 1.61mm, the figure is refused.
+
+   A fourth quarter is tagged in a table of the 10-K, apart from the statements, and
+   no 10-Q repeats it. Some are filed with the sign turned round, 56 of them at 15
+   of the 229 filers in the cache. Where the year less nine months is the exact
+   reverse of the quarter as filed, the quarter is left out and recovered like one
+   never filed. Interpublic's fourth quarter of 2014 is filed as a loss of 433.0mm,
+   and its operating income for the year to September 2015 read as minus 17.5mm for
+   848.5mm. The reverse has to be exact. Restated without the businesses it had
+   left, Starz's 2011 comes within 1.1% of one by chance. And it has to be the year
+   that says so: Crown Castle filed its first half of 2022 with the tax turned
+   throughout, and a half less its own second quarter agrees with itself.
 3. Tile the twelve months ending on the balance-sheet date exactly, using
    non-overlapping contiguous periods, preferring longer pieces. A filed annual
    period ending on that date is used directly when one exists.
