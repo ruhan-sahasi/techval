@@ -261,6 +261,12 @@ Filed apart, the amortisation can also be there twice. Intuit's is 485mm in its 
 expenses for the year to July 2026 and 659mm in its cash flow statement, which has the
 174mm charged to its cost of revenue as well. Again the larger is read.
 
+Digital Realty has filed what it spends on its buildings under
+`PaymentsToDevelopRealEstateAssets` since 2009 and has never used the tags for
+property, plant and equipment. It is read as capital spending, 3,264mm for the year
+to 31 March 2026. The buildings it buys had a line of their own until 2020 and are
+not in it.
+
 Two tags are read only as a last resort. `OtherDepreciationAndAmortization` is
 the whole charge at Workday and Veeva, and at Marvell and Fiserv it is what is
 left beside a separate line for the amortisation of acquired intangibles.

@@ -3162,6 +3162,23 @@ def test_capital_spending_is_read_across_a_change_of_tag():
     )
 
 
+def test_what_a_property_company_builds_is_its_capital_spending():
+    """Digital Realty has had it under this tag since 2009, and none of the others."""
+    value, source = _capital_spending(
+        {
+            "PaymentsToDevelopRealEstateAssets": [
+                ("2025-01-01", "2025-03-31", 787.303e6),
+                ("2025-01-01", "2025-12-31", 3_181.179e6),
+                ("2026-01-01", "2026-03-31", 870.038e6),
+            ]
+        },
+        date(2026, 3, 31),
+    )
+    assert value == pytest.approx(3_263.914)
+    assert source.tag == "PaymentsToDevelopRealEstateAssets"
+    assert source.note is None
+
+
 def test_other_productive_assets_are_capital_spending_where_nothing_else_is_filed():
     """Verizon has had its whole capital expenditure under this tag since 2019."""
     value, source = _capital_spending(

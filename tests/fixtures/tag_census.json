@@ -129,6 +129,7 @@
     "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation",
     "LineOfCredit",
     "NetIncomeLossAvailableToCommonStockholdersDiluted",
+    "PaymentsToDevelopRealEstateAssets",
     "SecurityDepositLiability",
     "UnsecuredDebt"
    ]
@@ -1423,6 +1424,7 @@
    "OperatingExpenses",
    "OperatingIncomeLoss",
    "OperatingLeaseLiability",
+   "PaymentsToDevelopRealEstateAssets",
    "PreferredStockLiquidationPreferenceValue",
    "PreferredStockValue",
    "ProfitLoss",
@@ -4774,7 +4776,8 @@
    "PaymentsForCapitalImprovements",
    "PaymentsToAcquireOtherPropertyPlantAndEquipment",
    "PaymentsToAcquireProductiveAssets",
-   "PaymentsToAcquirePropertyPlantAndEquipment"
+   "PaymentsToAcquirePropertyPlantAndEquipment",
+   "PaymentsToDevelopRealEstateAssets"
   ],
   "CAPEX_OTHER": [
    "PaymentsToAcquireOtherProductiveAssets"
@@ -6235,6 +6238,12 @@
    "live_filers": 84,
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
+  },
+  "PaymentsToDevelopRealEstateAssets": {
+   "filers": 1,
+   "live_filers": 1,
+   "newest_end": "2026-03-31",
+   "newest_filer": "DLR"
   },
   "PreferredStockIncludingAdditionalPaidInCapital": {
    "filers": 1,

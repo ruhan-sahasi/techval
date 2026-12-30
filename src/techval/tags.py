@@ -274,6 +274,7 @@ CAPEX = [
         "PaymentsToAcquireProductiveAssets",
     ),
     "PaymentsForCapitalImprovements",
+    "PaymentsToDevelopRealEstateAssets",  # all of Digital Realty's
 ]
 
 # Read only where nothing above covers the year: the whole line at Verizon, Workday
@@ -906,7 +907,7 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "it by"
     ),
     "PaymentsForCapitalImprovements": (
-        "the last rung of the capex ladder, and the one a filer with no "
+        "the rung of the capex ladder that a filer with no "
         "PaymentsToAcquirePropertyPlantAndEquipment line falls back to"
     ),
 }
