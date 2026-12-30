@@ -637,6 +637,25 @@ def _holds_current_maturities(read: _Reader, debt: float, current: float) -> boo
     return debt > owed - due - (read.filed(tags.LIABILITIES_FROZEN) or 0.0)
 
 
+def _unsplit_debt(read: _Reader) -> _DebtLadder | None:
+    """The kinds of borrowing, where they are what the other liabilities leave.
+
+    Digital Realty files 16,014.0mm of senior notes, 432.5mm of term loans, 842.2mm of
+    secured debt and 708.0mm on its credit line at 2026-03-31, and no total. They come
+    to 17,996.6mm, and so does all it owes less its other lines. That is so at its 22
+    quarter ends since December 2020 and at none of the 41 before, when the credit line
+    had a name of its own or, for 2019, the senior notes are tagged twice.
+    """
+    owed, kinds = read.filed(tags.LIABILITIES), read.filed(tags.UNSPLIT_DEBT)
+    if owed is None or not kinds:
+        return None
+    other = sum(read.filed([tag]) or 0.0 for tag in tags.UNSPLIT_LIABILITY_LINES)
+    if abs(owed - other - kinds) > 1e-3 * owed:
+        return None
+    total = read.balance("total debt", tags.UNSPLIT_DEBT)
+    return _DebtLadder(total, combined_tag=read.tag("total debt"))
+
+
 def _straight_debt(read: _Reader) -> _DebtLadder:
     """Borrowings, from the balance-sheet split, or a combined tag if that is all.
 
@@ -667,6 +686,9 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     *A leg still missing after that* is looked for by kind. TTEC tags its
     borrowings as a line of credit and Cadence as unsecured debt, neither with a
     total, and both read as though they had none.
+
+    *Neither leg after that either* is Digital Realty, whose balance sheet has no
+    legs. See ``_unsplit_debt``.
 
     Nothing here fabricates the missing leg. A filer that reports no debt concept
     at all still resolves zero, which for Datadog is the truth; ``_debt_control``
@@ -713,6 +735,10 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
         current = read.balance(
             "current debt", [*tags.DEBT_CURRENT, *tags.DEBT_CURRENT_BY_KIND]
         )
+    if not (read.tag("long-term debt") or read.tag("current debt")):
+        unsplit = _unsplit_debt(read)
+        if unsplit is not None:
+            return unsplit
     return _DebtLadder(
         noncurrent + current + beside,
         current + beside,
@@ -1928,10 +1954,9 @@ def _debt_control(
     of varies and the message says which:
 
     *A live concept above the resolved figure* is a tagging gap. Digital Realty
-    reports 16,014mm of ``SeniorNotes`` and 842mm of ``SecuredDebt`` at
-    2026-03-31 and no total concept at all, so a single-tag ladder resolves zero
-    against a real debt stack and there is no honest way to add the pieces up
-    without knowing they do not overlap.
+    reports 106mm of ``SecuredDebt`` and 7,131mm of ``UnsecuredDebt`` at 2018-09-30,
+    no total concept, and 2,151mm of liabilities under no name at all, so the ladder
+    resolves zero against a real debt stack and no sum of what is there is all of it.
 
     *A stale concept above the resolved figure* is a retired tag or a
     dimensioned one, and the two cannot be told apart from company facts.

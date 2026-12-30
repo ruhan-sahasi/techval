@@ -220,9 +220,10 @@ def test_the_debt_ladders_reach_the_companies_that_have_debt():
     and 48 of 58 by the same intersection, before debt filed by kind was
     counted among those lines. The one filer not reached is Digital Realty,
     which publishes 16,014mm of ``SeniorNotes`` and 842mm of ``SecuredDebt`` and
-    no total concept of any kind, so a single-tag ladder cannot add its debt
-    stack up without assuming the pieces do not overlap. It refuses instead,
-    which is the right outcome and is tested in ``test_financials``.
+    no total concept of any kind. ``tags.UNSPLIT_DEBT`` reads it, only where its
+    liabilities add up with what is there, and that is tested in
+    ``test_financials``. It is left out here because ``SeniorNotes`` alone does not
+    show that a filer's debt has been reached.
     """
     combined = set(tags.DEBT_COMBINED)
     for leg, reported in (

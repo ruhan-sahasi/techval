@@ -522,6 +522,21 @@ DEBT_CURRENT_BY_KIND = [
     ),
 ]
 
+# A property company does not split its balance sheet into current and not. Digital
+# Realty's has a line for each kind of borrowing and no total. At other filers the first
+# two of these are totals and a credit line is a part of one, so they are the debt only
+# where they are what the other lines below leave of the liabilities.
+UNSPLIT_DEBT = [Kinds("SeniorNotes", "UnsecuredDebt", "SecuredDebt", "LineOfCredit")]
+
+UNSPLIT_LIABILITY_LINES = (
+    "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent",
+    "DeferredIncomeTaxLiabilitiesNet",
+    "DividendsPayableCurrentAndNoncurrent",
+    "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation",
+    "OperatingLeaseLiability",
+    "SecurityDepositLiability",
+)
+
 # Concepts whose NAME says "debt and capital lease obligations". A figure read off
 # one of them already contains the finance leases the lease ladders would add a
 # second time, so ``financials`` folds the lease into the debt line rather than
@@ -819,6 +834,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "DeferredTaxAssetsNetCurrent": (
         "a line of current assets until ASU 2015-17 made all deferred tax "
         "non-current. Without it current assets before 2018 do not add up"
+    ),
+    "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation": (
+        "filed only while something is being sold. Without Digital Realty's 39.0mm "
+        "its liabilities at the end of 2023 do not add up with its debt"
     ),
     "SalesRevenueNet": (
         "the pre-ASC-606 top line, last used in the universe at 2018-12-31. A "

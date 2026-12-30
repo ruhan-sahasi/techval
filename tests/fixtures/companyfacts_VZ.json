@@ -21058,6 +21058,392 @@
       }
      ]
     }
+   },
+   "DeferredIncomeTaxLiabilitiesNet": {
+    "label": "Deferred Income Tax Liabilities, Net",
+    "description": "Amount, after deferred tax asset, of deferred tax liability attributable to taxable differences with jurisdictional netting.",
+    "units": {
+     "USD": [
+      {
+       "end": "2023-03-31",
+       "val": 43667000000,
+       "accn": "0000732712-23-000029",
+       "fy": 2023,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2023-04-27",
+       "frame": "CY2023Q1I"
+      },
+      {
+       "end": "2023-06-30",
+       "val": 44055000000,
+       "accn": "0000732712-23-000055",
+       "fy": 2023,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2023-07-28",
+       "frame": "CY2023Q2I"
+      },
+      {
+       "end": "2023-09-30",
+       "val": 44434000000,
+       "accn": "0000732712-23-000063",
+       "fy": 2023,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2023-10-26",
+       "frame": "CY2023Q3I"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 45781000000,
+       "accn": "0000732712-24-000010",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-09"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 45781000000,
+       "accn": "0000732712-24-000029",
+       "fy": 2024,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2024-04-25"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 45781000000,
+       "accn": "0000732712-24-000052",
+       "fy": 2024,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2024-07-25"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 45781000000,
+       "accn": "0000732712-24-000069",
+       "fy": 2024,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2024-10-25"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 45781000000,
+       "accn": "0000732712-25-000006",
+       "fy": 2024,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2025-02-12",
+       "frame": "CY2023Q4I"
+      },
+      {
+       "end": "2024-03-31",
+       "val": 45980000000,
+       "accn": "0000732712-24-000029",
+       "fy": 2024,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2024-04-25",
+       "frame": "CY2024Q1I"
+      },
+      {
+       "end": "2024-06-30",
+       "val": 46082000000,
+       "accn": "0000732712-24-000052",
+       "fy": 2024,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2024-07-25",
+       "frame": "CY2024Q2I"
+      },
+      {
+       "end": "2024-09-30",
+       "val": 45865000000,
+       "accn": "0000732712-24-000069",
+       "fy": 2024,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2024-10-25",
+       "frame": "CY2024Q3I"
+      },
+      {
+       "end": "2024-12-31",
+       "val": 46732000000,
+       "accn": "0000732712-25-000006",
+       "fy": 2024,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2025-02-12"
+      },
+      {
+       "end": "2024-12-31",
+       "val": 46732000000,
+       "accn": "0000732712-25-000024",
+       "fy": 2025,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2025-04-25"
+      },
+      {
+       "end": "2024-12-31",
+       "val": 46732000000,
+       "accn": "0000732712-25-000086",
+       "fy": 2025,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2025-07-25"
+      },
+      {
+       "end": "2024-12-31",
+       "val": 46732000000,
+       "accn": "0000732712-25-000116",
+       "fy": 2025,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2025-10-29"
+      },
+      {
+       "end": "2024-12-31",
+       "val": 46732000000,
+       "accn": "0000732712-26-000007",
+       "fy": 2025,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2026-02-17",
+       "frame": "CY2024Q4I"
+      },
+      {
+       "end": "2025-03-31",
+       "val": 46643000000,
+       "accn": "0000732712-25-000024",
+       "fy": 2025,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2025-04-25",
+       "frame": "CY2025Q1I"
+      },
+      {
+       "end": "2025-06-30",
+       "val": 46568000000,
+       "accn": "0000732712-25-000086",
+       "fy": 2025,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2025-07-25",
+       "frame": "CY2025Q2I"
+      },
+      {
+       "end": "2025-09-30",
+       "val": 48226000000,
+       "accn": "0000732712-25-000116",
+       "fy": 2025,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2025-10-29",
+       "frame": "CY2025Q3I"
+      },
+      {
+       "end": "2025-12-31",
+       "val": 48717000000,
+       "accn": "0000732712-26-000007",
+       "fy": 2025,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2026-02-17"
+      },
+      {
+       "end": "2025-12-31",
+       "val": 48717000000,
+       "accn": "0000732712-26-000023",
+       "fy": 2026,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2026-05-01"
+      },
+      {
+       "end": "2025-12-31",
+       "val": 48717000000,
+       "accn": "0000732712-26-000046",
+       "fy": 2026,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2026-07-31",
+       "frame": "CY2025Q4I"
+      },
+      {
+       "end": "2026-03-31",
+       "val": 49312000000,
+       "accn": "0000732712-26-000023",
+       "fy": 2026,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2026-05-01",
+       "frame": "CY2026Q1I"
+      },
+      {
+       "end": "2026-06-30",
+       "val": 50234000000,
+       "accn": "0000732712-26-000046",
+       "fy": 2026,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2026-07-31",
+       "frame": "CY2026Q2I"
+      }
+     ]
+    }
+   },
+   "LineOfCredit": {
+    "label": "Long-term Line of Credit",
+    "description": "The carrying value as of the balance sheet date of the current and noncurrent portions of long-term obligations drawn from a line of credit, which is a bank's commitment to make loans up to a specific amount. Examples of items that might be included in the application of this element may consist of letters of credit, standby letters of credit, and revolving credit arrangements, under which borrowings can be made up to a maximum amount as of any point in time conditional on satisfaction of specified terms before, as of and after the date of drawdowns on the line. Includes short-term obligations that would normally be classified as current liabilities but for which (a) postbalance sheet date issuance of a long term obligation to refinance the short term obligation on a long term basis, or (b) the enterprise has entered into a financing agreement that clearly permits the enterprise to refinance the short-term obligation on a long term basis and the following conditions are met (1) the agreement does not expire within 1 year and is not cancelable by the lender except for violation of an objectively determinable provision, (2) no violation exists at the BS date, and (3) the lender has entered into the financing agreement is expected to be financially capable of honoring the agreement.",
+    "units": {
+     "USD": [
+      {
+       "end": "2023-03-31",
+       "val": 6985000000,
+       "accn": "0000732712-23-000029",
+       "fy": 2023,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2023-04-27",
+       "frame": "CY2023Q1I"
+      },
+      {
+       "end": "2023-06-30",
+       "val": 6720000000,
+       "accn": "0000732712-23-000055",
+       "fy": 2023,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2023-07-28",
+       "frame": "CY2023Q2I"
+      },
+      {
+       "end": "2023-09-30",
+       "val": 6882000000,
+       "accn": "0000732712-23-000063",
+       "fy": 2023,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2023-10-26",
+       "frame": "CY2023Q3I"
+      },
+      {
+       "end": "2023-12-31",
+       "val": 6618000000,
+       "accn": "0000732712-24-000010",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-02-09",
+       "frame": "CY2023Q4I"
+      },
+      {
+       "end": "2024-03-31",
+       "val": 6294000000,
+       "accn": "0000732712-24-000029",
+       "fy": 2024,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2024-04-25",
+       "frame": "CY2024Q1I"
+      },
+      {
+       "end": "2024-06-30",
+       "val": 6029000000,
+       "accn": "0000732712-24-000052",
+       "fy": 2024,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2024-07-25",
+       "frame": "CY2024Q2I"
+      },
+      {
+       "end": "2024-09-30",
+       "val": 5706000000,
+       "accn": "0000732712-24-000069",
+       "fy": 2024,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2024-10-25",
+       "frame": "CY2024Q3I"
+      },
+      {
+       "end": "2024-12-31",
+       "val": 5441000000,
+       "accn": "0000732712-25-000006",
+       "fy": 2024,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2025-02-12",
+       "frame": "CY2024Q4I"
+      },
+      {
+       "end": "2025-03-31",
+       "val": 5118000000,
+       "accn": "0000732712-25-000024",
+       "fy": 2025,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2025-04-25",
+       "frame": "CY2025Q1I"
+      },
+      {
+       "end": "2025-06-30",
+       "val": 4912000000,
+       "accn": "0000732712-25-000086",
+       "fy": 2025,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2025-07-25",
+       "frame": "CY2025Q2I"
+      },
+      {
+       "end": "2025-09-30",
+       "val": 4588000000,
+       "accn": "0000732712-25-000116",
+       "fy": 2025,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2025-10-29",
+       "frame": "CY2025Q3I"
+      },
+      {
+       "end": "2025-12-31",
+       "val": 4652000000,
+       "accn": "0000732712-26-000007",
+       "fy": 2025,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2026-02-17",
+       "frame": "CY2025Q4I"
+      },
+      {
+       "end": "2026-03-31",
+       "val": 5924000000,
+       "accn": "0000732712-26-000023",
+       "fy": 2026,
+       "fp": "Q1",
+       "form": "10-Q",
+       "filed": "2026-05-01",
+       "frame": "CY2026Q1I"
+      },
+      {
+       "end": "2026-06-30",
+       "val": 5718000000,
+       "accn": "0000732712-26-000046",
+       "fy": 2026,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2026-07-31",
+       "frame": "CY2026Q2I"
+      }
+     ]
+    }
    }
   },
   "dei": {

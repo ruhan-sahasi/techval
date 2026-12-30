@@ -1652,19 +1652,87 @@ def test_a_finance_lease_reported_only_as_a_total_is_not_read_as_zero():
     assert fin.finance_lease_liability == pytest.approx(66_594.0)
 
 
+# Digital Realty's liabilities as filed, in millions, its borrowings first. It splits
+# none of them into current and not, and gives no total of the borrowings.
+UNSPLIT_SHEETS = {
+    "March 2026": {
+        "SeniorNotes": 16_013.977,
+        "UnsecuredDebt": 432.450,
+        "SecuredDebt": 842.245,
+        "LineOfCredit": 707.961,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 2_419.888,
+        "DeferredIncomeTaxLiabilitiesNet": 1_093.955,
+        "OperatingLeaseLiability": 1_218.509,
+        "SecurityDepositLiability": 733.974,
+        "Liabilities": 23_462.959,
+    },
+    "December 2023, with a dividend declared and a building being sold": {
+        "SeniorNotes": 13_422.342,
+        "UnsecuredDebt": 1_560.305,
+        "SecuredDebt": 630.973,
+        "LineOfCredit": 1_812.287,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 2_168.984,
+        "DeferredIncomeTaxLiabilitiesNet": 1_151.096,
+        "DividendsPayableCurrentAndNoncurrent": 387.988,
+        "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation": 39.001,
+        "OperatingLeaseLiability": 1_542.094,
+        "SecurityDepositLiability": 401.867,
+        "Liabilities": 23_116.937,
+    },
+}
+
+# The same company's, where the kinds with a tag are not its debt.
+SHORT_SHEETS = {
+    "September 2018, the credit line under a name of its own": {
+        "UnsecuredDebt": 7_130.541,
+        "SecuredDebt": 106.072,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 1_059.355,
+        "SecurityDepositLiability": 233.667,
+        "Liabilities": 10_681.095,
+    },
+    "December 2019, the senior notes tagged twice": {
+        "SeniorNotes": 8_973.190,
+        "UnsecuredDebt": 8_973.190,
+        "SecuredDebt": 104.934,
+        "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent": 1_007.761,
+        "DeferredIncomeTaxLiabilitiesNet": 147.381,
+        "DividendsPayableCurrentAndNoncurrent": 234.620,
+        "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation": 2.700,
+        "OperatingLeaseLiability": 693.539,
+        "SecurityDepositLiability": 208.724,
+        "Liabilities": 12_418.566,
+    },
+}
+
+
+@pytest.mark.parametrize("sheet", UNSPLIT_SHEETS)
+def test_debt_with_no_total_is_its_kinds_where_liabilities_add_up_with_them(sheet):
+    """Every command refused Digital Realty."""
+    filed = UNSPLIT_SHEETS[sheet]
+    fin = _statements_with_debt(filed)
+    kinds = ["SeniorNotes", "UnsecuredDebt", "SecuredDebt", "LineOfCredit"]
+    assert fin.straight_debt == pytest.approx(sum(filed[kind] for kind in kinds))
+    assert fin.debt_basis == " + ".join(kinds)
+    assert fin.current_financing is None
+
+
+@pytest.mark.parametrize("sheet", SHORT_SHEETS)
+def test_kinds_of_debt_liabilities_do_not_add_up_with_are_refused(sheet):
+    with pytest.raises(MissingDataError, match="straight debt"):
+        _statements_with_debt(SHORT_SHEETS[sheet])
+
+
 # --------------------------------------------------------------------------- #
 # the debt control
 # --------------------------------------------------------------------------- #
 
 
 def test_debt_outside_every_ladder_refuses_rather_than_reading_zero():
-    """Digital Realty's shape: a real debt stack no single tag adds up.
+    """16,014mm of SeniorNotes, no total concept of any kind and no total of the
+    liabilities to test them by.
 
-    16,014mm of SeniorNotes and 842mm of SecuredDebt, with no total concept of
-    any kind. Summing instrument classes assumes they do not overlap, which
-    nothing in the fact set establishes, so the engine refuses and names what it
-    can see. An enterprise value of equity less cash would have been the
-    alternative.
+    There may be other debt beside them, so the engine refuses and names what it can
+    see. An enterprise value of equity less cash would have been the alternative.
     """
     facts = _facts_with_debt({"SeniorNotes": [("2026-06-30", 16_014e6)]})
     with pytest.raises(MissingDataError) as exc:

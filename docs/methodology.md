@@ -716,22 +716,30 @@ subject to compromise, where it stays until a plan is confirmed. It is still owe
 and is counted, 11,446mm of Frontier's 17,266mm at 31 March 2021, and a warning
 says that the plan can leave the common shares nothing.
 
+Digital Realty's balance sheet is not split into current and not. It gives each kind
+of borrowing a line and has no total: `SeniorNotes` of 16,014mm, `UnsecuredDebt` of
+432mm, `SecuredDebt` of 842mm and a `LineOfCredit` of 708mm at 31 March 2026. The names
+do not say whether they overlap, and for 2019 its senior notes are tagged twice. So the
+four are added only where they are what its other lines leave of its liabilities. They
+are at its 22 quarter ends since December 2020, all but one to a ten-thousandth of the
+liabilities, and at none of the 41 before, when its credit line had a name of its own.
+Its 10-Ks for 2020 and 2021 left the credit line without a tag, so a run dated between
+either of them and the next 10-Q is still refused.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
-materially short the run refuses. Digital Realty publishes 16,014mm of
-`SeniorNotes` and 842mm of `SecuredDebt` and no total concept of any kind, so a
-single-tag ladder cannot add its stack up without assuming the pieces do not
-overlap, and at the end of 2019 its `UnsecuredDebt` was its `SeniorNotes`, tagged
-twice. T-Mobile tags its long-term debt under a dimension the `companyfacts`
+materially short the run refuses. Digital Realty's earlier dates do. So does
+T-Mobile, which tags its long-term debt under a dimension the `companyfacts`
 API does not return (§2.6). Both stop rather than print a fragment.
 
 What that is worth across the committed census: 82 filers report a material
 long-term debt line or a debt total, and the ladders reach 81 of them. Counting
 any material debt line, current borrowings included, they reach 82 of 83. The
-one they miss is Digital Realty, and it refuses. Microsoft's 66,594mm of finance
-leases, reported only under the combined concept, had been reading as zero. No
-count for the ladders before the fix is quoted, because the census was recorded
-against today's ladders and no committed fixture holds the old ones.
+one they miss is Digital Realty, whose debt is read by kind as above. Microsoft's
+66,594mm of finance leases, reported only under the combined concept, had been
+reading as zero. No count for the ladders before the fix is quoted, because the
+census was recorded against today's ladders and no committed fixture holds the
+old ones.
 
 `tests/test_tags.py` is the guard against it recurring. It holds a committed
 census of which concepts the seed universe still reports, recorded per concept
