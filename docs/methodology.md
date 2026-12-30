@@ -697,6 +697,14 @@ it. A kind that equals the rest together is their total and is read alone. A
 missing current leg is looked for the same way, except beside `LongTermDebt`,
 which may hold it already.
 
+None of one kind is not none of the others. Cadence's 10-K for 2023 has nothing drawn
+on its credit line and 349mm of notes due within the year, and the zero had been read
+as all of its current debt. A credit line that is the only debt a filer tags is the
+whole of it: Syntel had drawn 138mm at the end of 2013, and only the 7mm due within the
+year was read. A few names are kept that no filer uses now, for a valuation dated when
+one did. Qualcomm's debt in December 2010 was 1,089mm of
+`ShortTermBankLoansAndNotesPayable`, and it had read as debt-free.
+
 `LongTermDebt` is the non-current line at most filers and the total at some, and
 nothing in its definition says which. The current maturities beside it are added
 unless it can only be the total: a non-current balance of zero is tagged, or it
@@ -734,9 +742,10 @@ either of them and the next 10-Q is still refused.
 
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
-materially short the run refuses. Digital Realty's earlier dates do. So does
-T-Mobile, which tags its long-term debt under a dimension the `companyfacts`
-API does not return (§2.6). Both stop rather than print a fragment.
+materially short the run refuses. Digital Realty's earlier dates do, and so does
+Cablevision at the end of 2009, with 4,939mm of bank loans beside the 204mm the ladders
+read. So does T-Mobile, which tags its long-term debt under a dimension the
+`companyfacts` API does not return (§2.6). Each stops rather than print a fragment.
 
 What that is worth across the committed census: 82 filers report a material
 long-term debt line or a debt total, and the ladders reach 81 of them. Counting

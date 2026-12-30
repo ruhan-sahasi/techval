@@ -121,6 +121,7 @@
    "2026-12-29": [
     "AccountsPayableAndAccruedLiabilitiesCurrentAndNoncurrent",
     "ContractWithCustomerLiability",
+    "ConvertibleNotesPayable",
     "DeferredIncomeTaxLiabilitiesNet",
     "DeferredRevenue",
     "DividendsPayableCurrentAndNoncurrent",
@@ -128,10 +129,14 @@
     "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
     "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation",
     "LineOfCredit",
+    "LongTermLoansFromBank",
     "NetIncomeLossAvailableToCommonStockholdersDiluted",
+    "NotesAndLoansPayableCurrent",
     "PaymentsToDevelopRealEstateAssets",
     "SecurityDepositLiability",
-    "UnsecuredDebt"
+    "ShortTermBankLoansAndNotesPayable",
+    "UnsecuredDebt",
+    "UnsecuredDebtCurrent"
    ]
   }
  },
@@ -4814,6 +4819,9 @@
    "CostOfGoodsAndServicesSold",
    "CostOfRevenue"
   ],
+  "CREDIT_LINE": [
+   "LineOfCredit"
+  ],
   "CURRENT_ASSETS": [
    "AssetsCurrent"
   ],
@@ -4894,15 +4902,19 @@
   ],
   "DEBT_CROSSCHECK": [
    "ConvertibleDebt",
+   "ConvertibleNotesPayable",
    "DebtAndCapitalLeaseObligations",
    "DebtLongtermAndShorttermCombinedAmount",
+   "LineOfCredit",
    "LongTermDebt",
    "LongTermDebtAndCapitalLeaseObligations",
    "LongTermDebtAndCapitalLeaseObligationsIncludingCurrentMaturities",
    "LongTermDebtNoncurrent",
+   "LongTermLoansFromBank",
    "NotesPayable",
    "SecuredDebt",
-   "SeniorNotes"
+   "SeniorNotes",
+   "UnsecuredDebt"
   ],
   "DEBT_CURRENT": [
    "DebtCurrent",
@@ -4915,8 +4927,13 @@
   ],
   "DEBT_CURRENT_BY_KIND": [
    "LoansPayableCurrent",
+   "NotesAndLoansPayableCurrent",
    "OtherLongTermDebtCurrent",
    "SeniorNotesCurrent"
+  ],
+  "DEBT_CURRENT_PAST": [
+   "ShortTermBankLoansAndNotesPayable",
+   "UnsecuredDebtCurrent"
   ],
   "DEBT_FROZEN": [
    "LiabilitiesSubjectToCompromiseDebtAndAccruedInterest"
@@ -5428,6 +5445,12 @@
    "live_filers": 4,
    "newest_end": "2026-07-31",
    "newest_filer": "ZS"
+  },
+  "ConvertibleNotesPayable": {
+   "filers": 2,
+   "live_filers": 0,
+   "newest_end": "2024-03-31",
+   "newest_filer": "SMCI"
   },
   "ConvertibleNotesPayableCurrent": {
    "filers": 10,
@@ -5999,6 +6022,12 @@
    "newest_end": "2022-12-31",
    "newest_filer": "TEAM"
   },
+  "LongTermLoansFromBank": {
+   "filers": 1,
+   "live_filers": 0,
+   "newest_end": "2018-01-31",
+   "newest_filer": "CRM"
+  },
   "LongTermLoansPayable": {
    "filers": 3,
    "live_filers": 1,
@@ -6088,6 +6117,12 @@
    "live_filers": 4,
    "newest_end": "2026-07-31",
    "newest_filer": "HPQ"
+  },
+  "NotesAndLoansPayableCurrent": {
+   "filers": 4,
+   "live_filers": 1,
+   "newest_end": "2026-06-30",
+   "newest_filer": "EQIX"
   },
   "NotesAndLoansReceivableNetCurrent": {
    "filers": 18,
@@ -6431,6 +6466,12 @@
    "newest_end": "2026-08-02",
    "newest_filer": "AVGO"
   },
+  "ShortTermBankLoansAndNotesPayable": {
+   "filers": 5,
+   "live_filers": 0,
+   "newest_end": "2023-09-30",
+   "newest_filer": "IBM"
+  },
   "ShortTermBorrowings": {
    "filers": 42,
    "live_filers": 16,
@@ -6496,6 +6537,12 @@
    "live_filers": 1,
    "newest_end": "2026-03-31",
    "newest_filer": "DLR"
+  },
+  "UnsecuredDebtCurrent": {
+   "filers": 2,
+   "live_filers": 0,
+   "newest_end": "2024-12-31",
+   "newest_filer": "CDNS"
   },
   "UnsecuredLongTermDebt": {
    "filers": 5,

@@ -487,6 +487,10 @@ DEBT_COMBINED = [
     "LongTermDebt",
 ]
 
+# All that is drawn on a credit line, and the part of it due within the year.
+CREDIT_LINE = ["LineOfCredit"]
+CREDIT_LINE_DUE = "LinesOfCreditCurrent"
+
 # Consulted when neither a line nor a total above resolves. The filer has put
 # each kind of borrowing on its balance sheet under the kind's own name. TTEC's
 # long-term debt is LongTermLineOfCredit and nothing else, 855mm at 2026-06-30;
@@ -521,7 +525,13 @@ DEBT_CURRENT_BY_KIND = [
         "LoansPayableCurrent",  # 1 filer
         "OtherLongTermDebtCurrent",  # 1 filer
     ),
+    "NotesAndLoansPayableCurrent",  # 1 filer, and Oracle and HP in 2010
 ]
+
+# Consulted last, for a valuation dated when they were in use. No filer has a balance
+# under either now, so they are kept out of the ladder above, where a name going quiet
+# is a sign that its filers have moved to another.
+DEBT_CURRENT_PAST = ["UnsecuredDebtCurrent", "ShortTermBankLoansAndNotesPayable"]
 
 # A property company does not split its balance sheet into current and not. Digital
 # Realty's has a line for each kind of borrowing and no total. At other filers the first
@@ -684,7 +694,11 @@ DEBT_CROSSCHECK = DEBT_TOTALS + [
     "LongTermDebtAndCapitalLeaseObligations",
     "SeniorNotes",
     "SecuredDebt",
+    "UnsecuredDebt",
     "ConvertibleDebt",
+    "ConvertibleNotesPayable",
+    "LineOfCredit",
+    "LongTermLoansFromBank",
 ]
 
 CONVERTIBLE_NONCURRENT = [
@@ -824,6 +838,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "the same split, for securities outside current assets. Apple's 207,944mm "
         "at the end of 2017 is under it alone"
     ),
+    "ConvertibleNotesPayable": (
+        "Super Micro's name for the 1,696mm it had just borrowed at 2024-03-31. It is "
+        "in no line the ladders read, and without it that debt goes unseen"
+    ),
     "CostMethodInvestments": (
         "shares with no quoted price, until ASU 2016-01 gave them a measure of their "
         "own. Cisco's 978mm in July 2018 is under it alone"
@@ -840,10 +858,18 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "filed only while something is being sold. Without Digital Realty's 39.0mm "
         "its liabilities at the end of 2023 do not add up with its debt"
     ),
+    "LongTermLoansFromBank": (
+        "4,939mm of Cablevision's debt at the end of 2009, when its senior notes had "
+        "no tag. It shows that the 204mm the ladders read is not all of it"
+    ),
     "SalesRevenueNet": (
         "the pre-ASC-606 top line, last used in the universe at 2018-12-31. A "
         "run dated before the 2019 adoption resolves revenue on this and on "
         "nothing else"
+    ),
+    "ShortTermBankLoansAndNotesPayable": (
+        "about 1,000mm of bank loans that Qualcomm had from 2010 to 2012, the only "
+        "debt it had"
     ),
     "SalesRevenueServicesNet": (
         "the pre-ASC-606 services top line, same 2018 cutover, and the tag a "
@@ -860,6 +886,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     ),
     "CapitalLeaseObligationsCurrent": "the current half of the same 2019 rename",
     "CapitalLeaseObligationsNoncurrent": "the non-current half of the same rename",
+    "UnsecuredDebtCurrent": (
+        "what Analog Devices had due within a year until 2021, 517mm that October, and "
+        "Cadence until 2024"
+    ),
     "WeightedAverageNumberOfShareOutstandingBasicAndDiluted": (
         "the one share count of a filer with a net loss, for both basic and "
         "diluted. 31 of the universe have used it, HubSpot last, in 2022, and 23 "

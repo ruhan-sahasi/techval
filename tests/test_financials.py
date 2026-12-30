@@ -1652,6 +1652,77 @@ def test_a_finance_lease_reported_only_as_a_total_is_not_read_as_zero():
     assert fin.finance_lease_liability == pytest.approx(66_594.0)
 
 
+@pytest.mark.parametrize(
+    ("balances", "debt"),
+    [
+        (
+            {"UnsecuredLongTermDebt": 6_253.212, "UnsecuredDebtCurrent": 516.663},
+            6_769.875,
+        ),
+        (
+            {"LongTermNotesPayable": 14_780, "NotesAndLoansPayableCurrent": 2_255},
+            17_035,
+        ),
+        ({"ShortTermBankLoansAndNotesPayable": 1_089}, 1_089),
+        ({"LinesOfCreditCurrent": 7.363, "LineOfCredit": 138.375}, 138.375),
+    ],
+    ids=[
+        "Analog Devices 2021",
+        "Oracle 2010",
+        "Qualcomm 2010",
+        "Syntel 2013, a credit line and the part of it due",
+    ],
+)
+def test_debt_is_read_under_each_name_filers_have_given_it(balances, debt):
+    """Qualcomm's was read as none at all, and Analog Devices' without the part due."""
+    assert _statements_with_debt(balances).straight_debt == pytest.approx(debt)
+
+
+def test_none_of_one_kind_of_debt_is_not_none_of_the_others():
+    """Cadence had drawn nothing on its credit line at the end of 2023, and that was
+    read as nothing due within the year. It had 349.3mm of notes to repay.
+    """
+    fin = _statements_with_debt(
+        {
+            "LinesOfCreditCurrent": 0.0,
+            "UnsecuredDebtCurrent": 349.285,
+            "UnsecuredLongTermDebt": 299.771,
+        }
+    )
+    assert fin.straight_debt == pytest.approx(649.056)
+    assert fin.current_financing == pytest.approx(349.285)
+
+
+def test_a_credit_line_is_not_added_to_the_line_that_holds_it():
+    """Rocket Fuel's was 71.5mm before costs in March 2017, and 70.9mm on its balance
+    sheet as debt due within the year.
+    """
+    fin = _statements_with_debt({"DebtCurrent": 70.915, "LineOfCredit": 71.5})
+    assert fin.straight_debt == pytest.approx(70.915)
+
+
+@pytest.mark.parametrize(
+    ("balances", "seen"),
+    [
+        ({"UnsecuredDebt": 8_973.190, "SecuredDebt": 104.934}, "UnsecuredDebt"),
+        (
+            {"SecuredLongTermDebt": 204.4, "LongTermLoansFromBank": 4_938.8},
+            "LongTermLoansFromBank",
+        ),
+        (
+            {"LongTermDebtNoncurrent": 85.6, "ConvertibleNotesPayable": 1_696.3},
+            "ConvertibleNotesPayable",
+        ),
+        ({"LongTermDebt": 5.9, "LineOfCredit": 227.0}, "LineOfCredit"),
+    ],
+    ids=["Digital Realty 2019", "Cablevision 2009", "Super Micro 2024", "Cypress 2014"],
+)
+def test_debt_the_ladders_do_not_reach_is_refused(balances, seen):
+    """Digital Realty owed 9,078mm on these two lines and was read as owing nothing."""
+    with pytest.raises(MissingDataError, match=seen):
+        _statements_with_debt(balances)
+
+
 # Digital Realty's liabilities as filed, in millions, its borrowings first. It splits
 # none of them into current and not, and gives no total of the borrowings.
 UNSPLIT_SHEETS = {

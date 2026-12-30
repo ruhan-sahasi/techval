@@ -637,23 +637,28 @@ def _holds_current_maturities(read: _Reader, debt: float, current: float) -> boo
     return debt > owed - due - (read.filed(tags.LIABILITIES_FROZEN) or 0.0)
 
 
-def _unsplit_debt(read: _Reader) -> _DebtLadder | None:
-    """The kinds of borrowing, where they are what the other liabilities leave.
+def _unsplit_debt(read: _Reader) -> float:
+    """The debt of a filer that gives it by kind and not by when it falls due, or zero.
 
+    A credit line with no other kind beside it is all of it. Syntel had drawn 138.4mm
+    at the end of 2013, and only the 7.4mm due within the year has a line of its own.
+
+    Otherwise the kinds are added where they are what the other liabilities leave.
     Digital Realty files 16,014.0mm of senior notes, 432.5mm of term loans, 842.2mm of
     secured debt and 708.0mm on its credit line at 2026-03-31, and no total. They come
     to 17,996.6mm, and so does all it owes less its other lines. That is so at its 22
-    quarter ends since December 2020 and at none of the 41 before, when the credit line
-    had a name of its own or, for 2019, the senior notes are tagged twice.
+    quarter ends since December 2020, though two 10-Ks left the credit line to the next
+    10-Q, and at none of the 41 before. The line then had a name of its own.
     """
-    owed, kinds = read.filed(tags.LIABILITIES), read.filed(tags.UNSPLIT_DEBT)
-    if owed is None or not kinds:
-        return None
-    other = sum(read.filed([tag]) or 0.0 for tag in tags.UNSPLIT_LIABILITY_LINES)
-    if abs(owed - other - kinds) > 1e-3 * owed:
-        return None
-    total = read.balance("total debt", tags.UNSPLIT_DEBT)
-    return _DebtLadder(total, combined_tag=read.tag("total debt"))
+    kinds = read.filed(tags.UNSPLIT_DEBT)
+    if not kinds:
+        return 0.0
+    if kinds != read.filed(tags.CREDIT_LINE):
+        owed = read.filed(tags.LIABILITIES)
+        other = sum(read.filed([tag]) or 0.0 for tag in tags.UNSPLIT_LIABILITY_LINES)
+        if owed is None or abs(owed - other - kinds) > 1e-3 * owed:
+            return 0.0
+    return read.balance("total debt", tags.UNSPLIT_DEBT)
 
 
 def _straight_debt(read: _Reader) -> _DebtLadder:
@@ -683,12 +688,12 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     answer whenever it is larger, and it is taken INSTEAD of the split rather
     than added to it, so the overlap can never be counted twice.
 
-    *A leg still missing after that* is looked for by kind. TTEC tags its
-    borrowings as a line of credit and Cadence as unsecured debt, neither with a
+    *A leg still missing after that*, or filed as zero, is looked for by kind. TTEC tags
+    its borrowings as a line of credit and Cadence as unsecured debt, neither with a
     total, and both read as though they had none.
 
-    *Neither leg after that either* is Digital Realty, whose balance sheet has no
-    legs. See ``_unsplit_debt``.
+    *No long-term leg after that either* is a filer that gives its debt by kind and not
+    by when it falls due. See ``_unsplit_debt``.
 
     Nothing here fabricates the missing leg. A filer that reports no debt concept
     at all still resolves zero, which for Datadog is the truth; ``_debt_control``
@@ -725,25 +730,35 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
         comb_tag = read.tag("total debt")
         if comb_tag and combined > split:
             return _DebtLadder(combined, combined_tag=comb_tag)
-    if not nc_tag:
+    # None of one kind is not none of the rest. Cadence's 10-K for 2023 has nothing
+    # drawn on its credit line and 349.3mm of notes due within the year.
+    if not noncurrent:
         noncurrent = read.balance(
             "long-term debt", [*tags.DEBT_NONCURRENT, *tags.DEBT_NONCURRENT_BY_KIND]
         )
     # Equinix's LongTermDebt holds the notes it also tags as current, so beside
     # a figure that may be the total a missing current leg is left missing.
-    if not cur_tag and nc_tag not in tags.DEBT_TOTAL_BY_DEFINITION:
+    if not current and nc_tag not in tags.DEBT_TOTAL_BY_DEFINITION:
         current = read.balance(
-            "current debt", [*tags.DEBT_CURRENT, *tags.DEBT_CURRENT_BY_KIND]
+            "current debt",
+            [
+                *tags.DEBT_CURRENT,
+                *tags.DEBT_CURRENT_BY_KIND,
+                *tags.DEBT_CURRENT_PAST,
+            ],
         )
-    if not (read.tag("long-term debt") or read.tag("current debt")):
+    cur_tag = read.tag("current debt")
+    if not read.tag("long-term debt") and cur_tag in (None, tags.CREDIT_LINE_DUE):
         unsplit = _unsplit_debt(read)
-        if unsplit is not None:
-            return unsplit
+        if unsplit > current:
+            return _DebtLadder(
+                unsplit, current + beside, combined_tag=read.tag("total debt")
+            )
     return _DebtLadder(
         noncurrent + current + beside,
         current + beside,
         noncurrent_tag=read.tag("long-term debt"),
-        current_tag=read.tag("current debt"),
+        current_tag=cur_tag,
         beside_tags=beside_tags,
     )
 
