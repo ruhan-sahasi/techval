@@ -31,6 +31,7 @@ from techval.financials import (
     _gross_profit,
     _interest_expense,
     _net_income_to_common,
+    _pretax_income,
     _run_controls,
     build_financials,
     earlier_depreciation,
@@ -2189,6 +2190,109 @@ def test_pre_tax_income_is_read_across_its_two_tags():
         current: [("2021-02-01", "2021-10-31", 7076e6)],
     }
     assert _read_pretax(filed, date(2021, 10, 31)) == pytest.approx(8546.0)
+
+
+# As filed. Both now tag pre-tax income in their 10-Ks alone, PayPal since 2019 and ON
+# since 2023, which leaves no trailing year between them.
+NO_PRETAX_TAG = {
+    "PayPal to March 2026": (
+        {
+            "NetIncomeLoss": [
+                ("2025-01-01", "2025-03-31", 1287e6),
+                ("2025-01-01", "2025-12-31", 5233e6),
+                ("2026-01-01", "2026-03-31", 1113e6),
+            ],
+            "IncomeTaxExpenseBenefit": [
+                ("2025-01-01", "2025-03-31", 316e6),
+                ("2025-01-01", "2025-12-31", 1059e6),
+                ("2026-01-01", "2026-03-31", 280e6),
+            ],
+        },
+        date(2026, 3, 31),
+        5059.0 + 1023.0,
+    ),
+    "ON to July 2026, the minority's share of the income in it": (
+        {
+            "NetIncomeLoss": [
+                ("2025-01-01", "2025-07-04", -315.8e6),
+                ("2025-01-01", "2025-12-31", 121.0e6),
+                ("2026-01-01", "2026-07-03", 193.4e6),
+            ],
+            "ProfitLoss": [
+                ("2025-01-01", "2025-07-04", -313.5e6),
+                ("2025-01-01", "2025-12-31", 123.6e6),
+                ("2026-01-01", "2026-07-03", 194.6e6),
+            ],
+            "IncomeTaxExpenseBenefit": [
+                ("2025-01-01", "2025-07-04", -45.3e6),
+                ("2025-01-01", "2025-12-31", 7.7e6),
+                ("2026-01-01", "2026-07-03", 31.7e6),
+            ],
+        },
+        date(2026, 7, 3),
+        631.7 + 84.7,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", NO_PRETAX_TAG)
+def test_pre_tax_income_no_tag_gives_is_net_income_before_the_tax_on_it(case):
+    filed, as_of, pretax = NO_PRETAX_TAG[case]
+    read = _reader(filed, as_of)
+    assert _pretax_income(read) == pytest.approx(pretax)
+    assert read.provenance["pre-tax income"].method.startswith("derived: net income")
+
+
+def test_pre_tax_income_filed_is_not_built_up(ddog):
+    assert ddog.provenance["pre-tax income"].tag in tags.PRETAX_INCOME
+
+
+def test_net_income_with_a_business_sold_in_it_gives_no_pre_tax_income():
+    """Silicon Labs made 2,184mm of its income to October 2021 from one it sold.
+
+    The tax it files is on what it kept, so the two do not go together.
+    """
+    filed = {
+        "ProfitLoss": [
+            ("2019-12-29", "2020-10-03", 3.583e6),
+            ("2019-12-29", "2021-01-02", 12.531e6),
+            ("2021-01-03", "2021-10-02", 2120.497e6),
+        ],
+        "IncomeTaxExpenseBenefit": [
+            ("2019-12-29", "2020-10-03", -11.9e6),
+            ("2019-12-29", "2021-01-02", 2.77e6),
+            ("2021-01-03", "2021-10-02", 12.543e6),
+        ],
+    }
+    as_of = date(2021, 10, 2)
+    assert _pretax_income(_reader(filed, as_of)) == pytest.approx(2156.658)
+    filed["IncomeLossFromDiscontinuedOperationsNetOfTax"] = [
+        ("2021-01-03", "2021-10-02", 2183.884e6)
+    ]
+    assert _pretax_income(_reader(filed, as_of)) is None
+
+
+def test_a_minority_whose_income_is_not_filed_leaves_no_pre_tax_income():
+    """Oracle's 10-Q to August 2021 gives its own net income, not the whole company's.
+
+    Others held 411mm of the group, and the filing does not say what they earned.
+    """
+    filed = {
+        "NetIncomeLoss": [
+            ("2020-06-01", "2020-08-31", 2251e6),
+            ("2020-06-01", "2021-05-31", 13746e6),
+            ("2021-06-01", "2021-08-31", 2457e6),
+        ],
+        "IncomeTaxExpenseBenefit": [
+            ("2020-06-01", "2020-08-31", 344e6),
+            ("2020-06-01", "2021-05-31", -747e6),
+            ("2021-06-01", "2021-08-31", 224e6),
+        ],
+    }
+    as_of = date(2021, 8, 31)
+    held = {"MinorityInterest": ("2021-08-31", 411e6)}
+    assert _pretax_income(_reader(filed, as_of, held)) is None
+    assert _pretax_income(_reader(filed, as_of)) == pytest.approx(13952.0 - 867.0)
 
 
 def test_a_filer_with_no_operating_income_tag_gets_ebit_from_pre_tax_income():

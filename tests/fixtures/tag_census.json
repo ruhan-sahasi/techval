@@ -121,6 +121,8 @@
    "2026-12-29": [
     "ContractWithCustomerLiability",
     "DeferredRevenue",
+    "IncomeLossFromDiscontinuedOperationsNetOfTax",
+    "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
     "NetIncomeLossAvailableToCommonStockholdersDiluted"
    ]
   }
@@ -879,6 +881,7 @@
    "DepreciationAmortizationAndAccretionNet",
    "Goodwill",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+   "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
    "InterestExpenseDebt",
    "Liabilities",
    "LiabilitiesCurrent",
@@ -1885,6 +1888,8 @@
    "FiniteLivedIntangibleAssetsNet",
    "Goodwill",
    "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+   "IncomeLossFromDiscontinuedOperationsNetOfTax",
+   "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
    "IntangibleAssetsNetExcludingGoodwill",
    "InterestExpenseDebt",
    "Liabilities",
@@ -4916,6 +4921,10 @@
    "WeightedAverageNumberOfDilutedSharesOutstanding",
    "WeightedAverageNumberOfShareOutstandingBasicAndDiluted"
   ],
+  "DISCONTINUED": [
+   "IncomeLossFromDiscontinuedOperationsNetOfTax",
+   "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity"
+  ],
   "EBIT": [
    "OperatingIncomeLoss"
   ],
@@ -5133,6 +5142,10 @@
   ],
   "WHOLE_COST_OF_REVENUE": [
    "CostOfRevenue"
+  ],
+  "WHOLE_INCOME": [
+   "NetIncomeLoss",
+   "ProfitLoss"
   ]
  },
  "concepts": {
@@ -5591,6 +5604,18 @@
    "live_filers": 12,
    "newest_end": "2026-06-30",
    "newest_filer": "AMZN"
+  },
+  "IncomeLossFromDiscontinuedOperationsNetOfTax": {
+   "filers": 29,
+   "live_filers": 3,
+   "newest_end": "2026-07-31",
+   "newest_filer": "SNPS"
+  },
+  "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity": {
+   "filers": 28,
+   "live_filers": 8,
+   "newest_end": "2026-07-31",
+   "newest_filer": "SNPS"
   },
   "IncomeLossFromEquityMethodInvestments": {
    "filers": 50,

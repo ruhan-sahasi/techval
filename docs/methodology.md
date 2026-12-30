@@ -279,6 +279,16 @@ mostly rent. Amazon and Accenture file only that one, so theirs stay blank. A co
 revenue can also be given before depreciation, which its tag does not say, and a
 gross profit built on it is then before depreciation as well.
 
+PayPal, ON, Marvell and Shopify now tag pre-tax income in their 10-Ks alone, which
+leaves no trailing year between them. Theirs is net income before the tax on it, the
+minority's share included: 5,059mm and 1,023mm make 6,082mm for PayPal in the year to
+March 2026. Tried on 808 trailing years that are tagged, that comes to within half a
+percent of the figure filed in 797, once the share of what investees made is allowed
+for. It is left blank where a business sold or to be sold is in net income, because the
+tax line leaves that one's tax out: Silicon Labs made 2,184mm on one in 2021. So is it
+where others hold part of the company and only the parent's income is filed, as in
+Oracle's 10-Q for August 2021.
+
 A few filers tag no operating income. IBM's income statement has no such line, and
 KLA last tagged one in 2015. Their EBIT is built up from pre-tax income. Interest
 goes back, and other non-operating income and the share of what investees made come

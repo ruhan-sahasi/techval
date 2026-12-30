@@ -16134,6 +16134,88 @@
       }
      ]
     }
+   },
+   "IncomeLossFromDiscontinuedOperationsNetOfTax": {
+    "label": "Income (Loss) from Discontinued Operations, Net of Tax, Including Portion Attributable to Noncontrolling Interest",
+    "description": "Amount after tax of income (loss) from a discontinued operation including the portion attributable to the noncontrolling interest. Includes, but is not limited to, the income (loss) from operations during the phase-out period, gain (loss) on disposal, gain (loss) for reversal of write-down (write-down) to fair value, less cost to sell, and adjustments to a prior period gain (loss) on disposal.",
+    "units": {
+     "USD": [
+      {
+       "start": "2022-10-02",
+       "end": "2023-04-01",
+       "val": 0,
+       "accn": "0001744489-23-000099",
+       "fy": 2023,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2023-05-10"
+      },
+      {
+       "start": "2023-01-01",
+       "end": "2023-04-01",
+       "val": 0,
+       "accn": "0001744489-23-000099",
+       "fy": 2023,
+       "fp": "Q2",
+       "form": "10-Q",
+       "filed": "2023-05-10",
+       "frame": "CY2023Q1"
+      },
+      {
+       "start": "2022-10-02",
+       "end": "2023-07-01",
+       "val": 0,
+       "accn": "0001744489-23-000171",
+       "fy": 2023,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2023-08-09"
+      },
+      {
+       "start": "2023-04-02",
+       "end": "2023-07-01",
+       "val": 0,
+       "accn": "0001744489-23-000171",
+       "fy": 2023,
+       "fp": "Q3",
+       "form": "10-Q",
+       "filed": "2023-08-09",
+       "frame": "CY2023Q2"
+      },
+      {
+       "start": "2022-10-02",
+       "end": "2023-09-30",
+       "val": 0,
+       "accn": "0001744489-23-000216",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-11-21"
+      },
+      {
+       "start": "2022-10-02",
+       "end": "2023-09-30",
+       "val": 0,
+       "accn": "0001744489-24-000276",
+       "fy": 2024,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-11-14",
+       "frame": "CY2023"
+      },
+      {
+       "start": "2023-10-01",
+       "end": "2024-09-28",
+       "val": 0,
+       "accn": "0001744489-24-000276",
+       "fy": 2024,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2024-11-14",
+       "frame": "CY2024"
+      }
+     ]
+    }
    }
   }
  }

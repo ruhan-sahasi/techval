@@ -130,6 +130,15 @@ PRETAX_BEFORE_INVESTEES = _PRETAX_TAGS[1]
 
 TAX_EXPENSE = ["IncomeTaxExpenseBenefit"]
 
+# The whole company's income, which that tax is on, and then the parent's part of it.
+WHOLE_INCOME = ["ProfitLoss", "NetIncomeLoss"]
+
+# After a tax of its own, which is not in that line.
+DISCONTINUED = [
+    "IncomeLossFromDiscontinuedOperationsNetOfTax",
+    "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
+]
+
 _INTEREST_EXPENSE_TAGS = (
     "InterestExpenseDebt",
     "InterestExpense",

@@ -1395,6 +1395,42 @@ def _after_costs(read: _Reader, revenue: float) -> list[float]:
     return left
 
 
+def _pretax_income(read: _Reader) -> float | None:
+    """Pre-tax income as filed, or net income before the tax on it.
+
+    PayPal, ON, Marvell and Shopify now tag it in their 10-Ks alone, which leaves no
+    trailing year between them. Tried on 808 trailing years that are tagged, the two
+    come to within half a percent of the figure filed in 797, once the share of what
+    investees made is allowed for.
+
+    None where a business sold or to be sold is in net income, since its tax is not in
+    the tax line, or where others hold part of the company and only the parent's income
+    is filed.
+    """
+    concept = "pre-tax income"
+    filed = read.flow(concept, tags.PRETAX_INCOME, required=False)
+    if filed is not None:
+        return filed
+    income, source = read.trailing(tags.WHOLE_INCOME)
+    tax, taxed = read.trailing(tags.TAX_EXPENSE)
+    if source.tag is None or taxed.tag is None:
+        return None
+    if any(any(flows) for flows in read.by_period(tags.DISCONTINUED).values()):
+        return None
+    minority = read.filed(tags.NCI) or read.filed(tags.NCI_OUTSIDE_EQUITY)
+    if minority and source.tag != tags.WHOLE_INCOME[0]:
+        return None
+    read.provenance[concept] = replace(
+        source,
+        concept=concept,
+        tag=f"{source.tag} + {taxed.tag}",
+        method="derived: net income before the tax on it",
+        filed=max(source.filed, taxed.filed),
+        tags_tried=read.provenance[concept].tags_tried,
+    )
+    return income + tax
+
+
 def _ebit_from_pretax(
     read: _Reader, revenue: float
 ) -> tuple[float, Provenance] | None:
@@ -1413,7 +1449,7 @@ def _ebit_from_pretax(
     rule before, did in 60. Not every filer tags each of the lines, so the warning
     says what may be left in. None without pre-tax income or any figure for interest.
     """
-    pretax = read.flow("pre-tax income", tags.PRETAX_INCOME, required=False)
+    pretax = _pretax_income(read)
     expense = _interest_expense(read)
     if pretax is None or expense is None:
         return None
@@ -1729,7 +1765,7 @@ def build_financials(
             "stock-based compensation", tags.SBC, required=False, annual_ok=True
         ),
         net_income=read.flow("net income", tags.NET_INCOME),
-        pretax_income=read.flow("pre-tax income", tags.PRETAX_INCOME, required=False),
+        pretax_income=_pretax_income(read),
         tax_expense=read.flow("income tax expense", tags.TAX_EXPENSE, required=False),
         interest_expense=_interest_expense(read, annual_ok=True),
         capitalised_interest=_capitalised_interest(
