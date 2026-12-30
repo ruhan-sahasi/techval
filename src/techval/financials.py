@@ -763,6 +763,75 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
     )
 
 
+def _long_term_left(read: _Reader, debt: _DebtLadder) -> tuple[list[float], float]:
+    """What the long-term liabilities leave after the debt read and their other lines.
+
+    With the total it is taken from, and empty where the filer does not say what of its
+    debt or its liabilities is long-term. T-Mobile totals the long-term ones alone.
+    """
+    total, lines = tags.LIABILITIES, [tags.CURRENT_LIABILITIES]
+    if read.filed(total) is None:
+        total, lines = tags.NONCURRENT_LIABILITIES, []
+    elif read.filed(tags.CURRENT_LIABILITIES) is None:
+        return [], 0.0
+    if debt.current_or_none is None:
+        return [], 0.0
+    left = _left_over(
+        read,
+        total,
+        [*lines, tags.CONVERTIBLE_NONCURRENT],
+        tags.NONCURRENT_LIABILITY_LINES_OR_PARTS,
+    )
+    long_term = debt.total - debt.current_or_none
+    return [owed - long_term for owed in left], read.filed(total) or 0.0
+
+
+def _with_own_lines(read: _Reader, debt: _DebtLadder) -> _DebtLadder:
+    """Adds long-term debt on lines beside the one the ladders read.
+
+    Cumulus has its loan under ``LongTermDebtNoncurrent``, 1,705.6mm at 2017-09-30, and
+    605.7mm of senior notes on another line. The name of the second does not say
+    whether the first holds it, and at Equinix the first does. So it is added where the
+    long-term liabilities come to the debt with it and not without it: Cumulus's less
+    their other lines are 2,311.2mm.
+
+    Where they have room for it but do not add up, it is named in a warning.
+    """
+    held = {tag for source in debt.source_tags for tag in source.split(" + ")}
+    beside = {
+        tag: owed
+        for tag in (*tags.DEBT_ON_ITS_OWN_LINE, *tags.OWED_TO_AFFILIATES)
+        if tag not in held and (owed := read.filed([tag]))
+    }
+    left, total = _long_term_left(read, debt) if beside else ([], 0.0)
+    if not left or _is_left(0.0, left, total):
+        return debt
+    known = [tag for tag in beside if tag in tags.DEBT_ON_ITS_OWN_LINE]
+    for count in range(1, len(known) + 1):
+        for lines in combinations(known, count):
+            if _is_left(sum(beside[tag] for tag in lines), left, total):
+                concept = "long-term debt on its own line"
+                return replace(
+                    debt,
+                    total=debt.total + read.added(concept, lines),
+                    beside_tags=(*debt.beside_tags, read.tag(concept)),
+                )
+    room = min(left)
+    fits = [
+        f"{tag} {owed:,.1f}mm"
+        for tag, owed in beside.items()
+        if _MATERIAL_DEBT <= owed <= room
+    ]
+    if fits:
+        read.warnings.append(
+            f"{listed(fits)} {'is' if len(fits) == 1 else 'are'} filed at {read.as_of} "
+            f"beside the {debt.total:,.1f}mm of debt read, and {room:,.1f}mm of the "
+            "long-term liabilities is under no other name. There may be debt on a line "
+            "of its own that is not counted."
+        )
+    return debt
+
+
 def _with_frozen_debt(read: _Reader, debt: _DebtLadder) -> _DebtLadder:
     """Adds what a filer in Chapter 11 borrowed before it went in.
 
@@ -847,7 +916,7 @@ def _financing(read: _Reader) -> _Financing:
     lease the lease ladder is about to resolve, and convertible notes can be
     tagged on a straight-debt line as well as on their own.
     """
-    debt = _with_frozen_debt(read, _straight_debt(read))
+    debt = _with_frozen_debt(read, _with_own_lines(read, _straight_debt(read)))
     finance_nc, finance_cur = _lease(
         read,
         "finance lease liability",

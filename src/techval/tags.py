@@ -533,6 +533,22 @@ DEBT_CURRENT_BY_KIND = [
 # is a sign that its filers have moved to another.
 DEBT_CURRENT_PAST = ["UnsecuredDebtCurrent", "ShortTermBankLoansAndNotesPayable"]
 
+# Names for long-term debt that can be on a line of its own beside the one read above.
+# They can as well be a part of that line or a second name for it, so one is counted
+# only where the liabilities add up with it. See ``financials._with_own_lines``.
+DEBT_ON_ITS_OWN_LINE = (
+    "SeniorLongTermNotes",
+    "LongTermLineOfCredit",
+    "LongTermLoansPayable",
+    "LongTermLoansFromBank",
+    "SecuredLongTermDebt",
+    "OtherLongTermDebtNoncurrent",
+)
+
+# T-Mobile's debt to its parent, 14,586mm at the end of 2017. The name does not say that
+# it was borrowed, so it is never added to the debt, only named beside it.
+OWED_TO_AFFILIATES = ("DueToAffiliateNoncurrent",)
+
 # A property company does not split its balance sheet into current and not. Digital
 # Realty's has a line for each kind of borrowing and no total. At other filers the first
 # two of these are totals and a credit line is a part of one, so they are the debt only
@@ -637,6 +653,16 @@ CURRENT_LIABILITY_LINES_OR_PARTS = [
     ("OperatingLeaseLiabilityCurrent",),
     ("SettlementLiabilitiesCurrent",),
     ("LiabilitiesOfDisposalGroupIncludingDiscontinuedOperationCurrent",),
+]
+
+NONCURRENT_LIABILITY_LINES_OR_PARTS = [
+    ("OtherLiabilitiesNoncurrent",),
+    ("ContractWithCustomerLiabilityNoncurrent", "DeferredRevenueNoncurrent"),
+    ("DeferredTaxLiabilitiesNoncurrent", "DeferredIncomeTaxLiabilitiesNet"),
+    ("AccruedIncomeTaxesNoncurrent", "LiabilityForUncertainTaxPositionsNoncurrent"),
+    ("OperatingLeaseLiabilityNoncurrent",),
+    ("FinanceLeaseLiabilityNoncurrent", "CapitalLeaseObligationsNoncurrent"),
+    ("PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",),
 ]
 
 # The non-current line of a filer that calls its bonds notes.
@@ -784,6 +810,7 @@ PREFERRED_OUTSIDE_EQUITY = [
 CURRENT_ASSETS = ["AssetsCurrent"]
 CURRENT_LIABILITIES = ["LiabilitiesCurrent"]
 LIABILITIES = ["Liabilities"]
+NONCURRENT_LIABILITIES = ["LiabilitiesNoncurrent"]
 
 # What a filer in Chapter 11 owes from before it went in, and the debt in it.
 LIABILITIES_FROZEN = ["LiabilitiesSubjectToCompromise"]
@@ -857,6 +884,15 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation": (
         "filed only while something is being sold. Without Digital Realty's 39.0mm "
         "its liabilities at the end of 2023 do not add up with its debt"
+    ),
+    "DeferredTaxLiabilitiesNoncurrent": (
+        "the deferred tax line until filers moved to DeferredIncomeTaxLiabilitiesNet, "
+        "last used in the universe in 2021. The liabilities of Cumulus in 2017 and of "
+        "Iridium in 2018 do not add up with their debt without it"
+    ),
+    "DueToAffiliateNoncurrent": (
+        "T-Mobile's debt to Deutsche Telekom until 2023, which no other line of its "
+        "balance sheet holds"
     ),
     "LongTermLoansFromBank": (
         "4,939mm of Cablevision's debt at the end of 2009, when its senior notes had "

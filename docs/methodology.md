@@ -714,6 +714,18 @@ than all of the filer's non-current liabilities. Frontier's 5,820mm at 31 March
 2021 is such a total and was read as 11,602mm, and Autodesk's 2,300mm at 31 July
 2024 as 2,600mm.
 
+A filer can also have long-term debt on more than one line. Cumulus had its loan under
+`LongTermDebtNoncurrent`, 1,706mm at 30 September 2017, and 606mm of senior notes on a
+line of their own. Salesforce had a loan on a building, a bank loan and a credit line,
+198mm, 497mm and 197mm at 31 January 2017, and only the first was read. The names do not
+say whether one line holds another, and Equinix's `LongTermDebt` does hold the loans it
+tags again as `LongTermLoansPayable`. So a line is added where the non-current
+liabilities, less their other lines, come to the debt with it and not without it. They
+do at 42 of 9,863 balance sheets read as first filed, at five filers. Salesforce's next
+annual report bears it out. Where there is room for such a line and no proof, a warning
+names it, as it does Cablevision's 1,958mm of bank loans at the end of 2015 and the
+4,716mm T-Mobile owed Deutsche Telekom at the end of 2020.
+
 Debt due within the year can be two lines as well. `DebtCurrent` is the whole of
 it. A filer without that tag can give the current maturities of its long-term debt
 and, under another name, its borrowings of under a year, and neither name says how

@@ -1793,6 +1793,147 @@ def test_kinds_of_debt_liabilities_do_not_add_up_with_are_refused(sheet):
         _statements_with_debt(SHORT_SHEETS[sheet])
 
 
+# Long-term debt on more than one line of the balance sheet, and the liabilities it has
+# to add up with, as filed and in millions. The figure after each is all the filer owed
+# but convertible notes.
+OWN_LINE_SHEETS = {
+    "Cumulus 2017, senior notes beside its loan": (
+        {
+            "LongTermDebtNoncurrent": 1_705.560,
+            "LongTermDebtCurrent": 0.0,
+            "SeniorLongTermNotes": 605.665,
+            "DeferredTaxLiabilitiesNoncurrent": 393.939,
+            "OtherLiabilitiesNoncurrent": 27.235,
+            "LiabilitiesCurrent": 100.166,
+            "Liabilities": 2_832.565,
+        },
+        2_311.225,
+    ),
+    "Iridium 2018, senior notes beside a credit line tagged twice": (
+        {
+            "LongTermDebt": 1_505.948,
+            "LongTermLineOfCredit": 1_505.948,
+            "LongTermDebtCurrent": 180.0,
+            "SeniorLongTermNotes": 350.531,
+            "DeferredTaxLiabilitiesNoncurrent": 259.248,
+            "DeferredRevenueNoncurrent": 61.892,
+            "OtherLiabilitiesNoncurrent": 4.134,
+            "LiabilitiesCurrent": 325.151,
+            "Liabilities": 2_506.904,
+        },
+        2_036.479,
+    ),
+    "Salesforce 2017, two loans of nearly one size and a third": (
+        {
+            "SecuredLongTermDebt": 198.268,
+            "LongTermLineOfCredit": 196.542,
+            "LongTermLoansFromBank": 497.221,
+            "ConvertibleLongTermNotesPayable": 1_116.360,
+            "DeferredRevenueNoncurrent": 37.113,
+            "OtherLiabilitiesNoncurrent": 780.939,
+            "LiabilitiesCurrent": 7_258.353,
+            "Liabilities": 10_084.796,
+        },
+        892.031,
+    ),
+}
+
+# The same names for debt that the line read already holds.
+ONE_LINE_SHEETS = {
+    "Equinix 2025, a total": (
+        {
+            "LongTermDebt": 15_887.0,
+            "SeniorLongTermNotes": 13_898.0,
+            "LongTermLoansPayable": 662.0,
+            "FinanceLeaseLiabilityNoncurrent": 2_155.0,
+            "OperatingLeaseLiabilityNoncurrent": 1_380.0,
+            "ContractWithCustomerLiabilityNoncurrent": 158.0,
+            "OtherLiabilitiesNoncurrent": 744.0,
+            "LiabilitiesCurrent": 3_327.0,
+            "Liabilities": 22_166.0,
+        },
+        15_887.0,
+    ),
+    "Cumulus 2023, a line and its two parts": (
+        {
+            "LongTermDebtNoncurrent": 672.424,
+            "SecuredLongTermDebt": 328.287,
+            "OtherLongTermDebtNoncurrent": 344.137,
+            "DeferredIncomeTaxLiabilitiesNet": 12.325,
+            "FinanceLeaseLiabilityNoncurrent": 2.168,
+            "OperatingLeaseLiabilityNoncurrent": 113.141,
+            "OtherLiabilitiesNoncurrent": 6.200,
+            "LiabilitiesCurrent": 143.739,
+            "Liabilities": 1_153.719,
+        },
+        672.424,
+    ),
+}
+
+CABLEVISION_2015 = {
+    "LongTermDebt": 5_860.642,
+    "LongTermLoansFromBank": 1_958.166,
+    "SecuredLongTermDebt": 774.703,
+    "CapitalLeaseObligationsNoncurrent": 25.616,
+    "DeferredRevenueNoncurrent": 4.244,
+    "DeferredTaxLiabilitiesNoncurrent": 704.835,
+    "LiabilityForUncertainTaxPositionsNoncurrent": 3.490,
+    "OtherLiabilitiesNoncurrent": 161.524,
+    "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent": 99.228,
+    "LiabilitiesCurrent": 2_188.642,
+    "Liabilities": 11_778.877,
+}
+
+
+@pytest.mark.parametrize("sheet", OWN_LINE_SHEETS)
+def test_long_term_debt_on_a_line_of_its_own_is_counted(sheet):
+    filed, debt = OWN_LINE_SHEETS[sheet]
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(debt)
+    assert fin.convertible_debt == filed.get("ConvertibleLongTermNotesPayable", 0.0)
+
+
+@pytest.mark.parametrize("sheet", ONE_LINE_SHEETS)
+def test_long_term_debt_the_line_read_holds_is_not_counted_again(sheet):
+    filed, debt = ONE_LINE_SHEETS[sheet]
+    fin = _statements_with_debt(filed)
+    assert fin.straight_debt == pytest.approx(debt)
+    assert not [w for w in fin.warnings if "line of its own" in w]
+
+
+def test_long_term_debt_that_may_be_on_its_own_line_is_named():
+    """Cablevision's bank loans and secured debt at the end of 2015. The liabilities
+    have room for each and miss adding up with both by a note of 1.3mm.
+    """
+    fin = _statements_with_debt(CABLEVISION_2015)
+    assert fin.straight_debt == pytest.approx(5_860.642)
+    (note,) = [w for w in fin.warnings if "line of its own" in w]
+    assert "LongTermLoansFromBank 1,958.2mm and SecuredLongTermDebt 774.7mm" in note
+
+
+def test_what_is_owed_to_an_affiliate_is_named_beside_the_debt():
+    """T-Mobile owed Deutsche Telekom 4,716mm at the end of 2020 and nothing said so. It
+    gives a total for its long-term liabilities and none for all of them.
+    """
+    fin = _statements_with_debt(
+        {
+            "LongTermDebtNoncurrent": 61_830.0,
+            "LongTermDebtCurrent": 4_579.0,
+            "DueToAffiliateNoncurrent": 4_716.0,
+            "DeferredIncomeTaxLiabilitiesNet": 9_966.0,
+            "FinanceLeaseLiabilityNoncurrent": 1_444.0,
+            "OperatingLeaseLiabilityNoncurrent": 26_719.0,
+            "OtherLiabilitiesNoncurrent": 5_412.0,
+            "LiabilitiesCurrent": 21_703.0,
+            "LiabilitiesNoncurrent": 113_115.0,
+        }
+    )
+    assert fin.straight_debt == pytest.approx(66_409.0)
+    (note,) = [w for w in fin.warnings if "line of its own" in w]
+    assert note.startswith("DueToAffiliateNoncurrent 4,716.0mm is filed at")
+    assert "7,744.0mm of the long-term liabilities is under no other name" in note
+
+
 # --------------------------------------------------------------------------- #
 # the debt control
 # --------------------------------------------------------------------------- #
