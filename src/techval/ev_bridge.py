@@ -54,6 +54,10 @@ from .prose import dollars, listed, with_article
 # want of a strike. The comps put other words in its place on a peer, which
 # never takes the configured strike.
 SET_THE_STRIKE = "Set convertibles.conversion_price from the notes footnote to resolve this."
+SET_THE_COUNT = (
+    "A value per share moves the other way. Set dilution.method to treasury_stock for "
+    "the count outstanding now."
+)
 
 
 @dataclass
@@ -191,6 +195,41 @@ def _check_conversion_shares_are_present(fin: Financials, conv_cfg) -> list[str]
     ]
 
 
+# How far the count may have moved from the year's average and go unsaid, as a share
+# of it. One in ten trailing years is over this.
+_COUNT_DRIFT = 0.03
+
+
+def counts_said(fin: Financials) -> str:
+    """The year's basic average and the latest quarter's, for a sentence on the two."""
+    return (
+        f"{fin.ticker}'s basic count averaged {fin.basic_shares:,.1f}mm over the year "
+        f"and {fin.latest_basic_shares:,.1f}mm in its latest quarter"
+    )
+
+
+def _count_moved(fin: Financials) -> list[str]:
+    """Say so where the year's average is well off the count the company now has.
+
+    The balance sheet is at the end of the year the shares are averaged over.
+    Salesforce borrowed to buy back 8% of itself in early 2026, and at July its bridge
+    added the debt to a count that still held the shares.
+    """
+    drift = fin.count_drift
+    if fin.valuation_shares or drift is None or abs(drift) < _COUNT_DRIFT:
+        return []
+    lean = (
+        "still counts shares whose buyback is already in net debt"
+        if drift < 0
+        else "leaves out shares issued since"
+    )
+    return [
+        f"The diluted shares here are the year's average. {counts_said(fin)}, so "
+        f"equity value {lean}, and on that quarter's count would be about "
+        f"{abs(drift):.1%} {'lower' if drift < 0 else 'higher'}. {SET_THE_COUNT}"
+    ]
+
+
 def build_ev_bridge(
     fin: Financials, price: float, assumptions: Assumptions
 ) -> EVBridge:
@@ -281,6 +320,7 @@ def build_ev_bridge(
         )
 
     shares = fin.shares_for_valuation
+    notes.extend(_count_moved(fin))
 
     # A treasury-stock count is built from outstanding shares and award tables,
     # so it does NOT contain the shares an in-the-money convertible would

@@ -464,6 +464,40 @@ def test_the_net_cash_note_names_only_the_claims_there_are(ddog, assumptions, ma
     assert f"the whole of its {liquid + 9.0:,.0f}mm of cash and investments" in said
 
 
+def _count_note(fin, assumptions) -> str | None:
+    said = build_ev_bridge(fin, 100.0, assumptions).notes
+    return next((n for n in said if "in its latest quarter" in n), None)
+
+
+def test_a_share_count_the_company_has_moved_away_from_is_said(ddog, assumptions):
+    """Salesforce bought back 8% of itself with debt in early 2026.
+
+    The debt is in the balance sheet at July. The shares are in the year's average.
+    """
+    counts = dict(diluted_shares=896.0, basic_shares=893.5, latest_basic_shares=820.0)
+    assert _count_note(replace(ddog, **counts), assumptions) == (
+        "The diluted shares here are the year's average. DDOG's basic count averaged "
+        "893.5mm over the year and 820.0mm in its latest quarter, so equity value "
+        "still counts shares whose buyback is already in net debt, and on that "
+        "quarter's count would be about 8.2% lower. A value per share moves the other "
+        "way. Set dilution.method to treasury_stock for the count outstanding now."
+    )
+    counts = dict(diluted_shares=764.0, basic_shares=749.0, latest_basic_shares=808.3)
+    assert (
+        "so equity value leaves out shares issued since, and on that quarter's count "
+        "would be about 7.8% higher."
+    ) in _count_note(replace(ddog, **counts), assumptions)
+
+
+def test_a_share_count_near_the_latest_quarters_is_left_unsaid(ddog, assumptions):
+    """Datadog's own is 1.1% behind. And a count struck today is behind nothing."""
+    assert _count_note(ddog, assumptions) is None
+    moved = replace(ddog, latest_basic_shares=ddog.basic_shares - 0.04 * 366.9)
+    assert "about 4.0% lower" in _count_note(moved, assumptions)
+    assert _count_note(replace(moved, valuation_shares=360.0), assumptions) is None
+    assert _count_note(replace(ddog, latest_basic_shares=None), assumptions) is None
+
+
 def test_a_bridge_with_net_debt_carries_no_net_cash_note(vz, assumptions):
     """The note has to stay off the company it does not apply to."""
     b = build_ev_bridge(vz, VZ_CLOSE, assumptions)

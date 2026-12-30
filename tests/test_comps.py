@@ -772,6 +772,21 @@ def test_a_peer_is_told_how_its_own_strike_can_be_supplied(assumptions):
     assert any("Set convertibles.conversion_price" in n for n in bridge.notes)
 
 
+def test_a_peer_is_not_told_to_set_the_targets_share_count(assumptions):
+    """dilution.method is the target's, and no value per share is struck for a peer."""
+    fin = hand_financials(
+        ticker="BACK", entity_name="Back", cik=1, as_of=date(2026, 6, 30),
+        revenue=500.0, ebit=40.0, net_income=50.0,
+        diluted_shares=100.0, basic_shares=100.0, latest_basic_shares=90.0,
+    )
+    empty = CompanyFacts({"cik": 1, "entityName": "Back", "facts": {}}, "BACK")
+    peer = compute_peer_metrics(fin, empty, 20.0, assumptions)
+    (note,) = [f for f in peer.flags if "in its latest quarter" in f]
+    assert note.endswith("on that quarter's count would be about 10.0% lower.")
+    (own,) = [n for n in build_ev_bridge(fin, 20.0, assumptions).notes if note in n]
+    assert "Set dilution.method to treasury_stock" in own
+
+
 # --------------------------------------------------------------------------- #
 # warranted multiples from a regression on fundamentals
 # --------------------------------------------------------------------------- #

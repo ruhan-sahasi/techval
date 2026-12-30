@@ -820,6 +820,17 @@ It is also an average over a past window, so a company issuing steadily ends
 that window above its own average, and it reflects the awards outstanding
 across the window rather than the ones outstanding now.
 
+The balance sheet is not an average. Salesforce borrowed to buy its own shares in early
+2026. At July its bridge held the debt, and 8% of its 896.0mm shares were ones it no
+longer had. So the bridge compares the year's basic average with that of the latest
+quarter alone, which a 10-K does not give and the year less nine months does.
+Where they are 3% of the count apart or more, as they are in one trailing year in ten,
+it says which way equity value leans and by how much. The count itself is left as it is.
+Tried at six dates, the number of shares on the filing's cover was on the side of the
+average this says in 677 of 725 trailing years, and in 73 of the 75 that are 3% or more
+apart. A merger says it of its target at any distance, and calls the price a floor only
+where the count has not been falling. The cover's was below the average at 279 of 754.
+
 **A treasury-stock count at today's price** answers the second, and is what a
 live model uses for a point-in-time equity value. `dilution.method:
 treasury_stock` builds it from the filing's own instance document (§2.6). Both

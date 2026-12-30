@@ -138,7 +138,7 @@ from .config import (
 )
 from .dcf import _shelter
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, build_ev_bridge
+from .ev_bridge import EVBridge, build_ev_bridge, counts_said
 from .financials import Financials
 from .prose import counted, dollars, listed, with_article
 
@@ -2828,13 +2828,24 @@ def run_merger(
         f"{cons.pct_stock:.0%} stock it prints "
         f"{cons.new_shares_issued:,.1f}mm."
     )
+    drift = tgt_fin.count_drift
+    if drift is None:
+        lean = ""
+    elif drift > -0.0005:
+        lean = (
+            f" {counts_said(tgt_fin)}, so the equity purchase price here is a floor, "
+            "not a bid."
+        )
+    else:
+        lean = (
+            f" {counts_said(tgt_fin)}, which pulls the other way: on that count the "
+            f"equity purchase price here would be about {-drift:.1%} lower."
+        )
     notes.append(
         "Target shares are the trailing-twelve-month diluted weighted average. What "
         "an acquirer actually buys is the fully diluted count at close, after "
         "change-of-control vesting of options and restricted stock and after any "
-        "convertible settles. For a company still issuing equity every quarter, the "
-        "average understates that count, so the equity purchase price here is a "
-        "floor, not a bid."
+        f"convertible settles.{lean}"
     )
     # Purchase accounting is additive. Everything above this line is computed the
     # same way whether the switch is on or off, so a run with it on and a run with

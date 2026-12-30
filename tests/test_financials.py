@@ -30,6 +30,7 @@ from techval.financials import (
     _ebit,
     _gross_profit,
     _interest_expense,
+    _latest_basic_shares,
     _net_income_to_common,
     _pretax_income,
     _run_controls,
@@ -523,6 +524,44 @@ def test_a_diluted_count_below_the_basic_one_is_rebuilt():
     assert fin.as_of == date(2025, 4, 30)
     assert fin.diluted_shares == pytest.approx(fin.basic_shares) == pytest.approx(984.92, abs=0.005)
     assert any("gave 977.25mm, outside the 984.92mm to " in w for w in fin.warnings)
+
+
+# Basic shares in millions, as filed.
+BASIC_COUNTS = {
+    "Salesforce to July 2026, whose 10-Q gives the quarter": (
+        [
+            ("2025-02-01", "2025-07-31", 958.0),
+            ("2025-02-01", "2026-01-31", 950.0),
+            ("2026-02-01", "2026-07-31", 844.0),
+            ("2026-05-01", "2026-07-31", 820.0),
+        ],
+        820.0,
+    ),
+    "Palo Alto to July 2026, whose 10-K gives the year alone": (
+        [("2025-08-01", "2026-04-30", 729.0), ("2025-08-01", "2026-07-31", 749.0)],
+        (749.0 * 365 - 729.0 * 273) / 92,
+    ),
+    "a year with no quarter to be had from it": (
+        [("2025-08-01", "2026-07-31", 749.0)],
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", BASIC_COUNTS)
+def test_the_latest_quarters_own_share_count_is_read(case):
+    rows, quarter = BASIC_COUNTS[case]
+    tag = "WeightedAverageNumberOfSharesOutstandingBasic"
+    read = _reader({tag: [(a, b, n * 1e6) for a, b, n in rows]}, date(2026, 7, 31))
+    assert _latest_basic_shares(read) == (quarter and pytest.approx(quarter))
+
+
+def test_the_statements_carry_the_latest_quarters_share_count(ddog):
+    """Datadog's basic count is 3.9mm above the average its year is struck on."""
+    assert ddog.basic_shares == pytest.approx(352.33, abs=0.005)
+    assert ddog.latest_basic_shares == pytest.approx(356.253)
+    assert ddog.count_drift == pytest.approx((356.253 - 352.33) / 366.9, abs=1e-4)
+    assert replace(ddog, latest_basic_shares=None).count_drift is None
 
 
 def test_a_diluted_count_the_filed_periods_support_is_kept(ddog):

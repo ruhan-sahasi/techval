@@ -1245,6 +1245,16 @@ class CompanyFacts:
                     filed.setdefault((fact.start, fact.end), fact)
         return list(filed.values())
 
+    def quarter_average(self, tag: str, as_of: date) -> float | None:
+        """A period average over the quarter ending ``as_of``.
+
+        Filed by a 10-Q, and recovered from the year less nine months for a fourth.
+        """
+        for f in derive_periods(_to_integral(self.series(tag))):
+            if f.end == as_of and 80 <= f.days <= 100:
+                return f.val / f.days
+        return None
+
     def _readings(
         self, ladder: Iterable[str | tuple[str, ...]], as_of: date
     ) -> Iterator[tuple[str, list[Fact]]]:
