@@ -32,13 +32,6 @@ unlevered betas is taken, and the result is relevered at the target's ratio. The
 rather than the mean, because one peer with a broken regression, a recent IPO or
 a takeover rumour in the window should not be able to move the answer.
 
-**Blume.** Betas mean-revert toward one. A firm's beta this decade is a poor
-predictor of its beta next decade, and the estimate itself carries sampling error
-that pulls extreme readings further from the truth than moderate ones. The
-Bloomberg convention shrinks the estimate two-thirds of the way from 1.0 toward
-the regression result. It is applied after the OLS and before unlevering, so the
-leverage adjustment operates on the beta actually used in the cost of equity.
-
 **Net cash.** A company holding more cash than debt still has a debt weight of
 D/(D+E) using gross debt, not net. The interest tax shield attaches to the debt
 outstanding, not to a net position, and netting cash against debt in the weights
@@ -80,10 +73,6 @@ MIN_OBSERVATIONS = 30
 # closes held move the first paired week by a few days, and two weeks is one
 # weekly return either way.
 _LOOKBACK_SLACK_YEARS = 14 / 365.25
-
-# The Bloomberg weight on the regression slope, with 1 - this on the market beta
-# of 1.0.
-_BLUME_SLOPE = 0.67
 
 # Damodaran's synthetic rating table for large-cap issuers, keyed on the floor of
 # each interest coverage band, with the spread over the risk-free rate that goes
@@ -142,16 +131,13 @@ _INPUT_KIND: dict[str, str] = {
 class BetaEstimate:
     """One regression, with enough diagnostics to judge whether to believe it.
 
-    ``raw_beta`` is the OLS slope. ``adjusted_beta`` is what the cost of equity
-    actually uses, which differs from raw only under the Blume convention.
-    ``unlevered_beta`` is the adjusted beta stripped of this issuer's own
-    leverage, and is the figure that may legitimately be averaged across a peer
-    set.
+    ``raw_beta`` is the OLS slope. ``unlevered_beta`` is that slope stripped of
+    this issuer's own leverage, and is the figure that may legitimately be
+    averaged across a peer set.
     """
 
     ticker: str
     raw_beta: float
-    adjusted_beta: float
     r_squared: float
     n_observations: int
     stderr: float
@@ -159,7 +145,6 @@ class BetaEstimate:
     debt_to_equity: float
     tax_rate: float
     note: str
-    adjustment: str = "raw"
     first_week: date | None = None
     last_week: date | None = None
 
@@ -174,7 +159,6 @@ class BetaEstimate:
         return {
             "ticker": self.ticker,
             "raw_beta": self.raw_beta,
-            "adjusted_beta": self.adjusted_beta,
             "unlevered_beta": self.unlevered_beta,
             "debt_to_equity": self.debt_to_equity,
             "tax_rate": self.tax_rate,
@@ -325,7 +309,6 @@ def estimate_beta(
     stock: PriceSeries,
     market: PriceSeries,
     *,
-    adjustment: str = "raw",
     debt_to_equity: float = 0.0,
     tax_rate: float = 0.0,
     lookback_years: float | None = None,
@@ -343,11 +326,6 @@ def estimate_beta(
     which is correct for a debt-free filer and honest for a caller that has not
     supplied a capital structure.
     """
-    if adjustment not in ("raw", "blume"):
-        raise ConfigError(
-            f"unknown beta adjustment {adjustment!r}; expected 'raw' or 'blume'"
-        )
-
     x, y, weeks = _aligned_weekly_returns(stock, market, lookback_years)
     n = int(x.size)
     if n < min_observations:
@@ -384,16 +362,10 @@ def estimate_beta(
     stderr = math.sqrt(sse / (n - 2) / sxx)
     r_squared = 0.0 if syy <= 0.0 else 1.0 - sse / syy
 
-    if adjustment == "blume":
-        adjusted = _BLUME_SLOPE * raw_beta + (1.0 - _BLUME_SLOPE) * 1.0
-        note = f"Blume-adjusted from a raw slope of {raw_beta:,.2f}"
-    else:
-        adjusted = raw_beta
-        note = "raw OLS slope, unadjusted"
-
-    unlevered = unlever(adjusted, debt_to_equity, tax_rate)
-    note += (
-        f"; {n:,} weekly returns vs {market.symbol}, R2 {r_squared:,.2f}, "
+    unlevered = unlever(raw_beta, debt_to_equity, tax_rate)
+    note = (
+        f"raw OLS slope, unadjusted; {n:,} weekly returns vs {market.symbol}, "
+        f"R2 {r_squared:,.2f}, "
         f"s.e. {stderr:,.2f}; unlevered at {debt_to_equity:,.2f}x D/E and a "
         f"{tax_rate:.1%} tax rate"
     )
@@ -401,7 +373,6 @@ def estimate_beta(
     return BetaEstimate(
         ticker=stock.symbol,
         raw_beta=raw_beta,
-        adjusted_beta=adjusted,
         r_squared=r_squared,
         n_observations=n,
         stderr=stderr,
@@ -409,7 +380,6 @@ def estimate_beta(
         debt_to_equity=debt_to_equity,
         tax_rate=tax_rate,
         note=note,
-        adjustment=adjustment,
         first_week=weeks[0],
         last_week=weeks[-1],
     )
@@ -439,7 +409,6 @@ def estimate_peer_betas(
                 estimate_beta(
                     market_data.prices(p.ticker),
                     market_data.prices(config.market_index),
-                    adjustment=config.beta_adjustment,
                     debt_to_equity=max(leverage, 0.0),
                     tax_rate=assumptions.tax.marginal_tax_rate,
                     lookback_years=config.beta_lookback_years,
@@ -581,7 +550,6 @@ def _beta_from_peers(
     peer_betas: Sequence[BetaEstimate],
     debt_to_equity: float,
     tax_rate: float,
-    config: MarketAssumptions,
 ) -> _Beta:
     """The peers' median asset beta, relevered at the target's capital structure."""
     unlevered = _median_unlevered(peer_betas)
@@ -628,16 +596,10 @@ def _beta_from_peers(
         if len(rates) == 1
         else "its own tax rate"
     )
-    # Each peer's slope is adjusted, or left raw, before it is unlevered.
-    slope = (
-        "Blume-adjusted slope"
-        if config.beta_adjustment == "blume"
-        else "raw OLS slope"
-    )
     unlevered_source = (
-        f"Hamada on the peer's {slope} at its own D/E and {at_tax}"
+        f"Hamada on the peer's raw OLS slope at its own D/E and {at_tax}"
         if single
-        else f"Hamada on each peer's {slope} at its own D/E and {at_tax}, "
+        else f"Hamada on each peer's raw OLS slope at its own D/E and {at_tax}, "
         "then the median"
     )
     return _Beta(
@@ -660,7 +622,6 @@ def _beta_from_regression(
     regression = estimate_beta(
         market_data.prices(ticker),
         market_data.prices(config.market_index),
-        adjustment=config.beta_adjustment,
         debt_to_equity=debt_to_equity,
         tax_rate=tax_rate,
         lookback_years=config.beta_lookback_years,
@@ -675,8 +636,7 @@ def _beta_from_regression(
     beta_source = (
         f"OLS of {regression.n_observations:,} weekly returns on "
         f"{config.market_index} over {window}, "
-        f"s.e. {regression.stderr:,.2f}, "
-        + ("Blume-adjusted" if config.beta_adjustment == "blume" else "unadjusted")
+        f"s.e. {regression.stderr:,.2f}, unadjusted"
     )
     if short:
         stock_start = market_data.prices(ticker).dates[0]
@@ -700,12 +660,12 @@ def _beta_from_regression(
             f"The beta regression explains {regression.r_squared:.0%} of "
             f"{ticker}'s weekly variance, with a standard error of "
             f"{regression.stderr:,.2f} on a slope of "
-            f"{regression.adjusted_beta:,.2f}. The market is barely driving this "
+            f"{regression.raw_beta:,.2f}. The market is barely driving this "
             "stock over the window, so the point estimate is weak and a peer beta "
             "is the better anchor."
         )
     return _Beta(
-        levered=regression.adjusted_beta,
+        levered=regression.raw_beta,
         unlevered=regression.unlevered_beta,
         source=beta_source,
         unlevered_source=unlevered_source,
@@ -812,13 +772,6 @@ def compute_wacc(
     inputs: list[tuple[str, float, str]] = []
     mkt_cfg = assumptions.market
 
-    if mkt_cfg.beta_frequency != "weekly":
-        raise ConfigError(
-            f"market.beta_frequency is {mkt_cfg.beta_frequency!r}, but the price "
-            "layer publishes weekly returns only. Regressing weekly data and "
-            "labelling it monthly would misstate the estimate's precision."
-        )
-
     # -- tax rate ---------------------------------------------------------- #
     if assumptions.tax.use_effective_rate and fin.effective_tax_rate is not None:
         tax_rate = fin.effective_tax_rate
@@ -853,7 +806,7 @@ def compute_wacc(
 
     # -- beta --------------------------------------------------------------- #
     if peer_betas:
-        beta = _beta_from_peers(peer_betas, debt_to_equity, tax_rate, mkt_cfg)
+        beta = _beta_from_peers(peer_betas, debt_to_equity, tax_rate)
     else:
         beta = _beta_from_regression(
             fin.ticker, market_data, debt_to_equity, tax_rate, mkt_cfg

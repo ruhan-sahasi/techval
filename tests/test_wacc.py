@@ -11,7 +11,7 @@ import pytest
 
 from techval.config import CostOfDebtAssumptions
 from techval.edgar import Provenance
-from techval.errors import ConfigError, MissingDataError
+from techval.errors import MissingDataError
 from techval.ev_bridge import build_ev_bridge
 from techval.market import PriceSeries
 from techval.wacc import (
@@ -84,21 +84,6 @@ def test_beta_of_a_series_that_moves_twice_the_market_is_two():
     assert est.r_squared == pytest.approx(1.0, rel=1e-6)
 
 
-def test_blume_shrinks_beta_toward_one():
-    rng = np.random.default_rng(1)
-    m_ret = rng.normal(0.0, 0.02, 120)
-    s_ret = 2.0 * m_ret
-    m_px = 100 * np.cumprod(np.concatenate([[1.0], 1 + m_ret]))
-    s_px = 100 * np.cumprod(np.concatenate([[1.0], 1 + s_ret]))
-
-    raw = estimate_beta(_series("S", list(s_px)), _series("M", list(m_px)))
-    adj = estimate_beta(
-        _series("S", list(s_px)), _series("M", list(m_px)), adjustment="blume"
-    )
-    assert adj.adjusted_beta == pytest.approx(0.67 * raw.raw_beta + 0.33, rel=1e-9)
-    assert abs(adj.adjusted_beta - 1.0) < abs(raw.raw_beta - 1.0)
-
-
 def test_returns_are_paired_by_date_not_by_position():
     """A short peer series must regress on the weeks it shares with the index.
 
@@ -155,13 +140,6 @@ def test_too_few_observations_raises_naming_the_count():
     with pytest.raises(MissingDataError) as exc:
         estimate_beta(_series("S", px), _series("M", px))
     assert "only 11 weekly returns" in str(exc.value)
-
-
-def test_unknown_adjustment_is_rejected():
-    rng = np.random.default_rng(4)
-    px = list(100 * np.cumprod(1 + rng.normal(0, 0.02, 120)))
-    with pytest.raises(ConfigError):
-        estimate_beta(_series("S", px), _series("M", px), adjustment="nonsense")
 
 
 # --------------------------------------------------------------------------- #
@@ -454,8 +432,8 @@ def test_each_peer_is_unlevered_at_its_own_gross_debt(market, assumptions):
     peers = estimate_peer_betas([levered, unpriced, debt_free], market, assumptions)
     assert [e.ticker for e in peers] == ["CRWD", "ZS"]
     factor = 1 + (1 - assumptions.tax.marginal_tax_rate) * 0.2
-    assert peers[0].unlevered_beta == pytest.approx(peers[0].adjusted_beta / factor)
-    assert peers[1].unlevered_beta == pytest.approx(peers[1].adjusted_beta)
+    assert peers[0].unlevered_beta == pytest.approx(peers[0].raw_beta / factor)
+    assert peers[1].unlevered_beta == pytest.approx(peers[1].raw_beta)
 
     assert estimate_peer_betas([unpriced], market, assumptions) is None
 

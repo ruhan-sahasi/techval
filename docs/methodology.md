@@ -1107,13 +1107,6 @@ number the market told you with any confidence. Datadog's own two-year
 regression against SPY produces exactly that. The analyst needs to see it
 before deciding whether to lean on the peer beta instead.
 
-**Blume adjustment** (`beta_adjustment: blume`) applies `0.67 * raw + 0.33 * 1.0`,
-the Bloomberg convention. The justification is that betas mean-revert toward one
-as companies mature and diversify. Off by default, because the shrinkage is a
-prior rather than a measurement and the raw estimate is the thing actually
-observed. Applied after the OLS and before unlevering, so the leverage adjustment
-operates on the beta the cost of equity will actually use.
-
 ### 5.2 Unlevering and relevering
 
 ```

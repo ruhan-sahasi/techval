@@ -1251,9 +1251,8 @@ def _market_features(
         out["market_beta"] = estimate_beta(
             series,
             index,
-            adjustment=config.beta_adjustment,
             lookback_years=config.beta_lookback_years,
-        ).adjusted_beta
+        ).raw_beta
     except MissingDataError as exc:
         notes.append(f"market_beta: {exc}")
     return out

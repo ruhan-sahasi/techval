@@ -51,14 +51,6 @@ class MarketAssumptions(_Base):
         description="Market proxy for the beta regression. SPY is the S&P 500 tracker.",
     )
     beta_lookback_years: float = 2.0
-    beta_frequency: Literal["weekly", "monthly"] = "weekly"
-    beta_adjustment: Literal["raw", "blume"] = Field(
-        "raw",
-        description=(
-            "'blume' applies 0.67*raw + 0.33*1.0, the Bloomberg adjusted-beta "
-            "convention that shrinks toward the market. 'raw' is the OLS estimate."
-        ),
-    )
     size_premium: float = Field(
         0.0,
         description="Additive CAPM adjustment for small-cap illiquidity. Default off.",
