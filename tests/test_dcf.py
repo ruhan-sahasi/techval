@@ -334,30 +334,6 @@ def test_sensitivity_grid_is_monotonic_in_both_directions(ddog, ddog_bridge, ass
         assert np.all(np.diff(row_vals) >= -1e-6), "value should rise with growth"
 
 
-def test_dcf_equity_walk_never_subtracts_operating_leases(
-    ddog, assumptions, market, wacc_result
-):
-    """The DCF flows pay rent every year, so the lease is already serviced.
-
-    Under the capitalise-leases convention the bridge counts the liability as
-    debt for multiples, but a DCF enterprise value built on post-rent FCFF is a
-    lease-excluded EV by construction. Subtracting the liability on the walk to
-    equity would charge the same lease twice, so the equity value must be
-    identical under either convention.
-    """
-    price = market.spot("DDOG")
-    plain = run_dcf(ddog, build_ev_bridge(ddog, price, assumptions), wacc_result,
-                    assumptions)
-
-    assumptions.leases.capitalize_operating_leases = True
-    leased_bridge = build_ev_bridge(ddog, price, assumptions)
-    leased = run_dcf(ddog, leased_bridge, wacc_result, assumptions)
-
-    assert ddog.operating_lease_liability > 0
-    assert leased.equity_value_gordon == pytest.approx(plain.equity_value_gordon)
-    assert leased.per_share_gordon == pytest.approx(plain.per_share_gordon)
-
-
 def test_implied_exit_multiple_sits_on_the_exit_clock(
     ddog, ddog_bridge, assumptions, wacc_result
 ):

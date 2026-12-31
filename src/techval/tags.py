@@ -940,8 +940,8 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     ),
     "OperatingLeasesRentExpenseNet": (
         "rent expense as it was disclosed before ASC 842 put the liability on "
-        "the balance sheet in 2019. It is the only route to EBITDAR for a "
-        "valuation dated earlier than that"
+        "the balance sheet in 2019. A valuation dated earlier "
+        "than that has no other lease cost to read"
     ),
     "CapitalLeaseObligations": (
         "ASC 842 renamed capital leases to finance leases in 2019. The universe "

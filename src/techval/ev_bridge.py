@@ -10,19 +10,11 @@ items decide it for a technology company.
 expense in operating income, as a single straight-line rent charge. It is not
 split into depreciation and interest the way IFRS 16 requires. So a US filer's
 EBITDA is already *after* rent, and adding the lease liability to debt while
-pairing it with that EBITDA counts the same obligation twice: once in the
+pairing it with that EBITDA would count the same obligation twice: once in the
 numerator as a claim, and again in the denominator as a charge that suppressed
-earnings. Either treatment is defensible so long as it is consistent:
-
-    EV excluding lease liabilities   pairs with   EBITDA   (after rent)
-    EV including lease liabilities   pairs with   EBITDAR  (before rent)
-
-This module computes both and labels them. ``multiple_denominator`` returns the
-earnings figure that matches whichever convention is configured, and it is the
-only sanctioned way to pick one, so a mismatch cannot happen by accident. The
-default excludes operating leases, matching how a US software comp set is
-normally quoted. Finance leases go into debt under either convention: their
-interest and amortisation already sit outside EBITDA.
+earnings. So the liability stays out of debt, which is how a US software comp set
+is normally quoted. Finance leases go into debt: their interest and amortisation
+already sit outside EBITDA.
 
 **Convertible notes.** ASU 2020-06 removed the treasury-stock option and made
 if-converted mandatory for convertible instruments. Whenever a convertible is
@@ -55,6 +47,11 @@ from .prose import dollars, listed, with_article
 SET_THE_STRIKE = "Set convertibles.conversion_price from the notes footnote to resolve this."
 PER_SHARE_TOO = "A value per share moves the other way."
 
+# What every enterprise value here leaves out, and the earnings that pair with it.
+LEASE_CONVENTION = "operating leases excluded, EBITDA basis (ASC 842)"
+EBITDA_BASIS = "EBITDA (after operating lease cost, per ASC 842)"
+EBIT_BASIS = "EBIT (after operating lease cost, per ASC 842)"
+
 
 @dataclass
 class EVBridge:
@@ -69,18 +66,15 @@ class EVBridge:
     convertible_debt: float
     convertible_in_debt: float
     finance_lease: float
-    operating_lease_in_debt: float
     preferred: float
     nci: float
     cash: float
     short_term_investments: float
 
     enterprise_value: float
-    ev_excluding_leases: float
     ev_including_leases: float
     net_debt: float
 
-    lease_convention: str
     convertible_treatment: str
     notes: list[str] = field(default_factory=list)
 
@@ -101,30 +95,7 @@ class EVBridge:
             self.straight_debt
             + self.convertible_in_debt
             + self.finance_lease
-            + self.operating_lease_in_debt
         )
-
-    def multiple_denominator(self, fin: Financials) -> tuple[float | None, str]:
-        """The earnings figure that legitimately pairs with this EV.
-
-        The single guard against quoting a lease-inclusive enterprise value over
-        a post-rent EBITDA.
-        """
-        if self.operating_lease_in_debt > 0:
-            return fin.ebitdar, "EBITDAR (before operating lease cost)"
-        return fin.ebitda, "EBITDA (after operating lease cost, per ASC 842)"
-
-    def ebit_denominator(self, fin: Financials) -> tuple[float | None, str]:
-        """The operating profit figure that legitimately pairs with this EV.
-
-        EV/EBIT carries the same lease trap as EV/EBITDA and for the same reason:
-        under ASC 842 the rent charge sits inside operating income, so a
-        lease-inclusive enterprise value divided by GAAP EBIT counts the lease
-        twice. Under that convention the denominator is EBIT before rent.
-        """
-        if self.operating_lease_in_debt > 0:
-            return fin.ebitr, "EBIT before operating lease cost"
-        return fin.ebit, "EBIT (after operating lease cost, per ASC 842)"
 
     def rows(self) -> list[tuple[str, float]]:
         """The bridge as line items, each named for what is inside it.
@@ -148,7 +119,6 @@ class EVBridge:
             (debt_label, self.straight_debt),
             ("+ Convertible notes", self.convertible_in_debt),
             ("+ Finance leases", self.finance_lease),
-            ("+ Operating leases", self.operating_lease_in_debt),
             ("+ Preferred stock", self.preferred),
             ("+ Non-controlling interest", self.nci),
             ("- Cash and equivalents", -self.cash),
@@ -270,30 +240,8 @@ def build_ev_bridge(
     convertible_in_debt = fin.convertible_debt if treatment == "debt" else 0.0
 
     # -- leases ------------------------------------------------------------ #
-    capitalize = assumptions.leases.capitalize_operating_leases
-    operating_lease_in_debt = fin.operating_lease_liability if capitalize else 0.0
     # Finance leases are debt: their interest and amortisation are outside EBITDA.
     finance_lease = fin.finance_lease_liability
-    if capitalize and operating_lease_in_debt <= 0 and (fin.operating_lease_cost or 0) > 0:
-        notes.append(
-            f"Warning: leases are capitalised, but no operating lease liability is "
-            f"read at {fin.as_of} while {fin.operating_lease_cost:,.0f}mm of operating "
-            "lease cost is, so this enterprise value carries no lease debt and its "
-            "earnings multiples are on EBITDA, after rent. A comparison on EBITDAR "
-            "leaves them out."
-        )
-    elif capitalize:
-        notes.append(
-            "Operating lease liabilities are counted as debt, so every multiple "
-            "built on this bridge uses EBITDAR, before operating lease cost."
-        )
-        if fin.operating_lease_cost is None and fin.operating_lease_liability > 0:
-            notes.append(
-                "Warning: leases are capitalised but the filer does not report an "
-                "operating lease cost, so EBITDAR cannot be formed and EV/EBITDA "
-                "multiples will be suppressed rather than shown inconsistently."
-            )
-
     # The concepts behind the debt figure, but only where they change what the
     # figure means. A non-current line plus a current line is what the row label
     # already says, and a note on every company in a comp set trains a reader to
@@ -320,7 +268,7 @@ def build_ev_bridge(
         fin.cash + fin.short_term_investments + fin.long_term_investments
     )
 
-    core = (
+    enterprise_value = (
         equity_value
         + fin.straight_debt
         + convertible_in_debt
@@ -329,12 +277,6 @@ def build_ev_bridge(
         + fin.nci
         - cash_and_investments
     )
-    # ``core`` never contains operating leases, so both variants derive from it
-    # directly. Both are always reported; the convention only picks the headline.
-    ev_excluding = core
-    ev_including = core + fin.operating_lease_liability
-    enterprise_value = ev_including if capitalize else ev_excluding
-
     # An enterprise value below the market capitalisation is arithmetic, not an
     # error: it says the claims ahead of the common are smaller than the cash and
     # investments behind it. It is also what a debt figure read as zero looks like, so
@@ -347,7 +289,6 @@ def build_ev_bridge(
             fin.straight_debt
             + convertible_in_debt
             + finance_lease
-            + operating_lease_in_debt
         )
         total = debt + fin.preferred + fin.nci
         # Only the claims the company has are named, so a filer with debt alone
@@ -393,20 +334,13 @@ def build_ev_bridge(
         convertible_debt=fin.convertible_debt,
         convertible_in_debt=convertible_in_debt,
         finance_lease=finance_lease,
-        operating_lease_in_debt=operating_lease_in_debt,
         preferred=fin.preferred,
         nci=fin.nci,
         cash=fin.cash,
         short_term_investments=fin.short_term_investments,
         enterprise_value=enterprise_value,
-        ev_excluding_leases=ev_excluding,
-        ev_including_leases=ev_including,
+        ev_including_leases=enterprise_value + fin.operating_lease_liability,
         net_debt=enterprise_value - equity_value + fin.long_term_investments,
-        lease_convention=(
-            "operating leases in debt, EBITDAR basis"
-            if capitalize
-            else "operating leases excluded, EBITDA basis (ASC 842)"
-        ),
         convertible_treatment=treatment,
         notes=notes,
         finance_lease_in_straight_debt=fin.finance_lease_inside_debt,
@@ -415,51 +349,21 @@ def build_ev_bridge(
     )
 
 
-def equity_value_from_dcf_ev(
-    enterprise_value: float, bridge: EVBridge
-) -> float:
-    """Walk a DCF enterprise value to equity.
-
-    Differs from ``equity_value_from_ev`` in exactly one line item: operating
-    lease liabilities are never subtracted, whatever convention the bridge was
-    built under. A DCF enterprise value is the present value of free cash flow
-    that pays rent in every projected year and in the terminal perpetuity, so
-    the lease obligation is already serviced inside the flows. Subtracting the
-    liability as well would charge the same lease twice, which is the DCF-side
-    twin of the EV/EBITDA pairing trap the bridge exists to prevent.
-
-    Finance leases stay in the walk: their interest and principal are financing
-    flows that unlevered FCFF deliberately excludes, so the claim is outstanding
-    against the enterprise value exactly as straight debt is.
-    """
-    return (
-        enterprise_value
-        - bridge.straight_debt
-        - bridge.convertible_in_debt
-        - bridge.finance_lease
-        - bridge.preferred
-        - bridge.nci
-        + bridge.cash
-        + bridge.short_term_investments
-        + bridge.long_term_investments
-    )
-
-
-def equity_value_from_ev(
-    enterprise_value: float, bridge: EVBridge
-) -> float:
-    """Walk back the other way, for an enterprise value implied by a multiple.
+def equity_value_from_ev(enterprise_value: float, bridge: EVBridge) -> float:
+    """Walk an enterprise value back to equity, whether a DCF's or a multiple's.
 
     Uses the same debt definition the bridge used, so a comps equity value and a
-    DCF equity value are reconcilable rather than merely similar. The DCF walks
-    back through ``equity_value_from_dcf_ev``, which handles leases its own way.
+    DCF equity value are reconcilable rather than merely similar. Operating lease
+    liabilities are not subtracted: a DCF's flows pay rent in every projected year
+    and in the terminal perpetuity, so the lease obligation is already serviced
+    inside them. Finance leases are, because their interest and principal are
+    financing flows that unlevered FCFF deliberately excludes.
     """
     return (
         enterprise_value
         - bridge.straight_debt
         - bridge.convertible_in_debt
         - bridge.finance_lease
-        - bridge.operating_lease_in_debt
         - bridge.preferred
         - bridge.nci
         + bridge.cash

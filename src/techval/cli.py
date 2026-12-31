@@ -37,7 +37,7 @@ from .config import Assumptions
 from .dcf import run_dcf, sensitivity_wacc_exit, sensitivity_wacc_growth
 from .edgar import EdgarClient, HttpCache
 from .errors import TechvalError
-from .ev_bridge import build_ev_bridge
+from .ev_bridge import EBITDA_BASIS, LEASE_CONVENTION, build_ev_bridge
 from .financials import build_financials
 from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
@@ -441,14 +441,14 @@ def _render_bridge(bridge, fin) -> None:
     # The earnings figure in millions, as the report's sentences give one. It
     # read "with EBITDA (after operating lease cost, per ASC 842) = 78.3.", and
     # "= n/a." where the figure cannot be formed.
-    den, label = bridge.multiple_denominator(fin)
+    den, label = fin.ebitda, EBITDA_BASIS
     pairs = (
         f"Multiples pair this EV with {label} of {den:,.0f}mm."
         if den is not None and math.isfinite(den)
         else f"Multiples pair this EV with {label}, which cannot be formed from "
         "this filer's tags."
     )
-    console.print(f"\n[dim]Convention: {bridge.lease_convention}. {pairs}[/dim]")
+    console.print(f"\n[dim]Convention: {LEASE_CONVENTION}. {pairs}[/dim]")
     console.print(f"[dim]{_lease_values(bridge, fin)}[/dim]")
     print_notes(console, bridge.notes)
 
@@ -462,7 +462,7 @@ def _lease_values(bridge, fin) -> str:
     including 235,893" while it pays 773mm a year in lease cost. Where cost is
     read and no liability is, the line says so instead.
     """
-    ev = format_money(bridge.ev_excluding_leases)
+    ev = format_money(bridge.enterprise_value)
     excluding = f"EV excluding operating leases {ev}"
     cost = fin.operating_lease_cost or 0.0
     if fin.operating_lease_liability <= 0 and cost > 0:

@@ -363,22 +363,6 @@ def test_a_target_metric_that_is_not_reported_is_not_called_negative(
 # --------------------------------------------------------------------------- #
 
 
-def test_lease_convention_is_carried_into_the_denominator(assumptions, market):
-    """EV including leases must meet EBITDAR, never a post-rent EBITDA."""
-    assumptions.comps.peers = ["MDB"]
-    assumptions.comps.ev_ebitda_nm_threshold = 1e9
-    plain = run_comps("DDOG", assumptions, FixtureClient(), market)
-
-    assumptions.leases.capitalize_operating_leases = True
-    leased = run_comps("DDOG", assumptions, FixtureClient(), market)
-
-    a = next(p for p in plain.peers if p.ticker == "MDB")
-    b = next(p for p in leased.peers if p.ticker == "MDB")
-    assert b.enterprise_value > a.enterprise_value
-    assert b.ebitda > a.ebitda
-    assert any("EBITDAR" in n or "lease" in n.lower() for n in leased.notes)
-
-
 def test_rule_of_40_is_growth_plus_margin_in_points(result):
     for p in result.peers:
         if p.revenue_growth is None or p.ebitda_margin is None:
@@ -517,36 +501,6 @@ def test_prior_year_revenue_goes_through_the_guard_current_revenue_does():
     assert flags == []
 
 
-def test_ev_ebit_is_applied_to_the_ebit_it_was_struck_on(assumptions):
-    """With leases counted as debt, a peer's EV/EBIT is over EBIT before rent.
-
-    The implied value multiplied that multiple by the target's GAAP EBIT, after
-    rent, so a target identical to its peers came out at 15.36 a share on
-    EV/EBIT against its own 20.00 on every other multiple.
-    """
-    assumptions.leases.capitalize_operating_leases = True
-
-    def filer(ticker):
-        return hand_financials(
-            ticker=ticker, entity_name=ticker, cik=1, as_of=date(2026, 6, 30),
-            revenue=1_000.0, gross_profit=800.0, ebit=60.0, da=40.0,
-            net_income=50.0, operating_lease_cost=15.0, diluted_shares=100.0,
-            cash=400.0, straight_debt=600.0, operating_lease_liability=120.0,
-        )
-
-    empty = CompanyFacts({"cik": 1, "entityName": "x", "facts": {}}, "X")
-    peers = [
-        compute_peer_metrics(filer(f"P{i}"), empty, 20.0, assumptions) for i in range(3)
-    ]
-    target_fin = filer("TGT")
-    target = compute_peer_metrics(target_fin, empty, 20.0, assumptions, is_target=True)
-    assert target.ebit == pytest.approx(75.0)
-    frame = _implied_frame(
-        target, build_ev_bridge(target_fin, 20.0, assumptions), peers, assumptions, []
-    )
-    assert frame.loc["EV/EBIT", "Implied price low"] == pytest.approx(20.0)
-
-
 def _ahead_of_the_common(net_income, to_common):
     """A company some of whose net income is not its common holders'."""
     return hand_financials(
@@ -613,38 +567,6 @@ def test_every_multiple_of_the_targets_own_returns_its_enterprise_value(assumpti
         "ahead of it, less cash and investments."
     )
 
-
-def test_a_filer_with_no_lease_liability_read_stays_out_of_an_ebitdar_table(assumptions, market):
-    """Disney tags its lease liabilities only at the fiscal year end.
-
-    At its June balance sheet none is read, so with leases capitalised its EV
-    carries no lease debt and its multiples fell back to EBITDA after rent:
-    9.93x, the only EV/EBITDA in the set, became the median applied to
-    MongoDB's EBITDAR, while its bridge note said it used EBITDAR.
-    """
-    assumptions.leases.capitalize_operating_leases = True
-    assumptions.comps.peers = ["DDOG", "ZS", "DIS"]
-    r = run_comps("MDB", assumptions, FixtureClient(), market)
-    dis = next(p for p in r.peers if p.ticker == "DIS")
-    assert dis.ev_ebitda is None and dis.ev_ebit is None and dis.ebitda_margin is None
-    assert any("no operating lease liability is read for DIS" in f for f in dis.flags)
-    assert any(f.startswith("Warning: leases are capitalised, but no operating lease") for f in dis.flags)
-    assert r.stats.loc["n", "EV/EBITDA"] == 0
-
-
-def test_the_ev_ebit_flag_quotes_the_margin_it_divided_by(assumptions, market):
-    """With leases as debt EV/EBIT divides by EBIT before rent.
-
-    Datadog's is 73.1mm, a 1.8% margin, and its 1,080x was said to be on an
-    EBIT margin of 0.4%, at which the multiple would be about 4,800x.
-    Zscaler's was flagged at -4.0% against -1.5% before rent.
-    """
-    assumptions.leases.capitalize_operating_leases = True
-    assumptions.comps.peers = ["DDOG", "ZS", "CRWD"]
-    r = run_comps("MDB", assumptions, FixtureClient(), market)
-    flags = {p.ticker: " ".join(p.flags) for p in r.peers}
-    assert "exceeds the 100x cut-off on an EBIT-before-rent margin of 1.8%" in flags["DDOG"]
-    assert "EV/EBIT is NM: the EBIT-before-rent margin is -1.5%." in flags["ZS"]
 
 def _cashbox(assumptions) -> PeerMetrics:
     """A company holding more cash than its equity and debt are worth."""

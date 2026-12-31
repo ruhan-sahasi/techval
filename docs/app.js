@@ -225,7 +225,7 @@
   // is set as code, so it reads as a name to look up.
   // In a narrow table column a key may break after a dot or an underscore;
   // in a sentence it stays whole, since the line can break at a space.
-  const SETTING = /\b(?:(?:market|tax|leases|convertibles|cost_of_debt|dcf|comps|merger|ml)\.[a-z_]+(?:\.[a-z_]+)*|conglomerate_discount(?![a-z_]))/g;
+  const SETTING = /\b(?:(?:market|tax|convertibles|cost_of_debt|dcf|comps|merger|ml)\.[a-z_]+(?:\.[a-z_]+)*|conglomerate_discount(?![a-z_]))/g;
   function keyed(text, breakable) {
     const out = [];
     let at = 0;

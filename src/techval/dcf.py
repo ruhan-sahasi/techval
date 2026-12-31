@@ -78,8 +78,7 @@ different code paths.
 with D&A at ``da_pct_revenue`` of terminal revenue. It is a post-rent figure
 under ASC 842, exactly the EBITDA definition the comps module quotes multiples
 on, so a peer median multiple can be applied to it without silently switching
-conventions. If operating leases are capitalised into debt the comp denominator
-becomes EBITDAR and that equivalence breaks, which the checks report.
+conventions.
 
 **Reinvestment consistency** is the check worth reading first. In perpetuity,
 ``g = ROIC * reinvestment rate``, so any terminal growth assumption implies a
@@ -101,7 +100,7 @@ import pandas as pd
 
 from .config import Assumptions, DCFAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, equity_value_from_dcf_ev, shortfall
+from .ev_bridge import EVBridge, equity_value_from_ev, shortfall
 from .financials import Financials
 from .prose import dollars, with_article
 
@@ -761,7 +760,7 @@ def run_dcf(
         if tv is None:
             return None, None, None
         ev = horizon.enterprise_value(tv.pv)
-        equity = equity_value_from_dcf_ev(ev, bridge)
+        equity = equity_value_from_ev(ev, bridge)
         return ev, equity, equity / shares
 
     ev_gordon, equity_gordon, per_share_gordon = priced(terminal_gordon)
@@ -929,16 +928,6 @@ def _cross_checks(
             explicit_roic=assumptions.dcf.terminal.terminal_roic is not None,
         )
     )
-
-    if bridge.operating_lease_in_debt > 0 and terminal_exit is not None:
-        out.append(
-            "FLAG: operating leases are capitalised into debt, so the comp set is "
-            "quoted on EBITDAR, before rent. The terminal EBITDA here is after rent "
-            "and the projection does not model lease cost separately, so the exit "
-            "multiple is being applied across two different denominators. Either "
-            "turn off leases.capitalize_operating_leases or read the exit value as "
-            "understated."
-        )
 
     if fin.capex is not None and fin.revenue:
         realised_capex = fin.capex / fin.revenue
@@ -1163,7 +1152,7 @@ def _grid_axis(centre: float, step: float) -> np.ndarray:
 def _per_share(ev: float, bridge: EVBridge, shares: float) -> float:
     # The same denominator run_dcf uses, so a grid cell and the headline are the
     # same number when the axes cross at the base case.
-    return equity_value_from_dcf_ev(ev, bridge) / shares
+    return equity_value_from_ev(ev, bridge) / shares
 
 
 def sensitivity_wacc_growth(

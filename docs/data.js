@@ -35,10 +35,6 @@ window.TECHVAL = {
       0.0
      ],
      [
-      "+ Operating leases",
-      0.0
-     ],
-     [
       "+ Preferred stock",
       0.0
      ],
@@ -164,7 +160,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA is not applied: CRWD's own EBITDA is not reported, so there is nothing to apply the peers' multiple to. No peer produced a meaningful EV/EBITDA either.",
@@ -1368,10 +1364,6 @@ window.TECHVAL = {
       0.0
      ],
      [
-      "+ Operating leases",
-      0.0
-     ],
-     [
       "+ Preferred stock",
       0.0
      ],
@@ -1493,7 +1485,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA, EV/EBIT and P/E are not applied: no peer in the set produced a meaningful figure for any of them, so there is no percentile to apply."
@@ -3401,10 +3393,6 @@ window.TECHVAL = {
       26.418
      ],
      [
-      "+ Operating leases",
-      0.0
-     ],
-     [
       "+ Preferred stock",
       0.0
      ],
@@ -3530,7 +3518,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA and P/E are not applied: no peer in the set produced a meaningful figure for either of them, so there is no percentile to apply.",
@@ -4758,10 +4746,6 @@ window.TECHVAL = {
       0.0
      ],
      [
-      "+ Operating leases",
-      0.0
-     ],
-     [
       "+ Preferred stock",
       0.0
      ],
@@ -4883,7 +4867,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
@@ -20291,7 +20275,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "c221b4aeef113a17",
+  "engine": "f434c15ab9a2999a",
   "peer_betas": [
    {
     "cik": 1561550,

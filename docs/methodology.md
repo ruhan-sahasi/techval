@@ -623,7 +623,6 @@ shifts the regression **intercept**, not its slope. It moves alpha, not beta.
 ```
 EV = equity value
    + straight debt + convertibles (see 4.2) + finance leases
-   + operating leases (see 4.1)
    + preferred stock + non-controlling interest (see 4.4)
    - cash and equivalents - short-term investments
    - long-term investments (see 4.5)
@@ -790,28 +789,13 @@ twice, once in the numerator as a claim on the enterprise and again in the
 denominator as a charge that suppressed earnings. The multiple comes out too
 high, and the error scales with how lease-heavy the company is.
 
-Either convention is defensible so long as it is applied consistently:
+So operating leases stay out of debt, and multiples are quoted on EBITDA and EBIT
+after rent. That is how a US software comp set is normally quoted, and it avoids
+inventing an interest rate to unwind the rent charge. The report prints what the
+enterprise value would be with the liability in it, beside the one it uses.
 
-| Enterprise value | pairs with | Earnings metric |
-|---|---|---|
-| Excluding lease liabilities | → | EBITDA and EBIT (after rent) |
-| Including lease liabilities | → | EBITDAR and EBIT before rent |
-
-**Default: operating leases excluded, EBITDA basis.** That is how a US software
-comp set is normally quoted, and it avoids inventing an interest rate to unwind
-the rent charge.
-
-The engine reports both enterprise values regardless of the setting, and the
-earnings figures that pair with the chosen one are only reachable through
-`EVBridge.multiple_denominator()` for EBITDA and `EVBridge.ebit_denominator()`
-for EBIT. A mismatch cannot happen by accident. If
-leases are capitalised and the filer does not disclose operating lease cost,
-under any of five names,
-EBITDAR cannot be formed and the affected multiples are suppressed rather than
-shown on an inconsistent basis.
-
-Finance leases are debt under either convention: their interest and amortisation
-already sit outside EBITDA.
+Finance leases are debt: their interest and amortisation already sit outside
+EBITDA.
 
 ### 4.2 Convertible notes
 
@@ -1198,13 +1182,12 @@ Read the other way round, those same Gordon assumptions imply a terminal return
 on capital of 100.5%, a perpetual return that assumes no competitor ever arrives.
 That is the check in §6.4 item 4 used as an input rather than as a warning.
 
-**The walk back to equity never subtracts operating leases**, whichever bridge
-convention is configured. The projected cash flows pay rent in every explicit
-year and in the terminal perpetuity, so the lease obligation is serviced inside
-the DCF; subtracting the liability as well would charge the same lease twice,
-the DCF-side twin of the EV/EBITDA pairing trap. Finance leases stay in the
-walk, because unlevered FCFF excludes their interest and principal and the
-claim is therefore still outstanding.
+**The walk back to equity never subtracts operating leases.** The projected cash
+flows pay rent in every explicit year and in the terminal perpetuity, so the lease
+obligation is serviced inside the DCF; subtracting the liability as well would
+charge the same lease twice, the DCF-side twin of the EV/EBITDA pairing trap.
+Finance leases stay in the walk, because unlevered FCFF excludes their interest
+and principal and the claim is therefore still outstanding.
 
 ### 6.4 Cross-checks
 
@@ -1785,10 +1768,6 @@ not actually close the footnote reconciliation is accepted as given. Nothing
 checks that the segment period matches the consolidated period. There is no tax
 leakage on a break-up, which is often what kills the pitch. And segment values
 are struck after rent, because no segment carries an allocated lease liability.
-Under the lease-inclusive bridge convention (§4.1) the parts are therefore set
-against the enterprise value before leases and walked to equity without the
-lease liability, as the DCF is, rather than charging the rent twice, and a note
-says so.
 
 ## 11. What the peer encoder is allowed to learn from
 

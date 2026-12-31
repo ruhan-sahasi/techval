@@ -10,8 +10,7 @@ they drive the enterprise value bridge and the multiples built on it.
 operating lease expense inside operating income as a single straight-line rent
 charge. It is not split into depreciation and interest the way IFRS 16 requires,
 so it is not in the D&A that gets added back. US-GAAP EBITDA is therefore a
-post-rent number. ``ebitdar`` is published alongside it for the case where lease
-liabilities are treated as debt, and the EV bridge refuses to mix the two.
+post-rent number, and the EV bridge leaves operating lease liabilities out of debt.
 
 **Convertible notes are resolved separately from straight debt.** Whether they
 are debt or equity depends on where their shares already sit, which is a bridge
@@ -137,29 +136,6 @@ class Financials:
         if self.net_income_to_common is None:
             return "net income"
         return "net income to common"
-
-    @property
-    def ebitdar(self) -> float | None:
-        """EBITDA before operating lease cost.
-
-        The only earnings figure that may be paired with an enterprise value
-        which counts lease liabilities as debt.
-        """
-        if self.ebitda is None or self.operating_lease_cost is None:
-            return None
-        return self.ebitda + self.operating_lease_cost
-
-    @property
-    def ebitr(self) -> float | None:
-        """EBIT before operating lease cost.
-
-        The EBIT counterpart of ``ebitdar``, and the only operating profit figure
-        that may be paired with an enterprise value counting lease liabilities as
-        debt.
-        """
-        if self.operating_lease_cost is None:
-            return None
-        return self.ebit + self.operating_lease_cost
 
     @property
     def ebitda_margin(self) -> float | None:

@@ -34,13 +34,6 @@ tax:
   # discrete items, not the burden on an incremental dollar of operating profit.
   marginal_tax_rate: 0.24
 
-leases:
-  # false: operating lease liabilities stay out of debt, and every multiple is
-  #        quoted on EBITDA, which under ASC 842 is already after rent.
-  # true:  liabilities count as debt, and every multiple switches to EBITDAR.
-  # The engine will not let you mix the two. See methodology.md.
-  capitalize_operating_leases: false
-
 convertibles:
   # This applies to the TARGET only. A conversion price comes from one company's
   # indenture and means nothing for anybody else, so peers in the comp set are

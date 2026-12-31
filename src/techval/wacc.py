@@ -58,7 +58,7 @@ import numpy as np
 
 from .config import Assumptions, CostOfDebtAssumptions, MarketAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError, TechvalError
-from .ev_bridge import EVBridge
+from .ev_bridge import LEASE_CONVENTION, EVBridge
 from .financials import Financials
 from .market import MarketData, PriceSeries
 from .prose import dollars, with_article
@@ -899,7 +899,7 @@ def compute_wacc(
             (
                 "Total debt (book)",
                 debt,
-                f"EV bridge at book value, {bridge.lease_convention}",
+                f"EV bridge at book value, {LEASE_CONVENTION}",
             ),
             ("Debt / equity", debt_to_equity, "book debt over market equity"),
             ("Weight of equity", weight_equity, f"E / (D + E) on {capital:,.0f}mm"),

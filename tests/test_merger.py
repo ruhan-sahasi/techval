@@ -939,26 +939,6 @@ def test_leverage_that_cannot_be_formed_says_what_is_missing(hand_case):
     ) in r.checks
 
 
-def test_only_the_side_whose_leases_are_debt_needs_its_rent(pa_case):
-    """With leases counted as debt, earnings are taken before rent. The headline
-    asked that of the side that has leases and the roll-forward of both, so one
-    quoted a multiple the other said could not be formed.
-    """
-    _, a, acq, tgt = pa_case
-    a.leases.capitalize_operating_leases = True
-    leased = replace(acq, cash=0.0, operating_lease_liability=700.0)
-    unread = "the filings give no ACQ operating lease cost."
-    for lessee, starts, ends in (
-        (replace(leased, operating_lease_cost=90.0), "Pro forma net debt of ", ""),
-        (replace(leased, operating_lease_cost=None), "Pro forma leverage is ", unread),
-    ):
-        r = _rerun(lessee, replace(tgt, operating_lease_cost=None), a)
-        for checks in (r.checks, r.purchase_accounting.checks):
-            (line,) = (c for c in checks if re.match("Pro forma (net|leverage)", c))
-            assert line.startswith(starts) and line.endswith(ends)
-            assert "EBITDAR" in line or ends
-
-
 def test_the_consideration_calls_net_cash_net_cash(hand_case):
     """Zscaler's was printed as "+ Target net debt assumed (1,778)"."""
     _, a, acq, tgt = hand_case

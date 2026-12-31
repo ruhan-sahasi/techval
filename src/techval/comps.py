@@ -7,13 +7,10 @@ and refusing to print a figure that survives the division but says nothing.
 
 **Numerator and denominator must share a lease convention.** ASC 842 leaves
 operating lease expense inside US-GAAP operating income as a single rent charge,
-so a US filer's EBITDA is already after rent. An enterprise value that counts
-the lease liability as debt therefore has to be divided by EBITDAR, before rent,
-or the same obligation is charged twice: once as a claim in the numerator and
-again as a cost that suppressed the denominator. Every earnings figure here
-comes from the bridge, ``multiple_denominator`` for EBITDA and
-``ebit_denominator`` for EBIT, the only sanctioned way to pick the matching
-line, so the mismatch cannot be introduced by hand.
+so a US filer's EBITDA is already after rent. An enterprise value that counted
+the lease liability as debt would charge the same obligation twice: once as
+a claim in the numerator and again as a cost that suppressed the denominator.
+So no enterprise value here counts it.
 
 **A meaningless multiple is suppressed, not dropped.** A company running a two
 percent GAAP EBITDA margin trades at some enormous EV/EBITDA. That number is
@@ -78,6 +75,9 @@ from .config import Assumptions
 from .edgar import CompanyFacts, EdgarClient
 from .errors import ConfigError, DataSourceError, MissingDataError, NotMeaningfulError
 from .ev_bridge import (
+    EBITDA_BASIS,
+    EBIT_BASIS,
+    LEASE_CONVENTION,
     PER_SHARE_TOO,
     SET_THE_STRIKE,
     EVBridge,
@@ -155,9 +155,6 @@ class PeerMetrics:
     # at zero for the cash-rich and quietly unlever them at 0.0x.
     gross_debt: float
     revenue: float
-    # The denominators EV/EBITDA and EV/EBIT were struck on, which are EBITDA
-    # and EBIT before rent where leases are counted as debt. An implied value
-    # multiplies a multiple by these, so they must be the same figures.
     ebitda: float | None
     ebit: float | None
     # What the P/E divides: the common holders' part, where that is not all of it.
@@ -473,31 +470,7 @@ def compute_peer_metrics(
         )
         ev_numerator = None
 
-    # Where the lease convention enters the EBITDA multiple; EV/EBIT takes its
-    # figure from ``bridge.ebit_denominator`` on the same rule. Note
-    # what follows from it: the columns headed "EBITDA margin" and "Rule of 40"
-    # are computed on this same convention-matched figure, so under the
-    # capitalise-leases convention they are EBITDAR-based. That is deliberate,
-    # because a margin on one basis sitting beside a multiple on another would
-    # describe two different firms, and the table note says which basis is live.
-    ebitda, basis = bridge.multiple_denominator(fin)
-    # Leases are debt in this comparison, but none is read for this filer while
-    # it reports rent, so its EV and its earnings are both after rent: a pairing
-    # consistent on its own and not with everyone else's EBITDAR. Its earnings
-    # multiples and margins are left out rather than mixed in.
-    unleased = (
-        assumptions.leases.capitalize_operating_leases
-        and bridge.operating_lease_in_debt <= 0
-        and (fin.operating_lease_cost or 0) > 0
-    )
-    unleased_note = (
-        f"leases are debt in this comparison, but no operating lease liability is "
-        f"read for {fin.ticker} at {fin.as_of} against "
-        f"{fin.operating_lease_cost or 0:,.0f}mm of lease cost, so its earnings are "
-        "after rent and not comparable with the others' EBITDAR"
-    )
-    if unleased:
-        ebitda = None
+    ebitda = fin.ebitda
     ebitda_margin = None if ebitda is None or not fin.revenue else ebitda / fin.revenue
     growth = _revenue_growth(fin, facts, flags)
     rule_of_40 = (
@@ -520,10 +493,8 @@ def compute_peer_metrics(
             flags.append(f"{metric} is NM: {note or exc}.")
             return None
 
-    if unleased:
-        ebitda_note = unleased_note
-    elif ebitda is None:
-        ebitda_note = f"{basis} cannot be formed from this filer's tags"
+    if ebitda is None:
+        ebitda_note = f"{EBITDA_BASIS} cannot be formed from this filer's tags"
     elif ebitda_margin is None:
         ebitda_note = "no revenue is reported"
     else:
@@ -543,21 +514,12 @@ def compute_peer_metrics(
         )
         return None
 
-    # EV/EBIT carries the same lease trap as EV/EBITDA, so it takes its
-    # denominator from the bridge too rather than reaching for GAAP EBIT.
-    ebit_den, ebit_basis = bridge.ebit_denominator(fin)
-    if unleased:
-        ebit_den = None
-    # The margin of the figure the multiple divides by: EBIT before rent where
-    # leases are debt, as the EBITDA margin above is EBITDAR-based there.
-    ebit_label = "EBIT-before-rent margin" if bridge.operating_lease_in_debt > 0 else "EBIT margin"
-    ebit_margin = ebit_den / fin.revenue if ebit_den is not None and fin.revenue else 0.0
+    has_margin = fin.ebit is not None and bool(fin.revenue)
+    ebit_margin = fin.ebit / fin.revenue if has_margin else 0.0
     ebit_note = (
-        unleased_note
-        if unleased
-        else f"{ebit_basis} cannot be formed from this filer's tags"
-        if ebit_den is None
-        else f"the {ebit_label} is {ebit_margin:.1%}"
+        f"{EBIT_BASIS} cannot be formed from this filer's tags"
+        if fin.ebit is None
+        else f"the EBIT margin is {ebit_margin:.1%}"
     )
 
     earnings = fin.common_earnings
@@ -581,7 +543,7 @@ def compute_peer_metrics(
         gross_debt=bridge.total_debt,
         revenue=fin.revenue,
         ebitda=ebitda,
-        ebit=ebit_den,
+        ebit=fin.ebit,
         net_income=earnings,
         net_income_name=fin.common_earnings_name,
         gross_profit=fin.gross_profit,
@@ -601,9 +563,9 @@ def compute_peer_metrics(
         ev_ebitda=ev_ebitda,
         ev_ebit=cap(
             "EV/EBIT",
-            take("EV/EBIT", ev_numerator, ebit_den, ebit_note),
+            take("EV/EBIT", ev_numerator, fin.ebit, ebit_note),
             assumptions.comps.ev_ebitda_nm_threshold,
-            f"on an {ebit_label} of {ebit_margin:.1%}",
+            f"on an EBIT margin of {ebit_margin:.1%}",
         ),
         pe=cap(
             "P/E",
@@ -1181,11 +1143,11 @@ def run_comps(
 
     notes.append(
         "Enterprise value follows one lease convention for the target and every "
-        f"peer: {target_bridge.lease_convention}."
+        f"peer: {LEASE_CONVENTION}."
     )
     notes.append(
-        "Earnings multiples use the figure returned by the EV bridge, so a "
-        "lease-inclusive enterprise value is never divided by a post-rent EBITDA."
+        "Earnings multiples divide by EBITDA and EBIT after rent, so the lease "
+        "liability is left out of the enterprise value above them."
     )
     notes.append(
         "Percentiles use numpy's linear interpolation between order statistics. "

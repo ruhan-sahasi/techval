@@ -129,7 +129,7 @@ import pandas as pd
 
 from .config import Assumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, build_ev_bridge, counts_said
+from .ev_bridge import EBITDA_BASIS, EVBridge, build_ev_bridge, counts_said
 from .financials import Financials
 from .prose import counted, dollars, listed, with_article
 
@@ -512,7 +512,7 @@ def _net_debt(bridge: EVBridge) -> float:
 
     Written out rather than taken from ``bridge.net_debt`` so the reader can see
     which claims are being assumed. It reproduces that property by construction,
-    including the bridge's convertible and operating lease decisions, so a
+    including the bridge's convertible decision, so a
     purchase price here and an enterprise value elsewhere are reconcilable. It is
     what leverage is quoted on, so long-term investments are not in it: a stake in
     another company does not repay a loan.
@@ -521,7 +521,6 @@ def _net_debt(bridge: EVBridge) -> float:
         bridge.straight_debt
         + bridge.convertible_in_debt
         + bridge.finance_lease
-        + bridge.operating_lease_in_debt
         + bridge.preferred
         + bridge.nci
         - bridge.cash
@@ -555,36 +554,14 @@ def _net_position(net_debt: float) -> str:
     return f"net cash of {-net_debt:,.0f}mm"
 
 
-def _leverage_basis(
-    *sides: tuple[Financials, EVBridge]
-) -> tuple[float, str, str | None]:
-    """The rent to add back to EBITDA, what the sum is called, and any gap in it.
-
-    A side whose operating leases are counted as debt is taken before rent, or
-    the same obligation is counted twice. The gap is the line to print where a
-    filing does not give what the sum needs.
-    """
-    leased = [side for side in sides if side[1].operating_lease_in_debt > 0]
-    fin, bridge = (leased or sides)[0]
-    label = bridge.multiple_denominator(fin)[1]
-    rent = sum(fin.operating_lease_cost or 0.0 for fin, _ in leased)
-
-    missing = [f"no {fin.ticker} D&A" for fin, _ in sides if fin.da is None]
-    missing += [
-        f"no {fin.ticker} operating lease cost"
-        for fin, _ in leased
-        if fin.operating_lease_cost is None
-    ]
+def _leverage_gap(*fins: Financials) -> str | None:
+    """The line to print where a filing does not give the D&A that EBITDA needs."""
+    missing = [f"no {fin.ticker} D&A" for fin in fins if fin.da is None]
     if not missing:
-        return rent, label, None
-    basis = (
-        "operating leases are counted as debt, so it is quoted on EBITDA before rent"
-        if leased
-        else "it is quoted on EBITDA"
-    )
-    return rent, label, (
-        f"Pro forma leverage is not shown: {basis}, and the filings give "
-        f"{listed(missing)}."
+        return None
+    return (
+        "Pro forma leverage is not shown: it is quoted on EBITDA, and the filings "
+        f"give {listed(missing)}."
     )
 
 
@@ -592,7 +569,6 @@ def _leverage_path(
     at_close: float,
     at_horizon: float,
     earnings: tuple[float, float],
-    label: str,
     year: int,
 ) -> str:
     """Net debt at close and at the horizon, each over its own year's ``earnings``.
@@ -609,11 +585,11 @@ def _leverage_path(
     if at_close < 0:
         return (
             f"{opening} turns to {ending} by year {year}, "
-            f"{at_horizon / last:,.1f}x {label}."
+            f"{at_horizon / last:,.1f}x EBITDA."
         )
     # The headline check divides the same net debt by trailing pro forma
     # EBITDA. This one divides by year one, so it names the year.
-    opening += f" is {at_close / first:,.1f}x year-one {label}, "
+    opening += f" is {at_close / first:,.1f}x year-one EBITDA, "
     if at_horizon < 0:
         return f"{opening}turning to {ending} by year {year}."
     direction = "falling" if at_horizon < at_close else "rising"
@@ -1418,9 +1394,7 @@ def _opening_balance_sheet(
     acquirer's rate, and the liability that represents it is assumed at close, so
     it lifts goodwill rather than reducing it.
 
-    ``leases_in_debt`` is the part of the target's bridge debt that is leases,
-    finance leases and any operating leases capitalised, which no repayment at
-    close touches.
+    ``leases_in_debt`` is the part of the target's bridge debt that is finance leases.
     """
     pa = assumptions.merger.purchase_accounting
 
@@ -1874,7 +1848,7 @@ def build_purchase_accounting(
         assumptions,
         tax_rate,
         notes,
-        tgt_bridge.finance_lease + tgt_bridge.operating_lease_in_debt,
+        tgt_bridge.finance_lease,
     )
     basis = _pro_forma_basis(acq_fin, tgt_fin, cons, m.target_convertible_interest_rate)
     shares = acq_fin.diluted_shares + cons.new_shares_issued
@@ -1897,8 +1871,9 @@ def build_purchase_accounting(
         ),
         _tax_benefit_check(years),
         _leverage_check(
-            (acq_fin, acq_bridge),
-            (tgt_fin, tgt_bridge),
+            acq_fin,
+            acq_bridge,
+            tgt_fin,
             cons,
             years,
             pa.debt_repayment_pct_of_fcf,
@@ -2111,8 +2086,9 @@ def _tax_benefit_check(years: list[ProFormaYear]) -> str | None:
 
 
 def _leverage_check(
-    acq: tuple[Financials, EVBridge],
-    tgt: tuple[Financials, EVBridge],
+    acq_fin: Financials,
+    acq_bridge: EVBridge,
+    tgt_fin: Financials,
     cons: Consideration,
     years: list[ProFormaYear],
     swept: float,
@@ -2124,21 +2100,18 @@ def _leverage_check(
     how much interest is saved, not how levered the company is.
     """
     first, last = years[0], years[-1]
-    at_close = _pro_forma_net_debt(acq[1], cons)
+    at_close = _pro_forma_net_debt(acq_bridge, cons)
     at_horizon = at_close - sum(y.cash_flow for y in years)
 
-    # The earnings the lease convention allows, the same rule the headline check
-    # follows, and named without its footnote.
-    rent, label, gap = _leverage_basis(acq, tgt)
-    label = label.split(" (")[0]
-    earnings = [y.ebitda + rent for y in (first, last)]
+    gap = _leverage_gap(acq_fin, tgt_fin)
+    earnings = [y.ebitda for y in (first, last)]
     # Net debt is quoted on earnings, and net cash needs none.
     divisors = [e for n, e in zip((at_close, at_horizon), earnings) if n >= 0]
     if divisors and gap is not None:
         return gap
     if any(e <= 0 for e in divisors):
         return (
-            f"Pro forma leverage is not shown: combined {label} is not positive in "
+            f"Pro forma leverage is not shown: combined EBITDA is not positive in "
             "every year of the horizon, and a debt multiple of a negative number is "
             "not a leverage ratio."
         )
@@ -2171,7 +2144,7 @@ def _leverage_check(
             f"{last.debt_balance:,.0f}mm; the rest of the move is cash retained on the "
             "balance sheet, or drawn down to fund losses."
         )
-    path = _leverage_path(at_close, at_horizon, tuple(earnings), label, last.year)
+    path = _leverage_path(at_close, at_horizon, tuple(earnings), last.year)
     return f"{path} {facility}"
 
 
@@ -2286,9 +2259,7 @@ def run_merger(
     # purchase-accounting leverage check reads the same figure.
     pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
     standalone = _net_debt(acq_bridge)
-    rent, den_label, gap = _leverage_basis(
-        (acq_fin, acq_bridge), (tgt_fin, tgt_bridge)
-    )
+    gap = _leverage_gap(acq_fin, tgt_fin)
     if pf_net_debt < 0:
         checks.append(
             f"Pro forma {_net_position(pf_net_debt)} leaves no leverage to quote, "
@@ -2297,28 +2268,26 @@ def run_merger(
     elif gap is not None:
         checks.append(gap)
     else:
-        acq_den, _ = acq_bridge.multiple_denominator(acq_fin)
         syn = assumptions.merger.synergies
         pf_earnings = (
             acq_fin.ebitda
             + tgt_fin.ebitda
-            + rent
             + (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
             * syn.phase_in_year_one
         )
         if pf_earnings > 0:
             line = (
                 f"Pro forma {_net_position(pf_net_debt)} is "
-                f"{pf_net_debt / pf_earnings:,.1f}x pro forma {den_label}"
+                f"{pf_net_debt / pf_earnings:,.1f}x pro forma {EBITDA_BASIS}"
             )
             if standalone < 0:
                 line += f", against {_net_position(standalone)} standalone"
-            elif acq_den > 0:
-                line += f", against {standalone / acq_den:,.1f}x standalone"
+            elif acq_fin.ebitda > 0:
+                line += f", against {standalone / acq_fin.ebitda:,.1f}x standalone"
             checks.append(line + ".")
         else:
             checks.append(
-                f"Pro forma leverage is not shown: combined {den_label} of "
+                f"Pro forma leverage is not shown: combined {EBITDA_BASIS} of "
                 f"{pf_earnings:,.0f}mm is not positive, so a debt multiple of it "
                 "would be a negative number pretending to be a leverage ratio."
             )

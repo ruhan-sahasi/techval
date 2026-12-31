@@ -607,10 +607,6 @@ def test_ebitda_is_none_when_da_cannot_be_built(crwd):
     assert crwd.ebitda is None
 
 
-def test_ebitdar_adds_back_operating_lease_cost(ddog):
-    assert ddog.ebitdar == pytest.approx(ddog.ebitda + ddog.operating_lease_cost)
-
-
 def test_working_capital_excludes_cash_and_investments(ddog):
     nwc = ddog.net_working_capital
     assert nwc == pytest.approx(

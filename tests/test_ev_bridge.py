@@ -9,7 +9,6 @@ import pytest
 from techval.ev_bridge import (
     build_ev_bridge,
     enterprise_value_from_equity,
-    equity_value_from_dcf_ev,
     equity_value_from_ev,
     shortfall,
 )
@@ -23,7 +22,6 @@ def test_bridge_is_the_stated_identity(ddog_bridge):
         + b.straight_debt
         + b.convertible_in_debt
         + b.finance_lease
-        + b.operating_lease_in_debt
         + b.preferred
         + b.nci
         - b.cash
@@ -52,16 +50,11 @@ def test_long_term_investments_come_off_and_are_not_net_debt(crwd, assumptions, 
     assert b.net_debt == pytest.approx(without.net_debt)
 
 
-@pytest.mark.parametrize("leases", [False, True])
 def test_every_walk_across_the_bridge_carries_the_investments(
-    crwd, assumptions, market, leases
+    crwd, assumptions, market
 ):
-    assumptions.leases.capitalize_operating_leases = leases
     b = build_ev_bridge(crwd, market.spot("CRWD"), assumptions)
     assert equity_value_from_ev(b.enterprise_value, b) == pytest.approx(b.equity_value)
-    assert equity_value_from_dcf_ev(b.ev_excluding_leases, b) == pytest.approx(
-        b.equity_value
-    )
     assert enterprise_value_from_equity(b.equity_value, b) == pytest.approx(
         b.enterprise_value
     )
@@ -78,65 +71,23 @@ def test_walking_back_from_ev_returns_equity_value(ddog_bridge):
 # --------------------------------------------------------------------------- #
 
 
-def test_capitalising_leases_raises_ev_by_the_liability(ddog, assumptions, market):
-    price = market.spot("DDOG")
-    excluded = build_ev_bridge(ddog, price, assumptions)
-
-    assumptions.leases.capitalize_operating_leases = True
-    included = build_ev_bridge(ddog, price, assumptions)
-
-    assert included.enterprise_value == pytest.approx(
-        excluded.enterprise_value + ddog.operating_lease_liability
-    )
-    assert ddog.operating_lease_liability > 0
-
-
-def test_both_enterprise_values_are_reported_under_either_convention(
+def test_operating_leases_stay_out_of_debt_and_are_reported_beside_it(
     ddog, assumptions, market
 ):
-    price = market.spot("DDOG")
-    a = build_ev_bridge(ddog, price, assumptions)
-    assumptions.leases.capitalize_operating_leases = True
-    b = build_ev_bridge(ddog, price, assumptions)
-
-    assert a.ev_excluding_leases == pytest.approx(b.ev_excluding_leases)
-    assert a.ev_including_leases == pytest.approx(b.ev_including_leases)
-    assert a.enterprise_value == a.ev_excluding_leases
-    assert b.enterprise_value == b.ev_including_leases
-
-
-def test_denominator_switches_to_ebitdar_when_leases_are_debt(ddog, assumptions, market):
-    """The guard against dividing a lease-inclusive EV by a post-rent EBITDA.
-
-    Under ASC 842 the rent charge stays inside operating income, so US-GAAP
-    EBITDA is already after rent. Counting the liability as debt and dividing by
-    that same EBITDA charges the lease twice.
-    """
-    price = market.spot("DDOG")
-
-    excluded = build_ev_bridge(ddog, price, assumptions)
-    value, label = excluded.multiple_denominator(ddog)
-    assert value == pytest.approx(ddog.ebitda)
-    assert "after operating lease cost" in label
-
-    assumptions.leases.capitalize_operating_leases = True
-    included = build_ev_bridge(ddog, price, assumptions)
-    value, label = included.multiple_denominator(ddog)
-    assert value == pytest.approx(ddog.ebitdar)
-    assert "EBITDAR" in label
-    assert value > ddog.ebitda
+    """Under ASC 842 the rent charge stays inside operating income, so counting the
+    liability as debt over the same EBITDA would charge the lease twice."""
+    b = build_ev_bridge(ddog, market.spot("DDOG"), assumptions)
+    assert ddog.operating_lease_liability > 0
+    assert b.ev_including_leases == pytest.approx(
+        b.enterprise_value + ddog.operating_lease_liability
+    )
+    assert b.total_debt == pytest.approx(ddog.straight_debt + ddog.convertible_debt)
 
 
-def test_finance_leases_are_debt_under_both_conventions(mdb, assumptions, market):
+def test_finance_leases_are_debt(mdb, assumptions, market):
     """Their interest and amortisation already sit outside EBITDA."""
     assert mdb.finance_lease_liability > 0
-    price = market.spot("MDB")
-
-    a = build_ev_bridge(mdb, price, assumptions)
-    assumptions.leases.capitalize_operating_leases = True
-    b = build_ev_bridge(mdb, price, assumptions)
-
-    assert a.finance_lease == pytest.approx(mdb.finance_lease_liability)
+    b = build_ev_bridge(mdb, market.spot("MDB"), assumptions)
     assert b.finance_lease == pytest.approx(mdb.finance_lease_liability)
 
 
@@ -414,31 +365,6 @@ def test_a_bridge_with_net_debt_carries_no_net_cash_note(vz, assumptions):
     """The note has to stay off the company it does not apply to."""
     b = build_ev_bridge(vz, VZ_CLOSE, assumptions)
     assert not [n for n in b.notes if "market capitalisation" in n]
-
-
-def test_a_lease_inside_debt_is_never_added_on_the_lease_row(vz, assumptions):
-    """The identity the bridge is tested on cannot be made to close twice.
-
-    Whatever the lease convention, the finance lease row carries only what the
-    filer tags separately, so switching the convention can move operating leases
-    and can never move the same finance lease in twice.
-    """
-    for capitalize in (False, True):
-        assumptions.leases.capitalize_operating_leases = capitalize
-        b = build_ev_bridge(vz, VZ_CLOSE, assumptions)
-        assert b.finance_lease == pytest.approx(vz.finance_lease_liability)
-        assert b.enterprise_value == pytest.approx(
-            b.equity_value
-            + b.straight_debt
-            + b.convertible_in_debt
-            + b.finance_lease
-            + b.operating_lease_in_debt
-            + b.preferred
-            + b.nci
-            - b.cash
-            - b.short_term_investments
-            - b.long_term_investments
-        )
 
 
 @pytest.mark.parametrize(

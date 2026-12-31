@@ -146,19 +146,6 @@ class TaxAssumptions(_Base):
     )
 
 
-class LeaseAssumptions(_Base):
-    capitalize_operating_leases: bool = Field(
-        False,
-        description=(
-            "False (default): operating lease liabilities are excluded from debt in "
-            "the headline EV, which is the consistent pairing with a US-GAAP EBITDA "
-            "that is already net of operating lease cost. True: liabilities go into "
-            "debt, and every earnings metric is then taken pre-rent (EBITDAR). The "
-            "engine will not let you mix the two."
-        ),
-    )
-
-
 class ConvertibleAssumptions(_Base):
     treatment: Literal["if_converted", "debt", "auto"] = Field(
         "auto",
@@ -387,7 +374,6 @@ class Assumptions(_Base):
     ticker: str | None = None
     market: MarketAssumptions = Field(default_factory=MarketAssumptions)
     tax: TaxAssumptions = Field(default_factory=TaxAssumptions)
-    leases: LeaseAssumptions = Field(default_factory=LeaseAssumptions)
     convertibles: ConvertibleAssumptions = Field(default_factory=ConvertibleAssumptions)
     cost_of_debt: CostOfDebtAssumptions = Field(default_factory=CostOfDebtAssumptions)
     dcf: DCFAssumptions = Field(default_factory=DCFAssumptions)

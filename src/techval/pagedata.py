@@ -22,6 +22,7 @@ import pandas as pd
 
 from .edgar import CompanyFacts, derive_periods
 from .errors import TechvalError
+from .ev_bridge import LEASE_CONVENTION
 from .financials import Financials
 
 # --------------------------------------------------------------------------- #
@@ -222,7 +223,7 @@ def bridge_section(bridge) -> dict:
     return {
         "rows": _rows(bridge.rows()),
         "enterprise_value": _num(bridge.enterprise_value),
-        "convention": bridge.lease_convention,
+        "convention": LEASE_CONVENTION,
         "notes": list(bridge.notes),
     }
 
