@@ -1618,7 +1618,6 @@ pro forma NI = acquirer NI
              - after-tax interest foregone on balance sheet cash used
              - after-tax financing fee amortisation
              - after-tax intangible amortisation   (off by default)
-             + after-tax target interest no longer paid   (when refinanced)
              + after-tax target interest on converted notes   (when converted)
 
 pro forma shares = acquirer diluted shares + shares issued as consideration
@@ -1631,24 +1630,8 @@ one for a reason unrelated to whether the businesses fit. Financing fees go the
 other way: they are capitalised and amortised over the life of the facility, so
 their annual charge does belong in the walk.
 
-**The target's borrowings stay in place unless a change of control forces them
-out.** By default they are assumed at close on unchanged terms and their interest
-stays inside the target's net income. `merger.refinance_target_debt` repays them
-instead: the borrowings the EV bridge counts as debt, leases aside, are funded
-like the cash consideration, so the facility and its interest grow, and the
-target's after-tax interest on them is added back, pro rata from its filed
-interest expense. An expense filed with a minus sign, as Disney's is, is read by
-its size; a target that files only net interest is refused, since that figure is
-its coupon less what its cash earns. The checks price the move from the target's
-rate to the facility's, and leverage counts the repaid debt once, in the
-facility, rather than again in the target's net debt. The rule of thumb in §8.1
-prices the cash leg of the consideration only, so the repayment comes out of its
-funding mix first. `merger.refinancing_premium` adds a make-whole or call premium
-as a share of what is repaid: funded at close with the repayment, kept out of the
-run-rate walk with the deal fees because it is a loss on extinguishment booked
-once, and expensed rather than allocated, so goodwill does not move. Where the
-facility is cheaper than the debt it replaces, the check says how many years the
-saving takes to earn the premium back.
+**The target's borrowings stay in place.** They are assumed at close on unchanged
+terms, and their interest stays inside the target's net income.
 
 **Each side's convertible notes are priced on a strike read for that side.** A
 conversion price comes from one company's notes footnote, and
@@ -1669,17 +1652,14 @@ interest on notes that no longer exist.
 
 `merger.target_convertible_interest_rate` sets the amount: the notes' effective
 rate from their footnote, the coupon plus the issuance costs amortised through
-interest expense. It is capped at the interest expense the target filed, since
-the walk starts from filed earnings that never paid more. Unset, the amount is
-the notes' part of the filed interest expense, pro rata to the target's
-borrowings, as for borrowings repaid at close. That is all of it where the
-notes are the only borrowings, as Zscaler's are, and too much where they sit
-beside dearer debt, because a convertible's coupon is usually the lowest rate
-its issuer pays. With the rate set and borrowings repaid as well, the repaid
-borrowings carry their pro rata share of what the notes leave, so the two
-add-backs never pass what the target filed. A target that files no interest
-expense, or only net interest, has no part to take, and without the rate a note
-says none comes back.
+interest expense. It is capped at the interest expense the target filed, since the
+walk starts from filed earnings that never paid more. Unset, the amount is the
+notes' part of the filed interest expense, pro rata to the target's borrowings.
+That is all of it where the notes are the only borrowings, as Zscaler's are, and
+too much where they sit beside dearer debt, because a convertible's coupon is
+usually the lowest rate its issuer pays. A target that files no interest expense,
+or only net interest, has no part to take, and without the rate a note says none
+comes back.
 
 **Percentage accretion is withheld when the base will not support it.** The
 convention is to quote accretion as a percentage of standalone EPS, and that
@@ -1851,10 +1831,9 @@ margin is held at its trailing twelve month level, which is generous to an
 acquirer buying a faster-growing, lower-margin target. Neither company's own loss
 carryforward at close is read or valued, and nothing tests the benefit EPS books
 on a pro forma loss for a valuation allowance; the sweep counts none of it. The
-one-time cost of reaching the synergies is left out. Refinancing the target's
-borrowings is all or nothing, at one premium: a covenant that forces out one
-tranche and not another, or a make-whole that differs by note, is not read from
-the filings. No share buyback. No second bid.
+one-time cost of reaching the synergies is left out. A covenant that forces the
+target's borrowings out at close is not read from the filings. No share buyback.
+No second bid.
 
 Left at its default the module stops before all of this, and the year-one screen
 is exactly what it says it is: two sets of trailing twelve month figures, telling

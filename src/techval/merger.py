@@ -159,14 +159,10 @@ class Consideration:
     pct_cash: float
     pct_stock: float
     # The target's debt at the offer price, the offer bridge's total debt: what
-    # the combined company owes on the target's account at close, before any of
-    # it is repaid. Notes the offer converts are not in it, and notes it leaves
+    # the combined company owes on the target's account at close. Notes the
+    # offer converts are not in it, and notes it leaves
     # out of the money are, whatever the market price made of either.
     target_total_debt: float
-    # Repaid at close under merger.refinance_target_debt, and funded with the cash,
-    # with any prepayment premium paid on them.
-    target_debt_repaid: float = 0.0
-    refinancing_premium_paid: float = 0.0
     # Convertible notes the offer converts: the bridge at the offer price carries
     # them as equity, so the price buys their shares and no liability survives.
     convertible_converted: float = 0.0
@@ -194,14 +190,6 @@ class Consideration:
             ("Equity purchase price", self.equity_purchase_price),
             (assumed, self.target_net_debt),
         ] + (
-            [("  of which borrowings repaid at close", self.target_debt_repaid)]
-            if self.target_debt_repaid
-            else []
-        ) + (
-            [("  prepayment premium paid on them", self.refinancing_premium_paid)]
-            if self.refinancing_premium_paid
-            else []
-        ) + (
             [("- Target long-term investments acquired", -self.target_investments)]
             if self.target_investments
             else []
@@ -281,8 +269,8 @@ class OpeningBalanceSheet:
 
         book equity acquired + intangibles + goodwill - DTL = equity purchase price
 
-    Goodwill is the residual in that line, never an input. ``target_debt_refinanced``
-    is a memo figure: its funding is handled elsewhere in this module, and it is
+    Goodwill is the residual in that line, never an input. ``target_debt_assumed``
+    is a memo figure: it stays in place and needs no funding, and it is
     outside the allocation above so the reconciliation stays the one a reader can
     check in their head.
     """
@@ -293,7 +281,7 @@ class OpeningBalanceSheet:
     intangibles_created: float
     goodwill_created: float
     deferred_tax_liability: float
-    target_debt_refinanced: float
+    target_debt_assumed: float
 
     def rows(self) -> list[tuple[str, float]]:
         return [
@@ -306,7 +294,7 @@ class OpeningBalanceSheet:
             ),
             ("+ Deferred tax liability on the write-up", self.deferred_tax_liability),
             ("Goodwill created", self.goodwill_created),
-            ("Memo: target debt assumed or refinanced", self.target_debt_refinanced),
+            ("Memo: target debt assumed", self.target_debt_assumed),
         ]
 
 
@@ -547,9 +535,7 @@ def _pro_forma_net_debt(acq_bridge: EVBridge, cons: Consideration) -> float:
 
     Post-deal debt is D_acq + D_tgt + new debt; post-deal cash is C_acq + C_tgt
     less the cash used. Net debt is the difference, which puts cash used on the
-    same side as new borrowing, not against it. Borrowings repaid at close are in
-    the target's net debt and, through the facility that repaid them, in the new
-    debt too, so they are counted once.
+    same side as new borrowing, not against it.
 
     The target's side is the net debt the offer assumes, struck at the offer
     price, not at the market. Notes the offer converts are bought through their
@@ -560,7 +546,6 @@ def _pro_forma_net_debt(acq_bridge: EVBridge, cons: Consideration) -> float:
         + cons.target_net_debt
         + cons.new_debt
         + cons.cash_used
-        - cons.target_debt_repaid
     )
 
 
@@ -712,27 +697,10 @@ def build_consideration(
     exchange_ratio = offer_price / acq_price
     new_shares_issued = stock_consideration / acq_price
 
-    # Borrowings a change-of-control clause forces out are repaid at close: the
-    # ones the bridge counts as debt. Leases stay, and a convertible the bridge
-    # has turned into shares is already in the price.
-    repaid = (
-        tgt_bridge.straight_debt + tgt_bridge.convertible_in_debt
-        if m.refinance_target_debt
-        else 0.0
-    )
-    if m.refinance_target_debt and not repaid:
-        notes.append(
-            f"merger.refinance_target_debt is on, but {tgt_fin.ticker} has no borrowings "
-            "the EV bridge counts as debt, so nothing is repaid at close."
-        )
-
-    # Fees and any repayment are funded like the cash portion. Balance sheet cash
+    # Fees are funded like the cash portion. Balance sheet cash
     # goes first, new debt takes the remainder, which is what "cash and new debt"
     # means in a press release.
-    premium_paid = repaid * m.refinancing_premium
-    cash_need = (
-        cash_consideration + m.deal_fees + m.financing_fees + repaid + premium_paid
-    )
+    cash_need = cash_consideration + m.deal_fees + m.financing_fees
     available = acq_fin.cash + acq_fin.short_term_investments
     if m.balance_sheet_cash_used > available:
         raise ConfigError(
@@ -764,8 +732,6 @@ def build_consideration(
         pct_cash=pct_cash,
         pct_stock=pct_stock,
         target_total_debt=tgt_bridge.total_debt,
-        target_debt_repaid=repaid,
-        refinancing_premium_paid=premium_paid,
         convertible_converted=converted,
         target_investments=tgt_bridge.long_term_investments,
     )
@@ -797,15 +763,7 @@ def _sources_and_uses(
         ("Use", "Purchase of target equity", cons.equity_purchase_price),
         ("Use", "Advisory and other deal fees", m.deal_fees),
         ("Use", "Financing fees", m.financing_fees),
-    ] + (
-        [("Use", "Repayment of target borrowings", cons.target_debt_repaid)]
-        if cons.target_debt_repaid
-        else []
-    ) + (
-        [("Use", "Prepayment premium on them", cons.refinancing_premium_paid)]
-        if cons.refinancing_premium_paid
-        else []
-    )
+    ]
     sources = [
         ("Source", "New debt", cons.new_debt),
         ("Source", "Balance sheet cash", cons.cash_used),
@@ -891,51 +849,6 @@ def _accretion_percent(accretion_dollars: float, standalone_eps: float) -> float
     return accretion_dollars / standalone_eps
 
 
-def _interest_stopped(
-    tgt_fin: Financials, cons: Consideration, rate: float | None
-) -> float:
-    """Pre-tax interest the target no longer pays on the borrowings repaid at close.
-
-    Its filed interest expense, pro rata to the share of its borrowings repaid, so
-    the coupon on anything left outstanding stays where it was. Where the offer
-    converts the notes and ``rate``, their own, is given, their interest comes out
-    of the filed figure first, and the repaid borrowings carry their share of the
-    rest among the borrowings that are not notes. An expense concept is read by
-    its size, since Disney, for one, files InterestExpense with a minus sign. A
-    net interest figure is refused: it is the coupon less what the cash earns.
-    """
-    if not cons.target_debt_repaid:
-        return 0.0
-    if tgt_fin.interest_is_net:
-        raise MissingDataError(
-            "target interest expense",
-            ticker=tgt_fin.ticker,
-            hint=(
-                "the target files only net interest, "
-                f"{tgt_fin.provenance['interest expense'].tag}, which is its coupon "
-                "less what its cash earns, so the interest that stops when its "
-                "borrowings are repaid cannot be read from it"
-            ),
-        )
-    if tgt_fin.interest_expense is None:
-        raise MissingDataError(
-            "target interest expense",
-            ticker=tgt_fin.ticker,
-            hint=(
-                "repaying the target's borrowings at close stops its interest on them, "
-                "and without its interest expense that saving cannot be formed. "
-                "Charging the new debt without it would count the borrowing twice"
-            ),
-        )
-    filed = abs(tgt_fin.interest_expense)
-    borrowings = tgt_fin.total_debt_ex_leases
-    if cons.convertible_converted and rate is not None:
-        filed -= min(cons.convertible_converted * rate, filed)
-        borrowings -= cons.convertible_converted
-    share = min(cons.target_debt_repaid / borrowings, 1.0) if borrowings > 0 else 0.0
-    return filed * share
-
-
 def _converted_interest(
     tgt_fin: Financials, cons: Consideration, rate: float | None
 ) -> tuple[float, str]:
@@ -946,7 +859,7 @@ def _converted_interest(
     ``rate``, their effective rate from the notes footnote, fixes it, up to the
     interest expense the target filed: the walk starts from filed earnings, which
     never paid more. Without it their part of the filed interest expense is taken
-    pro rata to the borrowings, as the part repaid borrowings carried is. A target
+    pro rata to the borrowings. A target
     that files no interest expense, or only net interest, which is its coupon
     less what its cash earns, leaves no part to take, and the note says nothing
     comes back.
@@ -1006,9 +919,9 @@ def _converted_interest(
     return filed * share, (
         f"{head} and stop charging interest. They are {share:.0%} of its borrowings, "
         f"so they are taken to have charged {filed * share:,.1f}mm of the "
-        f"{filed:,.1f}mm of interest expense it filed, pro rata, as borrowings "
-        "repaid at close are, and the walk adds that back after tax. That overstates "
-        "it where the notes carry a lower rate than the rest, as convertible notes "
+        f"{filed:,.1f}mm of interest expense it filed, pro rata, and the walk adds "
+        "that back after tax. That overstates it "
+        "where the notes carry a lower rate than the rest, as convertible notes "
         f"usually do: {setting} takes their effective rate from the notes footnote "
         "instead."
     )
@@ -1059,7 +972,6 @@ def _run_accretion(
         else 0.0
     )
     rate = m.target_convertible_interest_rate
-    interest_stopped = _interest_stopped(tgt_fin, cons, rate) * after_tax
     converted_interest, converted_note = _converted_interest(tgt_fin, cons, rate)
 
     components: list[tuple[str, float]] = [
@@ -1074,12 +986,6 @@ def _run_accretion(
         ("- After-tax financing fee amortisation", _charge(financing_amort)),
         ("- After-tax intangible amortisation", _charge(intangible_amort)),
     ]
-    if cons.target_debt_repaid:
-        # The new debt above already carries the repayment; this is the interest
-        # the target's own net income was paying on it.
-        components.append(
-            (f"+ After-tax {tgt_fin.ticker} interest no longer paid", interest_stopped)
-        )
     if cons.convertible_converted:
         # The price bought the notes' shares; the interest they charged the
         # target's net income goes with them.
@@ -1105,13 +1011,6 @@ def _run_accretion(
 
     if converted_note:
         notes.append(converted_note)
-    if cons.refinancing_premium_paid:
-        notes.append(
-            f"The {cons.refinancing_premium_paid:,.0f}mm prepayment premium on the "
-            "target's refinanced borrowings is paid at close and funded in sources and "
-            "uses, and kept out of this walk with the deal fees: it is a loss on "
-            "extinguishment booked once, at close, not a run-rate cost."
-        )
     deal_fees = (
         f"Deal fees of {m.deal_fees:,.0f}mm are funded in sources and uses but are "
         "excluded from this walk."
@@ -1359,15 +1258,9 @@ def _rule_of_thumb_checks(
     acq_yield = acq_ni / acq_equity if acq_ni > 0 and acq_equity > 0 else None
     tgt_yield = tgt_ni / cons.equity_purchase_price if tgt_ni > 0 else None
 
-    # Borrowings repaid at close, and any premium on them, are funded too but buy
-    # nothing, so they come out of the mix first, from the facility at the margin,
-    # then from the cash.
-    refinancing = cons.target_debt_repaid + cons.refinancing_premium_paid
-    debt_for_deal = max(cons.new_debt - refinancing, 0.0)
-    cash_for_deal = cons.cash_used - max(refinancing - cons.new_debt, 0.0)
-    funded = debt_for_deal + cash_for_deal
+    funded = cons.new_debt + cons.cash_used
     pretax_cash_cost = (
-        (debt_for_deal * m.cost_of_new_debt + cash_for_deal * m.foregone_cash_yield)
+        (cons.new_debt * m.cost_of_new_debt + cons.cash_used * m.foregone_cash_yield)
         / funded
         if funded > 0
         else m.cost_of_new_debt
@@ -1436,24 +1329,10 @@ def _rule_of_thumb_checks(
     if acq_yield is not None and tgt_yield is not None:
         blended = cons.pct_stock * acq_yield + cons.pct_cash * cash_cost
         predicted = tgt_yield > blended
-        # The full calculation's terms the yields never see, past the three every
+        # A term of the full calculation the yields never see, past the three every
         # deal has.
-        unseen = [
-            words
-            for words, present in (
-                (
-                    "the rate on the target's refinanced borrowings",
-                    cons.target_debt_repaid,
-                ),
-                (
-                    "the interest the target's converted notes stop charging",
-                    _converted_interest(
-                        tgt_fin, cons, m.target_convertible_interest_rate
-                    )[0],
-                ),
-            )
-            if present
-        ]
+        rate = m.target_convertible_interest_rate
+        converted = _converted_interest(tgt_fin, cons, rate)[0]
         checks.append(
             f"At {cons.pct_cash:.0%} cash and {cons.pct_stock:.0%} stock the blended "
             f"cost of the consideration is {blended:.2%} against {tgt_yield:.2%} "
@@ -1467,36 +1346,12 @@ def _rule_of_thumb_checks(
                 else "disagrees. The difference is what the rule of thumb leaves "
                 "out: after-tax synergies, financing fee amortisation and the yield "
                 "given up on cash spent"
-                + (f", and {listed(unseen)}." if unseen else ".")
+                + (
+                    ", and the interest the target's converted notes stop charging."
+                    if converted
+                    else "."
+                )
             )
-        )
-
-    if cons.target_debt_repaid:
-        rate = m.target_convertible_interest_rate
-        own = _interest_stopped(tgt_fin, cons, rate) / cons.target_debt_repaid
-        spread = (m.cost_of_new_debt - own) * cons.target_debt_repaid
-        paid = cons.refinancing_premium_paid
-        premium = ""
-        if paid:
-            premium = (
-                f", on top of {with_article(f'{paid:,.0f}mm')} prepayment premium "
-                "paid once at close"
-            )
-            if spread < 0:
-                years = paid / -spread
-                premium += f", which the lower rate takes {years:,.1f} years to earn back"
-        checks.append(
-            f"Refinancing {cons.target_debt_repaid:,.0f}mm of {tgt_fin.ticker} "
-            f"borrowings moves them from the {own:.2%} they cost the target to the "
-            f"facility's {m.cost_of_new_debt:.2%}, "
-            + (
-                f"{spread:,.0f}mm a year more before tax"
-                if spread >= 0
-                else f"{-spread:,.0f}mm a year less before tax"
-            )
-            + premium
-            + ". Where a change-of-control clause forces the repayment, that is a "
-            "cost of the deal; where the debt could have stayed, it is a choice."
         )
 
     return checks
@@ -1616,7 +1471,7 @@ def _opening_balance_sheet(
         dtl = intangibles * tax_rate
         goodwill = excess - intangibles + dtl
 
-    refinanced = cons.target_total_debt
+    debt = cons.target_total_debt
 
     opening = OpeningBalanceSheet(
         equity_purchase_price=price,
@@ -1625,7 +1480,7 @@ def _opening_balance_sheet(
         intangibles_created=intangibles,
         goodwill_created=goodwill,
         deferred_tax_liability=dtl,
-        target_debt_refinanced=refinanced,
+        target_debt_assumed=debt,
     )
 
     # The allocation is an identity. A residual here means the deferred tax was
@@ -1651,52 +1506,25 @@ def _opening_balance_sheet(
             "every quarter."
         )
     notes.extend(_deferred_revenue_note(tgt_fin))
-    if cons.target_debt_repaid:
-        left = refinanced - cons.target_debt_repaid
+    if round(debt - leases_in_debt):
+        # Leases the bridge counts as debt are not borrowings, so they are named apart.
         notes.append(
-            f"{cons.target_debt_repaid:,.0f}mm of target borrowings are repaid at close, "
-            "as merger.refinance_target_debt has it, and funded with the cash "
-            "consideration in sources and uses. The target's interest on them comes out "
-            "of the non-operating line and the facility charges for them instead."
-            + (
-                f" The {cons.refinancing_premium_paid:,.0f}mm prepayment premium on them "
-                "is a loss on extinguishment, expensed at close rather than allocated, so "
-                "it touches neither book equity nor goodwill."
-                if cons.refinancing_premium_paid
-                else ""
-            )
-            + (
-                f" The other {left:,.0f}mm of the target's debt, its leases counted as "
-                "debt and anything the bridge does not treat as borrowing, stays in "
-                "place."
-                if left > 0.5
-                else ""
-            )
-        )
-    elif round(refinanced - leases_in_debt):
-        # Leases the bridge counts as debt are not borrowings: the switch that
-        # repays the borrowings leaves them, so they are named apart.
-        notes.append(
-            f"{refinanced - leases_in_debt:,.0f}mm of target borrowings are assumed at "
+            f"{debt - leases_in_debt:,.0f}mm of target borrowings are assumed at "
             "close and carried on unchanged terms, so their interest stays inside the "
             "non-operating line and no funding for them appears in sources and uses. "
-            "Where a change of control clause forces repayment instead, "
-            "merger.refinance_target_debt repays them at close and funds them with "
-            "the facility."
+            "A change-of-control clause that forces repayment is not modelled."
             + (
                 f" The {leases_in_debt:,.0f}mm of leases counted as debt stay in place "
-                "either way."
+                "too."
                 if round(leases_in_debt)
                 else ""
             )
         )
-    elif round(refinanced):
+    elif round(debt):
         notes.append(
-            f"The target's {refinanced:,.0f}mm of debt is all leases, assumed at close "
+            f"The target's {debt:,.0f}mm of debt is all leases, assumed at close "
             "on their own terms, so their interest stays inside the non-operating "
-            "line and no funding for them appears in sources and uses. "
-            "merger.refinance_target_debt repays borrowings only, so it would leave "
-            "them in place."
+            "line and no funding for them appears in sources and uses."
         )
     return opening
 
@@ -1782,10 +1610,8 @@ def _pro_forma_basis(
     nonoperating = (acq_fin.pretax_income - acq_fin.ebit) + (
         tgt_fin.pretax_income - tgt_fin.ebit
     )
-    # The target's interest on borrowings repaid at close, and on notes the offer
-    # converts, is inside that line. The acquisition facility charges for the
-    # borrowings instead, and the notes are gone.
-    nonoperating += _interest_stopped(tgt_fin, cons, coupon)
+    # The target's interest on notes the offer converts is inside that line, and the
+    # notes are gone.
     nonoperating += _converted_interest(tgt_fin, cons, coupon)[0]
     held = [f.operating_working_capital for f in (acq_fin, tgt_fin)]
     unread = [f.ticker for f, nwc in zip((acq_fin, tgt_fin), held) if nwc is None]
@@ -2475,8 +2301,6 @@ def run_merger(
     uses = [f"{cons.equity_purchase_price:,.0f}mm of equity purchased"] + [
         f"{amount:,.0f}mm of {what}"
         for amount, what in (
-            (cons.target_debt_repaid, "target borrowings repaid"),
-            (cons.refinancing_premium_paid, "prepayment premium"),
             (fees, "fees"),
         )
         if amount

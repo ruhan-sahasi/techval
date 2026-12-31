@@ -439,7 +439,6 @@ def test_merger_with_purchase_accounting_renders_to_the_last_row(tmp_path):
     assert "Cash taxes" in result.output and "Free cash flow" in result.output
     assert "Change in working capital" in result.output
     assert "under its cap" not in result.output
-    assert "Cost to achieve" not in result.output
 
 
 def test_percentages_past_a_thousand_carry_a_separator(tmp_path):
@@ -805,29 +804,6 @@ def test_the_financials_table_shows_working_capital_without_the_financing(tmp_pa
     wc = ddog.operating_working_capital
     row = next(line for line in result.output.splitlines() if "Working capital, ex financing" in line)
     assert f"({abs(wc):,.1f})" in row and f"{wc / ddog.revenue:.1%} of revenue" in row
-
-
-def test_the_merger_command_repays_the_targets_borrowings_when_told_to(tmp_path):
-    """Disney carries 46bn of borrowings, so a forced repayment is visible end to end."""
-    body = MERGER_BODY.replace(
-        "merger:\n", "merger:\n  refinance_target_debt: true\n  refinancing_premium: 0.01\n"
-    )
-    result = runner.invoke(
-        C.app, ["merger", "DDOG", "DIS", "--as-of", AS_OF, "-c", str(_config(tmp_path, body))]
-    )
-    if result.exception is not None and not isinstance(result.exception, SystemExit):
-        raise result.exception
-    assert result.exit_code == 0
-    out = flat(result.output)
-    for text in (
-        "of which borrowings repaid at close",
-        "Repayment of target borrowings",
-        "DIS interest no longer paid",
-        "of target borrowings are repaid at close",
-        "prepayment premium paid on them 460 ",
-        "Prepayment premium on them 460",
-    ):
-        assert text in out, text
 
 
 # --------------------------------------------------------------------------- #

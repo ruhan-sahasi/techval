@@ -347,27 +347,6 @@ class MergerAssumptions(_Base):
     balance_sheet_cash_used: float = Field(
         0.0, description="USD millions of existing cash funding the cash portion."
     )
-    refinance_target_debt: bool = Field(
-        False,
-        description=(
-            "Off, the target's borrowings are assumed at close on unchanged terms. On, "
-            "a change-of-control clause is taken to force their repayment: the "
-            "borrowings the EV bridge counts as debt, leases aside, are repaid at "
-            "close and funded like the cash consideration, and the target's interest "
-            "on them stops."
-        ),
-    )
-    refinancing_premium: float = Field(
-        0.0,
-        ge=0.0,
-        le=0.5,
-        description=(
-            "Prepayment premium on the borrowings repaid at close, as a share of them: "
-            "a make-whole or call premium. Paid at close and funded with the "
-            "repayment, it is a loss on extinguishment and is kept out of the run-rate "
-            "walk as the deal fees are. Only read with refinance_target_debt on."
-        ),
-    )
     acquirer_conversion_price: float | None = Field(
         None,
         gt=0.0,
@@ -418,17 +397,6 @@ class MergerAssumptions(_Base):
     purchase_accounting: PurchaseAccountingAssumptions = Field(
         default_factory=PurchaseAccountingAssumptions
     )
-
-    @model_validator(mode="after")
-    def _check(self) -> "MergerAssumptions":
-        if self.refinancing_premium and not self.refinance_target_debt:
-            raise ConfigError(
-                "merger.refinancing_premium is a premium on borrowings repaid at close, "
-                "but merger.refinance_target_debt is off, so nothing is repaid and the "
-                "premium would change nothing. Turn refinancing on, or leave the premium "
-                "at zero."
-            )
-        return self
 
 
 # --------------------------------------------------------------------------- #

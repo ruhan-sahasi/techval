@@ -160,13 +160,6 @@ merger:
   cost_of_new_debt: 0.055
   foregone_cash_yield: 0.040
   balance_sheet_cash_used: 2000.0
-  # Off, the target's borrowings stay in place on unchanged terms. On, a change
-  # of control clause forces their repayment at close: they are funded like the
-  # cash consideration and the target's interest on them stops. Leases stay.
-  refinance_target_debt: false
-  # Prepayment premium on the borrowings repaid, as a share of them: a make-whole
-  # or call premium. Paid at close and kept out of run-rate EPS like the deal fees.
-  refinancing_premium: 0.0
 
   # Each side's convertible notes are priced on a strike from its own notes
   # footnote, never on convertibles.conversion_price above. The target's decides
