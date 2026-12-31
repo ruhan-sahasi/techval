@@ -1133,94 +1133,12 @@ business risk rather than financing policy. How the pooling is done is §5.3.
 
 D/E uses market equity against book debt, matching the WACC weights.
 
-### 5.3 Pooling the peer betas: median or Vasicek
+### 5.3 Pooling the peer betas
 
-**Default: the median**, because one peer with a broken regression, a recent IPO
-or a takeover rumour in the window should not be able to move the answer.
-
-The median and the Blume adjustment share a blind spot, though. Neither looks at
-how well each beta was measured. The median treats a slope estimated on an
-R-squared of 0.11 exactly like one estimated on 0.24, and Blume shrinks every
-slope by the same third whether it came from a tight regression or from a
-scatter.
-
-**Vasicek (1973)** lets the data decide the shrinkage. Each peer's asset beta is
-pulled toward the cross-sectional mean of the set by a weight that is the ratio
-of the dispersion across peers to that dispersion plus the peer's own sampling
-variance:
-
-```
-w_i      = sigma_cross^2 / (sigma_cross^2 + se_i^2)
-beta_i*  = w_i * beta_i + (1 - w_i) * beta_cross_mean
-```
-
-Read the weight directly. A peer whose standard error is small against the spread
-of the group keeps its own number. A peer whose standard error is as wide as the
-spread of the group is told that half of what it thinks it knows is noise. The
-pooled figure is then the precision-weighted mean of what comes out, on sampling
-precision, `1 / se^2`. The posterior version, which would add `1 / sigma_cross^2`
-to every peer, compresses the weights toward equal and is harder to defend at a
-desk: the number quoted is the one that comes off each regression's own output.
-
-**Applied at the asset beta, with the standard error unlevered alongside it.**
-This is the step that is easy to get wrong. Both operations between the OLS slope
-and the number being pooled are multiplications by constants rather than new
-estimates: Blume multiplies the slope by 0.67, and unlevering divides by
-`1 + (1-t) D/E`, which comes off the balance sheet. The standard error rides
-through both on exactly the same scale. Skip the division and a levered peer's
-asset beta is paired with the standard error of its equity beta, which is larger
-by the leverage factor, so its weight comes out too low and it is dragged toward
-the peer mean for no reason except that it carries debt. The shrinkage would then
-be reading capital structure, which is the one thing unlevering exists to remove.
-
-The worked example runs **six software peers against SPY**, weekly returns over
-two years, each unlevered at 0.05x D/E and a 24% tax rate, with Datadog
-relevered at its own 0.01x:
-
-| peer | raw beta | s.e. | R2 | asset beta | weight kept | shrunk |
-|---|---:|---:|---:|---:|---:|---:|
-| CRWD | 1.628 | 0.285 | 0.24 | 1.569 | 0.52 | 1.500 |
-| MDB | 1.987 | 0.393 | 0.20 | 1.914 | 0.36 | 1.602 |
-| ZS | 1.155 | 0.294 | 0.13 | 1.113 | 0.50 | 1.269 |
-| NET | 1.407 | 0.332 | 0.15 | 1.356 | 0.44 | 1.395 |
-| SNOW | 1.435 | 0.373 | 0.13 | 1.382 | 0.39 | 1.409 |
-| HUBS | 1.270 | 0.352 | 0.11 | 1.224 | 0.41 | 1.342 |
-
-Cross-sectional mean 1.426, standard deviation 0.284.
-
-| | median | Vasicek |
-|---|---:|---:|
-| pooled asset beta | 1.369 | 1.411 |
-| relevered | 1.381 | 1.424 |
-| cost of equity | 11.74% | 11.95% |
-| WACC | 11.70% | 11.91% |
-
-The two pooling rules land twenty-one basis points of cost of equity apart, and
-the reason is MongoDB. It carries the widest standard error in the set, keeps
-the least of its own estimate at 0.36, and comes back from 1.914 to 1.602. The median cannot see that, because the
-median reads only the middle of the sorted list and cannot tell whether the
-estimate sitting there was the tightest regression in the set or the loosest.
-Note also the direction. Shrinkage pulled the highest beta down hard and the
-pooled figure still came out **above** the median, because the mean of this set
-sits above its middle and the median was ignoring three quarters of the evidence
-about where the centre is.
-
-Vasicek buys information the median throws away, and it pays for that with the
-one thing a median is good at. The pooled mean uses every estimate, so
-one genuinely broken regression moves it, and shrinkage narrows a bad estimate's
-influence without ever removing it, where a median ignores it outright. On a set
-of six that is why the median stays the default. Switch with
-`market.peer_beta_method: vasicek`. A Vasicek request over a degenerate set,
-fewer than three peers, no cross-sectional dispersion, or a standard error that
-is zero or missing, falls back to the median and says so in the notes rather than
-dividing by zero.
-
-**Do not stack Blume on top of it.** The two are answers to the same question.
-Running Blume-adjusted estimates into Vasicek shrinks each peer twice, two thirds
-of the way toward 1.0 by a fixed rule and then toward the peer mean by its own
-precision, which pulls dispersion out of the set beyond what either correction
-intends. The engine says so in the notes whenever it sees both.
-`market.beta_adjustment: raw` lets the data do the shrinking on its own.
+The median, because one peer with a broken regression, a recent IPO or a takeover
+rumour in the window should not be able to move the answer. It does not look at how
+well each beta was measured, so the notes give the range of R-squared and standard
+error across the peers.
 
 ### 5.4 Cost of debt
 

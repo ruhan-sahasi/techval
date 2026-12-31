@@ -59,17 +59,6 @@ class MarketAssumptions(_Base):
             "convention that shrinks toward the market. 'raw' is the OLS estimate."
         ),
     )
-    peer_beta_method: Literal["median", "vasicek"] = Field(
-        "median",
-        description=(
-            "How peer asset betas are pooled. 'median' is the sell-side default and "
-            "treats a beta measured on an R-squared of 0.05 exactly like one measured "
-            "on 0.40. 'vasicek' weights each peer by the precision of its own "
-            "regression, shrinking noisy estimates toward the cross-sectional mean by "
-            "an amount the data decides rather than by a fixed rule. Blume shrinks "
-            "every beta by the same 33% no matter how well measured it was."
-        ),
-    )
     size_premium: float = Field(
         0.0,
         description="Additive CAPM adjustment for small-cap illiquidity. Default off.",

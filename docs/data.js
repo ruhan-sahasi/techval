@@ -20320,7 +20320,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "ae470504117c1134",
+  "engine": "81ff1e7fca65b621",
   "peer_betas": [
    {
     "adjusted_beta": 1.29711,
@@ -20333,8 +20333,6 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.11, s.e. 0.37; unlevered at 0.01x D/E and a 24.0% tax rate",
     "r_squared": 0.106986,
     "raw_beta": 1.29711,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.371058,
     "tax_rate": 0.24,
     "ticker": "DDOG",
@@ -20351,8 +20349,6 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.24, s.e. 0.28; unlevered at 0.00x D/E and a 24.0% tax rate",
     "r_squared": 0.242984,
     "raw_beta": 1.62843,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.284599,
     "tax_rate": 0.24,
     "ticker": "CRWD",
@@ -20369,8 +20365,6 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.20, s.e. 0.39; unlevered at 0.00x D/E and a 24.0% tax rate",
     "r_squared": 0.200053,
     "raw_beta": 1.987,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.39342,
     "tax_rate": 0.24,
     "ticker": "MDB",
@@ -20387,8 +20381,6 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.13, s.e. 0.29; unlevered at 0.06x D/E and a 24.0% tax rate",
     "r_squared": 0.131301,
     "raw_beta": 1.15543,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.294269,
     "tax_rate": 0.24,
     "ticker": "ZS",
