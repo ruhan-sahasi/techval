@@ -40,7 +40,6 @@ leases:
   # true:  liabilities count as debt, and every multiple switches to EBITDAR.
   # The engine will not let you mix the two. See methodology.md.
   capitalize_operating_leases: false
-  include_finance_leases_in_debt: true
 
 convertibles:
   # This applies to the TARGET only. A conversion price comes from one company's

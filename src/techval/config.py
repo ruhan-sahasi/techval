@@ -157,13 +157,6 @@ class LeaseAssumptions(_Base):
             "engine will not let you mix the two."
         ),
     )
-    include_finance_leases_in_debt: bool = Field(
-        True,
-        description=(
-            "Finance lease liabilities are debt under both conventions: their "
-            "interest and amortisation are already outside EBITDA."
-        ),
-    )
 
 
 class ConvertibleAssumptions(_Base):

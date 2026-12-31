@@ -272,11 +272,8 @@ def build_ev_bridge(
     # -- leases ------------------------------------------------------------ #
     capitalize = assumptions.leases.capitalize_operating_leases
     operating_lease_in_debt = fin.operating_lease_liability if capitalize else 0.0
-    finance_lease = (
-        fin.finance_lease_liability
-        if assumptions.leases.include_finance_leases_in_debt
-        else 0.0
-    )
+    # Finance leases are debt: their interest and amortisation are outside EBITDA.
+    finance_lease = fin.finance_lease_liability
     if capitalize and operating_lease_in_debt <= 0 and (fin.operating_lease_cost or 0) > 0:
         notes.append(
             f"Warning: leases are capitalised, but no operating lease liability is "

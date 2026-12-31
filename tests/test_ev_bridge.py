@@ -140,12 +140,6 @@ def test_finance_leases_are_debt_under_both_conventions(mdb, assumptions, market
     assert b.finance_lease == pytest.approx(mdb.finance_lease_liability)
 
 
-def test_finance_leases_can_be_excluded_on_request(mdb, assumptions, market):
-    assumptions.leases.include_finance_leases_in_debt = False
-    b = build_ev_bridge(mdb, market.spot("MDB"), assumptions)
-    assert b.finance_lease == 0.0
-
-
 # --------------------------------------------------------------------------- #
 # convertibles under ASU 2020-06
 # --------------------------------------------------------------------------- #
