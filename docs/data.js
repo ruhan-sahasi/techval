@@ -1272,12 +1272,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: interest coverage not meaningful, pinned at Baa2/BBB, 1.83% over the risk-free rate",
       "value": 0.0666
@@ -1327,7 +1321,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.112744
      },
      {
@@ -2637,12 +2631,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: EBIT/interest of 1.4x maps to B3/B-, 6.44% over the risk-free rate",
       "value": 0.1127
@@ -2692,7 +2680,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.130241
      },
      {
@@ -4674,12 +4662,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: interest coverage not meaningful, pinned at Baa2/BBB, 1.83% over the risk-free rate",
       "value": 0.0666
@@ -4729,7 +4711,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.112617
      },
      {
@@ -5875,12 +5857,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: interest coverage not meaningful, pinned at Baa2/BBB, 1.83% over the risk-free rate",
       "value": 0.0666
@@ -5930,7 +5906,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.133439
      },
      {
@@ -20320,7 +20296,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "0052a52417da4eb9",
+  "engine": "475be42ab3a7d312",
   "peer_betas": [
    {
     "cik": 1561550,

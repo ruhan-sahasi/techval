@@ -1080,7 +1080,7 @@ and it is not read, so enterprise value is too low at a filer with an old plan.
 
 ```
 WACC = We * Ke + Wd * Kd * (1 - t)
-Ke   = rf + beta_levered * ERP + size premium
+Ke   = rf + beta_levered * ERP
 ```
 
 ### 5.1 Beta

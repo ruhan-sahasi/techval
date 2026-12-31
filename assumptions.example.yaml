@@ -27,7 +27,6 @@ market:
 
   market_index: SPY         # beta regression benchmark
   beta_lookback_years: 2.0
-  size_premium: 0.0
 
 tax:
   # Marginal, not effective. 21% federal plus a blended state burden. The GAAP

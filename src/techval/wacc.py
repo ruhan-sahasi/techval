@@ -3,10 +3,10 @@
     WACC = E/(D+E) * Ke + D/(D+E) * Kd * (1 - t)
 
 Ke is CAPM: the ten-year Treasury yield, plus beta times the equity risk
-premium, plus a size premium where one is configured. Weights are market on the
-equity side and book on the debt side. That asymmetry is deliberate and standard:
-a share price is observable every second, and the market value of a private term
-loan or a revolver is not, so book value is the only honest stand-in.
+premium. Weights are market on the equity side and book on the debt side. That
+asymmetry is deliberate and standard: a share price is observable every second,
+and the market value of a private term loan or a revolver is not, so book value
+is the only honest stand-in.
 
 Four things decide whether a technology WACC is credible, and each of them is a
 place where the arithmetic keeps working long after the economics have stopped.
@@ -109,7 +109,6 @@ _UNDEFINED_COVERAGE_RATING = "Baa2/BBB"
 _INPUT_KIND: dict[str, str] = {
     "Risk-free rate": "rate",
     "Equity risk premium": "rate",
-    "Size premium": "rate",
     "Levered beta": "beta",
     "Unlevered beta": "beta",
     "Regression R-squared": "ratio",
@@ -208,7 +207,7 @@ class WACCResult:
             {
                 "label": "Cost of equity",
                 "value": self.cost_of_equity,
-                "source": "CAPM: risk-free + beta x ERP + size premium",
+                "source": "CAPM: risk-free + beta x ERP",
                 "kind": "rate",
             }
         )
@@ -789,7 +788,6 @@ def compute_wacc(
     # -- risk free and premia ---------------------------------------------- #
     risk_free_rate, rf_source = market_data.risk_free_rate(mkt_cfg.risk_free_rate)
     erp = mkt_cfg.equity_risk_premium
-    size_premium = mkt_cfg.size_premium
 
     # -- capital structure -------------------------------------------------- #
     equity = bridge.equity_value
@@ -813,7 +811,7 @@ def compute_wacc(
         )
     notes.extend(beta.notes)
 
-    cost_of_equity = risk_free_rate + beta.levered * erp + size_premium
+    cost_of_equity = risk_free_rate + beta.levered * erp
 
     # -- cost of debt -------------------------------------------------------- #
     pretax_cost_of_debt, cod_source, cod_notes = _pretax_cost_of_debt(
@@ -895,7 +893,6 @@ def compute_wacc(
         )
     inputs.extend(
         [
-            ("Size premium", size_premium, "assumption: market.size_premium"),
             ("Pre-tax cost of debt", pretax_cost_of_debt, cod_source),
             ("Tax rate", tax_rate, tax_source),
             (

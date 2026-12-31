@@ -51,10 +51,6 @@ class MarketAssumptions(_Base):
         description="Market proxy for the beta regression. SPY is the S&P 500 tracker.",
     )
     beta_lookback_years: float = 2.0
-    size_premium: float = Field(
-        0.0,
-        description="Additive CAPM adjustment for small-cap illiquidity. Default off.",
-    )
 
 
 class DilutionAssumptions(_Base):

@@ -110,7 +110,7 @@ Enterprise value             78,659.4
 Risk-free rate           4.83%  assumptions file override
 Levered beta             1.639  median of 3 peer unlevered betas (CRWD, MDB, ZS), relevered
 Pre-tax cost of debt    11.27%  synthetic: EBIT/interest of 1.4x maps to B3/B-
-Cost of equity          13.02%  CAPM: risk-free + beta x ERP + size premium
+Cost of equity          13.02%  CAPM: risk-free + beta x ERP
 WACC                    12.97%  98.8% x 13.02% + 1.2% x 8.57%
 
 ─────────────────────────── Discounted cash flow ───────────────────────────

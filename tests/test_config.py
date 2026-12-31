@@ -225,8 +225,8 @@ def test_a_switch_takes_any_word_yaml_has_for_yes_and_no(tmp_path, word, meant):
 
 def test_a_rate_written_as_a_switch_is_refused(tmp_path):
     """``on`` reached the field as True, which it took for a premium of 100%."""
-    path = _write(tmp_path, "market:\n  size_premium: on\n")
-    with pytest.raises(ConfigError, match="market.size_premium: .* valid number"):
+    path = _write(tmp_path, "market:\n  equity_risk_premium: on\n")
+    with pytest.raises(ConfigError, match="equity_risk_premium: .* valid number"):
         Assumptions.load(path)
 
 

@@ -286,7 +286,6 @@ def test_capm_and_weights_reconcile(ddog, ddog_bridge, market, assumptions):
     assert w.cost_of_equity == pytest.approx(
         w.risk_free_rate
         + w.levered_beta * w.erp
-        + assumptions.market.size_premium
     )
     assert w.weight_equity + w.weight_debt == pytest.approx(1.0)
     assert w.wacc == pytest.approx(
