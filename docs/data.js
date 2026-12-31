@@ -5929,7 +5929,6 @@ window.TECHVAL = {
   "projection_years": 5,
   "revenue_growth_start": 0.2,
   "revenue_growth_terminal": 0.05,
-  "sbc_treatment": "expense",
   "terminal_growth": 0.025
  },
  "encoder": {
@@ -20292,7 +20291,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "3de4c7b931560b9c",
+  "engine": "6bb19420348eefed",
   "peer_betas": [
    {
     "cik": 1561550,

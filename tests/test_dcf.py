@@ -44,8 +44,6 @@ def _steady_year(rows, assumptions, tax_rate, g):
     revenue = rows[-1].revenue * (1 + g)
     ebit = cfg.ebit_margin_terminal * revenue
     nopat = ebit - tax_rate * max(ebit, 0.0)
-    if cfg.sbc_treatment == "addback":
-        nopat += (rows[-1].sbc / rows[-1].revenue) * revenue
     da = cfg.da_pct_revenue * revenue
     capex = cfg.capex_pct_revenue * revenue
     delta_nwc = cfg.nwc_pct_revenue * rows[-1].revenue * g
@@ -101,25 +99,15 @@ def test_no_tax_benefit_is_booked_on_a_loss_year(ddog, assumptions):
     assert all(r.taxes == 0 for r in rows)
 
 
-def test_sbc_expensed_is_the_default_and_adds_nothing_back(ddog, assumptions):
-    """GAAP EBIT is already net of SBC, so the default must not touch it.
+def test_sbc_is_left_in_ebit_and_nothing_is_added_back(ddog, assumptions):
+    """GAAP EBIT is already net of SBC, so the flow must not touch it.
 
     The build specification's formula subtracts SBC from an EBIT that already
     contains it, which charges the same compensation twice.
     """
-    assumptions.dcf.sbc_treatment = "expense"
     rows = project(ddog, assumptions)
     r = rows[0]
     assert r.fcff == pytest.approx(r.nopat + r.da - r.capex - r.delta_nwc)
-
-
-def test_sbc_addback_raises_free_cash_flow_by_the_charge(ddog, assumptions):
-    expensed = project(ddog, assumptions)
-    assumptions.dcf.sbc_treatment = "addback"
-    added = project(ddog, assumptions)
-    for a, b in zip(expensed, added):
-        assert b.fcff > a.fcff
-        assert b.fcff - a.fcff == pytest.approx(b.sbc, rel=1e-6)
 
 
 # --------------------------------------------------------------------------- #
@@ -422,166 +410,6 @@ def test_reinvestment_check_reads_a_g_consistent_steady_state(
     line = next(c for c in d.checks if "reinvestment" in c.lower())
     assert "Steady-state" in line
     assert f"{assumptions.dcf.terminal_growth:.2%}" in line
-
-
-# --------------------------------------------------------------------------- #
-# SBC dilution
-# --------------------------------------------------------------------------- #
-
-
-def test_sbc_dilution_issues_the_shares_the_addback_is_paid_with(ddog, assumptions):
-    """Each year issues SBC dollars divided by the share price, and they compound."""
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    price = 200.0
-    rows = project(ddog, assumptions, price=price)
-
-    count = ddog.diluted_shares
-    for r in rows:
-        assert r.sbc_shares_issued == pytest.approx(r.sbc / price)
-        count += r.sbc_shares_issued
-        assert r.shares_outstanding == pytest.approx(count)
-    assert rows[-1].shares_outstanding > ddog.diluted_shares
-
-
-def test_sbc_dilution_does_nothing_while_the_charge_is_expensed(ddog, assumptions):
-    """Under expensing there is no benefit taken, so there is no cost to charge.
-
-    The dilution is the other half of the addback, not a separate view of the
-    share count. Leaving SBC inside EBIT already charges the compensation in
-    full, and issuing shares on top of that would count it twice.
-    """
-    assumptions.dcf.sbc_treatment = "expense"
-    assumptions.dcf.sbc_dilution = True
-    rows = project(ddog, assumptions, price=200.0)
-    assert all(r.sbc_shares_issued == 0.0 for r in rows)
-    assert all(r.shares_outstanding == ddog.diluted_shares for r in rows)
-
-
-def test_a_projection_without_a_price_cannot_issue_shares(ddog, assumptions):
-    """No price, no share count, and the column says so rather than guessing."""
-    assumptions.dcf.sbc_treatment = "addback"
-    rows = project(ddog, assumptions)
-    assert all(r.sbc_shares_issued == 0.0 for r in rows)
-    assert all(r.shares_outstanding == ddog.diluted_shares for r in rows)
-
-
-def test_a_zero_price_is_refused_rather_than_dividing_by_it(ddog, assumptions):
-    assumptions.dcf.sbc_treatment = "addback"
-    with pytest.raises(ConfigError):
-        project(ddog, assumptions, price=0.0)
-
-
-def test_per_share_divides_by_the_terminal_share_count(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """The register the terminal value belongs to is the one at year N.
-
-    Every share the addback pays for has been issued by the end of the explicit
-    period, so the ending count is the denominator. Dividing by the opening
-    count would take the cash the company saved by paying in equity and hand it
-    to holders who were diluted to provide it.
-    """
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    assert d.shares_for_value == pytest.approx(d.projections[-1].shares_outstanding)
-    assert d.shares_for_value > ddog.diluted_shares
-    assert d.per_share_gordon == pytest.approx(
-        d.equity_value_gordon / d.shares_for_value
-    )
-
-
-def test_cumulative_dilution_is_reported_as_a_percentage(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    line = next(c for c in d.checks if "cumulative dilution" in c)
-    opening = ddog.diluted_shares
-    expected = d.shares_for_value / opening - 1.0
-    assert f"{expected:.1%}" in line
-
-
-def test_dilution_closes_part_of_the_gap_between_the_two_sbc_camps(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """The payoff, and it is a partial one. Datadog at a pinned 10.5% WACC:
-
-        expense                      $39.55
-        addback, no dilution         $85.67
-        addback, with dilution       $79.60
-
-    Modelling the shares closes 13% of the gap, and the two camps are still a
-    factor of two apart. That is the honest answer, not a convergence, and the
-    reason is structural rather than a matter of calibration. Roughly 71% of the
-    addback's uplift in enterprise value sits in the terminal value, which
-    capitalises the SBC addback in perpetuity, while the modelled share count
-    stops growing at year five. Five years of issuance is 7.6% of the register
-    and it cannot pay for a perpetuity.
-
-    Two further pressures push the same way. Datadog's SBC runs at a fifth of
-    revenue, so the addback is enormous relative to a 0.4% GAAP EBIT margin. And
-    the shares are issued at the 225.27 market price while the model says the
-    equity is worth 39.55, so each dollar of compensation buys very few shares.
-    Issuing at the model's own value per share would dilute far harder.
-
-    What the test therefore asserts is the direction and the size of the move,
-    and that the checks tell the reader the rest.
-    """
-    assumptions.dcf.wacc_override = PINNED_WACC
-
-    assumptions.dcf.sbc_treatment = "expense"
-    expensed = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).per_share_gordon
-
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = False
-    undiluted = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).per_share_gordon
-
-    assumptions.dcf.sbc_dilution = True
-    diluted = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    assert expensed == pytest.approx(39.55, rel=1e-3)
-    assert undiluted == pytest.approx(85.67, rel=1e-3)
-    assert diluted.per_share_gordon == pytest.approx(79.60, rel=1e-3)
-
-    # Closer, and by enough to matter, but nowhere near equal.
-    assert abs(diluted.per_share_gordon - expensed) < abs(undiluted - expensed)
-    assert diluted.per_share_gordon > 1.5 * expensed
-
-    # The perpetuity is where the rest of the gap lives, and a reader is told so.
-    assert any(
-        "capitalises the addback forever" in c and c.startswith("FLAG:")
-        for c in diluted.checks
-    )
-
-
-def test_the_terminal_dilution_rate_is_set_against_terminal_growth(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """A company issuing 1.7% of itself a year is not growing at 2.5% per share.
-
-    This is the check that makes the unclosed half of the loop legible. The
-    terminal year's issuance rate is a perpetual drag on per-share cash flow,
-    and set beside the terminal growth rate it says what the addback camp is
-    really claiming.
-    """
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    terminal = d.projections[-1]
-    rate = terminal.sbc / (ddog_bridge.price * terminal.shares_outstanding)
-    per_share_growth = (1 + assumptions.dcf.terminal_growth) / (1 + rate) - 1
-
-    line = next(c for c in d.checks if "stock compensation" in c and "FLAG" in c)
-    assert f"{rate:.2%}" in line
-    assert f"{per_share_growth:.2%}" in line
-    assert per_share_growth < assumptions.dcf.terminal_growth
 
 
 def test_the_grid_centre_is_the_headline(ddog, ddog_bridge, assumptions, wacc_result):

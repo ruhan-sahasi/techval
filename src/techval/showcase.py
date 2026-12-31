@@ -819,7 +819,6 @@ def build(fixtures: Path = FIXTURES, *, encoder: bool = True) -> dict:
             "da_pct_revenue": _num(dcf.da_pct_revenue),
             "nwc_pct_revenue": _num(dcf.nwc_pct_revenue),
             "terminal_growth": _num(dcf.terminal_growth),
-            "sbc_treatment": dcf.sbc_treatment,
             "equity_risk_premium": _num(a.market.equity_risk_premium),
         },
         "order": list(COMPANIES),

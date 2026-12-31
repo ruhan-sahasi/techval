@@ -240,15 +240,6 @@ class DCFAssumptions(_Base):
             "revenue, not the reported balance."
         ),
     )
-    sbc_treatment: Literal["expense", "addback"] = Field(
-        "expense",
-        description=(
-            "'expense' (default) leaves SBC inside EBIT, so it is charged against "
-            "free cash flow as the real compensation cost it is. 'addback' restores "
-            "it as a non-cash charge, which overstates FCF unless you separately "
-            "model the dilution it creates. See methodology for both camps."
-        ),
-    )
     mid_year_convention: bool = Field(
         True,
         description="Discount explicit-period flows at t-0.5. See methodology for the terminal-value interaction.",
@@ -261,20 +252,6 @@ class DCFAssumptions(_Base):
     sensitivity_wacc_step: float = 0.015
     sensitivity_growth_step: float = 0.010
 
-    sbc_dilution: bool = Field(
-        True,
-        description=(
-            "Only bites under sbc_treatment: addback. Grows the share count each year "
-            "by the stock compensation issued divided by the share price, which is the "
-            "other half of that treatment: adding the cash back while holding the "
-            "denominator flat counts the benefit of paying in equity and ignores its "
-            "cost. It does NOT reconcile the two camps. Modelling the dilution closes "
-            "only about an eighth of the gap, because the addback lands mostly in the "
-            "terminal value, which capitalises it in perpetuity, while a five year "
-            "projection issues shares against just five years of it. See "
-            "docs/methodology.md; the number is reported in the DCF checks."
-        ),
-    )
     terminal: TerminalAssumptions = Field(default_factory=TerminalAssumptions)
 
     @model_validator(mode="after")

@@ -9,52 +9,13 @@ Money is USD millions, share counts are millions, per-share figures are dollars.
 
 **Stock-based compensation, and the double count.** GAAP EBIT is already net of
 SBC. It is an operating expense on the face of the income statement, not a line
-below it. So under the default treatment this model adds nothing back, because
-nothing was removed. A formula written as ``EBIT*(1-t) + D&A - capex - dNWC -
-SBC`` charges the expense twice and understates free cash flow by the whole SBC
-amount, which for a subscription software company is routinely a tenth to a
-fifth of revenue. That formula is wrong and is not implemented here.
-
-Both camps deserve a hearing. Expensing, the default, treats SBC as what it is:
-compensation the company elected to settle in shares instead of cash. An
-engineer paid in equity is paid. Adding it back, available as
-``sbc_treatment='addback'``, treats it as a non-cash charge in the manner of
-depreciation. That is only honest when the dilution it creates is modelled
-alongside it, because the cash the company did not spend was funded by existing
-holders giving up claim. When the addback is on, it sits after tax next to D&A,
-since the award is deductible when it vests.
-
-**Closing that loop: SBC dilution.** With ``sbc_dilution`` on, which is the
-default, every projected year issues ``SBC dollars / share price`` new shares and
-the count carried forward grows by them. Three judgments sit inside that line.
-
-The price is held at today's price for the whole forecast. A rising share price
-would issue fewer shares for the same dollars, so a constant price is not a
-neutral assumption, it is a choice. Growing the price at the cost of equity would
-make the share count depend on the answer the model is trying to produce, and the
-whole point of the exercise is to hold an intrinsic value up against the price
-quoted today. Where the model's own per-share value is far below that price, as
-it is for most of this cohort, shares are being issued at a valuation the model
-does not believe, so the dilution charged here is the smallest defensible one.
-
-The per-share value divides by the share count at the END of the explicit
-period, not by the starting count and not by the average. Every share the
-addback pays for has been issued by then, and the terminal value belongs to the
-register as it stands at that date. Against the year-one flows that is too many
-shares. Against the terminal value it is far too few, for the reason below, and
-the second error is much the larger of the two.
-
-The loop does not close all the way, and pretending otherwise would be worse
-than leaving it open. On Datadog, whose SBC runs at a fifth of revenue, at a
-10.5% discount rate and the default assumptions, expensing gives 39.55 a share,
-the addback without dilution gives 85.67, and the addback with dilution gives
-79.60. Five years of issuance is 7.6% of the count, and it
-cannot pay for a terminal value that capitalises the addback in perpetuity:
-roughly 71% of the uplift sits in the terminal value, which no modelled share
-issuance funds. The checks report the cumulative dilution and the terminal year's
-issuance rate against the terminal growth rate, because a company issuing 1.7% of
-itself every year while growing at 2.5% is growing at 0.8% per share, and that is
-the number the addback camp has to defend.
+below it, so this model adds nothing back, because nothing was removed. A formula
+written as ``EBIT*(1-t) + D&A - capex - dNWC - SBC`` charges the expense twice and
+understates free cash flow by the whole SBC amount, which for a subscription
+software company is routinely a tenth to a fifth of revenue. That formula is wrong
+and is not implemented here. Adding SBC back would be the opposite error: it is
+compensation the company elected to settle in shares instead of cash, and an
+engineer paid in equity is paid.
 
 **Terminal value the value-driver way.** The Gordon path assumes capex and
 working capital in the terminal year and leaves the implied return on capital to
@@ -152,7 +113,6 @@ if TYPE_CHECKING:  # the WACC build is a peer module, imported for typing only
 # assumptions file where every entry moves a price.
 _TV_SHARE_FLAG = 0.75
 _ROIC_CEILING = 0.60
-_TERMINAL_DILUTION_FLAG = 0.005
 _SENSITIVITY_POINTS = 5
 _EXIT_MULTIPLE_SPREAD = 0.25
 
@@ -170,9 +130,6 @@ class ProjectionYear:
     """One explicit forecast year, USD millions except the rates and the counts.
 
     ``taxes`` is the charge at the tax rate on positive EBIT.
-
-    ``shares_outstanding`` is the count at the END of the year, after that year's
-    stock compensation has been issued.
     """
 
     year: int
@@ -189,8 +146,6 @@ class ProjectionYear:
     fcff: float
     discount_factor: float
     pv: float
-    sbc_shares_issued: float = 0.0
-    shares_outstanding: float = 0.0
 
     @property
     def ebitda(self) -> float:
@@ -223,9 +178,8 @@ class DCFResult:
     figures, and they repeat whichever method ``dcf.terminal.method`` selected.
     The per-method fields keep their own meanings whatever that is set to.
 
-    ``shares_for_value`` is the count the per-share figures divide by: the
-    diluted share count at the end of the explicit period, which equals the
-    starting count unless SBC dilution is being modelled.
+    ``shares_for_value`` is the count the per-share figures divide by, the one the
+    equity value was bridged on.
     """
 
     projections: list[ProjectionYear]
@@ -251,13 +205,7 @@ class DCFResult:
     notes: list[str] = field(default_factory=list)
 
     def to_frame(self) -> pd.DataFrame:
-        """The projection as raw numbers. Formatting belongs to the renderer.
-
-        The share-count block appears only when it carries information. A column
-        of zeros beside twelve live ones is not disclosure, it is clutter.
-        """
-        show_dilution = any(p.sbc_shares_issued for p in self.projections)
-
+        """The projection as raw numbers. Formatting belongs to the renderer."""
         records = []
         for p in self.projections:
             row = {
@@ -272,13 +220,6 @@ class DCFResult:
                 "Capex": p.capex,
                 "Change in NWC": p.delta_nwc,
                 "SBC": p.sbc,
-            }
-            if show_dilution:
-                row |= {
-                    "SBC shares issued": p.sbc_shares_issued,
-                    "Shares outstanding": p.shares_outstanding,
-                }
-            row |= {
                 "FCFF": p.fcff,
                 "Discount factor": p.discount_factor,
                 "PV": p.pv,
@@ -319,65 +260,29 @@ def _require_revenue(fin: Financials) -> None:
         )
 
 
-def _sbc_ratio(fin: Financials, assumptions: Assumptions) -> tuple[float, str | None]:
+def _sbc_ratio(fin: Financials) -> tuple[float, str | None]:
     if fin.sbc is not None:
         return fin.sbc / fin.revenue, None
-    if assumptions.dcf.sbc_treatment == "addback":
-        raise MissingDataError(
-            "stock-based compensation",
-            ticker=fin.ticker,
-            hint=(
-                "sbc_treatment is 'addback', which cannot proceed without an SBC "
-                "figure to add back. Set sbc_treatment to 'expense' to leave the "
-                "charge inside EBIT where the filer already put it."
-            ),
-        )
     return 0.0, (
         "No SBC figure was resolved, so the SBC column is zero. The charge is still "
         "inside EBIT and still borne by free cash flow; only the disclosure is absent."
     )
 
 
-def project(
-    fin: Financials,
-    assumptions: Assumptions,
-    price: float | None = None,
-    *,
-    shares: float | None = None,
-) -> list[ProjectionYear]:
+def project(fin: Financials, assumptions: Assumptions) -> list[ProjectionYear]:
     """Build the explicit forecast.
 
     Discount factors are stamped only when the assumptions already fix a WACC.
     Otherwise they come back as NaN and ``run_dcf`` fills them once the cost of
     capital is known. An undiscounted flow carrying a factor of 1.0 looks exactly
     like a discounted one on a printed page, which is why it is not done.
-
-    ``price`` is the share price new stock compensation is issued at. It is
-    optional because a projection is a projection whether or not anyone has
-    priced the equity, and without it the share count is held flat and the issued
-    column reads zero, which is visible rather than silent. ``run_dcf`` always
-    passes the bridge's price, so the valuation path never runs blind.
-
-    ``shares`` is the count year one starts from, ``fin.shares_for_valuation``
-    when left None. The valuation path passes the bridge's count, which differs
-    only where the bridge added an in-the-money convertible's conversion shares
-    to a treasury-stock count; per-share values divide by the same count the
-    equity value was bridged on.
     """
     cfg = assumptions.dcf
     _require_revenue(fin)
 
     n = cfg.projection_years
     tax_rate = assumptions.tax.marginal_tax_rate
-    sbc_ratio, _ = _sbc_ratio(fin, assumptions)
-    addback_sbc = cfg.sbc_treatment == "addback"
-    dilute = addback_sbc and cfg.sbc_dilution and price is not None
-    if dilute and price <= 0:
-        raise ConfigError(
-            f"SBC dilution divides the charge by a share price, and {dollars(price)} "
-            "cannot issue shares. Supply a positive price or set "
-            "dcf.sbc_dilution to false and read the per-share figure as overstated."
-        )
+    sbc_ratio, _ = _sbc_ratio(fin)
 
     growth = _fade(cfg.revenue_growth_start, cfg.revenue_growth_terminal, n)
     margin = _fade(_margin_start(fin, cfg), cfg.ebit_margin_terminal, n)
@@ -391,7 +296,6 @@ def project(
     rows: list[ProjectionYear] = []
     revenue = fin.revenue
     nwc_prev = cfg.nwc_pct_revenue * fin.revenue
-    shares = fin.shares_for_valuation if shares is None else shares
     for i in range(n):
         revenue = revenue * (1.0 + float(growth[i]))
         ebit = revenue * float(margin[i])
@@ -406,9 +310,7 @@ def project(
         delta_nwc = nwc - nwc_prev
         nwc_prev = nwc
         sbc = sbc_ratio * revenue
-        fcff = nopat + da - capex - delta_nwc + (sbc if addback_sbc else 0.0)
-        issued = sbc / price if dilute else 0.0
-        shares += issued
+        fcff = nopat + da - capex - delta_nwc
         rows.append(
             ProjectionYear(
                 year=i + 1,
@@ -425,8 +327,6 @@ def project(
                 fcff=fcff,
                 discount_factor=float(factors[i]),
                 pv=fcff * float(factors[i]),
-                sbc_shares_issued=issued,
-                shares_outstanding=shares,
             )
         )
     return rows
@@ -513,31 +413,6 @@ def _pv_terminal_exit(tv: float, wacc: float, n: int) -> float:
     return tv * (1.0 + wacc) ** (-float(n))
 
 
-def _sbc_treatment_note(cfg: DCFAssumptions, price: float) -> str:
-    """How the flows treat stock compensation, and whether its shares are counted."""
-    if cfg.sbc_treatment != "addback":
-        return (
-            "SBC is left inside EBIT, where the filer charged it. Nothing is added "
-            "back, because nothing was taken out."
-        )
-    if not cfg.sbc_dilution:
-        return (
-            "SBC is added back as a non-cash charge. GAAP EBIT was already net of "
-            "it, so this raises free cash flow by the full amount. The share count "
-            "is held flat, so the dilution that pays for the charge is not in the "
-            "per-share result and value per share is overstated. Set "
-            "dcf.sbc_dilution to true to close that loop."
-        )
-    return (
-        "SBC is added back as a non-cash charge, and the shares that pay for "
-        f"it are issued: each year's charge divided by the {dollars(price)} "
-        "share price, at that price throughout, because a forecast share price "
-        "would make the count depend on the answer. Per-share value divides by "
-        "the count at the end of the explicit period, since every share the "
-        "addback pays for has been issued by then."
-    )
-
-
 def _working_capital_note(fin: Financials, ratio: float) -> str:
     """Where year one's working capital starts, against the balance reported."""
     flow = (
@@ -602,7 +477,6 @@ class _SteadyState:
     da: float
     capex: float
     delta_nwc: float
-    sbc: float
 
     @property
     def reinvestment(self) -> float:
@@ -611,19 +485,7 @@ class _SteadyState:
 
     @property
     def fcff(self) -> float:
-        return self.nopat + self.da - self.capex - self.delta_nwc + self.sbc
-
-    @property
-    def nopat_for_value(self) -> float:
-        """NOPAT on the same SBC convention the explicit years were built on.
-
-        Under the addback the projected flows carry stock compensation as a
-        non-cash charge restored, so a terminal NOPAT struck without it would
-        switch conventions between year N and year N+1 and the two terminal
-        methods would stop being comparable.
-        """
-        return self.nopat + self.sbc
-
+        return self.nopat + self.da - self.capex - self.delta_nwc
 
 def _steady_state(
     terminal: ProjectionYear,
@@ -636,11 +498,6 @@ def _steady_state(
     cfg = assumptions.dcf
     revenue = terminal.revenue * (1.0 + g)
     ebit = cfg.ebit_margin_terminal * revenue
-    sbc = (
-        (terminal.sbc / terminal.revenue) * revenue
-        if cfg.sbc_treatment == "addback" and terminal.revenue
-        else 0.0
-    )
     return _SteadyState(
         revenue=revenue,
         ebit=ebit,
@@ -651,7 +508,6 @@ def _steady_state(
         # the NWC ratio applied to one year of growth, not to the terminal
         # year's faster revenue step.
         delta_nwc=cfg.nwc_pct_revenue * terminal.revenue * g,
-        sbc=sbc,
     )
 
 
@@ -854,18 +710,16 @@ def run_dcf(
         )
 
     tax_rate = assumptions.tax.marginal_tax_rate
-    _, sbc_note = _sbc_ratio(fin, assumptions)
+    _, sbc_note = _sbc_ratio(fin)
     if sbc_note:
         notes.append(sbc_note)
-    notes.append(_sbc_treatment_note(cfg, bridge.price))
+    notes.append(
+        "SBC is left inside EBIT, where the filer charged it. Nothing is added back, "
+        "because nothing was taken out."
+    )
     notes.append(_working_capital_note(fin, cfg.nwc_pct_revenue))
 
-    projections = project(
-        fin,
-        assumptions,
-        price=bridge.price,
-        shares=bridge.diluted_shares,
-    )
+    projections = project(fin, assumptions)
     n = len(projections)
     fcff = np.array([p.fcff for p in projections])
     factors = discount_factors(n, wacc, cfg.mid_year_convention)
@@ -875,9 +729,7 @@ def run_dcf(
     pv_explicit = float(np.sum(fcff * factors))
 
     terminal = projections[-1]
-    # The register the terminal value belongs to, which is the starting count
-    # unless dilution is being modelled.
-    shares = terminal.shares_outstanding
+    shares = bridge.diluted_shares
     steady = _steady_state(terminal, g, assumptions, tax_rate)
     horizon = _Horizon(
         last=terminal,
@@ -895,7 +747,7 @@ def run_dcf(
         horizon, cfg.exit_multiple, peer_median_ev_ebitda
     )
     terminal_vd, vd_note = _value_driver(
-        horizon, steady.nopat_for_value, roic, explicit_roic
+        horizon, steady.nopat, roic, explicit_roic
     )
     notes.extend(note for note in (exit_note, vd_note) if note)
 
@@ -943,8 +795,6 @@ def run_dcf(
             tax_rate=tax_rate,
             projections=projections,
             steady=steady,
-            price=bridge.price,
-            shares=shares,
             roic=roic,
             terminal_ebitda=terminal.ebitda,
             terminal_gordon=terminal_gordon,
@@ -990,8 +840,6 @@ def _cross_checks(
     tax_rate: float,
     projections: list[ProjectionYear],
     steady: _SteadyState,
-    price: float,
-    shares: float,
     roic: float,
     terminal_ebitda: float,
     terminal_gordon: TerminalValue,
@@ -1081,7 +929,6 @@ def _cross_checks(
             explicit_roic=assumptions.dcf.terminal.terminal_roic is not None,
         )
     )
-    out.extend(_dilution_check(projections, assumptions, price, shares, g))
 
     if bridge.operating_lease_in_debt > 0 and terminal_exit is not None:
         out.append(
@@ -1241,7 +1088,7 @@ def _value_driver_check(
         return []
 
     out: list[str] = []
-    nopat = steady.nopat_for_value
+    nopat = steady.nopat
     reinvestment_vd = nopat * g / roic
     # At the WACC the return is quoted to the WACC's own two places.
     roic_text = f"{roic:.1%}" if explicit_roic else f"{roic:.2%}"
@@ -1296,12 +1143,6 @@ def _value_driver_check(
         f"{'more' if gap >= 0 else 'less'}, which is {abs(gap) / (wacc - g):,.0f}mm "
         f"{'off' if gap >= 0 else 'onto'} the terminal value."
     )
-    if steady.sbc:
-        line += (
-            f" That NOPAT carries the SBC addback the projected flows carry, so it "
-            f"sits above the {steady.nopat:,.0f}mm the reinvestment rate is "
-            "measured against."
-        )
     out.append(line)
     out.append(
         f"Gordon as reported is {terminal_gordon.value:,.0f}mm, struck on the "
@@ -1309,52 +1150,6 @@ def _value_driver_check(
         "The difference between the two Gordon figures is the shortcut flow, not "
         "a difference of method."
     )
-    return out
-
-
-def _dilution_check(
-    projections: list[ProjectionYear],
-    assumptions: Assumptions,
-    price: float,
-    shares: float,
-    g: float,
-) -> list[str]:
-    """What the addback costs the existing holder, stated as a share count.
-
-    The explicit period's issuance is arithmetic. The line worth reading is the
-    second one: the terminal year issues a fixed percentage of the company every
-    year, and if that rate persists alongside the terminal growth rate then cash
-    flow PER SHARE compounds at the difference, not at g. The terminal value
-    capitalises the addback in perpetuity while the modelled share count stops
-    growing at year N, so the per-share answer is still generous however the
-    explicit years are handled.
-    """
-    cfg = assumptions.dcf
-    if cfg.sbc_treatment != "addback" or not cfg.sbc_dilution:
-        return []
-    issued = sum(p.sbc_shares_issued for p in projections)
-    if issued <= 0:
-        return []
-
-    opening = shares - issued
-    out = [
-        f"Stock compensation issues {issued:,.1f}mm shares over the "
-        f"{len(projections):,} explicit years at {dollars(price)}, taking the count "
-        f"from {opening:,.1f}mm to {shares:,.1f}mm: cumulative dilution of "
-        f"{issued / opening:.1%}, which the per-share figures divide by."
-    ]
-
-    rate = projections[-1].sbc / (price * shares)
-    if rate >= _TERMINAL_DILUTION_FLAG:
-        per_share_growth = (1.0 + g) / (1.0 + rate) - 1.0
-        out.append(
-            f"FLAG: the terminal year issues {rate:.2%} of the share count in "
-            f"stock compensation. Held at that rate beside {g:.2%} terminal "
-            f"growth, cash flow per share compounds at {per_share_growth:.2%}, "
-            f"not {g:.2%}. The terminal value capitalises the addback forever and "
-            "nothing beyond year N is modelled to pay for it, so the per-share "
-            "value here is still the generous reading of this treatment."
-        )
     return out
 
 
@@ -1384,13 +1179,11 @@ def sensitivity_wacc_growth(
     printed number invites someone to read it.
     """
     cfg = assumptions.dcf
-    projections = project(
-        fin, assumptions, price=bridge.price, shares=bridge.diluted_shares
-    )
+    projections = project(fin, assumptions)
     n = len(projections)
     fcff = np.array([p.fcff for p in projections])
     flow = projections[-1].fcff
-    shares = projections[-1].shares_outstanding
+    shares = bridge.diluted_shares
 
     waccs = _grid_axis(wacc, cfg.sensitivity_wacc_step)
     growths = _grid_axis(cfg.terminal_growth, cfg.sensitivity_growth_step)
@@ -1440,12 +1233,10 @@ def sensitivity_wacc_exit(
             "passed in."
         )
 
-    projections = project(
-        fin, assumptions, price=bridge.price, shares=bridge.diluted_shares
-    )
+    projections = project(fin, assumptions)
     n = len(projections)
     fcff = np.array([p.fcff for p in projections])
-    shares = projections[-1].shares_outstanding
+    shares = bridge.diluted_shares
     terminal_ebitda = projections[-1].ebitda
     if terminal_ebitda <= 0:
         raise NotMeaningfulError(

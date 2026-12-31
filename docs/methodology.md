@@ -1222,78 +1222,12 @@ compensation, because it is an operating expense on the income statement.
 Subtracting it again charges the same compensation twice. That formula is not
 implemented.
 
-What is implemented is a switch:
-
-- **`expense` (default).** Leave SBC inside EBIT. Free cash flow is struck after
-  the full cost of compensating employees. The case for this is simply that
-  stock compensation is compensation: the company would have to pay cash to
-  replace it, and calling it non-cash confuses the *form* of the payment with
-  whether it is a cost.
-- **`addback`.** Restore SBC as a non-cash charge. The case for this is that no
-  cash leaves the business, so a cash-flow statement should not show it going
-  out. The case *against* is that adding it back without separately modelling
-  the shares it creates counts the benefit and ignores the cost. Anyone using
-  this setting should also be growing the share count.
-
-For Datadog the switch is worth roughly $823mm a year, about 21% of revenue, and
-it moves the valuation by more than any other assumption in the file. That is why
-it is a switch with both arguments written down rather than a default with none.
-
-`dcf.sbc_dilution` closes that loop, and it is on by default: every projected
-year issues `SBC dollars / share price` new shares, and the count carried
-forward grows by them. The addback argument only works if the shares the
-compensation creates are modelled alongside it. Under expensing the switch does
-nothing, because no benefit was taken and so there is no cost to charge.
-
-The price in that line is held at today's level for the whole forecast, which
-is a choice rather than a neutral assumption: a rising share price would issue
-fewer shares for the same dollars. Growing the price at the cost of equity would
-make the share count depend on the answer the model is trying to produce, and the
-exercise is to hold an intrinsic value up against the price quoted today. Where
-the model's own value per share is far below that price, as it is across this
-cohort, shares are being issued at a valuation the model does not believe, so the
-dilution charged here is the smallest defensible one.
-
-The per-share value divides by the share count at the **end** of the explicit
-period, not by the opening count and not by the average. Every share the addback
-pays for has been issued by then, and the terminal value belongs to the register
-as it stands at that date. Against the year-one flows that is too many shares.
-Against the terminal value it is far too few, for the reason below, and the
-second error is much the larger of the two.
-
-**The two camps do not converge**, and the natural expectation that modelling
-the shares would close the argument turns out to be wrong. Datadog at a pinned
-10.5% discount rate on the example assumptions:
-
-| SBC treatment | value per share |
-|---|---:|
-| `expense` | $39.55 |
-| `addback`, no dilution | $85.67 |
-| `addback`, with dilution | $79.60 |
-
-Modelling the shares closes 13% of the gap. The two camps are still a factor of
-two apart.
-
-Five years of issuance takes the count from 366.9mm to 394.9mm, cumulative
-dilution of 7.6%, and the reason that cannot close the gap is structural rather
-than a matter of calibration: 71% of the addback's uplift in enterprise value
-sits in the **terminal value**, which capitalises the addback in perpetuity,
-and no modelled issuance funds any of it. The register stops growing at year
-five while the flow it is divided into is grossed up forever. A denominator
-7.6% larger cannot pay for a perpetuity.
-
-Datadog adds two pressures of its own, both pushing the same way. Its SBC runs
-at a fifth of revenue against a GAAP EBIT margin under one percent, so the
-addback is enormous relative to the earnings it is added to. And the shares are
-issued at $225.27 while the model says the equity is worth $39.55, so each
-dollar of compensation buys very few shares. Issuing at the model's own value
-would dilute far harder.
-
-The checks report the cumulative dilution and the terminal year's issuance rate
-beside the terminal growth rate, because that pairing is what the addback camp
-actually has to defend. Datadog's terminal year issues 1.66% of the share count
-in stock compensation, so against 2.50% terminal growth, cash flow per share
-compounds at 0.83% and not at 2.50%.
+SBC stays inside EBIT, and free cash flow is struck after the full cost of
+compensating employees. Stock compensation is compensation: the company would have
+to pay cash to replace it, and calling it non-cash confuses the *form* of the
+payment with whether it is a cost. Adding it back counts the benefit of paying in
+shares and ignores the shares. For Datadog it would be worth roughly $823mm a year,
+about 21% of revenue.
 
 **Working capital.** NWC is taken as a percentage of revenue, and the year-one
 change is measured against that same percentage applied to TTM revenue, rather

@@ -1048,7 +1048,7 @@
       ["EBIT margin", "today’s, rising to " + pct(A.ebit_margin_terminal, 0)],
       ["Capex and D&A", pct(A.capex_pct_revenue, 1) + " and " + pct(A.da_pct_revenue, 1) + " of revenue"],
       ["Working capital", pct(A.nwc_pct_revenue, 0) + " of revenue"],
-      ["Stock compensation", A.sbc_treatment === "expense" ? "charged as the expense it is" : "added back"],
+      ["Stock compensation", "charged as the expense it is"],
       ["Terminal growth", pct(A.terminal_growth, 1)],
       ["Equity risk premium", pct(A.equity_risk_premium, 1)],
     ];
