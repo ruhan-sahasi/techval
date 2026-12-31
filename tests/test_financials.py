@@ -1732,6 +1732,24 @@ def test_none_of_one_kind_of_debt_is_not_none_of_the_others():
     assert fin.current_financing == pytest.approx(349.285)
 
 
+def test_convertible_notes_are_read_from_the_name_that_does_not_split_them():
+    """Workday's in April 2016, all it had borrowed. The name does not say how much of
+    them falls due within the year.
+    """
+    fin = _statements_with_debt({"ConvertibleDebt": 514.075})
+    assert fin.convertible_debt == pytest.approx(514.075)
+    assert fin.straight_debt == 0.0
+    assert fin.current_financing is None
+
+
+def test_convertible_notes_another_debt_line_holds_are_not_counted_again():
+    """Convergys had 56.6mm of notes in its 119.3mm of long-term debt."""
+    fin = _statements_with_debt(
+        {"LongTermDebtNoncurrent": 119.3, "ConvertibleDebt": 56.6}
+    )
+    assert (fin.straight_debt, fin.convertible_debt) == (pytest.approx(119.3), 0.0)
+
+
 def test_a_credit_line_is_not_added_to_the_line_that_holds_it():
     """Rocket Fuel's was 71.5mm before costs in March 2017, and 70.9mm on its balance
     sheet as debt due within the year.

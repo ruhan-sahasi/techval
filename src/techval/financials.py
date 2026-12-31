@@ -959,7 +959,8 @@ class _Financing:
     """Debt, convertible notes and leases, each borrowing counted once.
 
     ``current`` holds the part of each falling due within the year, under the
-    concept it was read as. The debt's is None where only a total resolved.
+    concept it was read as. The debt's or the notes' is None where only a total
+    resolved.
     """
 
     straight: float
@@ -973,7 +974,9 @@ class _Financing:
     @property
     def due_within_a_year(self) -> float | None:
         debt, notes, operating, finance = self.current.values()
-        return None if debt is None else debt + notes + operating + finance
+        if debt is None or notes is None:
+            return None
+        return debt + notes + operating + finance
 
 
 def _financing(read: _Reader) -> _Financing:
@@ -1027,6 +1030,9 @@ def _financing(read: _Reader) -> _Financing:
     )
     convertible = convertible_nc + convertible_cur
     straight = debt.total
+    if not straight and not convertible and read.filed(tags.CONVERTIBLE_UNSPLIT):
+        convertible = read.balance("convertible notes", tags.CONVERTIBLE_UNSPLIT)
+        convertible_cur = None
     if convertible > 0 and abs(straight - convertible) < 1e-6:
         read.warnings.append(
             f"Straight debt: {debt.describe()} reads {straight:,.1f}mm, the same "

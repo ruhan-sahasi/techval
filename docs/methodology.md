@@ -717,6 +717,11 @@ than all of the filer's non-current liabilities. Frontier's 5,820mm at 31 March
 2021 is such a total and was read as 11,602mm, and Autodesk's 2,300mm at 31 July
 2024 as 2,600mm.
 
+`ConvertibleDebt` is all of a filer's convertible notes and does not say when they fall
+due. Beside other debt it is mostly notes another line holds, as 57mm of Convergys's
+119mm is. Where there is no other debt it is all of it, and is read: 1,806mm at Booking
+in June 2014, which had been refused.
+
 A filer can also have long-term debt on more than one line. Cumulus had its loan under
 `LongTermDebtNoncurrent`, 1,706mm at 30 September 2017, and 606mm of senior notes on a
 line of their own. Salesforce had a loan on a building, a bank loan and a credit line,

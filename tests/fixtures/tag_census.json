@@ -4945,6 +4945,9 @@
    "ConvertibleLongTermNotesPayable",
    "ConvertibleSubordinatedDebtNoncurrent"
   ],
+  "CONVERTIBLE_UNSPLIT": [
+   "ConvertibleDebt"
+  ],
   "COST_LINES": [
    "CostOfGoodsAndServicesSold",
    "CostOfRevenue",

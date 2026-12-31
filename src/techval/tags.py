@@ -742,6 +742,10 @@ CONVERTIBLE_CURRENT = [
     "ConvertibleDebtCurrent",
 ]
 
+# All of them, whenever they fall due. Read only where no other debt is, because beside
+# other debt it is mostly notes that one of those lines already holds.
+CONVERTIBLE_UNSPLIT = ["ConvertibleDebt"]
+
 OPERATING_LEASE_NONCURRENT = ["OperatingLeaseLiabilityNoncurrent"]
 OPERATING_LEASE_CURRENT = ["OperatingLeaseLiabilityCurrent"]
 FINANCE_LEASE_NONCURRENT = [
@@ -966,9 +970,8 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "ahead of the common by the whole instrument"
     ),
     "ConvertibleDebt": (
-        "a cross-check entry rather than a resolution entry. It is read only to "
-        "test a resolved figure from below, so an extra concept there can widen "
-        "the net and cannot change a number"
+        "the only debt Booking had until 2014, 1,806mm that June, and Workday and "
+        "ServiceNow until 2016 and 2015. It is read only where there is no other"
     ),
     "MinorityInterestInOperatingPartnerships": (
         "the partnership form of non-controlling interest, which is a REIT and "
