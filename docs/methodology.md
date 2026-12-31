@@ -1313,10 +1313,9 @@ resolves only as a total its current leg cannot be told apart, and the balance
 is not printed. Setting `dcf.nwc_pct_revenue` to that balance over TTM revenue
 starts the path where the balance sheet does and still takes no step.
 
-**Taxes** are `rate * max(EBIT, 0)` by default. A loss year creates a
-carryforward, not a refund, and with the carryforward untracked no cash benefit
-is booked in the loss year and none is taken later. For a company with large
-accumulated losses that understates value, which is what §6.2 is for.
+**Taxes** are `rate * max(EBIT, 0)`. A loss year creates a carryforward, not a
+refund, so no cash benefit is booked in it, and none is taken later. For a company
+with large accumulated losses that understates value.
 
 **Revenue growth fades on a straight line from `dcf.revenue_growth_start` to
 `dcf.revenue_growth_terminal`, and nothing about that line is measured.** It is a
@@ -1324,77 +1323,13 @@ typed schedule, and it moves the answer more than the discount rate, the margin
 path and the terminal multiple put together, which is why the sensitivity grids
 print beside every DCF and why the schedule is the first thing to argue with.
 
-### 6.2 Net operating losses
-
-Off by default, on with `dcf.nol.track`. On, the tax line becomes a cash tax
-rather than a statutory charge on positive EBIT.
-
-A projected loss adds to the carryforward balance and pays nothing. A profitable
-year shelters the lesser of the balance and `nol.annual_limitation_pct` of
-taxable income, and pays tax on the rest. NOPAT is struck on that cash tax, so
-the shield reaches free cash flow in the year it is used rather than being
-asserted in a footnote.
-
-Post-2017 federal losses carry forward indefinitely but offset only 80% of
-taxable income in any one year, and **that limitation is the part people
-forget**. A company sitting on a decade of accumulated losses still writes a cheque the
-moment it turns profitable, however large the balance. A model that shelters the
-whole of taxable income overstates free cash flow by a fifth of the tax bill for
-as long as the balance lasts. Datadog with a $3,000mm opening balance shelters
-$2,714mm across the explicit period, worth $651mm of cash tax not paid and $460mm
-discounted, and still pays cash tax in every one of the five years including the
-first.
-
-**The opening balance.** It comes from the assumptions file where the analyst
-supplies one, and otherwise from `OperatingLossCarryforwards` where the filer
-tags it undimensioned. An analyst reading the tax footnote knows more than the
-tag does, so the assumption wins where both exist. Where neither exists the
-engine raises rather than assuming zero, because the carryforward is commonly
-reported only by jurisdiction and a dimensioned fact does not reach
-`companyfacts` (§2.6).
-
-**The balance left at year N.** The perpetuity is taxed at the full rate,
-because a carryforward is finite: growing a sheltered year N for ever would
-capitalise a shield the balance cannot pay for. What survives the projection is
-valued on its own instead. From year N+1 it shelters the limitation's share of
-EBIT at the terminal margin, growing at g, no faster than any section 382 cap
-allows, until it is gone, and that tax, discounted on the projection's clock, is
-added once to each terminal method's enterprise value and to the sensitivity
-grids. Datadog leaves $286mm unused at year five in the example above, worth
-$40mm discounted, and `techval value` prints it above the enterprise values.
-
-**Section 382.** After an ownership change, the balance at the change can be used
-no faster than an annual cap: the equity value just before the change times the
-IRS long-term tax-exempt rate. `nol.section_382_limit` sets it, and null means no
-change. Any of the cap a year leaves unused carries forward to the next, and
-losses made after the change are not capped, so the balance is held in two pools
-and the older, capped one is used first. Together they still shelter no more than
-the 80% limitation allows. Datadog with a $50,000mm balance shelters $2,714mm
-across the explicit period uncapped, worth $460mm discounted. Capped at $300mm a
-year it shelters $1,500mm, worth $268mm. The first three years earn less than the
-cap and carry the rest forward, so year three shelters $508mm; from year four the
-cap binds, and year five pays $269mm of cash tax against $68mm uncapped. The
-balance left at year five is worth $438mm discounted rather than $1,966mm, because
-at $300mm a year it lasts a century and a half. The projection prints the capped
-balance and the unused cap as rows of their own, and the checks run the cap
-backwards against today's equity value: $300mm is 0.36% of Datadog's, far below
-the rates the IRS has published in recent years, which is how a mistyped cap
-shows itself. A cap with `nol.track` off is refused, since there would be no
-balance for it to ration.
-
-**What the carryforward model does not do.** The parts of section 382 beyond the
-annual cap are not modelled, such as the built-in gains that raise it. State
-carryforwards, with their own expiry and apportionment rules, are not tracked. No
-valuation allowance is applied, so the balance used is the gross federal
-carryforward and not the deferred tax asset the filer believes it will realise.
-
-### 6.3 Discounting
+### 6.2 Discounting
 
 Mid-year convention by default: explicit-period flows are discounted at
 `(1 + w)^-(t - 0.5)`, on the reasoning that revenue arrives through the year
 rather than in a lump on 31 December.
 
-### 6.4 Terminal value, and the timing distinction
+### 6.3 Terminal value, and the timing distinction
 
 All three methods are computed and all three are shown, because agreement between
 them is information and disagreement is more. `dcf.terminal.method` picks which
@@ -1440,7 +1375,7 @@ TV_N = NOPAT_{N+1} * (1 - g / ROIC) / (w - g)
 `g / ROIC` is the reinvestment that growth of `g` requires at a return of `ROIC`,
 so `(1 - g / ROIC)` is the share of NOPAT that reaches investors. The Gordon path
 assumes capex and working capital in the terminal year and leaves the implied
-return on capital to be checked afterwards (§6.5). This inverts the two: the
+return on capital to be checked afterwards (§6.4). This inverts the two: the
 analyst states the return they will defend, and the reinvestment is derived from
 it, so the terminal value cannot embed a return nobody signed up for.
 
@@ -1473,7 +1408,7 @@ on the steady state, which is a difference of input and not of method.
 
 Read the other way round, those same Gordon assumptions imply a terminal return
 on capital of 100.5%, a perpetual return that assumes no competitor ever arrives.
-That is the check in §6.5 item 4 used as an input rather than as a warning.
+That is the check in §6.4 item 4 used as an input rather than as a warning.
 
 **The walk back to equity never subtracts operating leases**, whichever bridge
 convention is configured. The projected cash flows pay rent in every explicit
@@ -1483,7 +1418,7 @@ the DCF-side twin of the EV/EBITDA pairing trap. Finance leases stay in the
 walk, because unlevered FCFF excludes their interest and principal and the
 claim is therefore still outstanding.
 
-### 6.5 Cross-checks
+### 6.4 Cross-checks
 
 These are where a DCF is either coherent or is not, and the engine prints them
 rather than leaving them to be noticed.

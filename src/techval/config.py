@@ -86,57 +86,6 @@ class DilutionAssumptions(_Base):
     )
 
 
-class NOLAssumptions(_Base):
-    """Net operating loss carryforwards in the projection."""
-
-    track: bool = Field(
-        False,
-        description=(
-            "Off by default so the base case stays simple. On, a projected loss "
-            "creates a carryforward that shelters later taxable income, which is "
-            "worth real money to a company with a decade of accumulated losses."
-        ),
-    )
-    opening_balance: float | None = Field(
-        None,
-        description=(
-            "Federal NOL carryforward at the valuation date, USD millions. Null reads "
-            "it from the filings where the filer tags it; the tax footnote carries the "
-            "number when the tag is absent."
-        ),
-    )
-    annual_limitation_pct: float = Field(
-        0.80,
-        description=(
-            "Share of taxable income a carryforward may shelter in one year. Post-2017 "
-            "federal losses carry forward indefinitely but offset only 80% of taxable "
-            "income, so a profitable year still pays some cash tax."
-        ),
-    )
-    section_382_limit: float | None = Field(
-        None,
-        ge=0.0,
-        description=(
-            "Annual cap on using the opening balance after an ownership change, USD "
-            "millions: the equity value just before the change times the IRS "
-            "long-term tax-exempt rate. Any of the cap a year leaves unused carries "
-            "forward to the next. Losses projected after the valuation date are not "
-            "capped. Null means no change of control."
-        ),
-    )
-
-    @model_validator(mode="after")
-    def _check(self) -> "NOLAssumptions":
-        if self.section_382_limit is not None and not self.track:
-            raise ConfigError(
-                "dcf.nol.section_382_limit caps the use of a carryforward, but "
-                "dcf.nol.track is off, so there is no carryforward for it to cap and "
-                "the setting would change nothing. Turn dcf.nol.track on, or leave "
-                "the limit null."
-            )
-        return self
-
-
 class TerminalAssumptions(_Base):
     """How the terminal value is constructed."""
 
@@ -236,7 +185,7 @@ class TaxAssumptions(_Base):
         description=(
             "21% US federal plus a blended state burden. Used for NOPAT, the debt "
             "tax shield and synergy taxation. Deliberately not the effective rate: "
-            "the GAAP effective rate of a loss-making or NOL-rich software company "
+            "the GAAP effective rate of a loss-making software company "
             "is a reporting artefact, not the rate an incremental dollar bears."
         ),
     )
@@ -338,7 +287,6 @@ class DCFAssumptions(_Base):
             "docs/methodology.md; the number is reported in the DCF checks."
         ),
     )
-    nol: NOLAssumptions = Field(default_factory=NOLAssumptions)
     terminal: TerminalAssumptions = Field(default_factory=TerminalAssumptions)
 
     @model_validator(mode="after")

@@ -4,7 +4,7 @@ Every command is reachable: the four defined in ``cli.py`` and the two mounted
 from their own modules answer ``--help``, no two claim a name, and a value an
 option cannot take is refused as typed rather than failing late under another
 name. The value report carries its sections, the merger command renders to its
-last row, and the carryforward and the share count reach the page. Nothing here
+last row, and the share count reaches the page. Nothing here
 touches the network: the CLI's own constructors are pointed at the fixtures.
 """
 
@@ -21,14 +21,12 @@ from typer.testing import CliRunner
 
 from techval import cli as C
 from techval import commands_peers, commands_sotp, tags
-from techval.dcf import run_dcf
 from techval.edgar import CompanyFacts, Provenance
 from techval.ev_bridge import build_ev_bridge
 from techval.errors import MissingDataError
 from techval.financials import build_financials
 from techval.market import CsvSource
 from techval.merger import run_merger
-from techval.wacc import compute_wacc
 from conftest import (
     FIXTURES,
     PRICES,
@@ -797,42 +795,6 @@ def test_the_chart_is_reported_where_it_was_written(tmp_path):
     written = out / "DDOG_football.png"
     assert written.exists()
     assert "".join(str(written).split()) in "".join(result.output.split())
-
-
-# --------------------------------------------------------------------------- #
-# the carryforward left at year N
-# --------------------------------------------------------------------------- #
-
-
-# The rate is pinned so the figure can be rebuilt here without the peer betas.
-NOL_BODY = "dcf:\n  wacc_override: 0.105\n  nol:\n    track: true\n    opening_balance: 50000\n"
-
-
-def test_the_value_report_states_the_carryforward_left_at_year_n(tmp_path):
-    """The figure joins the enterprise values, so it gets a line of its own beside them."""
-    default = run_value("-c", str(_config(tmp_path)))
-    tracked = run_value("-c", str(_config(tmp_path, NOL_BODY)))
-    assert default.exit_code == 0 and tracked.exit_code == 0
-    label = "Carryforward left at year N, discounted"
-    assert label not in default.output
-
-    assumptions, client, market = C._setup(_config(tmp_path, NOL_BODY), True, AS_OF)
-    fin, _, bridge = C._load("DDOG", client, market, assumptions)
-
-    d = run_dcf(fin, bridge, compute_wacc(fin, bridge, market, assumptions), assumptions)
-    row = next(line for line in tracked.output.splitlines() if label in line)
-    assert f"{d.carryforward_value:,.0f}" in row
-
-
-def test_the_value_report_shows_the_section_382_cap_at_work(tmp_path):
-    """The rationed balance gets rows of its own, and the checks say where it binds."""
-    body = NOL_BODY + "    section_382_limit: 300\n"
-    tracked = run_value("-c", str(_config(tmp_path, NOL_BODY)))
-    capped = run_value("-c", str(_config(tmp_path, body)))
-    assert tracked.exit_code == 0 and capped.exit_code == 0
-    assert "NOL under 382 cap" not in tracked.output
-    for text in ("NOL under 382 cap", "382 cap unused", "The cap binds from year 4"):
-        assert text in capped.output, text
 
 
 def test_the_financials_table_shows_working_capital_without_the_financing(tmp_path):

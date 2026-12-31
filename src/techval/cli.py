@@ -570,10 +570,7 @@ def _render_dcf(d) -> None:
                       *(Text(c, style="bold" if bold else "") for c in cells))
     console.print(table)
 
-    # Each enterprise value below includes it once, so it is shown beside them.
-    left = d.carryforward_value
-    summary = [("Carryforward left at year N, discounted", left)] if left else []
-    summary += [
+    summary = [
         ("Enterprise value, Gordon growth", d.enterprise_value_gordon),
         ("Enterprise value, exit multiple", d.enterprise_value_exit),
         ("Enterprise value, value driver", d.enterprise_value_value_driver),

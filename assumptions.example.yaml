@@ -115,21 +115,6 @@ dcf:
   sensitivity_wacc_step: 0.015
   sensitivity_growth_step: 0.010
 
-  nol:
-    # Off keeps the base case simple. On, a projected loss builds a carryforward
-    # that shelters later taxable income. Whatever is left unused at year N is
-    # valued on its own and added beside the terminal value, which is taxed at
-    # the full rate. Null reads the opening federal balance from the filings.
-    track: false
-    opening_balance: null
-    # Post-2017 federal losses offset at most 80% of a year's taxable income.
-    annual_limitation_pct: 0.80
-    # After an ownership change the balance at the change is used no faster than
-    # this many USD millions a year: the equity value just before the change
-    # times the IRS long-term tax-exempt rate. Any unused cap carries forward,
-    # and later losses are not capped. Null means no change; a deal case needs it.
-    section_382_limit: null
-
   terminal:
     # Which terminal value is the headline; both are always reported.
     # gordon        capitalise year N's cash flow and check the return it implies

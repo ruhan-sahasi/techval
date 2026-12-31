@@ -122,11 +122,6 @@ class Financials:
     provenance: dict[str, Provenance] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
-    # The fact set these were read from, for a reader that needs a concept no
-    # field carries: the DCF's opening NOL balance, read only when
-    # dcf.nol.track asks for it and the assumptions file gives none.
-    facts: CompanyFacts | None = field(default=None, repr=False, compare=False)
-
     # -- derived ----------------------------------------------------------- #
 
     @property
@@ -2034,7 +2029,6 @@ def build_financials(
         deferred_revenue=_deferred_revenue(read),
         provenance=read.provenance,
         warnings=read.warnings,
-        facts=facts,
     )
     fin.net_income_to_common = _net_income_to_common(
         read, fin.net_income, fin.diluted_shares
