@@ -46,7 +46,6 @@ from dataclasses import dataclass, field
 
 from . import tags
 from .config import Assumptions
-from .errors import ConfigError
 from .financials import Financials
 from .prose import dollars, listed, with_article
 
@@ -54,10 +53,7 @@ from .prose import dollars, listed, with_article
 # want of a strike. The comps put other words in its place on a peer, which
 # never takes the configured strike.
 SET_THE_STRIKE = "Set convertibles.conversion_price from the notes footnote to resolve this."
-SET_THE_COUNT = (
-    "A value per share moves the other way. Set dilution.method to treasury_stock for "
-    "the count outstanding now."
-)
+PER_SHARE_TOO = "A value per share moves the other way."
 
 
 @dataclass
@@ -216,7 +212,7 @@ def _count_moved(fin: Financials) -> list[str]:
     added the debt to a count that still held the shares.
     """
     drift = fin.count_drift
-    if fin.valuation_shares or drift is None or abs(drift) < _COUNT_DRIFT:
+    if drift is None or abs(drift) < _COUNT_DRIFT:
         return []
     lean = (
         "still counts shares whose buyback is already in net debt"
@@ -226,7 +222,7 @@ def _count_moved(fin: Financials) -> list[str]:
     return [
         f"The diluted shares here are the year's average. {counts_said(fin)}, so "
         f"equity value {lean}, and on that quarter's count would be about "
-        f"{abs(drift):.1%} {'lower' if drift < 0 else 'higher'}. {SET_THE_COUNT}"
+        f"{abs(drift):.1%} {'lower' if drift < 0 else 'higher'}. {PER_SHARE_TOO}"
     ]
 
 
@@ -319,38 +315,8 @@ def build_ev_bridge(
             "shows only what is tagged separately, so nothing is counted twice."
         )
 
-    shares = fin.shares_for_valuation
+    shares = fin.diluted_shares
     notes.extend(_count_moved(fin))
-
-    # A treasury-stock count is built from outstanding shares and award tables,
-    # so it does NOT contain the shares an in-the-money convertible would
-    # create, whereas diluted WASO does through the mandatory if-converted
-    # method. Pairing that count with a bridge that also carries the note as
-    # equity would drop the instrument out of both sides of the valuation. Add
-    # the conversion shares back here, where the treatment is decided.
-    if fin.valuation_shares and treatment == "if_converted":
-        if not conv_cfg.conversion_price:
-            # Only an explicit if_converted gets here without a price; auto
-            # carries unpriced notes as debt.
-            raise ConfigError(
-                f"convertibles.treatment is if_converted, so {fin.ticker}'s "
-                f"{fin.convertible_debt:,.0f}mm of convertible notes are carried as "
-                "equity, but the treasury-stock share count is built from shares "
-                "outstanding and the award tables and does not hold their "
-                "conversion shares. Without convertibles.conversion_price they "
-                "cannot be added, and the notes would be on neither side of the "
-                "bridge. Set the conversion price from the notes footnote, or set "
-                "convertibles.treatment to debt."
-            )
-        conversion_shares = fin.convertible_debt / conv_cfg.conversion_price
-        shares += conversion_shares
-        notes.append(
-            f"Added {conversion_shares:,.2f}mm conversion shares to the treasury "
-            "stock count. That count is built from outstanding shares and award "
-            "tables and so does not contain them, while the notes are carried as "
-            "equity rather than debt, and the instrument has to appear on one "
-            "side of the bridge or the other."
-        )
 
     equity_value = price * shares
     cash_and_investments = (

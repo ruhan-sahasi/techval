@@ -92,11 +92,6 @@ class Financials:
     common_equity: float | None = None
     goodwill: float = 0.0
 
-    # A point-in-time share count, when one has been built. ``diluted_shares``
-    # stays as filed so the two can always be compared and so the EPS tie-out
-    # control keeps comparing like with like.
-    valuation_shares: float | None = None
-
     # The basic average over the last quarter alone. The two above are averages over
     # the year, and the balance sheet is at its end.
     latest_basic_shares: float | None = None
@@ -246,17 +241,6 @@ class Financials:
         if self.net_working_capital is None or self.current_financing is None:
             return None
         return self.net_working_capital + self.current_financing
-
-    @property
-    def shares_for_valuation(self) -> float:
-        """The count equity value and per-share figures divide by.
-
-        The treasury-stock count when one has been built, otherwise trailing
-        diluted weighted-average shares. Keeping both on the object rather than
-        overwriting one with the other means a reader can always see which was
-        used and what the other would have given.
-        """
-        return self.valuation_shares or self.diluted_shares
 
     @property
     def count_drift(self) -> float | None:

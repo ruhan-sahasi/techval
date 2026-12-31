@@ -685,7 +685,7 @@ def run_dcf(
     notes: list[str] = []
     checks: list[str] = []
 
-    if fin.shares_for_valuation <= 0:
+    if fin.diluted_shares <= 0:
         raise MissingDataError(
             "diluted shares outstanding",
             ticker=fin.ticker,

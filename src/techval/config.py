@@ -53,39 +53,6 @@ class MarketAssumptions(_Base):
     beta_lookback_years: float = 2.0
 
 
-class DilutionAssumptions(_Base):
-    """How the share count in equity value is built."""
-
-    method: Literal["waso", "treasury_stock"] = Field(
-        "waso",
-        description=(
-            "'waso' uses trailing-twelve-month weighted-average diluted shares, which "
-            "is an average over a past window and understates the count for a company "
-            "issuing steadily. 'treasury_stock' counts basic shares outstanding plus "
-            "the net new shares in-the-money awards would create at today's price, "
-            "which is the point-in-time figure a live model uses."
-        ),
-    )
-    include_rsus: bool = Field(
-        True,
-        description=(
-            "Unvested RSUs have no strike, so they contribute their full count with no "
-            "buyback offset. Excluding them understates dilution at any software "
-            "company that has moved from options to units."
-        ),
-    )
-    assumed_forfeiture_rate: float = Field(
-        0.0,
-        ge=0.0,
-        le=0.5,
-        description=(
-            "Share of unvested awards assumed never to vest. Left at zero: the "
-            "treasury stock method as written in ASC 260 does not haircut for "
-            "forfeitures, and guessing one is a thumb on the scale."
-        ),
-    )
-
-
 class TerminalAssumptions(_Base):
     """How the terminal value is constructed."""
 
@@ -433,7 +400,6 @@ class Assumptions(_Base):
     dcf: DCFAssumptions = Field(default_factory=DCFAssumptions)
     comps: CompsAssumptions = Field(default_factory=CompsAssumptions)
     merger: MergerAssumptions = Field(default_factory=MergerAssumptions)
-    dilution: DilutionAssumptions = Field(default_factory=DilutionAssumptions)
     ml: MLAssumptions = Field(default_factory=MLAssumptions)
 
     as_of: str | None = Field(

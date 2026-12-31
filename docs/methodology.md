@@ -561,23 +561,15 @@ an axis, by share class, by award type, by exercise-price band, by plan, is not
 in that payload. It is not marked as missing either. The concept simply looks as
 though the company does not report it.
 
-A dual-class issuer tags shares outstanding by class, so
-`dei:EntityCommonStockSharesOutstanding` does not exist for it undimensioned.
-Datadog is one. Its cover page carries 334,904,614 Class A shares and 24,170,410
-Class B shares at 31 July 2026, and no total anywhere. Read one class alone and
-the company is 24.2mm shares short or 334.9mm short; read `companyfacts` and the
-concept is absent.
-
-Option counts and exercise prices sit under the award-type and
-exercise-price-range axes, so a treasury-stock share count cannot be built
-from `companyfacts` at all: the facts it needs were never published there.
-Between them, those two absences decide a share count.
+Segment revenue and segment profit sit on the segment axis, so a sum of the parts
+cannot be built from `companyfacts` at all: the facts it needs were never published
+there.
 
 **Treatment.** The XBRL instance document of the latest periodic filing is
 fetched and parsed into facts that carry their axes: tag, value, unit, period,
 and the member reported along each dimension. The knowledge date is honoured, so
 a point-in-time run reaches the filing that was current then rather than the
-newest one on file. Four handling rules, each of them a real failure in the
+newest one on file. Two handling rules, each of them a real failure in the
 committed fixtures:
 
 1. **Matching is on local names, not namespace prefixes.** Instance documents
@@ -586,22 +578,6 @@ committed fixtures:
 2. **Inline XBRL repeats a fact once for every place it is rendered.** Facts are
    deduplicated on period and dimensions before anything is summed, or a figure
    that appears twice in the rendered document is counted twice.
-3. **A roll-forward tags its opening balance with the same tag as its closing
-   balance.** Datadog's option table carries 3,474,619 options at a $7.26
-   weighted-average strike and 1,610,360 at $7.83 under one tag, the first being
-   the opening balance six months stale. Only the context date separates them,
-   so the latest instant wins and everything earlier is ignored.
-4. **Tag matching is exact, never a substring.** Zscaler tags its entire
-   antidilutive securities table under `...OptionsOutstandingNumber`, dimensioned
-   by award type, so 8,879,000 restricted stock units, 1,757,000 employee stock
-   purchase plan shares and 997,000 performance shares sit under an options tag
-   beside the 150,000 that are actually options. Option counts are taken
-   undimensioned or by exercise-price band and from nowhere else.
-
-Period-end share counts are therefore available, and §4.3 is written around them.
-Trailing diluted weighted-average shares remain the documented fallback, used
-whenever the instance document cannot be read or the award tags cannot be
-trusted.
 
 ### 2.7 Provenance
 
@@ -867,16 +843,11 @@ strike from its own setting (§8).
 
 ### 4.3 Share count
 
-A share count answers one of two different questions: what denominator the
-reported earnings were actually struck on, or how many shares would hold a
-claim on the equity if every award worth exercising were exercised today. The
-engine carries a count for each.
-
-**TTM weighted-average diluted shares** answers the first. It is the default,
-and it is consistent with the earnings figures in every multiple built on it.
-It is also an average over a past window, so a company issuing steadily ends
-that window above its own average, and it reflects the awards outstanding
-across the window rather than the ones outstanding now.
+Equity value and every per-share figure divide by the trailing-twelve-month
+weighted-average diluted count, which is consistent with the earnings figures in
+every multiple built on it. It is also an average over a past window, so a company
+issuing steadily ends that window above its own average, and it reflects the awards
+outstanding across the window rather than the ones outstanding now.
 
 The balance sheet is not an average. Salesforce borrowed to buy its own shares in early
 2026. At July its bridge held the debt, and 8% of its 896.0mm shares were ones it no
@@ -888,123 +859,6 @@ Tried at six dates, the number of shares on the filing's cover was on the side o
 average this says in 677 of 725 trailing years, and in 73 of the 75 that are 3% or more
 apart. A merger says it of its target at any distance, and calls the price a floor only
 where the count has not been falling. The cover's was below the average at 279 of 754.
-
-**A treasury-stock count at today's price** answers the second, and is what a
-live model uses for a point-in-time equity value. `dilution.method:
-treasury_stock` builds it from the filing's own instance document (§2.6). Both
-counts are reported either way, with the difference in shares and in percent,
-because the size of that difference is the point.
-
-The count itself is built the way ASC 260 prescribes:
-
-```
-  shares outstanding, summed across classes
-+ net new shares from in-the-money options
-+ unvested RSUs at their full count
-= fully diluted shares
-```
-
-ASC 260 assumes an in-the-money option is exercised: the company issues the
-full option count, spends the exercise proceeds buying its own shares back in
-the market, and only the difference is genuinely new:
-
-```
-net new shares = count x (1 - strike / price),   when price > strike
-```
-
-An out-of-the-money option contributes exactly zero, and it is dropped rather
-than netted: past the strike the formula turns negative, and worthless options
-would shrink the share count and lift per-share value. Zscaler's 150,000
-options struck at $232.89 against a $166.10 close would otherwise subtract
-60,316 shares. An RSU has no strike, so there are no proceeds and no buyback,
-and each unvested unit adds a full share.
-
-ASC 260 itself runs the in-the-money test on the average market price over the
-reporting period, because the diluted EPS denominator is a period average and
-the numerator and denominator have to describe the same window. This is not an
-EPS calculation, though. The count is struck at an instant and then multiplied
-by today's price to reach equity value, so today's price is what decides which
-options are in the money. Testing on a trailing average and valuing at spot
-mixes two dates, and in a stock that has run it drops options that are in the
-money right now.
-
-Walked for Datadog at the 9 September 2026 close of $225.27, the count comes
-out as:
-
-| | mm shares |
-|---|---:|
-| Shares outstanding, Class A and Class B | 359.08 |
-| + net new from 1.61mm options at a $7.83 strike | 1.55 |
-| + unvested units | 17.10 |
-| **Fully diluted** | **377.73** |
-| Memo: TTM diluted weighted average | 366.93 |
-| Memo: difference | +10.79, +2.9% |
-
-Equity value moves from $82.7bn to $85.1bn. The two counts sit apart for two
-reasons pulling opposite ways: the weighted average is struck over a past
-window, so its basic count of 352.33mm falls below the 359.08mm outstanding
-today, while it already carries a share of the award overhang that the walk
-above adds back in full.
-
-Where the filer tags options by exercise-price range, each band is valued on
-its own terms rather than through one average strike, because a band is either
-in the money or it is not and averaging across bands loses that. The error from
-averaging runs one way. A single average strike below today's price implies the
-whole grant is in the money; it credits the company with exercise proceeds from
-options nobody would exercise, and those proceeds buy back shares that would
-never be bought. Four million options at $10 and six million at $150 average to
-$94.00, which is in the money against a $100 price: the average nets 0.6mm new
-shares and the bands net 3.6mm, six times as much. A single average strike
-therefore understates dilution whenever any band is out of the money. Datadog
-tags no bands, so its own count uses the single average and the notes say which
-happened.
-
-The treasury-stock path degrades to the weighted average rather than guessing,
-and every degradation is labelled. An instance document that cannot be
-read, no share count tagged, an option count with no strike beside it, an award
-tag that cannot be trusted: each returns the weighted average with a flag naming
-what was missing. A weighted average known to be a weighted average is worth more
-than a treasury-stock count built on an invented strike.
-
-**What the treasury-stock method still cannot see.** The limitation moved, it did
-not disappear.
-
-- *Awards tagged only by award type.* Datadog reports 17,099,356 unvested units
-  under one member covering restricted stock units, restricted stock and
-  performance stock units together. Whatever performance condition sits inside
-  that number enters at the count the filer tagged, and the instance document
-  offers no way to separate the three. Where a filer tags several award-type
-  members and no combined total they are summed, which is right where the members
-  are distinct populations and double counts where one member's label spans
-  another's. The members are named in the notes so the footnote can be checked
-  rather than taken on trust.
-- *Employee stock purchase plans.* ESPP shares are not counted. Zscaler's
-  1,757,000 of them are tagged only inside the antidilutive table under an
-  options tag, which is refused for the reason in §2.6, and Datadog's sit in a
-  context combining a share class with a plan, which is dropped from shares
-  outstanding because they are not outstanding shares. Both exclusions understate
-  dilution.
-- *The convertible interaction.* Conversion shares are deliberately absent from
-  the count: the EV bridge decides whether an instrument is a debt claim or
-  converted equity (§4.2), and counting its shares here as well would count the
-  same claim twice. Note which way the two conventions cut, though. Diluted WASO
-  already contains the conversion shares of an in-the-money convertible under
-  ASU 2020-06, and this count does not. So where the bridge carries the notes as
-  equity, it adds their conversion shares to a treasury-stock count itself:
-  at the example file's $148.15 conversion price, Datadog's notes add 6.65mm
-  and take the count to 384.4mm. `if_converted` without a `conversion_price` is
-  refused, since the shares cannot be counted, and a count that fell back to
-  diluted WASO has none added, since it already holds them.
-- *Forfeitures.* `dilution.assumed_forfeiture_rate` is zero by default, because
-  ASC 260 does not haircut for forfeitures and guessing a rate is a thumb on the
-  scale. Set it and the haircut reaches unvested awards only: options outstanding
-  include vested ones that can no longer be forfeited, and the filing does not
-  always separate them.
-- *Two dates in one number.* Shares outstanding come from the cover page, struck
-  weeks after the balance-sheet date, Datadog's on 31 July against a 30 June
-  balance sheet. Awards come from the footnote at the balance-sheet date. Both
-  are then valued at today's price, and anything issued since the filing is in
-  neither.
 
 ### 4.4 Minority interest and preferred stock
 

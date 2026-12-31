@@ -35,7 +35,6 @@ from .commands_sotp import app as _sotp_app
 from .comps import run_comps
 from .config import Assumptions
 from .dcf import run_dcf, sensitivity_wacc_exit, sensitivity_wacc_growth
-from .dilution import build_share_count
 from .edgar import EdgarClient, HttpCache
 from .errors import TechvalError
 from .ev_bridge import build_ev_bridge
@@ -298,24 +297,6 @@ def _render_financials(fin) -> None:
         t.add_row(label, format_money(v, 1), margin)
     console.print(t)
     print_notes(console, fin.warnings, heading="Data quality")
-
-
-def _render_share_count(sc) -> None:
-    """The walk from shares outstanding to a fully diluted count."""
-    print_rule(console, "Share count")
-    t = plain_table()
-    t.add_column("")
-    t.add_column("", justify="right")
-    for label, value in sc.rows():
-        bold = label.lower().startswith("fully diluted")
-        t.add_row(Text(label, style="bold" if bold else ""),
-                  Text(f"{value:,.2f}", style="bold" if bold else ""))
-    console.print(t)
-    console.print(f"\n[dim]Method: {sc.method}"
-                  + (f", from {sc.accession}" if sc.accession else "")
-                  + (f" as of {sc.as_of}" if sc.as_of else "") + ".[/dim]")
-    print_notes(console, list(sc.flags), heading="Flags")
-    print_notes(console, list(sc.notes))
 
 
 # How each kind of figure in a fit prints. The z drops the sign of a rounded zero.
@@ -704,25 +685,6 @@ def value(
         price = market.spot(ticker)
         _render_financials(fin)
 
-        # The share count is settled BEFORE the bridge is priced, because equity
-        # value and every multiple built on it divide by whatever it decides.
-        if assumptions.dilution.method == "treasury_stock":
-            try:
-                sc = build_share_count(ticker, price, fin, assumptions, client)
-                _render_share_count(sc)
-                # Only a count built from the award tables replaces diluted WASO.
-                # A fallback IS diluted WASO, which already holds an in-the-money
-                # convertible's shares, and the bridge adds those to any count
-                # set here.
-                if sc.from_awards:
-                    fin.valuation_shares = sc.fully_diluted
-            except TechvalError as exc:
-                print_rule(console, "Share count")
-                console.print(
-                    f"[yellow]Treasury stock count unavailable, falling back to "
-                    f"diluted WASO: {escape(str(exc))}[/yellow]"
-                )
-
         bridge = build_ev_bridge(fin, price, assumptions)
         _render_bridge(bridge, fin)
 
@@ -735,7 +697,6 @@ def value(
                 assumptions,
                 client,
                 market,
-                valuation_shares=fin.valuation_shares,
             )
             median = comps_result.stats.loc["Median"].get("EV/EBITDA")
             if median is not None and pd.notna(median):

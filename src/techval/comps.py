@@ -78,7 +78,7 @@ from .config import Assumptions
 from .edgar import CompanyFacts, EdgarClient
 from .errors import ConfigError, DataSourceError, MissingDataError, NotMeaningfulError
 from .ev_bridge import (
-    SET_THE_COUNT,
+    PER_SHARE_TOO,
     SET_THE_STRIKE,
     EVBridge,
     build_ev_bridge,
@@ -454,7 +454,7 @@ def compute_peer_metrics(
                 SET_THE_STRIKE,
                 f"Value {fin.ticker} as the target, with the conversion price from "
                 "its notes footnote, to resolve this.",
-            ).replace(f" {SET_THE_COUNT}", "")
+            ).replace(f" {PER_SHARE_TOO}", "")
             for n in bridge.notes
         ]
         if not is_target
@@ -1103,19 +1103,12 @@ def run_comps(
     assumptions: Assumptions,
     client: EdgarClient,
     market_data: MarketData,
-    *,
-    valuation_shares: float | None = None,
 ) -> CompsResult:
     """Build the comp set, the statistics over it, and what it implies for the target.
 
     The target is priced the same way as every peer and on the same conventions,
     so the row printed above the set is directly comparable with it. If the
     target itself cannot be built the error propagates: there is nothing to value.
-
-    ``valuation_shares`` is the count the caller settled the target's equity on,
-    a treasury-stock count where one was built. The target's row and its implied
-    prices divide by it, so the comps in a report agree with the bridge above
-    them rather than falling back to diluted WASO.
     """
     requested = list(assumptions.comps.peers)
     notes: list[str] = []
@@ -1147,7 +1140,6 @@ def run_comps(
 
     target_facts = client.company_facts(target_ticker)
     target_fin = build_financials(target_ticker, facts=target_facts)
-    target_fin.valuation_shares = valuation_shares
     target_price = market_data.spot(target_ticker)
     target_bridge = build_ev_bridge(target_fin, target_price, assumptions)
     target = compute_peer_metrics(

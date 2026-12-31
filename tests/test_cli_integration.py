@@ -23,7 +23,6 @@ from techval import cli as C
 from techval import commands_peers, commands_sotp, tags
 from techval.edgar import CompanyFacts, Provenance
 from techval.ev_bridge import build_ev_bridge
-from techval.errors import MissingDataError
 from techval.financials import build_financials
 from techval.market import CsvSource
 from techval.merger import run_merger
@@ -835,31 +834,3 @@ def test_a_chart_folder_that_cannot_be_made_is_refused_with_its_path(tmp_path):
 # --------------------------------------------------------------------------- #
 # the share count the bridge divides by
 # --------------------------------------------------------------------------- #
-
-
-def test_a_treasury_stock_count_that_fell_back_takes_no_conversion_shares(
-    tmp_path, monkeypatch
-):
-    """The fallback is diluted WASO, which already holds the conversion shares.
-
-    The command set it as the valuation count all the same, and the bridge,
-    reading any such count as one built from the award tables, added Datadog's
-    6.65mm conversion shares a second time: 373.6mm and an enterprise value of
-    79,172mm where diluted WASO gives 366.9mm and 77,674mm.
-    """
-
-    def unreadable(self, ticker, forms=("10-K", "10-Q")):
-        raise MissingDataError(
-            "XBRL instance document", ticker=ticker, hint="unreadable"
-        )
-
-    monkeypatch.setattr(FixtureClient, "instance_facts", unreadable)
-    config = _config(
-        tmp_path,
-        "dilution:\n  method: treasury_stock\n"
-        "convertibles:\n  conversion_price: 148.15\n",
-    )
-    text = flat(run_value("-c", str(config)).stdout)
-    assert "Method: diluted WASO fallback" in text
-    assert "conversion shares to the treasury stock count" not in text
-    assert "Enterprise value 77,673.9" in text

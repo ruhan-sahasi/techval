@@ -6,7 +6,6 @@ from dataclasses import replace
 
 import pytest
 
-from techval.errors import ConfigError
 from techval.ev_bridge import (
     build_ev_bridge,
     enterprise_value_from_equity,
@@ -266,91 +265,11 @@ def test_conversion_shares_missing_from_diluted_waso_is_flagged(
     assert any(n.startswith("Warning:") and "understated" in n for n in b.notes)
 
 
-# --------------------------------------------------------------------------- #
-# the treasury stock count and the convertible, which must not fall between them
-# --------------------------------------------------------------------------- #
-
-
-def test_bridge_prices_on_the_valuation_share_count(ddog, assumptions, market):
-    """Equity value divides by whatever count has been settled, not always WASO."""
-    price = market.spot("DDOG")
-    assumptions.convertibles.conversion_price = None
-    assumptions.convertibles.treatment = "debt"
-
-    waso = build_ev_bridge(ddog, price, assumptions)
-    assert waso.equity_value == pytest.approx(price * ddog.diluted_shares)
-
-    ddog.valuation_shares = 377.73
-    tsm = build_ev_bridge(ddog, price, assumptions)
-    assert tsm.equity_value == pytest.approx(price * 377.73)
-    assert tsm.equity_value > waso.equity_value
-
-
-def test_conversion_shares_are_added_to_a_treasury_stock_count(
-    ddog, assumptions, market
-):
-    """The instrument has to appear on one side of the bridge or the other.
-
-    Diluted WASO already contains an in-the-money convertible's shares, because
-    ASU 2020-06 makes if-converted mandatory. A treasury stock count does not:
-    it is built from shares outstanding and the award tables, and a convertible
-    is neither. So pairing that count with a bridge that also carries the note
-    as equity rather than debt would drop the instrument out of BOTH sides, and
-    understate the share count by the conversion shares.
-
-    Datadog: 986mm of notes at a 148.15 conversion price is 6.65mm shares.
-    """
-    price = market.spot("DDOG")
-    assumptions.convertibles.treatment = "auto"
-    assumptions.convertibles.conversion_price = 148.15
-    ddog.valuation_shares = 377.73
-
-    b = build_ev_bridge(ddog, price, assumptions)
-    expected = 377.73 + ddog.convertible_debt / 148.15
-
-    assert b.convertible_treatment == "if_converted"
-    assert b.convertible_in_debt == 0.0
-    assert b.diluted_shares == pytest.approx(expected)
-    assert any("conversion shares to the treasury" in n for n in b.notes)
-
-
-def test_if_converted_without_a_price_beside_a_treasury_stock_count_is_refused(
-    ddog, assumptions, market
-):
-    """With no price the conversion shares cannot be added to the count.
-
-    The notes were still kept out of debt, so they were on neither side of the
-    bridge, with no note saying so: Datadog's 986mm left enterprise value at
-    80,106mm, against 81,604mm with the shares added or 81,091mm with the notes
-    carried as debt.
-    """
-    assumptions.convertibles.treatment = "if_converted"
-    assumptions.convertibles.conversion_price = None
-    ddog.valuation_shares = 377.73
-    with pytest.raises(ConfigError, match="would be on neither side of the bridge"):
-        build_ev_bridge(ddog, market.spot("DDOG"), assumptions)
-
-
-def test_no_conversion_shares_are_added_when_the_note_is_debt(
-    ddog, assumptions, market
-):
-    """Carried as debt, the note is already on the bridge and must not be twice."""
-    price = market.spot("DDOG")
-    assumptions.convertibles.treatment = "debt"
-    assumptions.convertibles.conversion_price = 148.15
-    ddog.valuation_shares = 377.73
-
-    b = build_ev_bridge(ddog, price, assumptions)
-    assert b.convertible_in_debt == pytest.approx(ddog.convertible_debt)
-    assert b.diluted_shares == pytest.approx(377.73)
-
-
-def test_waso_path_never_adds_conversion_shares(ddog, assumptions, market):
+def test_an_in_the_money_note_adds_no_conversion_shares(ddog, assumptions, market):
     """Diluted WASO already contains them; adding again would double count."""
     price = market.spot("DDOG")
     assumptions.convertibles.treatment = "auto"
     assumptions.convertibles.conversion_price = 148.15
-    assert ddog.valuation_shares is None
 
     b = build_ev_bridge(ddog, price, assumptions)
     assert b.diluted_shares == pytest.approx(ddog.diluted_shares)
@@ -480,7 +399,7 @@ def test_a_share_count_the_company_has_moved_away_from_is_said(ddog, assumptions
         "893.5mm over the year and 820.0mm in its latest quarter, so equity value "
         "still counts shares whose buyback is already in net debt, and on that "
         "quarter's count would be about 8.2% lower. A value per share moves the other "
-        "way. Set dilution.method to treasury_stock for the count outstanding now."
+        "way."
     )
     counts = dict(diluted_shares=764.0, basic_shares=749.0, latest_basic_shares=808.3)
     assert (
@@ -490,11 +409,10 @@ def test_a_share_count_the_company_has_moved_away_from_is_said(ddog, assumptions
 
 
 def test_a_share_count_near_the_latest_quarters_is_left_unsaid(ddog, assumptions):
-    """Datadog's own is 1.1% behind. And a count struck today is behind nothing."""
+    """Datadog's own is 1.1% behind."""
     assert _count_note(ddog, assumptions) is None
     moved = replace(ddog, latest_basic_shares=ddog.basic_shares - 0.04 * 366.9)
     assert "about 4.0% lower" in _count_note(moved, assumptions)
-    assert _count_note(replace(moved, valuation_shares=360.0), assumptions) is None
     assert _count_note(replace(ddog, latest_basic_shares=None), assumptions) is None
 
 

@@ -1032,14 +1032,13 @@ def _market_figures(
     if price <= 0:
         return _Marked(series)
 
-    # Trailing diluted weighted-average shares unless a treasury-stock count has
-    # been built onto the statements, which is the engine's own convention. A
+    # Trailing diluted weighted-average shares, the engine's own convention. A
     # weighted average lags the count outstanding at the balance-sheet date, so
     # for a company issuing heavily the capitalisation here is a little low. The
     # alternative is a cover-page share count that is dated differently from
     # every other figure on the row, and a feature store gains more from one
     # consistent date than from a closer number.
-    market_cap = price * fin.shares_for_valuation
+    market_cap = price * fin.diluted_shares
     try:
         bridge = build_ev_bridge(fin, price, assumptions)
     except TechvalError as exc:
