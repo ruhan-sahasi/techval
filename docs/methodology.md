@@ -1380,9 +1380,7 @@ balance and the unused cap as rows of their own, and the checks run the cap
 backwards against today's equity value: $300mm is 0.36% of Datadog's, far below
 the rates the IRS has published in recent years, which is how a mistyped cap
 shows itself. A cap with `nol.track` off is refused, since there would be no
-balance for it to ration. The merger roll-forward runs the same rule on a
-target's carryforward, where the deal itself is the ownership change and the
-price paid sets the cap (§8.2).
+balance for it to ration.
 
 **What the carryforward model does not do.** The parts of section 382 beyond the
 annual cap are not modelled, such as the built-in gains that raise it. State
@@ -1884,36 +1882,16 @@ deal with a repayment before the money arrives.
 
 Free cash flow is struck on the tax actually paid, not on the book charge EPS
 carries. Taxable income adds back the step-up amortisation, which a stock deal
-never deducts, and a pro forma loss pays nothing and is carried forward to
-shelter later years up to `dcf.nol.annual_limitation_pct`, by the DCF's own rule
-(§6.2). EPS keeps the book charge, which books a benefit on the loss as GAAP does
-where the deferred tax asset is expected to be realised, and the checks say that
-none of it is cash. Datadog buying MongoDB on the fixtures books $671mm of that
-benefit a year against a $2,796mm pre-tax loss and pays no tax at all. Working
-capital is held at the share of revenue the two balance sheets carry together,
-with current debt and leases taken out, and its change comes out of the cash
-flow: minus 10.7% for that pair, so year two's growth releases about $144mm.
-Where either balance cannot be read, working capital does not move, and the
-note names the company.
-
-**The companies' own carryforwards.** `purchase_accounting.acquirer_carryforward`
-and `target_carryforward` seed the sweep's carryforward with the federal balances
-at close, which the tax footnotes carry as prose more often than as a usable tag
-(§6.2). The acquirer has no ownership change, so its balance shelters the combined
-company's taxable income uncapped, up to the annual limitation. The deal is the
-target's change, so its balance goes into the capped pool of the DCF's section 382
-rule (§6.2): used first, being the older loss, and no faster than the equity
-purchase price times `long_term_tax_exempt_rate`, with any cap a year leaves
-unused carried to the next. A target balance without the rate is refused, since
-it would come out uncapped. In the opening balance sheet the target's balance is
-an identifiable asset acquired, booked as a deferred tax asset at the rate on the
-whole balance, because section 382 slows its use without shrinking it, and
-goodwill falls by as much; under a zero cap it is never used and nothing is
-booked. On the hand-computed deal a $2,000mm target balance at a 3.4% rate
-releases $110.5mm a year against the $3,250mm price, and books a $480mm asset that
-comes out of goodwill. Year one's EPS does not move, since using a balance already
-on the books changes the tax paid and not the tax charged; later years' rises as
-the cash saved repays the facility sooner.
+never deducts, and a pro forma loss pays nothing and is carried forward to shelter
+later years, up to the 80% of a year's taxable income a federal loss may offset.
+EPS keeps the book charge, which books a benefit on the loss as GAAP does where
+the deferred tax asset is expected to be realised, and the checks say that none of
+it is cash. Datadog buying MongoDB on the fixtures books $671mm of that benefit a
+year against a $2,796mm pre-tax loss and pays no tax at all. Working capital is
+held at the share of revenue the two balance sheets carry together, with current
+debt and leases taken out, and its change comes out of the cash flow: minus 10.7%
+for that pair, so year two's growth releases about $144mm. Where either balance
+cannot be read, working capital does not move, and the note names the company.
 
 **The cost to achieve.** Synergies are not free. `synergies.cost_to_achieve` is
 the one-time pre-tax cost of reaching them, severance, systems, facilities and
@@ -1958,17 +1936,14 @@ and kept out of the pro forma rather than carried as negative goodwill.
 
 No revenue build and no margin path: the top line compounds at one rate and every
 margin is held at its trailing twelve month level, which is generous to an
-acquirer buying a faster-growing, lower-margin target. The companies' opening
-carryforwards come from the assumptions file rather than the filings, and nothing
-tests the deferred tax asset on the target's for a valuation allowance, nor the
-benefit EPS books on a pro forma loss; the sweep counts none of that benefit. The
-parts of section 382 beyond the annual cap, such as the built-in gains that raise
-it, are not modelled here either. The cost to achieve the synergies is one
-number spread evenly, not a schedule of severance, systems and retention, and
-nothing ties its size to the synergies it buys. Refinancing the target's
-borrowings is all or nothing, at one premium: a covenant that forces out one
-tranche and not another, or a make-whole that differs by note, is not read from
-the filings. No share buyback. No second bid.
+acquirer buying a faster-growing, lower-margin target. Neither company's own loss
+carryforward at close is read or valued, and nothing tests the benefit EPS books
+on a pro forma loss for a valuation allowance; the sweep counts none of it. The
+cost to achieve the synergies is one number spread evenly, not a schedule of
+severance, systems and retention, and nothing ties its size to the synergies it
+buys. Refinancing the target's borrowings is all or nothing, at one premium: a
+covenant that forces out one tranche and not another, or a make-whole that differs
+by note, is not read from the filings. No share buyback. No second bid.
 
 Left at its default the module stops before all of this, and the year-one screen
 is exactly what it says it is: two sets of trailing twelve month figures, telling

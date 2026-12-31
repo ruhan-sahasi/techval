@@ -133,10 +133,8 @@ import pandas as pd
 
 from .config import (
     Assumptions,
-    PurchaseAccountingAssumptions,
     SynergyAssumptions,
 )
-from .dcf import _shelter
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, build_ev_bridge, counts_said
 from .financials import Financials
@@ -145,6 +143,9 @@ from .prose import counted, dollars, listed, with_article
 # Sources and uses is an identity, not an estimate. Anything above rounding noise
 # on figures of this size is a construction error.
 _BALANCE_TOLERANCE = 1e-6
+
+# The share of a year's taxable income a federal loss since 2017 may shelter.
+_LOSS_LIMIT = 0.80
 
 
 @dataclass
@@ -284,10 +285,7 @@ class OpeningBalanceSheet:
     The identity that has to hold, and that ``_opening_balance_sheet`` asserts
     rather than trusts:
 
-        book equity acquired + intangibles + goodwill - DTL + DTA = equity purchase price
-
-    where the DTA is the deferred tax asset on the target's own carryforward,
-    zero unless one is carried.
+        book equity acquired + intangibles + goodwill - DTL = equity purchase price
 
     Goodwill is the residual in that line, never an input. ``deferred_revenue_haircut``
     and ``target_debt_refinanced`` are memo figures: they carry earnings and
@@ -304,8 +302,6 @@ class OpeningBalanceSheet:
     deferred_tax_liability: float
     deferred_revenue_haircut: float
     target_debt_refinanced: float
-    # On the target's carryforward, an identifiable asset acquired.
-    deferred_tax_asset: float = 0.0
 
     def rows(self) -> list[tuple[str, float]]:
         return [
@@ -317,16 +313,6 @@ class OpeningBalanceSheet:
                 _charge(self.intangibles_created),
             ),
             ("+ Deferred tax liability on the write-up", self.deferred_tax_liability),
-        ] + (
-            [
-                (
-                    "- Deferred tax asset on the target's carryforward",
-                    _charge(self.deferred_tax_asset),
-                )
-            ]
-            if self.deferred_tax_asset
-            else []
-        ) + [
             ("Goodwill created", self.goodwill_created),
         ] + (
             [("Memo: deferred revenue written down", self.deferred_revenue_haircut)]
@@ -357,10 +343,8 @@ class ProFormaYear:
     ``taxes`` is the book charge EPS is struck on, a benefit in a loss year as
     GAAP books one. ``cash_taxes`` is what is paid: the step-up amortisation is
     not deductible, a loss is carried forward rather than refunded, and
-    ``carryforward`` is the balance left at year end: the companies' own
-    carryforwards at close plus the roll-forward's losses, less what they have
-    sheltered. ``capped_carryforward`` is the part of it that is the target's,
-    still under its section 382 cap.
+    ``carryforward`` is what the roll-forward's losses have left at year end, less
+    what they have sheltered.
     ``change_in_working_capital`` comes out of the cash flow, so a release from
     a subscription business's negative working capital is a negative figure.
     """
@@ -382,7 +366,6 @@ class ProFormaYear:
     cash_taxes: float = 0.0
     carryforward: float = 0.0
     change_in_working_capital: float = 0.0
-    capped_carryforward: float = 0.0
     cost_to_achieve: float = 0.0
     # What EPS divides, where that is not the whole of ``net_income``.
     net_income_to_common: float | None = None
@@ -1629,16 +1612,6 @@ def _deferred_revenue_note(tgt_fin: Financials, haircut: float) -> list[str]:
     return []
 
 
-# How a bargain purchase is carried, wherever the negative goodwill comes from:
-# a price at or below book, or a carryforward worth more than the premium.
-_BARGAIN_GAIN = (
-    "is a bargain purchase gain taken to earnings at close once fair values have "
-    "been reassessed. It is shown here as negative goodwill and is deliberately "
-    "kept out of the pro forma income statement, because a one-time gain is not "
-    "run-rate earnings."
-)
-
-
 def _opening_balance_sheet(
     tgt_fin: Financials,
     cons: Consideration,
@@ -1655,12 +1628,6 @@ def _opening_balance_sheet(
     acquirer's rate, and the liability that represents it is assumed at close, so
     it lifts goodwill rather than reducing it.
 
-    The target's own carryforward is the opposite case: an identifiable asset
-    acquired, booked at the tax it will save. Section 382 slows its use but does
-    not shrink it, since post-2017 losses do not expire and deferred tax is not
-    discounted, so it is the whole balance at the rate; a zero cap means it is
-    never used, and nothing is booked. It takes goodwill down.
-
     ``leases_in_debt`` is the part of the target's bridge debt that is leases,
     finance leases and any operating leases capitalised, which no repayment at
     close touches.
@@ -1670,11 +1637,6 @@ def _opening_balance_sheet(
     price = cons.equity_purchase_price
     book = _target_book_equity(tgt_fin, notes, cons.convertible_converted)
     excess = price - book
-    dta = (
-        tax_rate * pa.target_carryforward
-        if pa.target_carryforward and (pa.long_term_tax_exempt_rate or 0.0) > 0
-        else 0.0
-    )
 
     if excess <= 0:
         # A price below book is a bargain purchase. ASC 805 requires the buyer to
@@ -1684,19 +1646,19 @@ def _opening_balance_sheet(
         # pro forma below, so it is flagged instead of being quietly booked.
         intangibles = 0.0
         dtl = 0.0
-        goodwill = excess - dta
+        goodwill = excess
         notes.append(
             f"The offer of {price:,.0f}mm is at or below the {book:,.0f}mm of book "
             "equity acquired, so there is nothing to write up. Under ASC 805 the "
-            f"difference of {-goodwill:,.0f}mm"
-            + (", the deferred tax asset on the target's carryforward included," if dta else "")
-            + " "
-            + _BARGAIN_GAIN
+            f"difference of {-goodwill:,.0f}mm is a bargain purchase gain taken to "
+            "earnings at close once fair values have been reassessed. It is shown here "
+            "as negative goodwill and is deliberately kept out of the pro forma income "
+            "statement, because a one-time gain is not run-rate earnings."
         )
     else:
         intangibles = pa.intangible_pct_of_excess * excess
         dtl = intangibles * tax_rate
-        goodwill = excess - intangibles + dtl - dta
+        goodwill = excess - intangibles + dtl
 
     haircut = pa.deferred_revenue_haircut * tgt_fin.deferred_revenue
     refinanced = cons.target_total_debt
@@ -1710,12 +1672,11 @@ def _opening_balance_sheet(
         deferred_tax_liability=dtl,
         deferred_revenue_haircut=haircut,
         target_debt_refinanced=refinanced,
-        deferred_tax_asset=dta,
     )
 
     # The allocation is an identity. A residual here means the deferred tax was
     # signed the wrong way, which is the failure this construction exists to avoid.
-    reconciled = book + intangibles + goodwill - dtl + dta
+    reconciled = book + intangibles + goodwill - dtl
     assert abs(reconciled - price) <= _BALANCE_TOLERANCE * max(1.0, abs(price)), (
         f"opening balance sheet does not reconcile: assets acquired of "
         f"{reconciled:,.6f}mm against consideration of {price:,.6f}mm"
@@ -1729,34 +1690,12 @@ def _opening_balance_sheet(
             f"Intangibles of {intangibles:,.0f}mm are written up against a deferred "
             f"tax liability of {dtl:,.0f}mm at {tax_rate:.0%}, because a stock deal "
             "carries over the seller's tax basis. "
-            + (
-                f"Goodwill of {goodwill:,.0f}mm is the residual and includes that "
-                "liability. Goodwill is not amortised under ASC 350, so it never "
-                "touches EPS until an impairment takes it all at once; the intangibles "
-                f"are amortised over {pa.intangible_life_years} years and touch EPS "
-                "every quarter."
-                if goodwill > 0
-                else f"They are amortised over {pa.intangible_life_years} years and "
-                "touch EPS every quarter."
-            )
+            f"Goodwill of {goodwill:,.0f}mm is the residual and includes that "
+            "liability. Goodwill is not amortised under ASC 350, so it never "
+            "touches EPS until an impairment takes it all at once; the intangibles "
+            f"are amortised over {pa.intangible_life_years} years and touch EPS "
+            "every quarter."
         )
-    if dta:
-        line = (
-            f"The target's {pa.target_carryforward:,.0f}mm carryforward is booked as a "
-            f"deferred tax asset of {dta:,.0f}mm at {tax_rate:.0%}, which takes goodwill "
-            "down by as much. Section 382 slows its use but does not shrink it: "
-            "post-2017 losses do not expire, and deferred tax is not discounted."
-        )
-        # Above book, an asset worth more than the premium left after the
-        # intangibles is a bargain purchase as surely as a price below book.
-        if excess > 0 and goodwill < 0:
-            line += (
-                f" The asset is {-goodwill:,.0f}mm more than the "
-                f"{goodwill + dta:,.0f}mm of the price left after book equity and the "
-                "intangibles net of their deferred tax. Under ASC 805 the "
-                f"{-goodwill:,.0f}mm " + _BARGAIN_GAIN
-            )
-        notes.append(line)
     notes.extend(_deferred_revenue_note(tgt_fin, pa.deferred_revenue_haircut))
     if cons.target_debt_repaid:
         left = refinanced - cons.target_debt_repaid
@@ -1940,11 +1879,7 @@ def _roll_forward(
     expenditure. The tax paid is on taxable income, which adds back the step-up
     amortisation because a stock deal carries the target's tax basis over. A
     loss year pays nothing and its loss joins a carryforward that shelters later
-    years up to ``dcf.nol.annual_limitation_pct``, by the rule the DCF uses. The
-    acquirer's own carryforward at close joins it uncapped. The target's is
-    used first, being older, and no faster than its section 382 cap: the equity
-    purchase price times the long-term tax-exempt rate, with any cap a year
-    leaves unused carried to the next. In a
+    years up to the federal limit of 80% of a year's taxable income. In a
     profitable year with no carryforward this is net income plus the after-tax
     amortisation, since the deferred tax benefit inside net income is not cash.
     Working capital is held at the share of revenue the two balance sheets carry
@@ -1959,7 +1894,6 @@ def _roll_forward(
     pa = m.purchase_accounting
     syn = m.synergies
     growth = assumptions.dcf.revenue_growth_start
-    limit = assumptions.dcf.nol.annual_limitation_pct
     synergy_pretax = syn.pretax_cost_synergies + syn.pretax_revenue_synergies
     annual_amortisation = opening.intangibles_created / pa.intangible_life_years
     # The yield given up on cash spent at close is permanent: the cash is gone,
@@ -1972,12 +1906,7 @@ def _roll_forward(
 
     years: list[ProFormaYear] = []
     debt = cons.new_debt
-    # The deal is the target's ownership change and not the acquirer's, so only
-    # the target's balance is capped, at the price paid times the IRS rate.
-    carryforward = pa.acquirer_carryforward or 0.0
-    capped = pa.target_carryforward or 0.0
-    cap = opening.equity_purchase_price * (pa.long_term_tax_exempt_rate or 0.0)
-    cap_unused = 0.0
+    carryforward = 0.0
     working_before = basis.revenue * nwc_pct
     for y in range(1, pa.projection_years + 1):
         undisturbed = basis.revenue * (1.0 + growth) ** (y - 1)
@@ -2009,10 +1938,8 @@ def _roll_forward(
         to_common = net_income - basis.ahead_of_common
 
         taxable = pretax + amortisation
-        used, carryforward, capped, cap_unused = (
-            float(x)
-            for x in _shelter(taxable, carryforward, capped, cap_unused, limit, cap)
-        )
+        used = min(carryforward, _LOSS_LIMIT * max(taxable, 0.0))
+        carryforward += max(-taxable, 0.0) - used
         cash_taxes = tax_rate * max(taxable - used, 0.0)
         working = undisturbed * nwc_pct
         change_in_working_capital = working - working_before
@@ -2049,9 +1976,8 @@ def _roll_forward(
                 cash_flow=cash_flow,
                 debt_repaid=repaid,
                 cash_taxes=cash_taxes,
-                carryforward=carryforward + capped,
+                carryforward=carryforward,
                 change_in_working_capital=change_in_working_capital,
-                capped_carryforward=capped,
                 cost_to_achieve=achieve,
                 net_income_to_common=to_common if basis.ahead_of_common else None,
             )
@@ -2249,7 +2175,6 @@ def build_purchase_accounting(
             accretion_by_year, years, basis, opening, assumptions, tax_rate
         ),
         _payback_check(years, m.synergies),
-        _carryforward_check(opening, years[-1], pa),
         _tax_benefit_check(years),
         _leverage_check(
             (acq_fin, acq_bridge),
@@ -2294,11 +2219,6 @@ def _goodwill_check(opening: OpeningBalanceSheet) -> str | None:
         held.append(f"{book / price:.0%} in book equity acquired")
     else:
         less.append(f"{-book / price:.0%} for the negative book equity acquired")
-    if opening.deferred_tax_asset:
-        held.append(
-            f"{opening.deferred_tax_asset / price:.0%} in a deferred tax asset on the "
-            "target's carryforward"
-        )
     if opening.deferred_tax_liability:
         less.append(
             f"{opening.deferred_tax_liability / price:.0%} for the deferred tax "
@@ -2479,53 +2399,6 @@ def _payback_check(years: list[ProFormaYear], syn: SynergyAssumptions) -> str | 
     return line + (
         f"not paid it back inside the {len(years):,}-year horizon: "
         f"{syn.cost_to_achieve - credited:,.0f}mm of it is still ahead of them."
-    )
-
-
-def _carryforward_check(
-    opening: OpeningBalanceSheet,
-    horizon: ProFormaYear,
-    pa: PurchaseAccountingAssumptions,
-) -> str | None:
-    """What each side's own carryforward shelters, and how fast."""
-    cap = opening.equity_purchase_price * (pa.long_term_tax_exempt_rate or 0.0)
-    held: list[str] = []
-    if pa.acquirer_carryforward:
-        held.append(f"the acquirer's {pa.acquirer_carryforward:,.0f}mm, uncapped")
-    if pa.target_carryforward:
-        held.append(
-            f"the target's {pa.target_carryforward:,.0f}mm, no faster than "
-            f"{cap:,.0f}mm a year under section 382, the price paid times "
-            f"{pa.long_term_tax_exempt_rate:.2%}"
-        )
-    if not held:
-        return None
-    line = (
-        "Carryforwards at close shelter the sweep's cash taxes: "
-        + ", and ".join(held)
-        + "."
-    )
-    if not pa.target_carryforward:
-        return line
-    if horizon.capped_carryforward > 0:
-        line += (
-            f" {horizon.capped_carryforward:,.0f}mm of the target's is still under the "
-            f"cap at the end of year {horizon.year}, "
-            + (
-                f"about {horizon.capped_carryforward / cap:,.0f} more years of it."
-                if cap > 0
-                else "and a zero cap never releases it."
-            )
-        )
-    if not opening.deferred_tax_asset:
-        return line + (
-            " A zero cap means it is never used, so no deferred tax asset is booked "
-            "for it."
-        )
-    booked = with_article(f"{opening.deferred_tax_asset:,.0f}mm")
-    return line + (
-        f" The target's is booked as {booked} deferred tax asset in the opening "
-        "balance sheet, which takes goodwill down by as much."
     )
 
 

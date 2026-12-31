@@ -910,23 +910,8 @@ def test_the_goodwill_check_accounts_for_the_whole_price(pa_case):
         "8% for the deferred tax liability on the intangibles."
     )
 
-    # A carryforward the target brings is an asset acquired, so it takes its
-    # share out of goodwill: 500mm at 24% is 120mm, 4% of the price.
-    a.merger.purchase_accounting.target_carryforward = 500.0
-    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert pa.opening.deferred_tax_asset == pytest.approx(120.0)
-    line = next(c for c in pa.checks if c.startswith("Goodwill of"))
-    assert line.startswith(
-        "Goodwill of 1,724mm is 53% of the equity purchase price, with 1,060mm "
-        "(33%) in identifiable intangibles, 18% in book equity acquired and 4% in a "
-        "deferred tax asset on the target's carryforward, less 8% for the deferred "
-        "tax liability on the intangibles."
-    )
-
     # A negative balance is one of the deductions, where it read "-22% in book
     # equity acquired". Here 1,250mm of losses leave the goodwill and no more.
-    a.merger.purchase_accounting.target_carryforward = None
     pa = _rerun(acq, replace(tgt, common_equity=-1_250.0), a).purchase_accounting
     assert pa.opening.target_book_equity == pytest.approx(-1400.0)
     line = next(c for c in pa.checks if c.startswith("Goodwill of"))
@@ -1128,15 +1113,6 @@ def test_a_price_below_book_is_a_bargain_purchase_not_negative_amortisation(pa_c
     assert all(y.intangible_amortisation == 0.0 for y in pa.years)
     assert any("805" in n for n in pa.notes)
 
-    # A deferred tax asset on the target's own losses is an asset acquired too,
-    # so the gain the note quotes grows by it.
-    a.merger.purchase_accounting.target_carryforward = 1_000.0
-    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
-    with_dta = _rerun(acq, rich, a).purchase_accounting
-    gain = -with_dta.opening.goodwill_created
-    assert gain == pytest.approx(6350.0 + a.tax.marginal_tax_rate * 1_000.0)
-    assert any(f"difference of {gain:,.0f}mm, the deferred tax asset" in n for n in with_dta.notes)
-
 
 def test_negative_goodwill_is_never_called_a_residual_awaiting_impairment(pa_case):
     """The note on the intangibles ran unconditionally. Below book it read
@@ -1148,39 +1124,6 @@ def test_negative_goodwill_is_never_called_a_residual_awaiting_impairment(pa_cas
     pa = _rerun(acq, rich, a).purchase_accounting
     assert pa.opening.goodwill_created < 0
     assert not [n for n in pa.notes if "Intangibles of" in n or "impairment" in n]
-
-
-def test_a_carryforward_worth_more_than_the_premium_is_a_bargain_too(pa_case):
-    """Above book, the target's carryforward can still take goodwill below zero.
-
-    A 10,000mm carryforward at 24% books a 2,400mm deferred tax asset, more
-    than the 1,844mm of the price left after book equity and the intangibles
-    net of their deferred tax. Goodwill came out at -556mm with no word of a
-    bargain purchase, and the intangibles note called it a residual awaiting
-    impairment.
-    """
-    _, a, acq, tgt = pa_case
-    a.merger.purchase_accounting.target_carryforward = 10_000.0
-    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert pa.opening.goodwill_created == pytest.approx(1844.4 - 2400.0)
-    assert (
-        "The target's 10,000mm carryforward is booked as a deferred tax asset of "
-        "2,400mm at 24%, which takes goodwill down by as much. Section 382 slows its "
-        "use but does not shrink it: post-2017 losses do not expire, and deferred "
-        "tax is not discounted. The asset is 556mm more than the 1,844mm of the "
-        "price left after book equity and the intangibles net of their deferred "
-        "tax. Under ASC 805 the 556mm is a bargain purchase gain taken to earnings "
-        "at close once fair values have been reassessed. It is shown here as "
-        "negative goodwill and is deliberately kept out of the pro forma income "
-        "statement, because a one-time gain is not run-rate earnings."
-    ) in pa.notes
-    assert (
-        "Intangibles of 1,060mm are written up against a deferred tax liability of "
-        "254mm at 24%, because a stock deal carries over the seller's tax basis. "
-        "They are amortised over 7 years and touch EPS every quarter."
-    ) in pa.notes
-    assert not [n for n in pa.notes + pa.checks if "impairment" in n]
 
 
 def test_purchase_accounting_off_changes_nothing(hand_case):
@@ -1321,7 +1264,7 @@ def test_the_sweep_runs_on_the_tax_actually_paid_and_carries_a_loss_forward(hand
     a.merger.synergies.phase_in_year_one = 0.1
     a.dcf.revenue_growth_start = 0.0
     years = _rerun(acq, tgt, a).purchase_accounting.years
-    rate, limit = a.tax.marginal_tax_rate, a.dcf.nol.annual_limitation_pct
+    rate, limit = a.tax.marginal_tax_rate, 0.80
 
     balance = 0.0
     for y in years:
@@ -1405,106 +1348,6 @@ def test_a_book_loss_smaller_than_the_amortisation_still_pays_tax(hand_case):
     line = next(c for c in pa.checks if c.startswith("Pro forma EPS books"))
     assert "is never a loss, so tax is paid in those years all the same" in line
     assert "sheltered" not in line
-
-
-def test_the_companies_own_carryforwards_shelter_the_sweep_the_target_under_its_cap(pa_case):
-    """The acquirer keeps its losses whole; the target's come out no faster than section 382 allows.
-
-    The cap is the 3,250mm price times a 3.4% rate, 110.5mm a year. The target's
-    balance is the older loss, so it is used first, and the acquirer's shelters
-    what is left of 80% of taxable income. Year one's EPS does not move: using a
-    balance already on the books changes the tax paid, not the tax charged. Year
-    two's rises, because the cash saved repays debt sooner.
-    """
-    r, a, acq, tgt = pa_case
-    pa = a.merger.purchase_accounting
-    pa.acquirer_carryforward = 1_000.0
-    pa.target_carryforward = 2_000.0
-    pa.long_term_tax_exempt_rate = 0.034
-    years = _rerun(acq, tgt, a).purchase_accounting.years
-    rate, limit, cap = a.tax.marginal_tax_rate, a.dcf.nol.annual_limitation_pct, 3_250.0 * 0.034
-
-    free, capped, unused = 1_000.0, 2_000.0, 0.0
-    for y in years:
-        taxable = y.pretax_income + y.intangible_amortisation
-        unused += cap
-        from_capped = min(capped, unused, limit * taxable)
-        from_free = min(free, limit * taxable - from_capped)
-        capped, free, unused = capped - from_capped, free - from_free, unused - from_capped
-        assert y.cash_taxes == pytest.approx(rate * (taxable - from_capped - from_free))
-        assert y.capped_carryforward == pytest.approx(capped)
-        assert y.carryforward == pytest.approx(free + capped)
-    first, before = years[0], r.purchase_accounting.years[0]
-    assert first.cash_taxes < before.cash_taxes and first.eps == pytest.approx(before.eps)
-    assert first.cash_flow == pytest.approx(before.cash_flow + before.cash_taxes - first.cash_taxes)
-    # Year two pays less interest; by year three both runs have repaid the facility.
-    assert years[1].eps > r.purchase_accounting.years[1].eps
-    assert years[2].eps == pytest.approx(r.purchase_accounting.years[2].eps)
-    assert free == 0.0 and capped == pytest.approx(2_000.0 - 3 * cap)
-
-
-def test_the_checks_name_each_carryforward_and_the_targets_cap(pa_case):
-    r, a, acq, tgt = pa_case
-    assert not any(c.startswith("Carryforwards at close") for c in r.purchase_accounting.checks)
-
-    pa = a.merger.purchase_accounting
-    pa.acquirer_carryforward = 1_000.0
-    pa.target_carryforward = 2_000.0
-    pa.long_term_tax_exempt_rate = 0.034
-    result = _rerun(acq, tgt, a).purchase_accounting
-    line = next(c for c in result.checks if c.startswith("Carryforwards at close"))
-    left = result.years[-1].capped_carryforward
-    cap = 3_250.0 * 0.034
-    assert "the acquirer's 1,000mm, uncapped, and the target's 2,000mm" in line
-    assert f"no faster than {cap:,.0f}mm a year under section 382" in line
-    assert "the price paid times 3.40%" in line
-    assert f"{left:,.0f}mm of the target's is still under the cap at the end of year 3" in line
-    assert f"about {left / cap:,.0f} more years" in line
-    # The target's balance is an identifiable asset acquired, and goodwill falls by it.
-    opening, before = result.opening, r.purchase_accounting.opening
-    assert opening.deferred_tax_asset == pytest.approx(a.tax.marginal_tax_rate * 2_000.0)
-    assert opening.goodwill_created == pytest.approx(
-        before.goodwill_created - opening.deferred_tax_asset
-    )
-    assert f"booked as a {opening.deferred_tax_asset:,.0f}mm deferred tax asset" in line
-    rows = dict(opening.rows())
-    assert rows["- Deferred tax asset on the target's carryforward"] == pytest.approx(
-        -opening.deferred_tax_asset
-    )
-    assert "- Deferred tax asset on the target's carryforward" not in dict(before.rows())
-
-
-def test_a_loss_year_carries_its_unused_cap_and_a_zero_cap_releases_nothing(hand_case):
-    """Two edges of the target's cap that a profitable year never reaches.
-
-    Year one here is a tax loss, so none of the target's balance is used and the
-    year's cap carries into year two, which can use two years of it. A zero rate,
-    which is what failing the continuity-of-business test comes to, never
-    releases the balance at all.
-    """
-    _, a, _, tgt = hand_case
-    acq = _company("ACQ", revenue=8000, ebit=-600, da=200, net_income=-500, shares=500, cash=3000)
-    tgt = replace(tgt, common_equity=600.0)
-    pa = a.merger.purchase_accounting
-    pa.enabled = True
-    a.merger.synergies.pretax_cost_synergies = 900.0
-    a.merger.synergies.phase_in_year_one = 0.1
-    a.dcf.revenue_growth_start = 0.0
-    pa.target_carryforward = 5_000.0
-    pa.long_term_tax_exempt_rate = 0.034
-    result = _rerun(acq, tgt, a).purchase_accounting
-    first, second, _ = result.years
-    cap = result.opening.equity_purchase_price * 0.034
-    assert first.capped_carryforward == 5_000.0
-    assert second.capped_carryforward == pytest.approx(5_000.0 - 2 * cap)
-
-    pa.long_term_tax_exempt_rate = 0.0
-    zero = _rerun(acq, tgt, a).purchase_accounting
-    assert all(y.capped_carryforward == 5_000.0 for y in zero.years)
-    line = next(c for c in zero.checks if c.startswith("Carryforwards at close"))
-    assert "a zero cap never releases it" in line
-    assert "no deferred tax asset is booked for it" in line
-    assert zero.opening.deferred_tax_asset == 0.0
 
 
 def test_the_cost_to_achieve_is_an_operating_charge_spread_from_year_one(pa_case):
