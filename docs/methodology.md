@@ -1617,7 +1617,6 @@ pro forma NI = acquirer NI
              - after-tax interest on new debt
              - after-tax interest foregone on balance sheet cash used
              - after-tax financing fee amortisation
-             - after-tax intangible amortisation   (off by default)
              + after-tax target interest on converted notes   (when converted)
 
 pro forma shares = acquirer diluted shares + shares issued as consideration
@@ -1716,14 +1715,11 @@ earnings yield.
 
 ### 8.2 Purchase accounting
 
-Purchase accounting enters through two switches, and the two are not the same
-thing. `merger.include_intangible_amortization` adds a step-up amortisation charge to
-the year-one walk and does nothing else: no goodwill, no deferred tax, no balance
-sheet. It is off by default, on the reasoning that the charge is a non-cash
-artefact of the transaction and the street quotes cash EPS.
-`merger.purchase_accounting.enabled` is the full exercise, and is also off by
-default. Switched on it builds the opening balance sheet and rolls the combined
-company forward, adding a result rather than restating the year-one screen.
+Purchase accounting is off by default. The year-one walk carries no amortisation of
+the step-up, a non-cash artefact of the transaction, because the street quotes cash
+EPS. `merger.purchase_accounting.enabled` builds the opening balance sheet and rolls
+the combined company forward, adding a result rather than restating the year-one
+screen.
 
 A reviewer should start with the pieces most often got wrong, the goodwill plug, the
 amortisation split, the missing tax basis and what becomes of deferred revenue, and

@@ -72,13 +72,12 @@ charges, which is exactly what the rule of thumb leaves out. The rule is
 undefined when either side loses money, and in that case it says so rather than
 printing a negative earnings yield and pretending it means something.
 
-**What the screen leaves out.** Left at its default the module stops here: no
-opening balance sheet, no goodwill, no deferred tax liability on the step-up, no
-debt paydown or share buyback over time, and no purchase-accounting step-up
-amortisation unless the config asks for it. Year-one EPS built on two sets of
-trailing-twelve-month figures is a screening tool that tells you the shape of a deal
-and roughly what it costs. It is not a merger model, and no one should take a bid to
-a board on it.
+**What the screen leaves out.** Left at its default the module stops here: no opening
+balance sheet, no goodwill, no deferred tax liability on the step-up, no debt paydown
+or share buyback over time, and no amortisation of the step-up. Year-one EPS built on
+two sets of trailing-twelve-month figures is a screening tool that tells you the
+shape of a deal and roughly what it costs. It is not a merger model, and no one
+should take a bid to a board on it.
 
 **What ``merger.purchase_accounting.enabled`` adds.** Switched on, the module
 builds the opening balance sheet and rolls the combined company forward, and the
@@ -951,12 +950,6 @@ def _run_accretion(
             "are charged; the fees are capitalised and written off over the life of "
             "the facility"
         )
-    if m.include_intangible_amortization and m.intangible_life_years <= 0:
-        raise ConfigError(
-            "merger.intangible_life_years must be positive when intangible "
-            "amortisation is switched on"
-        )
-
     synergy_pretax = (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
     synergy_after_tax = synergy_pretax * syn.phase_in_year_one * after_tax
     interest_new_debt = cons.new_debt * m.cost_of_new_debt * after_tax
@@ -964,11 +957,6 @@ def _run_accretion(
     financing_amort = (
         (m.financing_fees / m.financing_fee_amort_years) * after_tax
         if m.financing_fees
-        else 0.0
-    )
-    intangible_amort = (
-        (m.intangible_step_up / m.intangible_life_years) * after_tax
-        if m.include_intangible_amortization
         else 0.0
     )
     rate = m.target_convertible_interest_rate
@@ -984,7 +972,6 @@ def _run_accretion(
         ("- After-tax interest on new debt", _charge(interest_new_debt)),
         ("- After-tax interest foregone on cash used", _charge(interest_foregone)),
         ("- After-tax financing fee amortisation", _charge(financing_amort)),
-        ("- After-tax intangible amortisation", _charge(intangible_amort)),
     ]
     if cons.convertible_converted:
         # The price bought the notes' shares; the interest they charged the
@@ -1031,19 +1018,11 @@ def _run_accretion(
             f"{syn.phase_in_year_one:.0%} in year one, so "
             f"{synergy_pretax * syn.phase_in_year_one:,.0f}mm is credited here."
         )
-    if m.include_intangible_amortization:
-        notes.append(
-            f"Intangible step-up of {m.intangible_step_up:,.0f}mm is amortised over "
-            f"{m.intangible_life_years} years. No deferred tax liability is set up "
-            "against it and no goodwill is computed, so this is the EPS charge only, "
-            "not purchase accounting."
-        )
-    else:
-        notes.append(
-            "Purchase-accounting step-up amortisation is off, so this is a cash EPS "
-            "basis. That is how the street quotes it, and it is the convention that "
-            "makes a stock deal and a cash deal comparable."
-        )
+    notes.append(
+        "The step-up amortisation is left out, so this is a cash EPS basis. That is "
+        "how the street quotes it, and it is the convention that makes a stock deal "
+        "and a cash deal comparable."
+    )
 
     return AccretionResult(
         acquirer_eps_standalone=standalone_eps,
@@ -1866,14 +1845,6 @@ def _roll_forward_notes(
         "this starts from revenue."
     )
     notes.append(_unit_note(accretion_by_year, standalone_eps))
-    if m.include_intangible_amortization:
-        notes.append(
-            f"merger.intangible_step_up of {m.intangible_step_up:,.0f}mm is the "
-            "hand-entered figure the year-one screen charges. It is ignored here: the "
-            f"write-up in this projection is the {opening.intangibles_created:,.0f}mm "
-            "derived from the price actually paid. Where the two differ, the derived "
-            "figure is the one the opening balance sheet supports."
-        )
     return notes
 
 

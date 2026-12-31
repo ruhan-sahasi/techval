@@ -384,15 +384,6 @@ class MergerAssumptions(_Base):
     deal_fees: float = Field(0.0, description="Advisory and other one-time fees, USD mm.")
     financing_fees: float = 0.0
     financing_fee_amort_years: int = 7
-    include_intangible_amortization: bool = Field(
-        False,
-        description=(
-            "Off by default: purchase-accounting step-up amortisation is a non-cash "
-            "artefact of the deal and the street quotes cash EPS. Turn on to see it."
-        ),
-    )
-    intangible_step_up: float = 0.0
-    intangible_life_years: int = 10
     synergies: SynergyAssumptions = Field(default_factory=SynergyAssumptions)
     purchase_accounting: PurchaseAccountingAssumptions = Field(
         default_factory=PurchaseAccountingAssumptions

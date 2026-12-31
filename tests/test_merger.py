@@ -309,8 +309,6 @@ def test_every_merger_note_reads_as_a_sentence(hand_case):
     _, a, acq, tgt = hand_case
     runs = [_rerun(replace(acq, net_income=20.0), tgt, a)]
     a.merger.synergies.phase_in_year_one = 0.5
-    a.merger.include_intangible_amortization = True
-    a.merger.intangible_step_up = 400.0
     runs.append(_rerun(acq, tgt, a))
     runs.append(_rerun(replace(acq, ebit=-400.0, net_income=-300.0), tgt, a))
     a.convertibles.conversion_price = 20.0

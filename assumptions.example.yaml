@@ -177,12 +177,6 @@ merger:
   financing_fees: 90.0
   financing_fee_amort_years: 7
 
-  # Purchase-accounting step-up amortisation is off by default: it is a non-cash
-  # artefact of the transaction and the street quotes cash EPS.
-  include_intangible_amortization: false
-  intangible_step_up: 0.0
-  intangible_life_years: 10
-
   synergies:
     pretax_cost_synergies: 400.0
     pretax_revenue_synergies: 0.0
@@ -196,8 +190,7 @@ merger:
     enabled: false
     # Share of the price above book equity that goes to identifiable
     # intangibles. Software deals commonly land at 30% to 50%; the rest is
-    # goodwill, which is not amortised. The life is this block's own, not the
-    # screen's intangible_life_years above.
+    # goodwill, which is not amortised.
     intangible_pct_of_excess: 0.40
     intangible_life_years: 7
     projection_years: 3
