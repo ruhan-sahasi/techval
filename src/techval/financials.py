@@ -661,6 +661,71 @@ def _unsplit_debt(read: _Reader) -> float:
     return read.balance("total debt", tags.UNSPLIT_DEBT)
 
 
+def _unnamed(read: _Reader) -> tuple[float, list[bool]] | None:
+    """The long-term liabilities no line but debt accounts for, and which lines do.
+
+    None where the filer gives no total for its long-term liabilities.
+    """
+    owed = read.filed(tags.NONCURRENT_LIABILITIES)
+    if owed is None:
+        whole = read.filed(tags.LIABILITIES)
+        due = read.filed(tags.CURRENT_LIABILITIES)
+        if whole is None or due is None:
+            return None
+        owed = whole - due
+    lines = [
+        read.filed(names)
+        for names in (
+            *tags.NONCURRENT_LIABILITY_LINES_OR_PARTS,
+            tags.CONVERTIBLE_NONCURRENT,
+            tags.OWED_TO_AFFILIATES,
+        )
+    ]
+    return owed - sum(line or 0.0 for line in lines), [bool(line) for line in lines]
+
+
+def _carried_debt(read: _Reader) -> float:
+    """Long-term debt at a quarter that leaves it out, from the year end, or zero.
+
+    T-Mobile's 10-Qs file it under an axis the API does not return. What it owed at
+    the year end is moved by the change in the long-term liabilities that have no
+    name, which are its debt and a few small lines: 81,147mm less 2,714mm at June
+    2026, where the balance sheet has 78,504mm. A line that comes or goes would move
+    them as well, so nothing is carried unless both sheets have the same ones, nor
+    where the debt was not nearly all of what had no name.
+    """
+    ends = [
+        f.end
+        for tag in tags.DEBT_STRICTLY_NONCURRENT
+        for f in read.facts.facts(tag)
+        if f.is_instant and f.val and f.end < read.as_of
+    ]
+    if not ends or (read.as_of - max(ends)).days > _DEBT_LOOKBACK_DAYS:
+        return 0.0
+    before = _Reader(read.facts, max(ends))
+    then, now = _unnamed(before), _unnamed(read)
+    if then is None or now is None or then[1] != now[1]:
+        return 0.0
+    owed = before.balance("long-term debt", tags.DEBT_STRICTLY_NONCURRENT)
+    if owed < 0.9 * then[0]:
+        return 0.0
+    carried = owed + now[0] - then[0]
+    if carried < _MATERIAL_DEBT:
+        return 0.0
+    read.provenance["long-term debt"] = replace(
+        before.provenance["long-term debt"],
+        method="derived: the last balance filed, moved by the liabilities with no name",
+    )
+    read.warnings.append(
+        f"The long-term debt at {read.as_of} is worked out, because the filing gives "
+        f"no figure the API returns. It was {owed:,.1f}mm at {before.as_of}, and the "
+        "long-term liabilities under no name have changed by "
+        f"{now[0] - then[0]:,.1f}mm since, which leaves {carried:,.1f}mm. Check it "
+        "against the balance sheet."
+    )
+    return carried
+
+
 def _straight_debt(read: _Reader) -> _DebtLadder:
     """Borrowings, from the balance-sheet split, or a combined tag if that is all.
 
@@ -754,6 +819,8 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
             return _DebtLadder(
                 unsplit, current + beside, combined_tag=read.tag("total debt")
             )
+    if not read.tag("long-term debt"):
+        noncurrent = _carried_debt(read)
     return _DebtLadder(
         noncurrent + current + beside,
         current + beside,
@@ -892,7 +959,8 @@ class _Financing:
     """Debt, convertible notes and leases, each borrowing counted once.
 
     ``current`` holds the part of each falling due within the year, under the
-    concept it was read as. The debt's is None where only a total resolved.
+    concept it was read as. The debt's or the notes' is None where only a total
+    resolved.
     """
 
     straight: float
@@ -906,7 +974,9 @@ class _Financing:
     @property
     def due_within_a_year(self) -> float | None:
         debt, notes, operating, finance = self.current.values()
-        return None if debt is None else debt + notes + operating + finance
+        if debt is None or notes is None:
+            return None
+        return debt + notes + operating + finance
 
 
 def _financing(read: _Reader) -> _Financing:
@@ -960,6 +1030,9 @@ def _financing(read: _Reader) -> _Financing:
     )
     convertible = convertible_nc + convertible_cur
     straight = debt.total
+    if not straight and not convertible and read.filed(tags.CONVERTIBLE_UNSPLIT):
+        convertible = read.balance("convertible notes", tags.CONVERTIBLE_UNSPLIT)
+        convertible_cur = None
     if convertible > 0 and abs(straight - convertible) < 1e-6:
         read.warnings.append(
             f"Straight debt: {debt.describe()} reads {straight:,.1f}mm, the same "
@@ -1373,11 +1446,25 @@ def _depreciation(read: _Reader) -> float | None:
 
 
 def _capital_expenditure(read: _Reader) -> float | None:
+    """Capital spending, last of all from a software line that took property in.
+
+    Veeva filed 3.1mm of property for the year to January 2020 and then 4.3mm for the
+    two together, so in the last period filed under both, the line that holds the other
+    is the larger. NetSuite's software was 2.1mm beside 20.3mm of property.
+    """
+    last = tags.CAPEX_OTHER
+    merged, alone = (
+        {(f.end, f.start): f.val for f in read.facts.facts(tag) if not f.is_instant}
+        for tag in (tags.CAPEX_MERGED[0], tags.CAPEX[0])
+    )
+    both = merged.keys() & alone.keys()
+    if both and merged[max(both)] >= alone[max(both)]:
+        last = [*last, *tags.CAPEX_MERGED]
     return _or_last_resort(
         read,
         "capital expenditure",
         tags.CAPEX,
-        tags.CAPEX_OTHER,
+        last,
         "property and equipment",
     )
 
@@ -1730,6 +1817,29 @@ def _within_filed_dilution(read: _Reader, diluted: float) -> float:
     return rebuilt
 
 
+def _operating_lease_cost(read: _Reader) -> float | None:
+    """The cost of operating leases, under its usual names and then two others.
+
+    Digital Realty has what it costs to run its buildings under one of the others,
+    2,507mm in 2025, when it paid 158.7mm of rent. No other filer's is three times the
+    rent it paid.
+    """
+    concept = "operating lease cost"
+    cost = read.flow(concept, tags.OPERATING_LEASE_COST, required=False, annual_ok=True)
+    if cost is not None:
+        return cost
+    names = tags.OPERATING_LEASE_COST_OTHER
+    expense, paid = (
+        read.facts.resolve_ttm(
+            "rent", [tag], read.as_of, required=False, allow_annual_fallback=True
+        )[0]
+        for tag in (tags.LEASE_EXPENSE, tags.LEASE_PAYMENTS)
+    )
+    if expense and paid and expense > 3 * paid:
+        names = [tag for tag in names if tag != tags.LEASE_EXPENSE]
+    return read.flow(concept, names, required=False, annual_ok=True)
+
+
 def _latest_basic_shares(read: _Reader) -> float | None:
     """The basic average over the quarter ending at the balance sheet, in millions.
 
@@ -1912,12 +2022,7 @@ def build_financials(
         capitalised_interest=_capitalised_interest(
             read, owed.straight + owed.convertible + owed.finance_lease
         ),
-        operating_lease_cost=read.flow(
-            "operating lease cost",
-            tags.OPERATING_LEASE_COST,
-            required=False,
-            annual_ok=True,
-        ),
+        operating_lease_cost=_operating_lease_cost(read),
         capex=_capital_expenditure(read),
         cfo=read.flow("cash from operations", tags.CFO, required=False, annual_ok=True),
         diluted_shares=_diluted_shares(read),
@@ -2049,6 +2154,7 @@ def _debt_control(
     API does not return, so the newest undimensioned value is the 81,147mm of the
     December 10-K and the ladder sees nothing at the balance-sheet date. Read as
     zero it looks like a carrier that repaid eighty billion dollars in a quarter.
+    ``_carried_debt`` works it out from the liabilities where they allow it.
     A company can genuinely repay, so the refusal names the figure and its date
     and asks the reader to decide rather than deciding for them.
 

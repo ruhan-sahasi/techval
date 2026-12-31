@@ -67,10 +67,14 @@ _REVENUE_TAGS = (
     "Revenues",
     "SalesRevenueNet",
     "SalesRevenueServicesNet",
+    "SalesRevenueGoodsNet",
 )
 
-# ASC 606 retired the last two over 2018, so for most of that year and the next
-# a filer's trailing twelve months began under one tag and ended under another.
+# Goods come last. At most filers they are a part, and there one of the others covers
+# every period they do.
+#
+# ASC 606 retired the last three over 2018, so for most of that year and the next a
+# filer's trailing twelve months began under one tag and ended under another.
 REVENUE = [*_REVENUE_TAGS, Renamed(*_REVENUE_TAGS)]
 
 # Where a filer's own sums do not say which of its revenue tags is the total, one
@@ -280,6 +284,10 @@ CAPEX = [
 # Read only where nothing above covers the year: the whole line at Verizon, Workday
 # and Twilio, and a small one beside property and equipment everywhere else.
 CAPEX_OTHER = ["PaymentsToAcquireOtherProductiveAssets"]
+
+# And this only where it holds the property too, as Veeva's has since 2020. NetSuite's
+# was a line beside it. See ``financials._capital_expenditure``.
+CAPEX_MERGED = ["PaymentsForSoftware"]
 
 _CFO_TAGS = (
     "NetCashProvidedByUsedInOperatingActivities",
@@ -738,6 +746,10 @@ CONVERTIBLE_CURRENT = [
     "ConvertibleDebtCurrent",
 ]
 
+# All of them, whenever they fall due. Read only where no other debt is, because beside
+# other debt it is mostly notes that one of those lines already holds.
+CONVERTIBLE_UNSPLIT = ["ConvertibleDebt"]
+
 OPERATING_LEASE_NONCURRENT = ["OperatingLeaseLiabilityNoncurrent"]
 OPERATING_LEASE_CURRENT = ["OperatingLeaseLiabilityCurrent"]
 FINANCE_LEASE_NONCURRENT = [
@@ -766,6 +778,13 @@ OPERATING_LEASE_COST = [
     "OperatingLeasesRentExpenseNet",
     "LeaseCost",
 ]
+
+# Read only where nothing above covers the year. Beside one of those they can be a part
+# of it, as Juniper's 43.8mm is of 50.9mm. What Digital Realty has under the first is
+# not rent; see ``financials._operating_lease_cost``.
+LEASE_EXPENSE = "OperatingLeaseExpense"
+OPERATING_LEASE_COST_OTHER = [LEASE_EXPENSE, "LeaseAndRentalExpense"]
+LEASE_PAYMENTS = "OperatingLeasePayments"
 
 # Minority interest and preferred stock, each inside equity and then where the
 # holder can make the company buy the stake back. Those stand between equity and
@@ -894,6 +913,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "T-Mobile's debt to Deutsche Telekom until 2023, which no other line of its "
         "balance sheet holds"
     ),
+    "LeaseAndRentalExpense": (
+        "what 19 of the filers with no other lease cost called it before the 2019 "
+        "standard, Time Warner's 340mm in 2017 among them"
+    ),
     "LongTermLoansFromBank": (
         "4,939mm of Cablevision's debt at the end of 2009, when its senior notes had "
         "no tag. It shows that the 204mm the ladders read is not all of it"
@@ -910,6 +933,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "SalesRevenueServicesNet": (
         "the pre-ASC-606 services top line, same 2018 cutover, and the tag a "
         "software filer of that era used in place of SalesRevenueNet"
+    ),
+    "SalesRevenueGoodsNet": (
+        "all the revenue Western Digital, Atmel and AMD had a tag for in years before "
+        "2018, 19,093mm of it in Western Digital's last"
     ),
     "OperatingLeasesRentExpenseNet": (
         "rent expense as it was disclosed before ASC 842 put the liability on "
@@ -951,9 +978,8 @@ RETIRED_BUT_KEPT: dict[str, str] = {
         "ahead of the common by the whole instrument"
     ),
     "ConvertibleDebt": (
-        "a cross-check entry rather than a resolution entry. It is read only to "
-        "test a resolved figure from below, so an extra concept there can widen "
-        "the net and cannot change a number"
+        "the only debt Booking had until 2014, 1,806mm that June, and Workday and "
+        "ServiceNow until 2016 and 2015. It is read only where there is no other"
     ),
     "MinorityInterestInOperatingPartnerships": (
         "the partnership form of non-controlling interest, which is a REIT and "

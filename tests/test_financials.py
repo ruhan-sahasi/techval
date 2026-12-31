@@ -31,6 +31,7 @@ from techval.financials import (
     _gross_profit,
     _interest_expense,
     _latest_basic_shares,
+    _operating_lease_cost,
     _net_income_to_common,
     _pretax_income,
     _run_controls,
@@ -1678,6 +1679,44 @@ def test_debt_is_read_under_each_name_filers_have_given_it(balances, debt):
     assert _statements_with_debt(balances).straight_debt == pytest.approx(debt)
 
 
+# The fiscal year's cost and the rent paid in it, in millions, as filed.
+LEASE_COSTS = {
+    "KLA to June 2026": ("OperatingLeaseExpense", 61.4, 56.6, 61.4),
+    "Time Warner in 2017": ("LeaseAndRentalExpense", 340.0, None, 340.0),
+    "Digital Realty in 2025, what its buildings cost to run": (
+        "OperatingLeaseExpense",
+        2_507.0,
+        158.7,
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", LEASE_COSTS)
+def test_lease_cost_is_read_under_its_other_names(case):
+    tag, cost, paid, read_as = LEASE_COSTS[case]
+    filed = {tag: [("2025-07-01", "2026-06-30", cost * 1e6)]}
+    if paid:
+        filed["OperatingLeasePayments"] = [("2025-07-01", "2026-06-30", paid * 1e6)]
+    read = _reader(filed, date(2026, 6, 30))
+    assert _operating_lease_cost(read) == (read_as and pytest.approx(read_as))
+    assert read.tag("operating lease cost") == (tag if read_as else None)
+
+
+def test_the_usual_lease_cost_comes_before_a_part_of_it():
+    """Juniper's year of the whole cost, and a trailing year of a part of it."""
+    filed = {
+        "OperatingLeaseCost": [("2024-01-01", "2024-12-31", 50.9e6)],
+        "OperatingLeaseExpense": [
+            ("2024-01-01", "2024-03-31", 10.8e6),
+            ("2024-01-01", "2024-12-31", 43.1e6),
+            ("2025-01-01", "2025-03-31", 11.5e6),
+        ],
+    }
+    read = _reader(filed, date(2025, 3, 31))
+    assert _operating_lease_cost(read) == pytest.approx(50.9)
+
+
 def test_none_of_one_kind_of_debt_is_not_none_of_the_others():
     """Cadence had drawn nothing on its credit line at the end of 2023, and that was
     read as nothing due within the year. It had 349.3mm of notes to repay.
@@ -1691,6 +1730,24 @@ def test_none_of_one_kind_of_debt_is_not_none_of_the_others():
     )
     assert fin.straight_debt == pytest.approx(649.056)
     assert fin.current_financing == pytest.approx(349.285)
+
+
+def test_convertible_notes_are_read_from_the_name_that_does_not_split_them():
+    """Workday's in April 2016, all it had borrowed. The name does not say how much of
+    them falls due within the year.
+    """
+    fin = _statements_with_debt({"ConvertibleDebt": 514.075})
+    assert fin.convertible_debt == pytest.approx(514.075)
+    assert fin.straight_debt == 0.0
+    assert fin.current_financing is None
+
+
+def test_convertible_notes_another_debt_line_holds_are_not_counted_again():
+    """Convergys had 56.6mm of notes in its 119.3mm of long-term debt."""
+    fin = _statements_with_debt(
+        {"LongTermDebtNoncurrent": 119.3, "ConvertibleDebt": 56.6}
+    )
+    assert (fin.straight_debt, fin.convertible_debt) == (pytest.approx(119.3), 0.0)
 
 
 def test_a_credit_line_is_not_added_to_the_line_that_holds_it():
@@ -1909,6 +1966,60 @@ def test_long_term_debt_that_may_be_on_its_own_line_is_named():
     assert fin.straight_debt == pytest.approx(5_860.642)
     (note,) = [w for w in fin.warnings if "line of its own" in w]
     assert "LongTermLoansFromBank 1,958.2mm and SecuredLongTermDebt 774.7mm" in note
+
+
+# T-Mobile's long-term liabilities, whose debt its 10-Qs file under an axis the API does
+# not return. The balance sheet of June 2026 has 78,504mm of it.
+CARRIED = {
+    "LongTermDebtNoncurrent": (81_147, None),
+    "LiabilitiesNoncurrent": (135_534, 133_734),
+    "DeferredIncomeTaxLiabilitiesNet": (19_583, 21_225),
+    "OperatingLeaseLiabilityNoncurrent": (26_371, 25_438),
+    "FinanceLeaseLiabilityNoncurrent": (1_107, 1_121),
+    "OtherLiabilitiesNoncurrent": (3_794, 3_985),
+    "ShortTermBorrowings": (None, 6_117),
+}
+
+
+def _statements_after_a_year_end(sheets: dict) -> Financials:
+    dates = ("2025-12-31", "2026-06-30")
+    rows = {
+        tag: [(end, mm * 1e6) for end, mm in zip(dates, amounts) if mm is not None]
+        for tag, amounts in sheets.items()
+    }
+    return build_financials("TEST", facts=_facts_with_debt(rows))
+
+
+def test_debt_a_quarter_leaves_out_is_carried_from_the_year_end():
+    """The liabilities under no name fell by 2,714mm, and the debt by 71mm less."""
+    fin = _statements_after_a_year_end(CARRIED)
+    assert fin.straight_debt == pytest.approx(78_433 + 6_117)
+    assert fin.straight_debt - 6_117 == pytest.approx(78_504, rel=0.001)
+    assert fin.current_financing == pytest.approx(6_117)
+    (note,) = [w for w in fin.warnings if "worked out" in w]
+    assert "81,147.0mm at 2025-12-31" in note and "78,433.0mm" in note
+
+
+def test_debt_is_not_carried_across_a_change_in_the_other_lines():
+    """A line that comes or goes moves what is left without any debt having moved."""
+    sheets = {**CARRIED, "OtherLiabilitiesNoncurrent": (3_794, None)}
+    with pytest.raises(StaleDataError, match="straight debt"):
+        _statements_after_a_year_end(sheets)
+
+
+def test_debt_is_not_carried_where_much_else_has_no_name():
+    """The New York Times repaid its 246mm at the end of 2019. A quarter of what had no
+    name was pensions, which had not gone anywhere, and 227mm was carried.
+    """
+    sheets = {
+        "LongTermDebtNoncurrent": (246.0, None),
+        "LiabilitiesNoncurrent": (497.413, 477.580),
+        "OtherLiabilitiesNoncurrent": (126.450, 126.237),
+        "OperatingLeaseLiabilityNoncurrent": (56.156, 55.136),
+        "ShortTermBorrowings": (246.208, 0.0),
+    }
+    with pytest.raises(StaleDataError, match="straight debt"):
+        _statements_after_a_year_end(sheets)
 
 
 def test_what_is_owed_to_an_affiliate_is_named_beside_the_debt():
@@ -3372,6 +3483,50 @@ def test_capital_spending_is_read_across_a_change_of_tag():
         "PaymentsToAcquireProductiveAssets then "
         "PaymentsToAcquirePropertyPlantAndEquipment"
     )
+
+
+SOFTWARE_LINE = [
+    ("2025-02-01", "2025-07-31", 12.213e6),
+    ("2025-02-01", "2026-01-31", 29.131e6),
+    ("2026-02-01", "2026-07-31", 9.773e6),
+]
+
+
+def test_a_software_line_that_took_in_property_is_capital_spending():
+    """Veeva put the two on one line in 2020, under the tag of the second. For the year
+    before it had filed 3.1mm and 1.2mm, and it filed that year again as 4.3mm.
+    """
+    value, source = _capital_spending(
+        {
+            "PaymentsForSoftware": [
+                ("2019-02-01", "2020-01-31", 4.321e6),
+                *SOFTWARE_LINE,
+            ],
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2019-02-01", "2020-01-31", 3.113e6)
+            ],
+        },
+        date(2026, 7, 31),
+    )
+    assert value == pytest.approx(26.691)
+    assert source.tag == "PaymentsForSoftware"
+
+
+def test_a_software_line_beside_property_is_not_capital_spending():
+    """NetSuite's was 2.1mm in 2013, beside 20.3mm of property."""
+    value, _ = _capital_spending(
+        {
+            "PaymentsForSoftware": [
+                ("2013-01-01", "2013-12-31", 2.1e6),
+                ("2014-01-01", "2014-12-31", 2.6e6),
+            ],
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2013-01-01", "2013-12-31", 20.3e6)
+            ],
+        },
+        date(2014, 12, 31),
+    )
+    assert value is None
 
 
 def test_what_a_property_company_builds_is_its_capital_spending():

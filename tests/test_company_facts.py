@@ -144,6 +144,34 @@ def test_two_tags_that_disagree_are_not_joined(filed, as_of):
     assert revenue is None
 
 
+def test_revenue_is_read_from_the_goods_tag_where_it_is_the_only_one():
+    """Western Digital sold only goods and used no other tag from 2008 to 2017."""
+    revenue, source = _trailing_revenue(
+        {
+            "SalesRevenueGoodsNet": [
+                ("2014-06-28", "2014-10-03", 3_943.0),
+                ("2014-06-28", "2015-07-03", 14_572.0),
+                ("2015-07-04", "2015-10-02", 3_360.0),
+            ]
+        },
+        date(2015, 10, 2),
+    )
+    assert revenue == pytest.approx(13_989.0)
+    assert source.tag == "SalesRevenueGoodsNet"
+
+
+def test_the_goods_are_not_read_in_place_of_the_revenue_they_are_part_of():
+    """NetApp's fiscal 2015, of which 2,468mm was software support and services."""
+    revenue, source = _trailing_revenue(
+        {
+            "SalesRevenueGoodsNet": [("2014-04-26", "2015-04-24", 3_654.6)],
+            "SalesRevenueNet": [("2014-04-26", "2015-04-24", 6_122.7)],
+        },
+        date(2015, 4, 24),
+    )
+    assert (revenue, source.tag) == (pytest.approx(6_122.7), "SalesRevenueNet")
+
+
 # A fiscal year of each filer's statement as its 10-K tags it, in millions, and
 # the tag the statement's own total is under.
 STATEMENTS = {

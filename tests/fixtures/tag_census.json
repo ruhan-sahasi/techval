@@ -130,6 +130,7 @@
     "DueToAffiliateNoncurrent",
     "IncomeLossFromDiscontinuedOperationsNetOfTax",
     "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
+    "LeaseAndRentalExpense",
     "LiabilitiesNoncurrent",
     "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation",
     "LiabilityForUncertainTaxPositionsNoncurrent",
@@ -137,9 +138,12 @@
     "LongTermLoansFromBank",
     "NetIncomeLossAvailableToCommonStockholdersDiluted",
     "NotesAndLoansPayableCurrent",
+    "OperatingLeaseExpense",
     "OtherLiabilitiesNoncurrent",
+    "PaymentsForSoftware",
     "PaymentsToDevelopRealEstateAssets",
     "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
+    "SalesRevenueGoodsNet",
     "SecurityDepositLiability",
     "ShortTermBankLoansAndNotesPayable",
     "UnsecuredDebt",
@@ -1473,6 +1477,7 @@
    "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OperatingLeaseExpense",
    "OperatingLeaseLiability",
    "PaymentsToDevelopRealEstateAssets",
    "PreferredStockLiquidationPreferenceValue",
@@ -1764,6 +1769,7 @@
    "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "OtherLiabilitiesNoncurrent",
+   "PaymentsForSoftware",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
    "PropertyPlantAndEquipmentNet",
@@ -4912,6 +4918,9 @@
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PaymentsToDevelopRealEstateAssets"
   ],
+  "CAPEX_MERGED": [
+   "PaymentsForSoftware"
+  ],
   "CAPEX_OTHER": [
    "PaymentsToAcquireOtherProductiveAssets"
   ],
@@ -4936,6 +4945,9 @@
    "ConvertibleDebtNoncurrent",
    "ConvertibleLongTermNotesPayable",
    "ConvertibleSubordinatedDebtNoncurrent"
+  ],
+  "CONVERTIBLE_UNSPLIT": [
+   "ConvertibleDebt"
   ],
   "COST_LINES": [
    "CostOfGoodsAndServicesSold",
@@ -5287,6 +5299,10 @@
    "OperatingLeaseCost",
    "OperatingLeasesRentExpenseNet"
   ],
+  "OPERATING_LEASE_COST_OTHER": [
+   "LeaseAndRentalExpense",
+   "OperatingLeaseExpense"
+  ],
   "OPERATING_LEASE_CURRENT": [
    "OperatingLeaseLiabilityCurrent"
   ],
@@ -5333,6 +5349,7 @@
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "RevenueFromContractWithCustomerIncludingAssessedTax",
    "Revenues",
+   "SalesRevenueGoodsNet",
    "SalesRevenueNet",
    "SalesRevenueServicesNet"
   ],
@@ -6045,6 +6062,12 @@
    "newest_end": "2026-06-30",
    "newest_filer": "LYV"
   },
+  "LeaseAndRentalExpense": {
+   "filers": 70,
+   "live_filers": 0,
+   "newest_end": "2023-12-31",
+   "newest_filer": "NXPI"
+  },
   "LeaseCost": {
    "filers": 68,
    "live_filers": 21,
@@ -6345,6 +6368,12 @@
    "newest_end": "2026-07-31",
    "newest_filer": "CRM"
   },
+  "OperatingLeaseExpense": {
+   "filers": 28,
+   "live_filers": 3,
+   "newest_end": "2026-07-31",
+   "newest_filer": "VEEV"
+  },
   "OperatingLeaseLiability": {
    "filers": 105,
    "live_filers": 39,
@@ -6440,6 +6469,12 @@
    "live_filers": 0,
    "newest_end": "2020-01-31",
    "newest_filer": "ADSK"
+  },
+  "PaymentsForSoftware": {
+   "filers": 6,
+   "live_filers": 4,
+   "newest_end": "2026-07-31",
+   "newest_filer": "OKTA"
   },
   "PaymentsToAcquireOtherProductiveAssets": {
    "filers": 8,
@@ -6590,6 +6625,12 @@
    "live_filers": 32,
    "newest_end": "2026-07-31",
    "newest_filer": "DELL"
+  },
+  "SalesRevenueGoodsNet": {
+   "filers": 26,
+   "live_filers": 0,
+   "newest_end": "2018-12-31",
+   "newest_filer": "FTNT"
   },
   "SalesRevenueNet": {
    "filers": 45,

@@ -86,6 +86,12 @@ of the tags in 137 of them, to the dollar, and in 38 it is not the tag ranked
 first. Where no sum settles it the first tag stands, unless another is more than
 ten times larger.
 
+`SalesRevenueGoodsNet`, which those counts leave out, is the last on the ladder. It is
+what 49 of the 229 filers called their sales of goods until 2018. At 43 of them another
+tag covers every period it does, and it is usually a part of that one. The other six
+have periods with nothing else, and there it is the whole: 19,093mm at Western Digital
+for the year to June 2017.
+
 Short-term investments were settled by the sum of current assets. The tags that name
 debt securities come from the notes, and are either a part of the balance sheet's
 line or take in some of what is counted as cash. Airbnb's is 4,116mm of its 5,248mm,
@@ -273,7 +279,10 @@ left beside a separate line for the amortisation of acquired intangibles.
 `PaymentsToAcquireOtherProductiveAssets` is all of Verizon's capital spending and
 3mm beside 99mm at Synopsys. So each is used only where no other tag covers the
 year, even a year that is not the trailing one, and the provenance record says
-what it may leave out.
+what it may leave out. Veeva put its property and its software on one line in 2020,
+under `PaymentsForSoftware`. Where the two tags last cover one period, the merged line
+is at least the property in it, and at NetSuite, where it was a line of its own, it is
+a tenth.
 
 Some filers give the cost of revenue and strike no gross profit. Of the 88 in the
 cache whose latest statements have none, 20 do, Alphabet, Meta and Netflix among
@@ -714,6 +723,11 @@ than all of the filer's non-current liabilities. Frontier's 5,820mm at 31 March
 2021 is such a total and was read as 11,602mm, and Autodesk's 2,300mm at 31 July
 2024 as 2,600mm.
 
+`ConvertibleDebt` is all of a filer's convertible notes and does not say when they fall
+due. Beside other debt it is mostly notes another line holds, as 57mm of Convergys's
+119mm is. Where there is no other debt it is all of it, and is read: 1,806mm at Booking
+in June 2014, which had been refused.
+
 A filer can also have long-term debt on more than one line. Cumulus had its loan under
 `LongTermDebtNoncurrent`, 1,706mm at 30 September 2017, and 606mm of senior notes on a
 line of their own. Salesforce had a loan on a building, a bank loan and a credit line,
@@ -752,12 +766,20 @@ liabilities, and at none of the 41 before, when its credit line had a name of it
 Its 10-Ks for 2020 and 2021 left the credit line without a tag, so a run dated between
 either of them and the next 10-Q is still refused.
 
+T-Mobile's 10-Qs file its long-term debt under a dimension the `companyfacts` API
+does not return (§2.6), and only its 10-Ks give a figure. Between them the debt is
+worked out: what it was at the year end, moved by the change in the long-term
+liabilities no line has a name for. That is 78,433mm at 30 June 2026, where the
+balance sheet has 78,504mm. Both sheets must have the same lines, and the debt must
+have been nine tenths of what had no name, or a pension that stayed would be read as
+debt that did. Tried on quarters that do file the figure, with it held back, it comes
+within 2% at 1,195 of 1,336. A warning gives the figure and how it was reached.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty's earlier dates do, and so does
 Cablevision at the end of 2009, with 4,939mm of bank loans beside the 204mm the ladders
-read. So does T-Mobile, which tags its long-term debt under a dimension the
-`companyfacts` API does not return (§2.6). Each stops rather than print a fragment.
+read. Each stops rather than print a fragment.
 
 What that is worth across the committed census: 82 filers report a material
 long-term debt line or a debt total, and the ladders reach 81 of them. Counting
@@ -808,6 +830,7 @@ earnings figures that pair with the chosen one are only reachable through
 `EVBridge.multiple_denominator()` for EBITDA and `EVBridge.ebit_denominator()`
 for EBIT. A mismatch cannot happen by accident. If
 leases are capitalised and the filer does not disclose operating lease cost,
+under any of five names,
 EBITDAR cannot be formed and the affected multiples are suppressed rather than
 shown on an inconsistent basis.
 
