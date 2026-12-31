@@ -310,7 +310,6 @@ def test_every_merger_note_reads_as_a_sentence(hand_case):
     _, a, acq, tgt = hand_case
     runs = [_rerun(replace(acq, net_income=20.0), tgt, a)]
     a.merger.synergies.phase_in_year_one = 0.5
-    a.merger.synergies.cost_to_achieve = 300.0
     a.merger.include_intangible_amortization = True
     a.merger.intangible_step_up = 400.0
     runs.append(_rerun(acq, tgt, a))
@@ -1288,74 +1287,6 @@ def test_a_book_loss_smaller_than_the_amortisation_still_pays_tax(hand_case):
     assert "sheltered" not in line
 
 
-def test_the_cost_to_achieve_is_an_operating_charge_spread_from_year_one(pa_case):
-    """Charged to EBITDA, deducted for tax, paid in cash, and gone after its years.
-
-    300mm over two years is 150mm a year in years one and two. It comes off
-    EBITDA and pre-tax income one for one, off net income after tax, and off the
-    sweep's cash flow after the tax it saves; year three is untouched.
-    """
-    r, a, acq, tgt = pa_case
-    a.merger.synergies.cost_to_achieve = 300.0
-    a.merger.synergies.cost_to_achieve_years = 2
-    years = _rerun(acq, tgt, a).purchase_accounting.years
-    before = r.purchase_accounting.years
-    rate = a.tax.marginal_tax_rate
-
-    assert [y.cost_to_achieve for y in years] == [150.0, 150.0, 0.0]
-    first, base = years[0], before[0]
-    assert first.ebitda == pytest.approx(base.ebitda - 150.0)
-    assert first.pretax_income == pytest.approx(base.pretax_income - 150.0)
-    assert first.net_income == pytest.approx(base.net_income - 150.0 * (1 - rate))
-    assert first.cash_taxes == pytest.approx(base.cash_taxes - 150.0 * rate)
-    assert first.cash_flow == pytest.approx(base.cash_flow - 150.0 * (1 - rate))
-    assert years[2].ebitda == pytest.approx(before[2].ebitda)
-
-
-def test_the_screen_keeps_the_cost_to_achieve_out_of_run_rate_eps(hand_case):
-    """A one-time cost, like the deal fees, so the headline walk does not move."""
-    r, a, acq, tgt = hand_case
-    a.merger.synergies.cost_to_achieve = 300.0
-    screened = _rerun(acq, tgt, a).accretion
-    assert screened.pro_forma_eps == pytest.approx(r.accretion.pro_forma_eps)
-    note = next(n for n in screened.notes if "300mm cost to achieve" in n)
-    assert "kept out of this walk" in note and "With merger.purchase_accounting on" in note
-
-    a.merger.purchase_accounting.enabled = True
-    tgt = replace(tgt, common_equity=600.0)
-    note = next(n for n in _rerun(acq, tgt, a).accretion.notes if "300mm cost to achieve" in n)
-    assert "charges it over 2 years as an operating expense" in note
-
-
-def test_the_checks_say_when_the_synergies_pay_back_their_cost(pa_case):
-    """150mm a year of synergies against a cost, both pre-tax and deducted alike."""
-    r, a, acq, tgt = pa_case
-    assert not any("cost to achieve" in c for c in r.purchase_accounting.checks)
-
-    def payback(pa):
-        return next(c for c in pa.checks if c.startswith(f"The {syn.cost_to_achieve:,.0f}mm cost"))
-
-    syn = a.merger.synergies
-
-    syn.cost_to_achieve, syn.cost_to_achieve_years = 225.0, 1
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "is 1.5 times a year of run-rate synergies, spent over 1 year." in line
-    assert "paid it back by year 2" in line
-
-    syn.cost_to_achieve, syn.cost_to_achieve_years = 600.0, 3
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "have not paid it back inside the 3-year horizon: 150mm of it" in line
-
-    # Spread past the horizon, it is not paid back until the whole of it is.
-    syn.cost_to_achieve, syn.cost_to_achieve_years = 500.0, 5
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "have not paid it back inside the 3-year horizon: 50mm of it" in line
-
-    syn.pretax_cost_synergies = 0.0
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "spent with no synergies configured to pay it back" in line
-
-
 @pytest.mark.parametrize(
     ("setting", "said"),
     [
@@ -1410,19 +1341,6 @@ def test_a_year_with_no_percentage_is_named_in_the_note(pa_case):
     )
 
 
-def test_a_cost_spread_past_the_horizon_says_how_much_is_not_charged(pa_case):
-    _, a, acq, tgt = pa_case
-    a.merger.synergies.cost_to_achieve = 500.0
-    a.merger.synergies.cost_to_achieve_years = 5
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert sum(y.cost_to_achieve for y in pa.years) == pytest.approx(300.0)
-    assert any("200mm of it falls after the horizon" in n for n in pa.notes)
-
-    a.merger.synergies.cost_to_achieve_years = 3
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert not any("falls after the horizon" in n for n in pa.notes)
-
-
 _GROWTH = (
     "from revenue growth of 20.0% a year, which is worth {} to the combined company "
     "than to the acquirer alone"
@@ -1440,15 +1358,6 @@ _GROWTH = (
             "$3.821 per share from the intangible amortisation, written off after "
             f"year 1; $0.065 from the interest the sweep saves; $0.059 "
             f"{_GROWTH.format('more')}.",
-        ),
-        # 1,000 x 0.76 / 527.0833, and a sweep of the 739.9 of cash flow it leaves.
-        (
-            {},
-            {},
-            {"cost_to_achieve": 1_000.0, "cost_to_achieve_years": 1},
-            "$1.442 per share from the cost to achieve the synergies running off; "
-            f"$0.059 {_GROWTH.format('more')}; "
-            "$0.032 from the interest the sweep saves.",
         ),
         # All stock and no synergies, on 554.1667 shares: nothing is swept.
         (
@@ -1625,8 +1534,8 @@ def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
         f"Accretive from year one, at ${first:,.3f} per share after the intangible "
         "amortisation"
     )
-    a.merger.synergies.cost_to_achieve = 1_000.0
-    a.merger.synergies.cost_to_achieve_years = 1
+    accounting = a.merger.purchase_accounting
+    accounting.intangible_pct_of_excess, accounting.intangible_life_years = 1.0, 1
     pa = _rerun(acq, tgt, a).purchase_accounting
     path = pa.accretion_by_year
     line = next(c for c in pa.checks if c.startswith("Dilutive in year one"))
@@ -1661,26 +1570,6 @@ def test_leverage_at_close_names_the_year_its_ebitda_is_from(pa_case):
     first = r.purchase_accounting.years[0]
     assert f"at close is {1625.0 / first.ebitda:,.1f}x year-one EBITDA, " in leverage
     assert "x pro forma EBITDA" in headline
-
-
-def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
-    """A year depressed by a one-time charge is not what the debt is serviced from."""
-    r, a, acq, tgt = pa_case
-    a.merger.synergies.cost_to_achieve = 900.0
-    a.merger.synergies.cost_to_achieve_years = 3
-    acq = replace(acq, cash=0.0, straight_debt=9000.0)
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    leverage = next(c for c in pa.checks if "Pro forma net" in c)
-    first, horizon = pa.years[0], pa.years[-1]
-    at_close = 10_625.0 / (first.ebitda + 300.0)
-    assert (
-        f"at close is {at_close:,.1f}x year-one EBITDA before the cost to achieve"
-    ) in leverage
-    at_horizon = 10_625.0 - sum(y.cash_flow for y in pa.years)
-    assert f"{at_horizon / (horizon.ebitda + 300.0):,.1f}x by year 3" in leverage
-    assert "before the cost to achieve" not in next(
-        c for c in r.purchase_accounting.checks if "Pro forma net" in c
-    )
 
 
 def test_refinancing_the_target_funds_its_borrowings_and_stops_their_interest(hand_case):

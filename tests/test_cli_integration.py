@@ -807,16 +807,6 @@ def test_the_financials_table_shows_working_capital_without_the_financing(tmp_pa
     assert f"({abs(wc):,.1f})" in row and f"{wc / ddog.revenue:.1%} of revenue" in row
 
 
-def test_the_merger_command_prints_the_cost_to_achieve(tmp_path):
-    body = MERGER_BODY.replace(
-        "merger:\n", "merger:\n  synergies:\n    cost_to_achieve: 600\n    cost_to_achieve_years: 3\n"
-    )
-    result = run_merger_command("-c", str(_config(tmp_path, body)))
-    assert result.exit_code == 0
-    row = next(line for line in result.output.splitlines() if "Cost to achieve, inside EBITDA" in line)
-    assert row.count("200") == 3
-
-
 def test_the_merger_command_repays_the_targets_borrowings_when_told_to(tmp_path):
     """Disney carries 46bn of borrowings, so a forced repayment is visible end to end."""
     body = MERGER_BODY.replace(

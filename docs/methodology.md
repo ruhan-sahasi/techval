@@ -1820,21 +1820,6 @@ debt and leases taken out, and its change comes out of the cash flow: minus 10.7
 for that pair, so year two's growth releases about $144mm. Where either balance
 cannot be read, working capital does not move, and the note names the company.
 
-**The cost to achieve.** Synergies are not free. `synergies.cost_to_achieve` is
-the one-time pre-tax cost of reaching them, severance, systems, facilities and
-retention, spread evenly over `cost_to_achieve_years` from year one. In the
-roll-forward it is an operating expense: it comes out of EBITDA and pre-tax
-income, is deducted for cash tax, and comes out of the sweep after the tax it
-saves. The year-one screen leaves it out, as it leaves out the deal fees, because
-the screen quotes run-rate EPS and a cost spent once would understate what the
-deal leaves behind; a note says so. The checks state it as a multiple of a year
-of run-rate synergies and the year the synergies credited have paid it back, or
-how much is still ahead of them at the horizon. Leverage is quoted on EBITDA
-before it, as a credit agreement adds back one-time integration cost. On
-the hand-computed deal, which is accretive from year one, a $1,000mm year-one
-cost turns year one dilutive and accretion returns in year two. A cost spread
-past the horizon is only partly charged, and the note gives the rest.
-
 What either company's net income owes ahead of its common holders is held flat and
 taken out of EPS in every year, for the combined company and for the acquirer alone.
 It stays in the cash flow, which is struck before dividends of any kind.
@@ -1866,11 +1851,10 @@ margin is held at its trailing twelve month level, which is generous to an
 acquirer buying a faster-growing, lower-margin target. Neither company's own loss
 carryforward at close is read or valued, and nothing tests the benefit EPS books
 on a pro forma loss for a valuation allowance; the sweep counts none of it. The
-cost to achieve the synergies is one number spread evenly, not a schedule of
-severance, systems and retention, and nothing ties its size to the synergies it
-buys. Refinancing the target's borrowings is all or nothing, at one premium: a
-covenant that forces out one tranche and not another, or a make-whole that differs
-by note, is not read from the filings. No share buyback. No second bid.
+one-time cost of reaching the synergies is left out. Refinancing the target's
+borrowings is all or nothing, at one premium: a covenant that forces out one
+tranche and not another, or a make-whole that differs by note, is not read from
+the filings. No share buyback. No second bid.
 
 Left at its default the module stops before all of this, and the year-one screen
 is exactly what it says it is: two sets of trailing twelve month figures, telling

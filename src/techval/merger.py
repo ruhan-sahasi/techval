@@ -128,10 +128,7 @@ from typing import Literal
 
 import pandas as pd
 
-from .config import (
-    Assumptions,
-    SynergyAssumptions,
-)
+from .config import Assumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
 from .ev_bridge import EVBridge, build_ev_bridge, counts_said
 from .financials import Financials
@@ -356,7 +353,6 @@ class ProFormaYear:
     cash_taxes: float = 0.0
     carryforward: float = 0.0
     change_in_working_capital: float = 0.0
-    cost_to_achieve: float = 0.0
     # What EPS divides, where that is not the whole of ``net_income``.
     net_income_to_common: float | None = None
 
@@ -1136,20 +1132,6 @@ def _run_accretion(
             f"{syn.phase_in_year_one:.0%} in year one, so "
             f"{synergy_pretax * syn.phase_in_year_one:,.0f}mm is credited here."
         )
-    if syn.cost_to_achieve:
-        notes.append(
-            f"The {syn.cost_to_achieve:,.0f}mm cost to achieve the synergies is kept "
-            "out of this walk, as the deal fees are: it is spent once, and charging it "
-            "against run-rate earnings would understate what the deal leaves behind. "
-            + (
-                "The purchase accounting roll-forward charges it over "
-                f"{syn.cost_to_achieve_years} year"
-                f"{'s' if syn.cost_to_achieve_years > 1 else ''} as an operating expense."
-                if m.purchase_accounting.enabled
-                else "With merger.purchase_accounting on, the roll-forward charges it "
-                "year by year as an operating expense."
-            )
-        )
     if m.include_intangible_amortization:
         notes.append(
             f"Intangible step-up of {m.intangible_step_up:,.0f}mm is amortised over "
@@ -1882,15 +1864,8 @@ def _roll_forward(
         revenue = basis.revenue * (1.0 + growth) ** (y - 1)
         synergy = synergy_pretax * (syn.phase_in_year_one if y == 1 else 1.0)
         amortisation = annual_amortisation if y <= pa.intangible_life_years else 0.0
-        # An operating expense under GAAP, so it comes out of EBITDA, and a
-        # deductible one, so the cash taxes below see it.
-        achieve = (
-            syn.cost_to_achieve / syn.cost_to_achieve_years
-            if y <= syn.cost_to_achieve_years
-            else 0.0
-        )
 
-        ebitda = revenue * basis.ebitda_margin + synergy - achieve
+        ebitda = revenue * basis.ebitda_margin + synergy
         da = revenue * basis.da_pct
         ebit = ebitda - da - amortisation
         interest = debt * m.cost_of_new_debt
@@ -1942,7 +1917,6 @@ def _roll_forward(
                 cash_taxes=cash_taxes,
                 carryforward=carryforward,
                 change_in_working_capital=change_in_working_capital,
-                cost_to_achieve=achieve,
                 net_income_to_common=to_common if basis.ahead_of_common else None,
             )
         )
@@ -2040,14 +2014,6 @@ def _roll_forward_notes(
         "the two are comparable. No fade and no buyback: the only capital action "
         "modelled after close is the debt sweep."
     ]
-    beyond = syn.cost_to_achieve_years - pa.projection_years
-    if syn.cost_to_achieve and beyond > 0:
-        notes.append(
-            f"The cost to achieve is spread over {syn.cost_to_achieve_years} years and "
-            f"the roll-forward runs {pa.projection_years}, so "
-            f"{syn.cost_to_achieve * beyond / syn.cost_to_achieve_years:,.0f}mm of it "
-            "falls after the horizon and is not charged here."
-        )
     if basis.nwc_pct is None:
         notes.append(
             "Working capital does not move in the sweep, because "
@@ -2132,7 +2098,6 @@ def build_purchase_accounting(
         _crossover_check(
             accretion_by_year, years, basis, opening, assumptions, tax_rate
         ),
-        _payback_check(years, m.synergies),
         _tax_benefit_check(years),
         _leverage_check(
             (acq_fin, acq_bridge),
@@ -2257,9 +2222,6 @@ def _what_moved(
         f"{pa.intangible_life_years}": (
             first.intangible_amortisation - then.intangible_amortisation
         ),
-        "the cost to achieve the synergies running off": (
-            first.cost_to_achieve - then.cost_to_achieve
-        ),
         "synergies reaching their run rate": (
             (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
             * (1.0 - syn.phase_in_year_one)
@@ -2319,37 +2281,6 @@ def _crossover_check(
     )
 
 
-def _payback_check(years: list[ProFormaYear], syn: SynergyAssumptions) -> str | None:
-    """Whether the synergies credited have paid for the cost of reaching them.
-
-    Paid back once they cover the whole cost, not just the part spent so far, so
-    a cost spread past the horizon is not paid back early.
-    """
-    if not syn.cost_to_achieve:
-        return None
-    line = f"The {syn.cost_to_achieve:,.0f}mm cost to achieve "
-    run_rate = syn.pretax_cost_synergies + syn.pretax_revenue_synergies
-    if not run_rate:
-        return line + "is spent with no synergies configured to pay it back."
-    credited = 0.0
-    paid_back = None
-    for y in years:
-        credited += run_rate * (syn.phase_in_year_one if y.year == 1 else 1.0)
-        if paid_back is None and credited >= syn.cost_to_achieve:
-            paid_back = y.year
-    line += (
-        f"is {syn.cost_to_achieve / run_rate:.1f} times a year of run-rate synergies, "
-        f"spent over {counted(syn.cost_to_achieve_years, 'year')}. The synergies "
-        "credited have "
-    )
-    if paid_back is not None:
-        return line + f"paid it back by year {paid_back}."
-    return line + (
-        f"not paid it back inside the {len(years):,}-year horizon: "
-        f"{syn.cost_to_achieve - credited:,.0f}mm of it is still ahead of them."
-    )
-
-
 def _tax_benefit_check(years: list[ProFormaYear]) -> str | None:
     """The tax benefit EPS books on a loss, which is not cash."""
     losing = [y for y in years if y.taxes < 0]
@@ -2400,14 +2331,10 @@ def _leverage_check(
     at_horizon = at_close - sum(y.cash_flow for y in years)
 
     # The earnings the lease convention allows, the same rule the headline check
-    # follows, and named without its footnote. The cost to achieve is added back,
-    # as a credit agreement adds back one-time integration cost: a year depressed
-    # by it is not the earnings the debt is serviced from.
+    # follows, and named without its footnote.
     rent, label, gap = _leverage_basis(acq, tgt)
     label = label.split(" (")[0]
-    earnings = [y.ebitda + y.cost_to_achieve + rent for y in (first, last)]
-    if first.cost_to_achieve or last.cost_to_achieve:
-        label += " before the cost to achieve"
+    earnings = [y.ebitda + rent for y in (first, last)]
     # Net debt is quoted on earnings, and net cash needs none.
     divisors = [e for n, e in zip((at_close, at_horizon), earnings) if n >= 0]
     if divisors and gap is not None:
