@@ -128,7 +128,7 @@ SNM_EXPENSE = [
 # The contract: names, order, groups
 # --------------------------------------------------------------------------- #
 
-# The ablation study reports by group, so the grouping is part of the contract
+# A row's missing shares are kept by group, so the grouping is part of the contract
 # and not a comment. Insertion order here defines column order everywhere.
 FEATURE_GROUPS: dict[str, tuple[str, ...]] = {
     "scale": (

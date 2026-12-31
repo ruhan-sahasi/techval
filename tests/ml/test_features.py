@@ -139,7 +139,7 @@ def test_feature_names_are_the_flattened_groups_in_order():
 def test_every_feature_belongs_to_exactly_one_group():
     for group, names in FEATURE_GROUPS.items():
         for name in names:
-            # The name carries its group, so an ablation table read on its own
+            # The name carries its group, so a table read on its own
             # still says which block a feature came from.
             assert name.startswith(group + "_")
 

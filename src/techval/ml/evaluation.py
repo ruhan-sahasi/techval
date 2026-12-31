@@ -22,8 +22,7 @@ a test group is very nearly the test answer.
 know what naming the most popular companies for every query scores, or what a
 random ordering does. Where the caller supplies no baseline this module
 computes the obvious one and names it in ``baseline_name``: the expected value
-of a random ordering for a ranking, and the training mean for the ablation's
-regression scores.
+of a random ordering.
 
 **Ranking is the flagship use.** The peer model proposes a comparable company
 set, and it is scored on the disclosed peer group with NDCG and precision at k.
@@ -46,7 +45,7 @@ Rendering belongs in the command line layer. Everything here returns an
 
 from __future__ import annotations
 
-from collections.abc import Callable, Mapping, Sequence
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Any
@@ -56,7 +55,7 @@ import pandas as pd
 
 from ..errors import ConfigError, NotMeaningfulError
 from ..prose import with_article
-from .protocol import EvalResult, PairedDelta, spearman
+from .protocol import EvalResult, PairedDelta
 
 # Mirrors assumptions.ml.walk_forward_folds. A caller holding an Assumptions
 # object should pass its value; either way the number actually used is written
@@ -76,9 +75,6 @@ MIN_QUERIES = 5
 # reportable but thin, and the note says so rather than the reader assuming
 # otherwise.
 THIN_QUERIES = 20
-
-_REGRESSION_METRICS = {"mae": False, "rmse": False, "spearman": True}
-
 
 @dataclass
 class Fold:
@@ -460,174 +456,6 @@ def precision_recall_at_k(
     return float(hits / len(top)), float(hits / len(relevant))
 
 
-def ablation(
-    fit_predict: Callable[[pd.DataFrame, np.ndarray, pd.DataFrame], Sequence[float]],
-    features: Mapping[str, Sequence[str]] | Sequence[str],
-    X: pd.DataFrame,
-    y: Sequence[float],
-    dates: Sequence[Any],
-    *,
-    folds: Sequence[Fold] | None = None,
-    n_folds: int = DEFAULT_FOLDS,
-    embargo_days: int = 0,
-    min_train: int | None = None,
-    metric: str = "mae",
-) -> pd.DataFrame:
-    """Refit without each feature group in turn, and report what its absence costs.
-
-    A model card listing fourteen features invites the reader to assume all
-    fourteen are earning their place. Usually two are, and one of those two is
-    size. This refits the same model on the same walk-forward folds with one
-    group of columns removed at a time and reports the damage: how much worse
-    the out-of-sample score gets without that group, signed so that positive
-    always means the group was doing work. A group with damage at or below zero
-    is not helping, and a group whose damage is smaller than the fold standard
-    deviation beside it has not been shown to help.
-
-    ``features`` is a mapping of group name to column names, because features
-    arrive in families and dropping one column of a text embedding measures
-    nothing. A plain list of column names is accepted and
-    treated as one group per column.
-
-    ``fit_predict`` is called as ``fit_predict(X_train, y_train, X_test)`` and
-    returns one prediction per test row. It is fitted separately inside every
-    fold, which is the point: refitting is what makes the drop attributable to
-    the feature rather than to a model that still carries the feature's
-    coefficient from a full-sample fit. Any seeding inside it is the caller's
-    responsibility and should come from assumptions.ml.random_seed.
-
-    Returns a frame whose first row is the full model and whose remaining rows
-    are the groups sorted by damage, most load-bearing first. Columns: group,
-    n_columns, score, damage, fold_sd, n_test.
-    """
-    if not isinstance(X, pd.DataFrame):
-        raise ConfigError("X must be a pandas DataFrame whose columns are the features")
-    target = _as_floats(y, "y")
-    if len(X) != target.size:
-        raise ConfigError(f"X has {len(X):,} rows against {target.size:,} outcomes")
-    if metric not in _REGRESSION_METRICS:
-        raise ConfigError(
-            f"unknown regression metric {metric!r}: one of {sorted(_REGRESSION_METRICS)}"
-        )
-    d = _as_dates(dates)
-    if d.size != target.size:
-        raise ConfigError(
-            f"dates has {d.size:,} entries against {target.size:,} outcomes"
-        )
-
-    groups = _feature_groups(features)
-    known = set(X.columns)
-    for name, columns in groups.items():
-        unknown = [c for c in columns if c not in known]
-        if unknown:
-            raise ConfigError(
-                f"feature group {name!r} names columns absent from X: {unknown}"
-            )
-    used = sorted({c for columns in groups.values() for c in columns})
-    if not used:
-        raise ConfigError("no feature columns were named, so there is nothing to ablate")
-
-    if folds is None:
-        folds = walk_forward_folds(
-            d, n_folds, min_train=min_train, embargo_days=embargo_days
-        )
-    slices = _fold_slices(d, folds)
-    higher = _REGRESSION_METRICS[metric]
-
-    def run(columns: list[str]) -> tuple[float, float, int]:
-        if not columns:
-            raise ConfigError(
-                "dropping this group leaves no features at all, so there is no model "
-                "left to refit"
-            )
-        preds = np.full(target.size, np.nan)
-        fold_scores = []
-        for fold, test in slices:
-            train = _train_index(d, fold)
-            if train.size == 0:
-                raise ConfigError(
-                    f"fold {fold.index} has no training rows under a "
-                    f"{fold.embargo_days}-day embargo"
-                )
-            out = np.asarray(
-                fit_predict(X.iloc[train][columns], target[train], X.iloc[test][columns]),
-                dtype=float,
-            )
-            if out.size != test.size:
-                raise ConfigError(
-                    f"fit_predict returned {out.size:,} predictions for {test.size:,} "
-                    f"test rows in fold {fold.index}"
-                )
-            preds[test] = out
-            fold_scores.append(_regression_score(metric, target[test], out))
-        idx = np.concatenate([test for _, test in slices])
-        pooled = _regression_score(metric, target[idx], preds[idx])
-        sd = float(np.std(fold_scores, ddof=1)) if len(fold_scores) > 1 else float("nan")
-        return pooled, sd, int(idx.size)
-
-    full_score, full_sd, n_test = run(used)
-    rows = [
-        {
-            "group": "all features",
-            "n_columns": len(used),
-            "score": full_score,
-            "damage": 0.0,
-            "fold_sd": full_sd,
-            "n_test": n_test,
-        }
-    ]
-    for name, columns in groups.items():
-        remaining = [c for c in used if c not in set(columns)]
-        score, sd, n = run(remaining)
-        damage = (full_score - score) if higher else (score - full_score)
-        rows.append(
-            {
-                "group": f"without {name}",
-                "n_columns": len(remaining),
-                "score": score,
-                "damage": damage,
-                "fold_sd": sd,
-                "n_test": n,
-            }
-        )
-
-    frame = pd.DataFrame(rows)
-    ordered = pd.concat(
-        [frame.iloc[[0]], frame.iloc[1:].sort_values("damage", ascending=False)],
-        ignore_index=True,
-    )
-    return ordered
-
-
-def _feature_groups(
-    features: Mapping[str, Sequence[str]] | Sequence[str]
-) -> dict[str, list[str]]:
-    """One group per column where the caller passed a plain list of column names."""
-    if isinstance(features, Mapping):
-        return {str(name): list(columns) for name, columns in features.items()}
-    return {str(column): [column] for column in features}
-
-
-def _regression_score(metric: str, y: np.ndarray, p: np.ndarray) -> float:
-    ok = np.isfinite(y) & np.isfinite(p)
-    if not ok.all():
-        raise ConfigError(
-            f"{int((~ok).sum()):,} of {y.size:,} rows carry a missing or infinite "
-            "value. Drop them with a stated reason rather than scoring around them"
-        )
-    if metric == "mae":
-        return float(np.mean(np.abs(y - p)))
-    if metric == "rmse":
-        return float(np.sqrt(np.mean((y - p) ** 2)))
-    value = spearman(y, p)
-    if value is None:
-        raise NotMeaningfulError(
-            f"a rank correlation is undefined on {y.size:,} rows where one side has no "
-            "variation: a constant prediction cannot be rank correlated with anything"
-        )
-    return value
-
-
 def _expected_random_ndcg(
     relevance: Mapping[Any, float], ranking: Sequence[Any], k: int
 ) -> float:
@@ -654,30 +482,6 @@ def _expected_random_ndcg(
     return float(expected_dcg / idcg)
 
 
-def _fold_slices(d: np.ndarray, folds: Sequence[Fold]) -> list[tuple[Fold, np.ndarray]]:
-    if not folds:
-        raise ConfigError("no folds were supplied")
-    out = []
-    for fold in folds:
-        idx = _test_index(d, fold)
-        if idx.size == 0:
-            raise ConfigError(
-                f"fold {fold.index} tests {fold.test_start} to {fold.test_end}, where "
-                "the supplied dates hold no observations"
-            )
-        out.append((fold, idx))
-    return out
-
-
-def _test_index(d: np.ndarray, fold: Fold) -> np.ndarray:
-    return np.flatnonzero((d >= fold.test_start) & (d <= fold.test_end))
-
-
-def _train_index(d: np.ndarray, fold: Fold) -> np.ndarray:
-    """Every observation strictly before the cut, which is the test start less embargo."""
-    return np.flatnonzero(d < fold.test_start - timedelta(days=fold.embargo_days))
-
-
 def _as_dates(values: Sequence[Any]) -> np.ndarray:
     out = []
     for value in values:
@@ -696,16 +500,6 @@ def _as_dates(values: Sequence[Any]) -> np.ndarray:
     if not out:
         raise ConfigError("no observation dates were supplied")
     return np.array(out, dtype=object)
-
-
-def _as_floats(values: Sequence[Any], name: str) -> np.ndarray:
-    try:
-        out = np.asarray(values, dtype=float).ravel()
-    except (TypeError, ValueError) as exc:
-        raise ConfigError(f"{name} must be numeric: {exc}") from exc
-    if out.size == 0:
-        raise ConfigError(f"{name} is empty")
-    return out
 
 
 def _sample_names(items: Sequence[Any], limit: int = 5) -> str:

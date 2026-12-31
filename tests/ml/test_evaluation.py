@@ -12,8 +12,7 @@ embargo, worse than a constant with it. That is what an unembargoed backtest
 buys you, and it is why the number in a pitch book has to say which one it was.
 
 Everything else here checks that a figure is refused rather than guessed. NDCG
-is checked against the arithmetic written out in its own docstring, and
-ablation against features whose true contributions are known by construction.
+is checked against the arithmetic written out in its own docstring.
 
 No test in this file touches the network or reads a fixture. Every panel is
 generated from a seeded numpy Generator, so the numbers are the same on every
@@ -25,13 +24,11 @@ from __future__ import annotations
 from datetime import date, timedelta
 
 import numpy as np
-import pandas as pd
 import pytest
 
 from techval.errors import ConfigError, NotMeaningfulError
 from techval.ml.evaluation import (
     Fold,
-    ablation,
     evaluate_ranking,
     ndcg_at_k,
     precision_recall_at_k,
@@ -563,107 +560,3 @@ def test_a_result_cached_before_fold_unit_existed_still_answers():
     assert revived.fold_unit == "fold"
     assert revived.paired is None
     assert "Fold standard deviation" in revived.verdict()
-
-
-# --------------------------------------------------------------------ablation
-
-
-def ols(X_train: pd.DataFrame, y_train: np.ndarray, X_test: pd.DataFrame):
-    """Least squares with an intercept, refitted inside every fold."""
-    A = np.column_stack([np.ones(len(X_train)), X_train.to_numpy(dtype=float)])
-    beta, *_ = np.linalg.lstsq(A, np.asarray(y_train, dtype=float), rcond=None)
-    B = np.column_stack([np.ones(len(X_test)), X_test.to_numpy(dtype=float)])
-    return B @ beta
-
-
-def feature_panel(seed: int = 31, n_months: int = 60, tickers: int = 4):
-    """A panel where the truth is known: size carries the model and noise does not."""
-    rng = np.random.default_rng(seed)
-    timeline = month_starts(n_months)
-    dates = [d for d in timeline for _ in range(tickers)]
-    n = len(dates)
-    X = pd.DataFrame(
-        {
-            "log_size": rng.normal(size=n),
-            "ntm_growth": rng.normal(size=n),
-            "noise_a": rng.normal(size=n),
-            "noise_b": rng.normal(size=n),
-        }
-    )
-    y = 3.0 * X["log_size"] + 1.0 * X["ntm_growth"] + rng.normal(scale=0.5, size=n)
-    return dates, X, y.to_numpy()
-
-
-def test_ablation_ranks_the_features_that_are_doing_the_work():
-    dates, X, y = feature_panel()
-    groups = {
-        "size": ["log_size"],
-        "growth": ["ntm_growth"],
-        "noise": ["noise_a", "noise_b"],
-    }
-    table = ablation(ols, groups, X, y, dates, n_folds=4, min_train=80, embargo_days=365)
-
-    assert list(table.columns) == [
-        "group",
-        "n_columns",
-        "score",
-        "damage",
-        "fold_sd",
-        "n_test",
-    ]
-    assert table.iloc[0]["group"] == "all features"
-    assert table.iloc[0]["damage"] == 0.0
-    assert table.iloc[0]["n_columns"] == 4
-
-    damage = dict(zip(table["group"], table["damage"]))
-    assert damage["without size"] > damage["without growth"] > damage["without noise"]
-    assert damage["without size"] > 1.0
-    assert damage["without growth"] > 0.2
-    # Two pure noise columns are not load bearing, whatever the card implies.
-    assert abs(damage["without noise"]) < 0.1
-
-    ordered = table.iloc[1:]["damage"].tolist()
-    assert ordered == sorted(ordered, reverse=True)
-    assert (table["n_test"] == table.iloc[0]["n_test"]).all()
-
-
-def test_ablation_is_scored_on_embargoed_folds_like_everything_else():
-    """The drop has to be measured out of sample or it measures fit, not value."""
-    dates, X, y = feature_panel()
-    folds = walk_forward_folds(dates, 4, min_train=80, embargo_days=365)
-    table = ablation(ols, {"size": ["log_size"], "rest": ["ntm_growth", "noise_a", "noise_b"]},
-                     X, y, dates, folds=folds)
-
-    scored = sum(
-        1
-        for d in dates
-        if any(f.test_start <= d <= f.test_end for f in folds)
-    )
-    assert int(table.iloc[0]["n_test"]) == scored
-    assert table.iloc[0]["fold_sd"] > 0
-
-
-def test_ablation_refuses_a_group_it_cannot_drop():
-    dates, X, y = feature_panel()
-
-    with pytest.raises(ConfigError, match="columns absent from X"):
-        ablation(ols, {"ghost": ["not_a_column"]}, X, y, dates, n_folds=4, min_train=80)
-    with pytest.raises(ConfigError, match="no model"):
-        # Dropping the only group leaves nothing to refit.
-        ablation(ols, {"everything": list(X.columns)}, X, y, dates, n_folds=4, min_train=80)
-    with pytest.raises(ConfigError, match="rows against"):
-        ablation(ols, ["log_size", "ntm_growth"], X, y[:-1], dates[:-1], n_folds=4, min_train=80)
-
-
-def test_ablation_accepts_a_plain_list_as_one_group_per_column():
-    dates, X, y = feature_panel()
-    table = ablation(
-        ols, ["log_size", "ntm_growth", "noise_a"], X, y, dates, n_folds=4, min_train=80
-    )
-    assert set(table["group"]) == {
-        "all features",
-        "without log_size",
-        "without ntm_growth",
-        "without noise_a",
-    }
-    assert table.iloc[1]["group"] == "without log_size"

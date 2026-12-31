@@ -1986,10 +1986,9 @@ the headline moves across training seeds.
 ### 11.2 The feature panel, and the three ways point in time is enforced
 
 Fifty features per company per date, all of them ratios, growth rates or explicit
-log-scale size terms, grouped so that an ablation can report by block: scale,
-growth, margin, efficiency, capital, returns, market and quality. **A model given
-raw revenue learns that large companies are large**, which is why nothing enters
-in levels except a log.
+log-scale size terms, grouped by block: scale, growth, margin, efficiency,
+capital, returns, market and quality. **A model given raw revenue learns that
+large companies are large**, which is why nothing enters in levels except a log.
 
 The column list is a contract between the arithmetic and the declaration: what
 was computed is compared against it, and the builder raises rather than
@@ -2364,56 +2363,24 @@ three training pairs away and changed the labels of four scored proxies, and the
 published headline went from 0.5409 to 0.5245 with it. Read the headline as about
 0.53, and the lift over the prior, 0.30 to 0.32 on every seed, as the result.
 
-The ablation asks which tower carries the signal, refitting the encoder with
-each tower removed in turn over 12,618 pair observations and scoring the rank
-correlation of pair similarity against a 0/1 relevance:
-
-| Configuration | Score | Damage | Fold sd |
-|---|---:|---:|---:|
-| Both towers | 0.4201 | 0.0000 | 0.0819 |
-| Without text, fundamentals only | 0.3493 | **+0.0709** | 0.0660 |
-| Without fundamentals, text only | 0.3909 | **+0.0293** | 0.0830 |
-
-Removing the text tower costs 0.0709 against a fold standard deviation of
-0.0660, so **the text tower clears its own noise bar, by 0.0049**. Removing the
-fundamentals tower costs 0.0293 against 0.0830, inside
-the noise, so **the fundamentals tower is not shown to help**: its point
-estimate is positive and nothing more can be claimed for it. The bar itself is
-the weaker of the two available: each damage is set against the fold standard
-deviation of the ablated configuration's own score, which includes the
-fold-to-fold variation the full model shares, and the damage taken fold by fold
-on paired scores would be the stronger test. `evaluation.ablation` does not
-return per-fold scores, so that test is not run here. The fold cut
-matters enough to state: this table cuts folds on disclosed pairs, the
-ablation's default. On the headline evaluation's own folds the damages come
-out 0.0623 and 0.0391 instead, and there the text tower falls short of its fold
-standard deviation, 0.0645, by 0.0022. Removing text costs more than removing
-fundamentals on both cuts, so the text tower carries more of the ranking either
-way; whether it clears its own noise bar depends on the cut, and that is the
-honest size of the claim.
-
-A compensation peer group is chosen for what a company does and for the
-executive labour market it competes in, not for its financial profile, and that
-is one reason the fundamentals tower underperforms. The other is the panel
-itself, which is built with **no market feed at all**, so 14 of the 50 features
-are missing everywhere. Twelve of the fourteen are market-named: market
-capitalisation and enterprise value, the net debt and cash ratios struck
-against market values, four momentum features, beta, realised volatility and
-the 52-week range position. The other two go missing by construction rather
-than by name: `capital_debt_to_capital`, whose denominator is total debt plus
-market capitalisation, and `capital_net_debt_to_ebitda`, whose net debt comes
-off the EV bridge and the bridge is only built once a price exists. The committed panel
-was recorded without a market source at all. The rationale it was recorded
-under, that the keyless quote endpoint only reaches back three years, turned
-out to be wrong when it was finally measured: the endpoint serves ten years for
-every symbol tested, so the 2021 panel dates could have carried prices.
-As committed, they do not. **This is the largest single limitation in the
-model** and it is very likely part of why the fundamentals tower is not shown
-to help; re-recording the panel with the feed and re-running the ablation is
-the obvious next experiment, and until someone does, the tower is being judged
-on a degraded input. The size gate and the size-and-growth
-baseline fall back to log total assets, which is a different quantity, and the
-code says so.
+A compensation peer group is chosen for what a company does and for the executive
+labour market it competes in, not for its financial profile. And the panel is
+built with **no market feed at all**, so 14 of the 50 features are missing
+everywhere. Twelve of the fourteen are market-named: market capitalisation and
+enterprise value, the net debt and cash ratios struck against market values, four
+momentum features, beta, realised volatility and the 52-week range position. The
+other two go missing by construction rather than by name:
+`capital_debt_to_capital`, whose denominator is total debt plus market
+capitalisation, and `capital_net_debt_to_ebitda`, whose net debt comes off the EV
+bridge and the bridge is only built once a price exists. The committed panel was
+recorded without a market source at all. The rationale it was recorded under, that
+the keyless quote endpoint only reaches back three years, turned out to be wrong
+when it was finally measured: the endpoint serves ten years for every symbol
+tested, so the 2021 panel dates could have carried prices. As committed, they do
+not. **This is the largest single limitation in the model**: the fundamentals
+tower works from a degraded input, and re-recording the panel with the feed is the
+obvious next experiment. The size gate and the size-and-growth baseline fall back
+to log total assets, which is a different quantity, and the code says so.
 
 A few calls could have gone the other way, and the losing side of each is
 stated.

@@ -38,7 +38,6 @@ from techval.ml.encoder import (
     TwoTowerEncoder,
     _batches,
     _fit_space,
-    ablate_towers,
     build_dataset,
     cache_path,
     evaluate_peer_encoder,
@@ -1003,59 +1002,8 @@ def test_folds_train_strictly_before_the_window_they_test(evaluated):
 
 
 # --------------------------------------------------------------------------- #
-# Ablation and survivorship
+# Survivorship
 # --------------------------------------------------------------------------- #
-
-
-def test_the_ablation_reports_the_full_model_and_one_row_per_tower(synthetic, evaluated):
-    frame = ablate_towers(
-        synthetic,
-        Assumptions(),
-        folds=evaluated.folds,
-        dim=12,
-        hidden=(16,),
-        text_dim=16,
-        epochs=6,
-        patience=6,
-        negatives_per_pair=3,
-    )
-    assert list(frame["group"])[0] == "all features"
-    assert set(frame["group"]) == {"all features", "without fundamentals", "without text"}
-    assert frame["n_test"].min() > 0
-    # Damage is signed so positive means the tower was doing work.
-    assert frame.loc[frame["group"] == "all features", "damage"].iloc[0] == 0.0
-
-
-def test_the_ablation_cuts_its_own_folds_deep_enough_to_fit_on_real_proxies(
-    real_dataset,
-):
-    """The default fold path, which is the one no test used to take.
-
-    ``ablate_towers`` cut its folds on the rows of its own pair frame, where
-    five sampled negatives ride along with every disclosed pair, and asked
-    ``walk_forward_folds`` for its generic floor of thirty observations. Thirty
-    rows is five disclosed pairs. On the committed proxies that gave fold 0 a
-    training window of 46 rows holding 9 disclosed pairs, ``_train_encoder``
-    refused it as too narrow for in-batch negatives, and the refusal killed the
-    whole ablation rather than one fold: at two, three and five folds alike,
-    because proxies arrive in a season and the first season in the window is one
-    filer. The only test that existed passed ``folds=`` and never reached it.
-
-    The settings are small because the property under test is the fold cut, not
-    the score.
-    """
-    frame = ablate_towers(
-        real_dataset,
-        Assumptions(),
-        n_folds=2,
-        dim=12,
-        hidden=(16,),
-        text_dim=16,
-        epochs=4,
-        patience=2,
-    )
-    assert set(frame["group"]) == {"all features", "without fundamentals", "without text"}
-    assert frame["n_test"].min() > 0
 
 
 def test_survivorship_lists_the_named_peers_the_universe_never_held():
