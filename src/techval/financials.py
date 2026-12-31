@@ -661,6 +661,71 @@ def _unsplit_debt(read: _Reader) -> float:
     return read.balance("total debt", tags.UNSPLIT_DEBT)
 
 
+def _unnamed(read: _Reader) -> tuple[float, list[bool]] | None:
+    """The long-term liabilities no line but debt accounts for, and which lines do.
+
+    None where the filer gives no total for its long-term liabilities.
+    """
+    owed = read.filed(tags.NONCURRENT_LIABILITIES)
+    if owed is None:
+        whole = read.filed(tags.LIABILITIES)
+        due = read.filed(tags.CURRENT_LIABILITIES)
+        if whole is None or due is None:
+            return None
+        owed = whole - due
+    lines = [
+        read.filed(names)
+        for names in (
+            *tags.NONCURRENT_LIABILITY_LINES_OR_PARTS,
+            tags.CONVERTIBLE_NONCURRENT,
+            tags.OWED_TO_AFFILIATES,
+        )
+    ]
+    return owed - sum(line or 0.0 for line in lines), [bool(line) for line in lines]
+
+
+def _carried_debt(read: _Reader) -> float:
+    """Long-term debt at a quarter that leaves it out, from the year end, or zero.
+
+    T-Mobile's 10-Qs file it under an axis the API does not return. What it owed at
+    the year end is moved by the change in the long-term liabilities that have no
+    name, which are its debt and a few small lines: 81,147mm less 2,714mm at June
+    2026, where the balance sheet has 78,504mm. A line that comes or goes would move
+    them as well, so nothing is carried unless both sheets have the same ones, nor
+    where the debt was not nearly all of what had no name.
+    """
+    ends = [
+        f.end
+        for tag in tags.DEBT_STRICTLY_NONCURRENT
+        for f in read.facts.facts(tag)
+        if f.is_instant and f.val and f.end < read.as_of
+    ]
+    if not ends or (read.as_of - max(ends)).days > _DEBT_LOOKBACK_DAYS:
+        return 0.0
+    before = _Reader(read.facts, max(ends))
+    then, now = _unnamed(before), _unnamed(read)
+    if then is None or now is None or then[1] != now[1]:
+        return 0.0
+    owed = before.balance("long-term debt", tags.DEBT_STRICTLY_NONCURRENT)
+    if owed < 0.9 * then[0]:
+        return 0.0
+    carried = owed + now[0] - then[0]
+    if carried < _MATERIAL_DEBT:
+        return 0.0
+    read.provenance["long-term debt"] = replace(
+        before.provenance["long-term debt"],
+        method="derived: the last balance filed, moved by the liabilities with no name",
+    )
+    read.warnings.append(
+        f"The long-term debt at {read.as_of} is worked out, because the filing gives "
+        f"no figure the API returns. It was {owed:,.1f}mm at {before.as_of}, and the "
+        "long-term liabilities under no name have changed by "
+        f"{now[0] - then[0]:,.1f}mm since, which leaves {carried:,.1f}mm. Check it "
+        "against the balance sheet."
+    )
+    return carried
+
+
 def _straight_debt(read: _Reader) -> _DebtLadder:
     """Borrowings, from the balance-sheet split, or a combined tag if that is all.
 
@@ -754,6 +819,8 @@ def _straight_debt(read: _Reader) -> _DebtLadder:
             return _DebtLadder(
                 unsplit, current + beside, combined_tag=read.tag("total debt")
             )
+    if not read.tag("long-term debt"):
+        noncurrent = _carried_debt(read)
     return _DebtLadder(
         noncurrent + current + beside,
         current + beside,
@@ -2049,6 +2116,7 @@ def _debt_control(
     API does not return, so the newest undimensioned value is the 81,147mm of the
     December 10-K and the ladder sees nothing at the balance-sheet date. Read as
     zero it looks like a carrier that repaid eighty billion dollars in a quarter.
+    ``_carried_debt`` works it out from the liabilities where they allow it.
     A company can genuinely repay, so the refusal names the figure and its date
     and asks the reader to decide rather than deciding for them.
 

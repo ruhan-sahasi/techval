@@ -752,12 +752,20 @@ liabilities, and at none of the 41 before, when its credit line had a name of it
 Its 10-Ks for 2020 and 2021 left the credit line without a tag, so a run dated between
 either of them and the next 10-Q is still refused.
 
+T-Mobile's 10-Qs file its long-term debt under a dimension the `companyfacts` API
+does not return (§2.6), and only its 10-Ks give a figure. Between them the debt is
+worked out: what it was at the year end, moved by the change in the long-term
+liabilities no line has a name for. That is 78,433mm at 30 June 2026, where the
+balance sheet has 78,504mm. Both sheets must have the same lines, and the debt must
+have been nine tenths of what had no name, or a pension that stayed would be read as
+debt that did. Tried on quarters that do file the figure, with it held back, it comes
+within 2% at 1,195 of 1,336. A warning gives the figure and how it was reached.
+
 A resolved debt figure is then tested against every debt-bearing concept the
 filer reports, live or one reporting cycle stale, and where the ladder falls
 materially short the run refuses. Digital Realty's earlier dates do, and so does
 Cablevision at the end of 2009, with 4,939mm of bank loans beside the 204mm the ladders
-read. So does T-Mobile, which tags its long-term debt under a dimension the
-`companyfacts` API does not return (§2.6). Each stops rather than print a fragment.
+read. Each stops rather than print a fragment.
 
 What that is worth across the committed census: 82 filers report a material
 long-term debt line or a debt total, and the ladders reach 81 of them. Counting

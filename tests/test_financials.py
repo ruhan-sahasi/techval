@@ -1911,6 +1911,60 @@ def test_long_term_debt_that_may_be_on_its_own_line_is_named():
     assert "LongTermLoansFromBank 1,958.2mm and SecuredLongTermDebt 774.7mm" in note
 
 
+# T-Mobile's long-term liabilities, whose debt its 10-Qs file under an axis the API does
+# not return. The balance sheet of June 2026 has 78,504mm of it.
+CARRIED = {
+    "LongTermDebtNoncurrent": (81_147, None),
+    "LiabilitiesNoncurrent": (135_534, 133_734),
+    "DeferredIncomeTaxLiabilitiesNet": (19_583, 21_225),
+    "OperatingLeaseLiabilityNoncurrent": (26_371, 25_438),
+    "FinanceLeaseLiabilityNoncurrent": (1_107, 1_121),
+    "OtherLiabilitiesNoncurrent": (3_794, 3_985),
+    "ShortTermBorrowings": (None, 6_117),
+}
+
+
+def _statements_after_a_year_end(sheets: dict) -> Financials:
+    dates = ("2025-12-31", "2026-06-30")
+    rows = {
+        tag: [(end, mm * 1e6) for end, mm in zip(dates, amounts) if mm is not None]
+        for tag, amounts in sheets.items()
+    }
+    return build_financials("TEST", facts=_facts_with_debt(rows))
+
+
+def test_debt_a_quarter_leaves_out_is_carried_from_the_year_end():
+    """The liabilities under no name fell by 2,714mm, and the debt by 71mm less."""
+    fin = _statements_after_a_year_end(CARRIED)
+    assert fin.straight_debt == pytest.approx(78_433 + 6_117)
+    assert fin.straight_debt - 6_117 == pytest.approx(78_504, rel=0.001)
+    assert fin.current_financing == pytest.approx(6_117)
+    (note,) = [w for w in fin.warnings if "worked out" in w]
+    assert "81,147.0mm at 2025-12-31" in note and "78,433.0mm" in note
+
+
+def test_debt_is_not_carried_across_a_change_in_the_other_lines():
+    """A line that comes or goes moves what is left without any debt having moved."""
+    sheets = {**CARRIED, "OtherLiabilitiesNoncurrent": (3_794, None)}
+    with pytest.raises(StaleDataError, match="straight debt"):
+        _statements_after_a_year_end(sheets)
+
+
+def test_debt_is_not_carried_where_much_else_has_no_name():
+    """The New York Times repaid its 246mm at the end of 2019. A quarter of what had no
+    name was pensions, which had not gone anywhere, and 227mm was carried.
+    """
+    sheets = {
+        "LongTermDebtNoncurrent": (246.0, None),
+        "LiabilitiesNoncurrent": (497.413, 477.580),
+        "OtherLiabilitiesNoncurrent": (126.450, 126.237),
+        "OperatingLeaseLiabilityNoncurrent": (56.156, 55.136),
+        "ShortTermBorrowings": (246.208, 0.0),
+    }
+    with pytest.raises(StaleDataError, match="straight debt"):
+        _statements_after_a_year_end(sheets)
+
+
 def test_what_is_owed_to_an_affiliate_is_named_beside_the_debt():
     """T-Mobile owed Deutsche Telekom 4,716mm at the end of 2020 and nothing said so. It
     gives a total for its long-term liabilities and none for all of them.
