@@ -273,7 +273,10 @@ left beside a separate line for the amortisation of acquired intangibles.
 `PaymentsToAcquireOtherProductiveAssets` is all of Verizon's capital spending and
 3mm beside 99mm at Synopsys. So each is used only where no other tag covers the
 year, even a year that is not the trailing one, and the provenance record says
-what it may leave out.
+what it may leave out. Veeva put its property and its software on one line in 2020,
+under `PaymentsForSoftware`. Where the two tags last cover one period, the merged line
+is at least the property in it, and at NetSuite, where it was a line of its own, it is
+a tenth.
 
 Some filers give the cost of revenue and strike no gross profit. Of the 88 in the
 cache whose latest statements have none, 20 do, Alphabet, Meta and Netflix among

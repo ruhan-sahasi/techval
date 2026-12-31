@@ -140,6 +140,7 @@
     "NotesAndLoansPayableCurrent",
     "OperatingLeaseExpense",
     "OtherLiabilitiesNoncurrent",
+    "PaymentsForSoftware",
     "PaymentsToDevelopRealEstateAssets",
     "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
     "SecurityDepositLiability",
@@ -1767,6 +1768,7 @@
    "OtherAccruedLiabilitiesCurrent",
    "OtherAssetsCurrent",
    "OtherLiabilitiesNoncurrent",
+   "PaymentsForSoftware",
    "PrepaidExpenseAndOtherAssetsCurrent",
    "ProfitLoss",
    "PropertyPlantAndEquipmentNet",
@@ -4915,6 +4917,9 @@
    "PaymentsToAcquirePropertyPlantAndEquipment",
    "PaymentsToDevelopRealEstateAssets"
   ],
+  "CAPEX_MERGED": [
+   "PaymentsForSoftware"
+  ],
   "CAPEX_OTHER": [
    "PaymentsToAcquireOtherProductiveAssets"
   ],
@@ -6459,6 +6464,12 @@
    "live_filers": 0,
    "newest_end": "2020-01-31",
    "newest_filer": "ADSK"
+  },
+  "PaymentsForSoftware": {
+   "filers": 6,
+   "live_filers": 4,
+   "newest_end": "2026-07-31",
+   "newest_filer": "OKTA"
   },
   "PaymentsToAcquireOtherProductiveAssets": {
    "filers": 8,

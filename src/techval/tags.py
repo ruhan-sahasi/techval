@@ -281,6 +281,10 @@ CAPEX = [
 # and Twilio, and a small one beside property and equipment everywhere else.
 CAPEX_OTHER = ["PaymentsToAcquireOtherProductiveAssets"]
 
+# And this only where it holds the property too, as Veeva's has since 2020. NetSuite's
+# was a line beside it. See ``financials._capital_expenditure``.
+CAPEX_MERGED = ["PaymentsForSoftware"]
+
 _CFO_TAGS = (
     "NetCashProvidedByUsedInOperatingActivities",
     "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",

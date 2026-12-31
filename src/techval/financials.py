@@ -1440,11 +1440,25 @@ def _depreciation(read: _Reader) -> float | None:
 
 
 def _capital_expenditure(read: _Reader) -> float | None:
+    """Capital spending, last of all from a software line that took property in.
+
+    Veeva filed 3.1mm of property for the year to January 2020 and then 4.3mm for the
+    two together, so in the last period filed under both, the line that holds the other
+    is the larger. NetSuite's software was 2.1mm beside 20.3mm of property.
+    """
+    last = tags.CAPEX_OTHER
+    merged, alone = (
+        {(f.end, f.start): f.val for f in read.facts.facts(tag) if not f.is_instant}
+        for tag in (tags.CAPEX_MERGED[0], tags.CAPEX[0])
+    )
+    both = merged.keys() & alone.keys()
+    if both and merged[max(both)] >= alone[max(both)]:
+        last = [*last, *tags.CAPEX_MERGED]
     return _or_last_resort(
         read,
         "capital expenditure",
         tags.CAPEX,
-        tags.CAPEX_OTHER,
+        last,
         "property and equipment",
     )
 

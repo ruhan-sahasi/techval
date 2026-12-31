@@ -3467,6 +3467,50 @@ def test_capital_spending_is_read_across_a_change_of_tag():
     )
 
 
+SOFTWARE_LINE = [
+    ("2025-02-01", "2025-07-31", 12.213e6),
+    ("2025-02-01", "2026-01-31", 29.131e6),
+    ("2026-02-01", "2026-07-31", 9.773e6),
+]
+
+
+def test_a_software_line_that_took_in_property_is_capital_spending():
+    """Veeva put the two on one line in 2020, under the tag of the second. For the year
+    before it had filed 3.1mm and 1.2mm, and it filed that year again as 4.3mm.
+    """
+    value, source = _capital_spending(
+        {
+            "PaymentsForSoftware": [
+                ("2019-02-01", "2020-01-31", 4.321e6),
+                *SOFTWARE_LINE,
+            ],
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2019-02-01", "2020-01-31", 3.113e6)
+            ],
+        },
+        date(2026, 7, 31),
+    )
+    assert value == pytest.approx(26.691)
+    assert source.tag == "PaymentsForSoftware"
+
+
+def test_a_software_line_beside_property_is_not_capital_spending():
+    """NetSuite's was 2.1mm in 2013, beside 20.3mm of property."""
+    value, _ = _capital_spending(
+        {
+            "PaymentsForSoftware": [
+                ("2013-01-01", "2013-12-31", 2.1e6),
+                ("2014-01-01", "2014-12-31", 2.6e6),
+            ],
+            "PaymentsToAcquirePropertyPlantAndEquipment": [
+                ("2013-01-01", "2013-12-31", 20.3e6)
+            ],
+        },
+        date(2014, 12, 31),
+    )
+    assert value is None
+
+
 def test_what_a_property_company_builds_is_its_capital_spending():
     """Digital Realty has had it under this tag since 2009, and none of the others."""
     value, source = _capital_spending(
