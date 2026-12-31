@@ -31,6 +31,7 @@ from techval.financials import (
     _gross_profit,
     _interest_expense,
     _latest_basic_shares,
+    _operating_lease_cost,
     _net_income_to_common,
     _pretax_income,
     _run_controls,
@@ -1676,6 +1677,44 @@ def test_a_finance_lease_reported_only_as_a_total_is_not_read_as_zero():
 def test_debt_is_read_under_each_name_filers_have_given_it(balances, debt):
     """Qualcomm's was read as none at all, and Analog Devices' without the part due."""
     assert _statements_with_debt(balances).straight_debt == pytest.approx(debt)
+
+
+# The fiscal year's cost and the rent paid in it, in millions, as filed.
+LEASE_COSTS = {
+    "KLA to June 2026": ("OperatingLeaseExpense", 61.4, 56.6, 61.4),
+    "Time Warner in 2017": ("LeaseAndRentalExpense", 340.0, None, 340.0),
+    "Digital Realty in 2025, what its buildings cost to run": (
+        "OperatingLeaseExpense",
+        2_507.0,
+        158.7,
+        None,
+    ),
+}
+
+
+@pytest.mark.parametrize("case", LEASE_COSTS)
+def test_lease_cost_is_read_under_its_other_names(case):
+    tag, cost, paid, read_as = LEASE_COSTS[case]
+    filed = {tag: [("2025-07-01", "2026-06-30", cost * 1e6)]}
+    if paid:
+        filed["OperatingLeasePayments"] = [("2025-07-01", "2026-06-30", paid * 1e6)]
+    read = _reader(filed, date(2026, 6, 30))
+    assert _operating_lease_cost(read) == (read_as and pytest.approx(read_as))
+    assert read.tag("operating lease cost") == (tag if read_as else None)
+
+
+def test_the_usual_lease_cost_comes_before_a_part_of_it():
+    """Juniper's year of the whole cost, and a trailing year of a part of it."""
+    filed = {
+        "OperatingLeaseCost": [("2024-01-01", "2024-12-31", 50.9e6)],
+        "OperatingLeaseExpense": [
+            ("2024-01-01", "2024-03-31", 10.8e6),
+            ("2024-01-01", "2024-12-31", 43.1e6),
+            ("2025-01-01", "2025-03-31", 11.5e6),
+        ],
+    }
+    read = _reader(filed, date(2025, 3, 31))
+    assert _operating_lease_cost(read) == pytest.approx(50.9)
 
 
 def test_none_of_one_kind_of_debt_is_not_none_of_the_others():

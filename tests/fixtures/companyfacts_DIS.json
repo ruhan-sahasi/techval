@@ -16649,6 +16649,25 @@
       }
      ]
     }
+   },
+   "OperatingLeaseExpense": {
+    "label": "Operating Lease, Expense",
+    "description": "Amount of operating lease expense. Excludes sublease income.",
+    "units": {
+     "USD": [
+      {
+       "start": "2022-10-02",
+       "end": "2023-09-30",
+       "val": 820000000,
+       "accn": "0001744489-23-000216",
+       "fy": 2023,
+       "fp": "FY",
+       "form": "10-K",
+       "filed": "2023-11-21",
+       "frame": "CY2023"
+      }
+     ]
+    }
    }
   }
  }

@@ -130,6 +130,7 @@
     "DueToAffiliateNoncurrent",
     "IncomeLossFromDiscontinuedOperationsNetOfTax",
     "IncomeLossFromDiscontinuedOperationsNetOfTaxAttributableToReportingEntity",
+    "LeaseAndRentalExpense",
     "LiabilitiesNoncurrent",
     "LiabilitiesOfDisposalGroupIncludingDiscontinuedOperation",
     "LiabilityForUncertainTaxPositionsNoncurrent",
@@ -137,6 +138,7 @@
     "LongTermLoansFromBank",
     "NetIncomeLossAvailableToCommonStockholdersDiluted",
     "NotesAndLoansPayableCurrent",
+    "OperatingLeaseExpense",
     "OtherLiabilitiesNoncurrent",
     "PaymentsToDevelopRealEstateAssets",
     "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
@@ -1473,6 +1475,7 @@
    "NetIncomeLossAvailableToCommonStockholdersDiluted",
    "OperatingExpenses",
    "OperatingIncomeLoss",
+   "OperatingLeaseExpense",
    "OperatingLeaseLiability",
    "PaymentsToDevelopRealEstateAssets",
    "PreferredStockLiquidationPreferenceValue",
@@ -5287,6 +5290,10 @@
    "OperatingLeaseCost",
    "OperatingLeasesRentExpenseNet"
   ],
+  "OPERATING_LEASE_COST_OTHER": [
+   "LeaseAndRentalExpense",
+   "OperatingLeaseExpense"
+  ],
   "OPERATING_LEASE_CURRENT": [
    "OperatingLeaseLiabilityCurrent"
   ],
@@ -6045,6 +6052,12 @@
    "newest_end": "2026-06-30",
    "newest_filer": "LYV"
   },
+  "LeaseAndRentalExpense": {
+   "filers": 70,
+   "live_filers": 0,
+   "newest_end": "2023-12-31",
+   "newest_filer": "NXPI"
+  },
   "LeaseCost": {
    "filers": 68,
    "live_filers": 21,
@@ -6344,6 +6357,12 @@
    "live_filers": 34,
    "newest_end": "2026-07-31",
    "newest_filer": "CRM"
+  },
+  "OperatingLeaseExpense": {
+   "filers": 28,
+   "live_filers": 3,
+   "newest_end": "2026-07-31",
+   "newest_filer": "VEEV"
   },
   "OperatingLeaseLiability": {
    "filers": 105,

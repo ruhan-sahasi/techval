@@ -767,6 +767,13 @@ OPERATING_LEASE_COST = [
     "LeaseCost",
 ]
 
+# Read only where nothing above covers the year. Beside one of those they can be a part
+# of it, as Juniper's 43.8mm is of 50.9mm. What Digital Realty has under the first is
+# not rent; see ``financials._operating_lease_cost``.
+LEASE_EXPENSE = "OperatingLeaseExpense"
+OPERATING_LEASE_COST_OTHER = [LEASE_EXPENSE, "LeaseAndRentalExpense"]
+LEASE_PAYMENTS = "OperatingLeasePayments"
+
 # Minority interest and preferred stock, each inside equity and then where the
 # holder can make the company buy the stake back. Those stand between equity and
 # the liabilities, outside both totals, under tags of their own: Disney's 10-K
@@ -893,6 +900,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "DueToAffiliateNoncurrent": (
         "T-Mobile's debt to Deutsche Telekom until 2023, which no other line of its "
         "balance sheet holds"
+    ),
+    "LeaseAndRentalExpense": (
+        "what 19 of the filers with no other lease cost called it before the 2019 "
+        "standard, Time Warner's 340mm in 2017 among them"
     ),
     "LongTermLoansFromBank": (
         "4,939mm of Cablevision's debt at the end of 2009, when its senior notes had "

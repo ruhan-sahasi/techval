@@ -816,6 +816,7 @@ earnings figures that pair with the chosen one are only reachable through
 `EVBridge.multiple_denominator()` for EBITDA and `EVBridge.ebit_denominator()`
 for EBIT. A mismatch cannot happen by accident. If
 leases are capitalised and the filer does not disclose operating lease cost,
+under any of five names,
 EBITDAR cannot be formed and the affected multiples are suppressed rather than
 shown on an inconsistent basis.
 

@@ -1797,6 +1797,29 @@ def _within_filed_dilution(read: _Reader, diluted: float) -> float:
     return rebuilt
 
 
+def _operating_lease_cost(read: _Reader) -> float | None:
+    """The cost of operating leases, under its usual names and then two others.
+
+    Digital Realty has what it costs to run its buildings under one of the others,
+    2,507mm in 2025, when it paid 158.7mm of rent. No other filer's is three times the
+    rent it paid.
+    """
+    concept = "operating lease cost"
+    cost = read.flow(concept, tags.OPERATING_LEASE_COST, required=False, annual_ok=True)
+    if cost is not None:
+        return cost
+    names = tags.OPERATING_LEASE_COST_OTHER
+    expense, paid = (
+        read.facts.resolve_ttm(
+            "rent", [tag], read.as_of, required=False, allow_annual_fallback=True
+        )[0]
+        for tag in (tags.LEASE_EXPENSE, tags.LEASE_PAYMENTS)
+    )
+    if expense and paid and expense > 3 * paid:
+        names = [tag for tag in names if tag != tags.LEASE_EXPENSE]
+    return read.flow(concept, names, required=False, annual_ok=True)
+
+
 def _latest_basic_shares(read: _Reader) -> float | None:
     """The basic average over the quarter ending at the balance sheet, in millions.
 
@@ -1979,12 +2002,7 @@ def build_financials(
         capitalised_interest=_capitalised_interest(
             read, owed.straight + owed.convertible + owed.finance_lease
         ),
-        operating_lease_cost=read.flow(
-            "operating lease cost",
-            tags.OPERATING_LEASE_COST,
-            required=False,
-            annual_ok=True,
-        ),
+        operating_lease_cost=_operating_lease_cost(read),
         capex=_capital_expenditure(read),
         cfo=read.flow("cash from operations", tags.CFO, required=False, annual_ok=True),
         diluted_shares=_diluted_shares(read),
