@@ -1786,19 +1786,11 @@ amortisation overstates cash generation by the tax on it, and with it how fast
 the acquisition debt is repaid.
 
 **Deferred revenue comes over whole.** An acquirer used to remeasure it at fair
-value, the cost of delivering the service plus a normal margin rather than the amount
-billed, and the difference was revenue the target would have recognised and the
-combined company never did. For a subscription business carrying a year of billings
-in it that was a visible hole in year one, and the reason software deals looked worse
-in the first year than the run rate said they should. ASU 2021-08 ended it for
-fiscal years beginning after 15 December 2022. The acquirer now measures contract
-liabilities under ASC 606, as if it had signed the contracts itself, which as a rule
-leaves the target's balance where it was. Nothing is written down by default. For a
-deal from before then, `merger.purchase_accounting.deferred_revenue_haircut` is the
-share of the balance lost, and it is charged against year-one revenue. It is shown as
-a memo rather than inside the allocation, because a full fair value exercise would add
-it to identifiable net assets and take the same amount back out of goodwill, which
-nets to nothing for EPS.
+value, and the difference was revenue the target would have recognised and the
+combined company never did. ASU 2021-08 ended that for fiscal years beginning after
+15 December 2022: the acquirer now measures contract liabilities under ASC 606, as
+if it had signed the contracts itself, which as a rule leaves the target's balance
+where it was. Nothing is written down.
 
 The balance is the current and the non-current part, or the one total a filer gives
 in place of both, as Meta does with 1,160mm at 30 June 2026. A part comes first where

@@ -158,18 +158,6 @@ class PurchaseAccountingAssumptions(_Base):
         ),
     )
     intangible_life_years: int = Field(7, ge=1, le=40)
-    deferred_revenue_haircut: float = Field(
-        0.0,
-        ge=0.0,
-        le=1.0,
-        description=(
-            "Write-down of acquired deferred revenue at close, taken out of year one. "
-            "None since ASU 2021-08: in fiscal years beginning after 15 December 2022 "
-            "the acquirer carries the target's balance over under ASC 606. A deal from "
-            "before then wrote it down to the cost of delivering the service plus a "
-            "margin, so for one of those set the share it lost."
-        ),
-    )
     projection_years: int = Field(3, ge=1, le=10)
     debt_repayment_pct_of_fcf: float = Field(
         0.50,

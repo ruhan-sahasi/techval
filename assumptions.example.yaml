@@ -212,11 +212,6 @@ merger:
     # screen's intangible_life_years above.
     intangible_pct_of_excess: 0.40
     intangible_life_years: 7
-    # Share of the target's deferred revenue written off at close, and so out of
-    # year-one revenue. None since ASU 2021-08, for fiscal years beginning after
-    # 15 December 2022. A deal from before then wrote it down to the cost of
-    # delivering it plus a margin.
-    deferred_revenue_haircut: 0.0
     projection_years: 3
     debt_repayment_pct_of_fcf: 0.50   # free cash flow swept to the new debt
 

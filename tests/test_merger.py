@@ -9,7 +9,7 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from techval.config import Assumptions, PurchaseAccountingAssumptions
+from techval.config import Assumptions
 from techval.edgar import Provenance
 from techval.errors import ConfigError, MissingDataError, NotMeaningfulError
 from techval.ev_bridge import build_ev_bridge
@@ -572,7 +572,6 @@ def pa_case(hand_case):
     pa.enabled = True
     pa.intangible_pct_of_excess = 0.40
     pa.intangible_life_years = 7
-    pa.deferred_revenue_haircut = 0.40
     pa.projection_years = 3
     pa.debt_repayment_pct_of_fcf = 0.50
     result = _rerun(acq, tgt, a)
@@ -673,7 +672,7 @@ def test_amortisation_stops_when_the_asset_is_written_off(pa_case):
 def test_year_one_is_the_headline_less_the_after_tax_amortisation(pa_case):
     """The pro forma and the screen differ by exactly the purchase accounting.
 
-    With no deferred revenue to haircut, the only thing the opening balance sheet
+    The only thing the opening balance sheet
     adds to year one is the amortisation, and it is a book charge carrying a full
     deferred tax benefit as the liability unwinds. So it costs ``amortisation x
     (1 - t)`` of net income and nothing more.
@@ -744,79 +743,18 @@ def test_free_cash_flow_adds_back_only_the_after_tax_amortisation(pa_case):
     assert first.cash_flow < full_addback
 
 
-def test_deferred_revenue_haircut_destroys_year_one_revenue(pa_case):
-    """Written down to fair value, and the difference is never recognised.
+def test_deferred_revenue_comes_over_whole(pa_case):
+    """ASU 2021-08 has an acquirer carry the target's balance over under ASC 606."""
+    r, a, acq, tgt = pa_case
+    assert not [n for n in r.purchase_accounting.notes if "deferred revenue" in n]
 
-    500mm of acquired deferred revenue at a 40% haircut removes 200mm from the
-    first year and its margin with it. Year two is clean: the balance is written
-    down once, at close.
-    """
-    _, a, acq, tgt = pa_case
-    working = {"current_assets": 1_000.0, "current_liabilities": 900.0}
-    acq = replace(acq, current_financing=0.0, **working)
-    billed = replace(tgt, deferred_revenue=500.0, current_financing=0.0, **working)
-
-    a.merger.purchase_accounting.deferred_revenue_haircut = 0.0
-    clean = _rerun(acq, billed, a).purchase_accounting
-    a.merger.purchase_accounting.deferred_revenue_haircut = 0.40
-    cut = _rerun(acq, billed, a).purchase_accounting
-
-    assert cut.opening.deferred_revenue_haircut == pytest.approx(200.0)
-    assert cut.years[0].revenue == pytest.approx(clean.years[0].revenue - 200.0)
-    assert cut.years[1].revenue == pytest.approx(clean.years[1].revenue)
-
-    margin = 1940.0 / 9500.0
-    assert cut.years[0].ebitda == pytest.approx(
-        clean.years[0].ebitda - 200.0 * margin
-    )
-    assert cut.years[0].eps < clean.years[0].eps
-
-    assert ("Memo: deferred revenue written down", 200.0) in cut.opening.rows()
-    said = " ".join(cut.notes)
-    assert (
-        "TGT's deferred revenue of 500mm is written down by 40%, or 200mm, as an "
-        "acquirer did before ASU 2021-08"
-    ) in said
-    assert "revenue before the deferred revenue haircut, which moves no cash" in said
-
-
-def test_deferred_revenue_comes_over_whole_unless_a_write_down_is_set(pa_case):
-    """ASU 2021-08 has an acquirer carry the target's balance over under ASC 606.
-
-    A write-down of 40% was the default, which took 200mm of this target's 500mm out
-    of year one in a deal of 2026.
-    """
-    _, a, acq, tgt = pa_case
-    default = PurchaseAccountingAssumptions().deferred_revenue_haircut
-    a.merger.purchase_accounting.deferred_revenue_haircut = default
-    r = _rerun(acq, replace(tgt, deferred_revenue=500.0), a)
-    built = r.purchase_accounting
+    built = _rerun(acq, replace(tgt, deferred_revenue=500.0), a).purchase_accounting
     assert built.years[0].revenue == pytest.approx(9_500.0)
-    assert not [label for label, _ in built.opening.rows() if "revenue" in label]
     assert (
         "TGT's deferred revenue of 500mm carries over whole, so none of it is lost to "
         "year one. ASU 2021-08 has an acquirer measure it under ASC 606, as if it had "
-        "signed the contracts itself, in fiscal years beginning after 15 December "
-        "2022. For a deal from before then, set "
-        "merger.purchase_accounting.deferred_revenue_haircut."
+        "signed the contracts itself, in fiscal years beginning after 15 December 2022."
     ) in built.notes
-    said = " ".join([*r.notes, *r.checks, *built.notes, *built.checks])
-    assert "revenue haircut" not in said
-
-
-def test_deferred_revenue_the_target_does_not_have_is_not_written_down(pa_case):
-    """Texas Instruments' was "0mm written down by 40% to 0mm"."""
-    r, a, acq, tgt = pa_case
-    assert a.merger.purchase_accounting.deferred_revenue_haircut == 0.40
-    built = r.purchase_accounting
-    assert "TGT's filings give no deferred revenue to write down." in built.notes
-    assert not [label for label, _ in built.opening.rows() if "revenue" in label]
-    said = " ".join([*r.notes, *r.checks, *built.notes, *built.checks])
-    assert "revenue haircut" not in said
-
-    a.merger.purchase_accounting.deferred_revenue_haircut = 0.0
-    quiet = _rerun(acq, tgt, a).purchase_accounting
-    assert not [note for note in quiet.notes if "deferred revenue" in note]
 
 
 def test_the_sweep_pays_down_debt_and_interest_falls_with_it(pa_case):
@@ -1714,10 +1652,8 @@ def test_cash_accretion_is_quoted_per_share(pa_case):
 
 
 def test_leverage_at_close_names_the_year_its_ebitda_is_from(pa_case):
-    """DDOG for MDB put net debt of 12,604mm at close at "145.4x pro forma
-    EBITDA" in the headline checks and "149.3x EBITDA" in the purchase
-    accounting. The second divides by year one, after the deferred revenue
-    haircut, and now names it."""
+    """The headline check divides by trailing pro forma EBITDA and this one by
+    year one's, so each says which it is."""
     _, a, acq, tgt = pa_case
     r = _rerun(replace(acq, cash=0.0), replace(tgt, deferred_revenue=4000.0), a)
     headline = next(c for c in r.checks if c.startswith("Pro forma net"))
@@ -1725,10 +1661,6 @@ def test_leverage_at_close_names_the_year_its_ebitda_is_from(pa_case):
     first = r.purchase_accounting.years[0]
     assert f"at close is {1625.0 / first.ebitda:,.1f}x year-one EBITDA, " in leverage
     assert "x pro forma EBITDA" in headline
-    # The two figures differ, which is why each names its denominator.
-    assert headline.split(" is ")[1].split("x ")[0] != (
-        leverage.split(" at close is ")[1].split("x ")[0]
-    )
 
 
 def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
