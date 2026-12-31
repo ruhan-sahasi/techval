@@ -33,7 +33,6 @@ tax:
   # effective rate of a company carrying NOLs or large SBC windfalls describes
   # discrete items, not the burden on an incremental dollar of operating profit.
   marginal_tax_rate: 0.24
-  use_effective_rate: false
 
 leases:
   # false: operating lease liabilities stay out of debt, and every multiple is

@@ -286,10 +286,6 @@ class TaxAssumptions(_Base):
             "is a reporting artefact, not the rate an incremental dollar bears."
         ),
     )
-    use_effective_rate: bool = Field(
-        False,
-        description="Use the filed effective rate instead. Off by default; see methodology.",
-    )
 
 
 class LeaseAssumptions(_Base):

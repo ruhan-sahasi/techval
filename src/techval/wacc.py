@@ -772,18 +772,8 @@ def compute_wacc(
     mkt_cfg = assumptions.market
 
     # -- tax rate ---------------------------------------------------------- #
-    if assumptions.tax.use_effective_rate and fin.effective_tax_rate is not None:
-        tax_rate = fin.effective_tax_rate
-        tax_source = f"filed effective rate, TTM to {fin.as_of}"
-    else:
-        tax_rate = assumptions.tax.marginal_tax_rate
-        tax_source = "assumption: tax.marginal_tax_rate"
-        if assumptions.tax.use_effective_rate:
-            notes.append(
-                "The effective tax rate was requested but the filed rate is not "
-                "economically meaningful, so the marginal rate is used for the debt "
-                "shield. See Financials.effective_tax_rate for the test applied."
-            )
+    tax_rate = assumptions.tax.marginal_tax_rate
+    tax_source = "assumption: tax.marginal_tax_rate"
 
     # -- risk free and premia ---------------------------------------------- #
     risk_free_rate, rf_source = market_data.risk_free_rate(mkt_cfg.risk_free_rate)

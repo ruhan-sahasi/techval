@@ -611,12 +611,6 @@ def test_ebitdar_adds_back_operating_lease_cost(ddog):
     assert ddog.ebitdar == pytest.approx(ddog.ebitda + ddog.operating_lease_cost)
 
 
-def test_effective_tax_rate_is_withheld_when_not_meaningful(zs):
-    """A pre-tax loss produces a rate that describes valuation allowances."""
-    assert zs.pretax_income < 0
-    assert zs.effective_tax_rate is None
-
-
 def test_working_capital_excludes_cash_and_investments(ddog):
     nwc = ddog.net_working_capital
     assert nwc == pytest.approx(

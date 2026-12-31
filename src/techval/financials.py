@@ -187,23 +187,6 @@ class Financials:
         return self.gross_profit / self.revenue
 
     @property
-    def effective_tax_rate(self) -> float | None:
-        """Filed effective rate, or None when it is not economically meaningful.
-
-        A negative pre-tax result, or a tax benefit against a profit, produces a
-        rate that describes valuation allowances and discrete items rather than
-        the burden on an incremental dollar. Those cases return None so callers
-        fall back to the configured marginal rate rather than quietly using a
-        nonsense number.
-        """
-        if self.pretax_income is None or self.tax_expense is None:
-            return None
-        if self.pretax_income <= 0:
-            return None
-        rate = self.tax_expense / self.pretax_income
-        return rate if 0.0 <= rate <= 0.60 else None
-
-    @property
     def interest_incurred(self) -> float | None:
         """What the year's borrowing cost, expensed and capitalised together.
 

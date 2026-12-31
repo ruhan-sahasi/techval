@@ -398,24 +398,6 @@ def _margin_start(fin: Financials, cfg: DCFAssumptions) -> float:
     return cfg.ebit_margin_start if cfg.ebit_margin_start is not None else fin.ebit_margin
 
 
-def _tax_rate(fin: Financials, assumptions: Assumptions) -> tuple[float, str | None]:
-    marginal = assumptions.tax.marginal_tax_rate
-    if not assumptions.tax.use_effective_rate:
-        return marginal, None
-    effective = fin.effective_tax_rate
-    if effective is None:
-        return marginal, (
-            "The assumptions ask for the filed effective tax rate, but this filer's "
-            "rate is not economically meaningful: it reflects valuation allowances "
-            f"and discrete items rather than the burden on an incremental dollar. The "
-            f"marginal rate of {marginal:.1%} is used instead."
-        )
-    return effective, (
-        f"NOPAT is taxed at the filed effective rate of {effective:.1%} rather than "
-        f"the marginal {marginal:.1%}, at the request of the assumptions file."
-    )
-
-
 def _require_revenue(fin: Financials) -> None:
     """Refuse a zero or negative revenue base before anything divides by it."""
     if fin.revenue <= 0:
@@ -554,7 +536,7 @@ def project(
     _require_revenue(fin)
 
     n = cfg.projection_years
-    tax_rate, _ = _tax_rate(fin, assumptions)
+    tax_rate = assumptions.tax.marginal_tax_rate
     sbc_ratio, _ = _sbc_ratio(fin, assumptions)
     addback_sbc = cfg.sbc_treatment == "addback"
     dilute = addback_sbc and cfg.sbc_dilution and price is not None
@@ -1150,9 +1132,7 @@ def run_dcf(
             "business compounds faster forever than the rate its investors demand."
         )
 
-    tax_rate, tax_note = _tax_rate(fin, assumptions)
-    if tax_note:
-        notes.append(tax_note)
+    tax_rate = assumptions.tax.marginal_tax_rate
     _, sbc_note = _sbc_ratio(fin, assumptions)
     if sbc_note:
         notes.append(sbc_note)
@@ -1846,7 +1826,7 @@ def sensitivity_wacc_growth(
     fcff = np.array([p.fcff for p in projections])
     flow = projections[-1].fcff_taxed_in_full
     shares = projections[-1].shares_outstanding
-    tax_rate, _ = _tax_rate(fin, assumptions)
+    tax_rate = assumptions.tax.marginal_tax_rate
 
     waccs = _grid_axis(wacc, cfg.sensitivity_wacc_step)
     growths = _grid_axis(cfg.terminal_growth, cfg.sensitivity_growth_step)
@@ -1919,7 +1899,7 @@ def sensitivity_wacc_exit(
     )
     grid = np.empty((_SENSITIVITY_POINTS, _SENSITIVITY_POINTS))
 
-    tax_rate, _ = _tax_rate(fin, assumptions)
+    tax_rate = assumptions.tax.marginal_tax_rate
     for i, w in enumerate(waccs):
         pv_explicit = float(
             np.sum(fcff * discount_factors(n, float(w), cfg.mid_year_convention))

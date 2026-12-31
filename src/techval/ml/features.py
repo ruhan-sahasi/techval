@@ -1178,15 +1178,6 @@ def _returns_features(
     # effective one, which for a loss-making software filer is a reporting
     # artefact rather than the burden on an incremental dollar.
     tax_rate = assumptions.tax.marginal_tax_rate
-    if assumptions.tax.use_effective_rate:
-        if fin.effective_tax_rate is not None:
-            tax_rate = fin.effective_tax_rate
-        else:
-            notes.append(
-                "returns_roic_proxy: tax.use_effective_rate is set but the filed "
-                "effective rate is not meaningful for this filer, so the "
-                f"configured marginal rate of {tax_rate:.1%} is used"
-            )
     invested = (
         None
         if filed.equity is None

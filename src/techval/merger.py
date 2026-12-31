@@ -439,7 +439,7 @@ class MergerResult:
 # --------------------------------------------------------------------------- #
 
 
-def _tax_rate(acq_fin: Financials, assumptions: Assumptions, notes: list[str]) -> float:
+def _tax_rate(assumptions: Assumptions) -> float:
     """The rate applied to synergies and to every financing charge.
 
     The acquirer's rate, on both sides of the walk. The target's earnings arrive
@@ -447,20 +447,6 @@ def _tax_rate(acq_fin: Financials, assumptions: Assumptions, notes: list[str]) -
     structuring exercise.
     """
     rate = assumptions.tax.marginal_tax_rate
-    if assumptions.tax.use_effective_rate:
-        filed = acq_fin.effective_tax_rate
-        if filed is None:
-            notes.append(
-                "tax.use_effective_rate is set but the acquirer's filed effective "
-                "rate is not meaningful (a loss, or a benefit against a profit), so "
-                f"the marginal rate of {rate:.1%} was used instead."
-            )
-        else:
-            rate = filed
-            notes.append(
-                f"Synergies and financing charges are taxed at the acquirer's filed "
-                f"effective rate of {rate:.1%} rather than the marginal rate."
-            )
     if not 0.0 <= rate < 1.0:
         raise ConfigError(
             f"tax rate of {rate:.1%} is outside [0, 100). Every after-tax figure "
@@ -1819,16 +1805,6 @@ def _opening_balance_sheet(
             "merger.refinance_target_debt repays borrowings only, so it would leave "
             "them in place."
         )
-    if assumptions.tax.use_effective_rate:
-        notes.append(
-            "The deferred tax liability is measured at the same rate the rest of this "
-            "module uses, which tax.use_effective_rate has set to the acquirer's filed "
-            "effective rate. ASC 740 measures deferred tax at the enacted statutory "
-            "rate expected when the difference reverses, not at an effective rate that "
-            "carries discrete items. The figures here stay internally consistent, so "
-            "the liability still unwinds to exactly zero over the life of the asset, "
-            "but the opening balance is not the one the auditors would book."
-        )
     return opening
 
 
@@ -2703,7 +2679,7 @@ def run_merger(
             "company would count every figure twice."
         )
     notes: list[str] = []
-    tax_rate = _tax_rate(acq_fin, assumptions, notes)
+    tax_rate = _tax_rate(assumptions)
 
     # The consideration prices the target's balance sheet at the OFFER, not at
     # the unaffected market price, because moneyness at the offer is what
