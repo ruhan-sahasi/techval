@@ -86,6 +86,12 @@ of the tags in 137 of them, to the dollar, and in 38 it is not the tag ranked
 first. Where no sum settles it the first tag stands, unless another is more than
 ten times larger.
 
+`SalesRevenueGoodsNet`, which those counts leave out, is the last on the ladder. It is
+what 49 of the 229 filers called their sales of goods until 2018. At 43 of them another
+tag covers every period it does, and it is usually a part of that one. The other six
+have periods with nothing else, and there it is the whole: 19,093mm at Western Digital
+for the year to June 2017.
+
 Short-term investments were settled by the sum of current assets. The tags that name
 debt securities come from the notes, and are either a part of the balance sheet's
 line or take in some of what is counted as cash. Airbnb's is 4,116mm of its 5,248mm,

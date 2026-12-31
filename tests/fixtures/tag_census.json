@@ -143,6 +143,7 @@
     "PaymentsForSoftware",
     "PaymentsToDevelopRealEstateAssets",
     "PensionAndOtherPostretirementDefinedBenefitPlansLiabilitiesNoncurrent",
+    "SalesRevenueGoodsNet",
     "SecurityDepositLiability",
     "ShortTermBankLoansAndNotesPayable",
     "UnsecuredDebt",
@@ -5348,6 +5349,7 @@
    "RevenueFromContractWithCustomerExcludingAssessedTax",
    "RevenueFromContractWithCustomerIncludingAssessedTax",
    "Revenues",
+   "SalesRevenueGoodsNet",
    "SalesRevenueNet",
    "SalesRevenueServicesNet"
   ],
@@ -6623,6 +6625,12 @@
    "live_filers": 32,
    "newest_end": "2026-07-31",
    "newest_filer": "DELL"
+  },
+  "SalesRevenueGoodsNet": {
+   "filers": 26,
+   "live_filers": 0,
+   "newest_end": "2018-12-31",
+   "newest_filer": "FTNT"
   },
   "SalesRevenueNet": {
    "filers": 45,

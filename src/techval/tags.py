@@ -67,10 +67,14 @@ _REVENUE_TAGS = (
     "Revenues",
     "SalesRevenueNet",
     "SalesRevenueServicesNet",
+    "SalesRevenueGoodsNet",
 )
 
-# ASC 606 retired the last two over 2018, so for most of that year and the next
-# a filer's trailing twelve months began under one tag and ended under another.
+# Goods come last. At most filers they are a part, and there one of the others covers
+# every period they do.
+#
+# ASC 606 retired the last three over 2018, so for most of that year and the next a
+# filer's trailing twelve months began under one tag and ended under another.
 REVENUE = [*_REVENUE_TAGS, Renamed(*_REVENUE_TAGS)]
 
 # Where a filer's own sums do not say which of its revenue tags is the total, one
@@ -929,6 +933,10 @@ RETIRED_BUT_KEPT: dict[str, str] = {
     "SalesRevenueServicesNet": (
         "the pre-ASC-606 services top line, same 2018 cutover, and the tag a "
         "software filer of that era used in place of SalesRevenueNet"
+    ),
+    "SalesRevenueGoodsNet": (
+        "all the revenue Western Digital, Atmel and AMD had a tag for in years before "
+        "2018, 19,093mm of it in Western Digital's last"
     ),
     "OperatingLeasesRentExpenseNet": (
         "rent expense as it was disclosed before ASC 842 put the liability on "
