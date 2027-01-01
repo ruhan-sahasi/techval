@@ -1571,12 +1571,8 @@ What either company's net income owes ahead of its common holders is held flat a
 taken out of EPS in every year, for the combined company and for the acquirer alone.
 It stays in the cash flow, which is struck before dividends of any kind.
 
-A deal that crosses from dilution to accretion has the move broken into its
-parts, per share after tax: the charges that ended, the synergies that reached
-their run rate, the interest the sweep saved, and what growth is worth to the
-combined company beyond what it is worth to the acquirer alone. A deal still
-dilutive at the horizon is quoted with and without the intangible amortisation,
-and a crossover any later is left as an assumption.
+A deal still dilutive at the horizon is quoted with and without the intangible
+amortisation, and a crossover any later is left as an assumption.
 
 Book equity acquired is the common equity on the target's balance sheet less the
 goodwill in it. That goodwill is what was left over in deals of the target's own,

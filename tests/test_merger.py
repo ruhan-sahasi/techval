@@ -1313,63 +1313,6 @@ def test_a_year_with_no_percentage_is_named_in_the_note(pa_case):
     )
 
 
-_GROWTH = (
-    "from revenue growth of 20.0% a year, which is worth {} to the combined company "
-    "than to the acquirer alone"
-)
-
-
-@pytest.mark.parametrize(
-    ("merger", "accounting", "synergies", "move"),
-    [
-        # 2,650 x 0.76 / 527.0833 of charge; 97.5 less 875.05 x 6% of interest.
-        (
-            {},
-            {"intangible_pct_of_excess": 1.0, "intangible_life_years": 1},
-            {},
-            "$3.821 per share from the intangible amortisation, written off after "
-            f"year 1; $0.065 from the interest the sweep saves; $0.059 "
-            f"{_GROWTH.format('more')}.",
-        ),
-        # All stock and no synergies, on 554.1667 shares: nothing is swept.
-        (
-            {"pct_cash": 0.0},
-            {"intangible_pct_of_excess": 1.0, "intangible_life_years": 1},
-            {"pretax_cost_synergies": 0.0},
-            "$3.634 per share from the intangible amortisation, written off after "
-            f"year 1; $0.035 {_GROWTH.format('more')}.",
-        ),
-        # 900 x 0.76 / 608.3333, and a target too dear for growth to help.
-        (
-            {"pct_cash": 0.0, "offer_premium": 1.6},
-            {"intangible_pct_of_excess": 0.0},
-            {"pretax_cost_synergies": 900.0, "phase_in_year_one": 0.0},
-            "$1.124 per share from synergies reaching their run rate; less $0.006 "
-            f"{_GROWTH.format('less')}.",
-        ),
-    ],
-)
-def test_a_crossover_is_broken_into_what_moved_it(
-    pa_case, merger, accounting, synergies, move
-):
-    """Every crossover was "driven by the debt sweep taking interest down and by
-    synergies reaching their run rate, not by the amortisation". The first deal
-    here crosses because its amortisation ends, and the third has no debt to
-    sweep and no synergies."""
-    r, a, acq, tgt = pa_case
-    for section, values in (
-        (a.merger, merger),
-        (a.merger.purchase_accounting, accounting),
-        (a.merger.synergies, synergies),
-    ):
-        for name, value in values.items():
-            setattr(section, name, value)
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert pa.accretion_by_year[0][1] < 0 < pa.accretion_by_year[1][1]
-    line = next(c for c in pa.checks if "crossing into accretion in year 2" in c)
-    assert line.partition(" The move, after tax: ")[2] == move, line
-
-
 @pytest.mark.parametrize(
     ("case", "said"),
     [

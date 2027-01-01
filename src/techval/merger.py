@@ -1866,9 +1866,7 @@ def build_purchase_accounting(
     # The questions a reader asks of an opening balance sheet, those that apply.
     asked = (
         _goodwill_check(opening),
-        _crossover_check(
-            accretion_by_year, years, basis, opening, assumptions, tax_rate
-        ),
+        _crossover_check(accretion_by_year, years, pa.intangible_life_years, tax_rate),
         _tax_benefit_check(years),
         _leverage_check(
             acq_fin,
@@ -1971,85 +1969,25 @@ def _still_dilutive(
     )
 
 
-def _what_moved(
-    basis: _Basis,
-    opening: OpeningBalanceSheet,
-    first: ProFormaYear,
-    then: ProFormaYear,
-    move: float,
-    assumptions: Assumptions,
-    tax_rate: float,
-) -> str:
-    """The parts of a move in accretion between two years, what helped it first.
-
-    Per share after tax. Each charge that fell and each benefit that arrived is
-    worked out on its own, and growth is what is left of ``move``: it lifts the two
-    companies' earnings and, taken off them, the acquirer's own.
-    """
-    m = assumptions.merger
-    pa, syn = m.purchase_accounting, m.synergies
-    fees = m.financing_fees if then.year > m.financing_fee_amort_years else 0.0
-    pretax = {
-        "the intangible amortisation, written off after year "
-        f"{pa.intangible_life_years}": (
-            first.intangible_amortisation - then.intangible_amortisation
-        ),
-        "synergies reaching their run rate": (
-            (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
-            * (1.0 - syn.phase_in_year_one)
-        ),
-        "the interest the sweep saves": first.interest - then.interest,
-        f"the financing fees, amortised by year {m.financing_fee_amort_years}": (
-            fees / m.financing_fee_amort_years
-        ),
-    }
-    parts = {
-        name: amount * (1.0 - tax_rate) / then.shares for name, amount in pretax.items()
-    }
-    rate = assumptions.dcf.revenue_growth_start
-    growth = move - sum(parts.values())
-    parts[
-        f"revenue growth of {rate:.1%} a year, which is worth "
-        f"{'more' if growth > 0 else 'less'} to the combined company than to the "
-        "acquirer alone"
-    ] = growth
-    said = []
-    for name, amount in sorted(
-        parts.items(), key=lambda part: (part[1] < 0, -abs(part[1]))
-    ):
-        if round(amount, 3):
-            unit = "" if said else " per share"
-            less = "less " if amount < 0 else ""
-            said.append(f"{less}{dollars(abs(amount), 3)}{unit} from {name}")
-    return "; ".join(said)
-
-
 def _crossover_check(
     accretion_by_year: list[tuple[int, float, float | None]],
     years: list[ProFormaYear],
-    basis: _Basis,
-    opening: OpeningBalanceSheet,
-    assumptions: Assumptions,
+    life: int,
     tax_rate: float,
 ) -> str:
     """The first year the deal adds to EPS, or how far off it still is."""
     first = accretion_by_year[0][1]
     turns = next((y for y, amount, _ in accretion_by_year if amount > 0), None)
     if turns is None:
-        life = assumptions.merger.purchase_accounting.intangible_life_years
         return _still_dilutive(accretion_by_year, years[-1], life, tax_rate)
     if turns == 1:
         charged = years[0].intangible_amortisation
         after = " after the intangible amortisation" if charged else ""
         return f"Accretive from year one, at {dollars(first, 3)} per share{after}."
     then = accretion_by_year[turns - 1][1]
-    moved = _what_moved(
-        basis, opening, years[0], years[turns - 1], then - first, assumptions, tax_rate
-    )
     return (
         f"Dilutive in year one at {dollars(-first, 3)} per share and crossing into "
         f"accretion in year {turns} at {dollars(then, 3)} per share."
-        + (f" The move, after tax: {moved}." if moved else "")
     )
 
 
