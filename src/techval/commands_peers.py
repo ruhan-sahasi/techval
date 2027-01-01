@@ -58,9 +58,8 @@ Boston Scientific sixth, above Microsoft, on Analog Devices' proxy alone. A
 candidate enters the universe by being named once, so the universe is always
 wider than the supervision behind it, and the cross-sector name a compensation
 committee reaches for is exactly the kind that enters on one mention. The count
-is a column in the ranking and a single-source row gets a banner of its own.
-Nothing is dropped: see ``_render_thin_evidence`` for why a bad row printed and
-marked beats a bad row filtered out.
+is a column in the ranking, and a single-source row is printed in red. Nothing is
+dropped: a bad row printed and marked beats a bad row filtered out.
 
 **The hand-written comp set, beside it.** ``assumptions.comps.peers`` is what a
 human chose, and the disagreement between that list and the model's is the
@@ -649,65 +648,6 @@ def _render_ranking(
     console.print(t)
 
 
-def _render_thin_evidence(
-    ticker: str,
-    ranked: list[tuple[str, float]],
-    sources: dict[str, set[str]],
-    universe: list[str],
-    names: dict[str, str],
-) -> None:
-    """The rows the labels barely constrain, named, kept and argued over.
-
-    Nothing is dropped and nothing is capped. A ranking that quietly excluded its
-    embarrassing rows would be a worse object than one that prints them: the
-    reader would have no way to see that the model puts a consumer staples
-    company fifth for a media conglomerate, which is the single most useful thing
-    this output can tell them about how far the model can be trusted here.
-
-    The argument for refusing the whole ranking instead was considered and
-    rejected. On Disney seven of the eight names are Comcast, Verizon, AT&T,
-    Charter, T-Mobile, Netflix and Microsoft, which is a defensible media and
-    telecom comp set and is what the reader came for. Refusing all eight because
-    one of them rests on one proxy throws away a right answer to avoid printing a
-    wrong row that is now labelled as one. What IS refused is the silent version:
-    the row keeps its rank and carries the count that earned the warning.
-    """
-    thin = [(p, s) for p, s in ranked if len(sources.get(p, ())) < MIN_LABEL_SOURCES]
-    if not thin:
-        return
-    total_thin = sum(1 for t in universe if len(sources.get(t, ())) < MIN_LABEL_SOURCES)
-    console.print()
-    for peer, similarity in thin:
-        who = sorted(sources.get(peer, ()))
-        rank = next(i for i, (p, _s) in enumerate(ranked, 1) if p == peer)
-        origin = (
-            f"every labelled appearance it has comes from one filer's proxy ({who[0]})"
-            if who
-            else "no disclosed group in the training window mentions it at all"
-        )
-        console.print(
-            Text(
-                f"OUT OF ITS DEPTH. {peer} ({names.get(peer, 'name unknown')}) is "
-                f"ranked {rank} of {len(ranked):,} for {ticker} at {similarity:.4f}, "
-                f"and {origin}. The contrastive loss pulled on this name from one "
-                "direction, so its position here is driven by its features and its "
-                "prose rather than by anything a committee asserted about it. The "
-                "row is printed at its rank rather than dropped, because a ranking "
-                "that hides the names it cannot support is worse than one that "
-                "marks them.",
-                style="red bold",
-            )
-        )
-    console.print(
-        f"\n[dim]{total_thin:,} of the {len(universe):,} companies in the candidate "
-        f"universe are named by fewer than {MIN_LABEL_SOURCES} distinct filers. A "
-        "candidate enters the universe by being named once, so the universe is "
-        "wider than the supervision behind it, and the cross-sector names a "
-        "compensation committee reaches for are exactly the ones that enter on a "
-        "single mention.[/dim]"
-    )
-
-
 def _render_hand_set(
     encoder: PeerEncoder, ticker: str, hand: list[str], shown: int
 ) -> None:
@@ -1012,7 +952,6 @@ def peers(
         hand = [p.upper() for p in assumptions.comps.peers]
         console.print()
         _render_ranking(target, ranked, hand, disclosed, names, sources)
-        _render_thin_evidence(target, ranked, sources, list(encoder.tickers), names)
         if size_gate:
             console.print(
                 f"\n[dim]Size gate on: candidates below "

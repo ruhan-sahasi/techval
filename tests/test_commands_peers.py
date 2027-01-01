@@ -35,7 +35,6 @@ from typer.testing import CliRunner
 from techval.commands_peers import (
     _label_sources,
     _read_json,
-    _render_thin_evidence,
 )
 from techval.cli import app
 from techval.errors import ConfigError
@@ -499,53 +498,12 @@ def test_label_sources_honours_the_training_cut_and_the_usable_flag():
     assert _label_sources(dataset, date(2023, 1, 1))["PG"] == {"MSFT"}
 
 
-def test_a_single_source_candidate_is_named_loudly_and_kept_at_its_rank(capsys):
-    """The row stays where the model put it and carries the reason it is suspect.
-
-    Dropping it would be the worse answer: a reader who cannot see that the model
-    puts a consumer staples company in a media conglomerate's top ten has been
-    given a comp set with its most informative fact removed.
-    """
-    ranked = [("CMCSA", 0.9361), ("PG", 0.9161), ("NFLX", 0.9076)]
-    sources = {"CMCSA": {"DIS", "NFLX"}, "PG": {"MSFT"}, "NFLX": {"DIS", "CMCSA", "MSFT"}}
-    _render_thin_evidence(
-        "DIS", ranked, sources, ["CMCSA", "PG", "NFLX", "T"], {"PG": "PROCTER & GAMBLE Co"}
-    )
-    out = flat(capsys.readouterr().out)
-    assert "OUT OF ITS DEPTH. PG (PROCTER & GAMBLE Co) is ranked 2 of 3 for DIS" in out
-    assert "comes from one filer's proxy (MSFT)" in out
-    assert "printed at its rank rather than dropped" in out
-    # T is in the universe and in no group at all, so two of the four are thin.
-    assert "2 of the 4 companies in the candidate universe" in out
-
-
 def test_an_artifact_that_is_not_utf8_text_is_refused_by_name(tmp_path):
     """Its UnicodeDecodeError was not among the errors read as a refusal."""
     path = tmp_path / "peer_groups.json"
     path.write_bytes(b"\xff\xfe\x00")
     with pytest.raises(ConfigError, match="could not be read as peer groups"):
         _read_json(path, what="peer groups")
-
-
-def test_a_candidate_no_disclosed_group_mentions_at_all_says_so(capsys):
-    ranked = [("XXXX", 0.5)]
-    _render_thin_evidence("DIS", ranked, {}, ["XXXX"], {})
-    out = flat(capsys.readouterr().out)
-    assert "XXXX (name unknown) is ranked 1 of 1 for DIS at 0.5000" in out
-    assert "no disclosed group in the training window mentions it at all" in out
-    assert "one filer's proxy" not in out
-    assert "1 of the 1 companies in the candidate universe" in out
-
-
-def test_a_ranking_every_name_of_which_is_supported_prints_no_banner(capsys):
-    _render_thin_evidence(
-        "DIS",
-        [("CMCSA", 0.9)],
-        {"CMCSA": {"DIS", "NFLX"}},
-        ["CMCSA"],
-        {},
-    )
-    assert capsys.readouterr().out == ""
 
 
 def test_the_ranking_carries_a_label_source_count_for_every_name(warm_run):
@@ -596,8 +554,8 @@ def test_procter_and_gamble_in_disneys_comp_set_is_flagged(disney_run):
     proxy, NETFLIX sixth among them at 0.8978. That is a real output of a model
     fitted on 218 compensation peer groups, and it discredits the rows around it
     unless the reader is told something about it. What the reader is told is
-    the measurement: every labelled appearance P&G has in this fit comes from
-    Microsoft's proxy.
+    the measurement, a 1 in the label sources column: every labelled appearance
+    P&G has in this fit comes from Microsoft's proxy.
 
     The ranking is not touched: the row stays ninth at 0.8764, because the
     argument for capping or filtering it is an argument for hiding the single
@@ -607,12 +565,6 @@ def test_procter_and_gamble_in_disneys_comp_set_is_flagged(disney_run):
     """
     assert "Procter & Gamble Co 0.8764 1" in disney_run
     assert "Netflix Inc 0.8978 13" in disney_run
-    assert (
-        "OUT OF ITS DEPTH. PG (Procter & Gamble Co) is ranked 9 of 10 for DIS"
-        in disney_run
-    )
-    assert "comes from one filer's proxy (MSFT)" in disney_run
-    assert "33 of the 171 companies in the candidate universe" in disney_run
 
 
 def test_disney_is_warm_so_the_cold_start_flag_is_not_the_one_that_catches_this(disney_run):
