@@ -1876,7 +1876,6 @@ def build_purchase_accounting(
             years,
             pa.debt_repayment_pct_of_fcf,
         ),
-        _cash_eps_check(years[0], accretion_by_year[0][1], tax_rate),
     )
     return PurchaseAccounting(
         opening=opening,
@@ -2084,32 +2083,6 @@ def _leverage_check(
         )
     path = _leverage_path(at_close, at_horizon, tuple(earnings), last.year)
     return f"{path} {facility}"
-
-
-def _cash_eps_check(
-    first: ProFormaYear, accretion: float, tax_rate: float
-) -> str | None:
-    """How much of a dilutive year one is the intangible amortisation."""
-    if accretion >= 0 or first.intangible_amortisation <= 0:
-        return None
-    charge = first.intangible_amortisation * (1.0 - tax_rate) / first.shares
-    without = accretion + charge
-    if without > 0:
-        return (
-            "The whole of the year-one dilution is the intangible amortisation. "
-            f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
-            f"{dollars(charge, 3)} per share after tax, the deal is "
-            f"{dollars(without, 3)} per share accretive. That is the case for quoting "
-            "cash EPS: the charge is non-cash, it has no tax deduction behind it in a "
-            "stock deal, and it runs off on a schedule set at close rather than by how "
-            "the business performs."
-        )
-    return (
-        f"Year-one dilution of {dollars(-accretion, 3)} per share is not explained by "
-        "the intangible amortisation. Excluding that charge the deal is still "
-        f"{dollars(-without, 3)} per share dilutive, so cash EPS does not rescue it "
-        "and the price, the funding mix or the synergies have to move."
-    )
 
 
 def run_merger(

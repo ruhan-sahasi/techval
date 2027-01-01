@@ -1377,9 +1377,8 @@ def test_an_acquirer_with_net_cash_is_not_quoted_a_negative_multiple(
 
 
 def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
-    """"Year-one dilution of -5.124 per share" and "still -1.709 per share
-    dilutive" (DDOG for MDB) each put a minus sign on an amount the words
-    already call dilution."""
+    """"Still -1.709 per share dilutive" (DDOG for MDB) put a minus sign on an
+    amount the word already calls dilution."""
     _, a, acq, tgt = pa_case
     a.merger.offer_premium = 2.0
     a.merger.synergies.pretax_cost_synergies = 0.0
@@ -1389,19 +1388,11 @@ def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
     assert horizon.startswith(
         "The deal does not turn accretive inside the 3-year horizon"
     )
-    year_one = next(c for c in pa.checks if c.startswith("Year-one dilution"))
     assert (
         f"year 3 is still ${-pa.accretion_by_year[-1][1]:,.3f} per share dilutive,"
         in horizon
     )
-    assert year_one.startswith(
-        f"Year-one dilution of ${-pa.accretion_by_year[0][1]:,.3f} per share is not "
-        "explained by the intangible amortisation."
-    )
-    assert re.search(
-        r"the deal is still \$\d[\d,]*\.\d{3} per share dilutive,", year_one
-    )
-    assert not re.search(r"-\d", horizon + year_one)
+    assert not re.search(r"-\d", horizon.replace("3-year", ""))
 
 
 @pytest.mark.parametrize(
@@ -1457,21 +1448,6 @@ def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
     assert line.startswith(
         f"Dilutive in year one at ${-path[0][1]:,.3f} per share and crossing into "
         f"accretion in year 2 at ${path[1][1]:,.3f} per share."
-    )
-
-
-def test_cash_accretion_is_quoted_per_share(pa_case):
-    """The case for cash EPS ended "the deal is +0.005 accretive", with a sign
-    the word already carries and no unit."""
-    _, a, acq, tgt = pa_case
-    a.merger.offer_premium = 1.0
-    a.merger.synergies.pretax_cost_synergies = 0.0
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    line = next(c for c in pa.checks if c.startswith("The whole of the"))
-    assert re.search(
-        r"Excluding it, \d[\d,]*mm pre-tax and \$\d[\d,]*\.\d{3} per share after tax, "
-        r"the deal is \$\d[\d,]*\.\d{3} per share accretive\. That",
-        line,
     )
 
 
