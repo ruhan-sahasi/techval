@@ -1106,14 +1106,7 @@ def test_the_build_writes_the_three_files_the_commands_read(tmp_path):
         ),
         also_named_at_least=None,
     )
-    assert set(written) == {"groups", "panel", "item1", "survivorship"}
-
-    # The census that bounds recall is written beside the three, because it is
-    # the one number the artifacts cannot be read apart from: a named peer the
-    # universe never held is a recall failure of the candidate list rather than
-    # of the ranker.
-    census = written["survivorship"].read_text().splitlines()
-    assert census[0].split(",")[:3] == ["peer", "times_named", "last_named_fiscal_year"]
+    assert set(written) == {"groups", "panel", "item1"}
 
     groups = _load_groups(written["groups"])
     assert groups and all(g.filed is not None and g.fiscal_year for g in groups)

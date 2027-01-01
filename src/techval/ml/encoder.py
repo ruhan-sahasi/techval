@@ -92,12 +92,8 @@ refusal to fit a corpus containing a late document.
 are dated and safe. The universe is not: a candidate list built from companies
 listed today silently drops every company acquired mid-sample, and being
 acquired is correlated with being a good peer, because a company gets bought
-for looking like the companies around it. ``survivorship_report`` counts the
-named peers that never enter the universe and, given the merger agreements
-behind them as ``deal_events``, separates the ones that left through an
-acquisition from the ones that were never in scope. ``python -m techval.ml.peer_labels`` writes that census beside
-the artifacts as ``peer_survivorship.csv``. The measured cost is in the pull
-request and it is larger than it looks, because it lands entirely in recall.
+for looking like the companies around it. The cost lands entirely in recall, and
+the evaluation says what share of the named peers the universe holds.
 
 ---
 
@@ -176,7 +172,6 @@ __all__ = [
     "popularity_ranking",
     "popularity_collapse",
     "paired_lift",
-    "survivorship_report",
     "load_peer_encoder",
 ]
 
@@ -400,11 +395,7 @@ def build_dataset(
             f"Disclosed groups named {counted(outside, 'peer')} outside the "
             "candidate universe, a company counted once for each group that named "
             "it. They stay in the relevance set, so the loss lands in recall where "
-            "it belongs. The census of the companies themselves, one row each, is "
-            "peer_survivorship.csv, written beside the artifacts by "
-            "`python -m techval.ml.peer_labels`; which of them left through an "
-            "acquisition needs deal_events over the same names, which is a live "
-            "run."
+            "it belongs."
         )
 
     return PeerDataset(
@@ -1411,9 +1402,7 @@ def fit_peer_encoder(
             "training-window mean of zero. The missing-share indicators travel "
             "beside them but an imputed average is not a measurement.",
             "The candidate universe is the seed universe, so a company acquired "
-            "mid-sample is absent from it. peer_survivorship.csv, written by "
-            "`python -m techval.ml.peer_labels` beside the artifacts this was "
-            "fitted on, is the size of that hole; it lands entirely in recall.",
+            "mid-sample is absent from it. The loss lands entirely in recall.",
             f"{len(trained_filers):,} of the {len(present_tickers):,} companies in "
             f"the fitted universe were a query in the training window, which "
             f"closed {cut}. The rest are cold starts, and the model is "
@@ -2237,70 +2226,3 @@ def _subset_result(
         )
     except NotMeaningfulError:
         return None
-
-
-# --------------------------------------------------------------------------- #
-# Survivorship
-# --------------------------------------------------------------------------- #
-
-
-def survivorship_report(
-    groups: Sequence[PeerGroup],
-    universe: Sequence[str],
-    deal_events: Sequence[tuple[str, date, bool]] = (),
-) -> pd.DataFrame:
-    """Which named peers never entered the universe, and which of them were acquired.
-
-    The labels are dated and safe. The universe is where survivorship lives: a
-    candidate list assembled from companies listed today has already lost every
-    company that was acquired during the sample, and the loss is not random.
-    A company gets bought partly for resembling the companies around it, so the
-    names that vanish are disproportionately the good peers, and their absence
-    shows up as a recall shortfall that looks like a weakness of the ranker.
-
-    One row per named peer that is absent from the universe, with the count of
-    groups that named it, the last year it was named, and the announcement date
-    of a merger agreement where ``deal_events`` carries one.
-
-    ``peer_labels.build_peer_artifacts`` calls this with no deal events and
-    writes the result as ``peer_survivorship.csv``, which is the absence census
-    and is already the number that bounds recall. Filling the merger columns
-    means passing each absent name's merger announcement as ``deal_events``, and
-    that is a live run over companies that have been acquired: precisely the lookup
-    that used to be impossible, because a delisted ticker is not in the SEC's
-    current ticker file. ``techval.former_tickers`` is what makes it possible
-    now, and where a name is outside that table its CIK can be passed instead.
-    """
-    pool = {str(t).upper() for t in universe}
-    deal_by_ticker = {t: (when, done) for t, when, done in deal_events}
-
-    counts: dict[str, int] = {}
-    last_year: dict[str, int] = {}
-    for g in groups:
-        if not g.usable or g.fiscal_year is None:
-            continue
-        for peer in set(g.peers):
-            counts[peer] = counts.get(peer, 0) + 1
-            last_year[peer] = max(last_year.get(peer, 0), g.fiscal_year)
-
-    records = []
-    for peer, count in counts.items():
-        deal = deal_by_ticker.get(peer)
-        records.append(
-            {
-                "peer": peer,
-                "times_named": count,
-                "last_named_fiscal_year": last_year[peer],
-                "in_universe": peer in pool,
-                "merger_announced": None if deal is None else deal[0],
-                "merger_completed": None if deal is None else deal[1],
-            }
-        )
-    frame = pd.DataFrame.from_records(records)
-    if frame.empty:
-        return frame
-    return frame.sort_values(
-        ["in_universe", "times_named", "peer"],
-        ascending=[True, False, True],
-        ignore_index=True,
-    )

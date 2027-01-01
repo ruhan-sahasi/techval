@@ -46,7 +46,6 @@ from techval.ml.encoder import (
     paired_lift,
     popularity_collapse,
     popularity_ranking,
-    survivorship_report,
 )
 from techval.ml.evaluation import ndcg_at_k, walk_forward_folds
 from techval.ml.features import FEATURE_NAMES, MATRIX_COLUMNS, FeaturePanel, FeatureRow
@@ -380,7 +379,6 @@ def test_the_note_on_peers_outside_the_universe_counts_namings(synthetic):
         "counted once for each group that named it. They stay in the relevance "
         "set, "
     ), note
-    assert "The census of the companies themselves, one row each, is " in note
 
 
 def test_a_dataset_with_no_corpus_for_a_panel_date_is_refused(synthetic):
@@ -1001,47 +999,6 @@ def test_folds_train_strictly_before_the_window_they_test(evaluated):
         assert fold.test_start <= fold.test_end
 
 
-# --------------------------------------------------------------------------- #
-# Survivorship
-# --------------------------------------------------------------------------- #
-
-
-def test_survivorship_lists_the_named_peers_the_universe_never_held():
-    listed = [f"P{i:02d}" for i in range(8)]
-    groups = [
-        PeerGroup(
-            ticker="AAA",
-            cik=1,
-            accession="x",
-            filed=date(2024, 4, 1),
-            fiscal_year=2023,
-            peers=sorted(listed + ["GONE"]),
-            confidence=1.0,
-        )
-    ]
-    frame = survivorship_report(
-        groups, ["AAA", *listed], deal_events=[("GONE", date(2023, 6, 1), True)]
-    )
-    absent = frame[~frame["in_universe"]]
-    assert list(absent["peer"]) == ["GONE"]
-    assert absent.iloc[0]["merger_announced"] == date(2023, 6, 1)
-    assert bool(absent.iloc[0]["merger_completed"]) is True
-
-
-def test_companies_named_equally_often_are_listed_by_ticker():
-    """peer_survivorship.csv listed them as a set gave them up, so two builds of
-    the same labels wrote two different files."""
-    names = [f"P{i:02d}" for i in range(20)]
-    group = PeerGroup(
-        ticker="AAA",
-        cik=1,
-        accession="x",
-        filed=date(2024, 4, 1),
-        fiscal_year=2023,
-        peers=names[::-1],
-        confidence=1.0,
-    )
-    assert list(survivorship_report([group], ["AAA"])["peer"]) == names
 
 
 # --------------------------------------------------------------------------- #

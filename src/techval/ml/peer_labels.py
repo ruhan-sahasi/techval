@@ -1957,7 +1957,7 @@ def most_named_peers(
     of the seed alone cannot rank a company that half the sector benchmarks
     against, and the ranking is then marked wrong for a gap in the candidate
     list rather than for a failure of the model: that loss lands entirely in
-    recall, and ``encoder.survivorship_report`` is what measures it.
+    recall.
 
     ``minimum`` is a floor on how many separate filers named the company, so one
     filer's idiosyncratic choice does not widen the universe by itself.
@@ -2040,12 +2040,7 @@ def build_peer_artifacts(
     bit-identical across cuts. Whatever is passed here is written into the file
     header, so a score can always be read beside the corpus that produced it.
 
-    A fourth file, ``peer_survivorship.csv``, is written beside the three: one
-    row per named peer that never entered the candidate universe, which is the
-    number that bounds the encoder's recall. It is produced here because this is
-    the only place that holds the labels and the universe at once.
-
-    Returns the four paths. Nothing is deduplicated, nothing is repaired: a
+    Returns the three paths. Nothing is deduplicated, nothing is repaired: a
     filer whose proxy could not be parsed is written with its reason, a panel row
     that failed carries its error, and a company with no 10-K at a date is absent
     from that date's corpus with a note in the corpus rather than an empty
@@ -2184,23 +2179,6 @@ def build_peer_artifacts(
         encoding="utf-8",
     )
     written["item1"] = item1_path
-
-    # The census that bounds recall, written beside the artifacts because it is
-    # a property of the labels and the universe together and cannot be recovered
-    # from either alone. The import is local: encoder imports this module, and
-    # the census is the one thing here that needs the model layer.
-    from .encoder import survivorship_report
-
-    census = survivorship_report(usable, candidates)
-    census_path = root / "peer_survivorship.csv"
-    census.to_csv(census_path, index=False)
-    written["survivorship"] = census_path
-    if not census.empty:
-        absent = int((~census["in_universe"]).sum())
-        say(
-            f"{absent} named peers never entered the candidate universe. That "
-            f"loss lands in recall and is itemised in {census_path.name}"
-        )
 
     say(f"wrote {', '.join(str(p) for p in written.values())}")
     return written
