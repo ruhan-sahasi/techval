@@ -7,9 +7,7 @@ from dataclasses import replace
 import numpy as np
 import pytest
 
-from techval.config import Assumptions
 from techval.dcf import (
-    carryforward_value,
     discount_factors,
     exit_multiple_terminal_value,
     gordon_terminal_value,
@@ -19,18 +17,11 @@ from techval.dcf import (
     sensitivity_wacc_growth,
     value_driver_terminal_value,
 )
-from techval.edgar import CompanyFacts
 from techval.errors import ConfigError
-from techval.financials import build_financials
-from techval.ev_bridge import (
-    build_ev_bridge,
-    equity_value_from_dcf_ev,
-    equity_value_from_ev,
-)
+from techval.ev_bridge import build_ev_bridge, equity_value_from_ev
 from techval.prose import with_article
 from techval.wacc import compute_wacc
 
-from conftest import load_payload
 
 # Pinned so the per-share figures quoted in the docstrings below stay true
 # whatever the CAPM build does next. Every test that reads a number rather than
@@ -49,8 +40,6 @@ def _steady_year(rows, assumptions, tax_rate, g):
     revenue = rows[-1].revenue * (1 + g)
     ebit = cfg.ebit_margin_terminal * revenue
     nopat = ebit - tax_rate * max(ebit, 0.0)
-    if cfg.sbc_treatment == "addback":
-        nopat += (rows[-1].sbc / rows[-1].revenue) * revenue
     da = cfg.da_pct_revenue * revenue
     capex = cfg.capex_pct_revenue * revenue
     delta_nwc = cfg.nwc_pct_revenue * rows[-1].revenue * g
@@ -98,7 +87,7 @@ def test_negative_working_capital_releases_cash_as_revenue_grows(ddog, assumptio
 
 
 def test_no_tax_benefit_is_booked_on_a_loss_year(ddog, assumptions):
-    """A loss creates a carryforward, not a refund, and no NOL balance is tracked."""
+    """A loss creates a carryforward, not a refund, and it is not valued."""
     assumptions.dcf.ebit_margin_start = -0.10
     assumptions.dcf.ebit_margin_terminal = -0.05
     rows = project(ddog, assumptions)
@@ -106,25 +95,15 @@ def test_no_tax_benefit_is_booked_on_a_loss_year(ddog, assumptions):
     assert all(r.taxes == 0 for r in rows)
 
 
-def test_sbc_expensed_is_the_default_and_adds_nothing_back(ddog, assumptions):
-    """GAAP EBIT is already net of SBC, so the default must not touch it.
+def test_sbc_is_left_in_ebit_and_nothing_is_added_back(ddog, assumptions):
+    """GAAP EBIT is already net of SBC, so the flow must not touch it.
 
     The build specification's formula subtracts SBC from an EBIT that already
     contains it, which charges the same compensation twice.
     """
-    assumptions.dcf.sbc_treatment = "expense"
     rows = project(ddog, assumptions)
     r = rows[0]
     assert r.fcff == pytest.approx(r.nopat + r.da - r.capex - r.delta_nwc)
-
-
-def test_sbc_addback_raises_free_cash_flow_by_the_charge(ddog, assumptions):
-    expensed = project(ddog, assumptions)
-    assumptions.dcf.sbc_treatment = "addback"
-    added = project(ddog, assumptions)
-    for a, b in zip(expensed, added):
-        assert b.fcff > a.fcff
-        assert b.fcff - a.fcff == pytest.approx(b.sbc, rel=1e-6)
 
 
 # --------------------------------------------------------------------------- #
@@ -295,18 +274,6 @@ def test_the_omitted_exit_method_is_the_only_thing_said_to_be_missing(
     assert not [n for n in d.notes if "only the Gordon" in n]
 
 
-def test_the_untaxed_loss_note_says_what_tracking_carries_forward(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """It closed on "Set dcf.nol.track to carry that carryforward forward"."""
-    assumptions.dcf.nol.track = False
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    (note,) = [n for n in d.checks if n.startswith("NOPAT is struck at")]
-    assert note.endswith(
-        " Set dcf.nol.track to carry those losses forward against later profits."
-    )
-
-
 def test_a_return_is_read_with_the_article_its_figure_takes(
     ddog, ddog_bridge, assumptions, wacc_result
 ):
@@ -367,30 +334,6 @@ def test_sensitivity_grid_is_monotonic_in_both_directions(ddog, ddog_bridge, ass
         assert np.all(np.diff(row_vals) >= -1e-6), "value should rise with growth"
 
 
-def test_dcf_equity_walk_never_subtracts_operating_leases(
-    ddog, assumptions, market, wacc_result
-):
-    """The DCF flows pay rent every year, so the lease is already serviced.
-
-    Under the capitalise-leases convention the bridge counts the liability as
-    debt for multiples, but a DCF enterprise value built on post-rent FCFF is a
-    lease-excluded EV by construction. Subtracting the liability on the walk to
-    equity would charge the same lease twice, so the equity value must be
-    identical under either convention.
-    """
-    price = market.spot("DDOG")
-    plain = run_dcf(ddog, build_ev_bridge(ddog, price, assumptions), wacc_result,
-                    assumptions)
-
-    assumptions.leases.capitalize_operating_leases = True
-    leased_bridge = build_ev_bridge(ddog, price, assumptions)
-    leased = run_dcf(ddog, leased_bridge, wacc_result, assumptions)
-
-    assert ddog.operating_lease_liability > 0
-    assert leased.equity_value_gordon == pytest.approx(plain.equity_value_gordon)
-    assert leased.per_share_gordon == pytest.approx(plain.per_share_gordon)
-
-
 def test_implied_exit_multiple_sits_on_the_exit_clock(
     ddog, ddog_bridge, assumptions, wacc_result
 ):
@@ -441,661 +384,25 @@ def test_reinvestment_check_reads_a_g_consistent_steady_state(
     assert f"{assumptions.dcf.terminal_growth:.2%}" in line
 
 
-# --------------------------------------------------------------------------- #
-# SBC dilution
-# --------------------------------------------------------------------------- #
-
-
-def test_sbc_dilution_issues_the_shares_the_addback_is_paid_with(ddog, assumptions):
-    """Each year issues SBC dollars divided by the share price, and they compound."""
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    price = 200.0
-    rows = project(ddog, assumptions, price=price)
-
-    count = ddog.diluted_shares
-    for r in rows:
-        assert r.sbc_shares_issued == pytest.approx(r.sbc / price)
-        count += r.sbc_shares_issued
-        assert r.shares_outstanding == pytest.approx(count)
-    assert rows[-1].shares_outstanding > ddog.diluted_shares
-
-
-def test_sbc_dilution_does_nothing_while_the_charge_is_expensed(ddog, assumptions):
-    """Under expensing there is no benefit taken, so there is no cost to charge.
-
-    The dilution is the other half of the addback, not a separate view of the
-    share count. Leaving SBC inside EBIT already charges the compensation in
-    full, and issuing shares on top of that would count it twice.
-    """
-    assumptions.dcf.sbc_treatment = "expense"
-    assumptions.dcf.sbc_dilution = True
-    rows = project(ddog, assumptions, price=200.0)
-    assert all(r.sbc_shares_issued == 0.0 for r in rows)
-    assert all(r.shares_outstanding == ddog.diluted_shares for r in rows)
-
-
-def test_a_projection_without_a_price_cannot_issue_shares(ddog, assumptions):
-    """No price, no share count, and the column says so rather than guessing."""
-    assumptions.dcf.sbc_treatment = "addback"
-    rows = project(ddog, assumptions)
-    assert all(r.sbc_shares_issued == 0.0 for r in rows)
-    assert all(r.shares_outstanding == ddog.diluted_shares for r in rows)
-
-
-def test_a_zero_price_is_refused_rather_than_dividing_by_it(ddog, assumptions):
-    assumptions.dcf.sbc_treatment = "addback"
-    with pytest.raises(ConfigError):
-        project(ddog, assumptions, price=0.0)
-
-
-def test_per_share_divides_by_the_terminal_share_count(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """The register the terminal value belongs to is the one at year N.
-
-    Every share the addback pays for has been issued by the end of the explicit
-    period, so the ending count is the denominator. Dividing by the opening
-    count would take the cash the company saved by paying in equity and hand it
-    to holders who were diluted to provide it.
-    """
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    assert d.shares_for_value == pytest.approx(d.projections[-1].shares_outstanding)
-    assert d.shares_for_value > ddog.diluted_shares
-    assert d.per_share_gordon == pytest.approx(
-        d.equity_value_gordon / d.shares_for_value
-    )
-
-
-def test_cumulative_dilution_is_reported_as_a_percentage(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    line = next(c for c in d.checks if "cumulative dilution" in c)
-    opening = ddog.diluted_shares
-    expected = d.shares_for_value / opening - 1.0
-    assert f"{expected:.1%}" in line
-
-
-def test_dilution_closes_part_of_the_gap_between_the_two_sbc_camps(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """The payoff, and it is a partial one. Datadog at a pinned 10.5% WACC:
-
-        expense                      $39.55
-        addback, no dilution         $85.67
-        addback, with dilution       $79.60
-
-    Modelling the shares closes 13% of the gap, and the two camps are still a
-    factor of two apart. That is the honest answer, not a convergence, and the
-    reason is structural rather than a matter of calibration. Roughly 71% of the
-    addback's uplift in enterprise value sits in the terminal value, which
-    capitalises the SBC addback in perpetuity, while the modelled share count
-    stops growing at year five. Five years of issuance is 7.6% of the register
-    and it cannot pay for a perpetuity.
-
-    Two further pressures push the same way. Datadog's SBC runs at a fifth of
-    revenue, so the addback is enormous relative to a 0.4% GAAP EBIT margin. And
-    the shares are issued at the 225.27 market price while the model says the
-    equity is worth 39.55, so each dollar of compensation buys very few shares.
-    Issuing at the model's own value per share would dilute far harder.
-
-    What the test therefore asserts is the direction and the size of the move,
-    and that the checks tell the reader the rest.
-    """
+def test_the_grid_centre_is_the_headline(ddog, ddog_bridge, assumptions, wacc_result):
     assumptions.dcf.wacc_override = PINNED_WACC
-
-    assumptions.dcf.sbc_treatment = "expense"
-    expensed = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).per_share_gordon
-
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = False
-    undiluted = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).per_share_gordon
-
-    assumptions.dcf.sbc_dilution = True
-    diluted = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    assert expensed == pytest.approx(39.55, rel=1e-3)
-    assert undiluted == pytest.approx(85.67, rel=1e-3)
-    assert diluted.per_share_gordon == pytest.approx(79.60, rel=1e-3)
-
-    # Closer, and by enough to matter, but nowhere near equal.
-    assert abs(diluted.per_share_gordon - expensed) < abs(undiluted - expensed)
-    assert diluted.per_share_gordon > 1.5 * expensed
-
-    # The perpetuity is where the rest of the gap lives, and a reader is told so.
-    assert any(
-        "capitalises the addback forever" in c and c.startswith("FLAG:")
-        for c in diluted.checks
-    )
-
-
-def test_the_terminal_dilution_rate_is_set_against_terminal_growth(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """A company issuing 1.7% of itself a year is not growing at 2.5% per share.
-
-    This is the check that makes the unclosed half of the loop legible. The
-    terminal year's issuance rate is a perpetual drag on per-share cash flow,
-    and set beside the terminal growth rate it says what the addback camp is
-    really claiming.
-    """
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.sbc_treatment = "addback"
-    assumptions.dcf.sbc_dilution = True
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    terminal = d.projections[-1]
-    rate = terminal.sbc / (ddog_bridge.price * terminal.shares_outstanding)
-    per_share_growth = (1 + assumptions.dcf.terminal_growth) / (1 + rate) - 1
-
-    line = next(c for c in d.checks if "stock compensation" in c and "FLAG" in c)
-    assert f"{rate:.2%}" in line
-    assert f"{per_share_growth:.2%}" in line
-    assert per_share_growth < assumptions.dcf.terminal_growth
-
-
-# --------------------------------------------------------------------------- #
-# net operating losses
-# --------------------------------------------------------------------------- #
-
-
-def test_the_limitation_binds_however_large_the_carryforward(ddog, assumptions):
-    """The post-2017 rule, and the one people forget.
-
-    Federal losses carry forward indefinitely but shelter only 80% of taxable
-    income in any year, so a company sitting on a decade of accumulated losses
-    still writes a cheque the moment it turns profitable. A model that shelters
-    the whole of taxable income overstates free cash flow by a fifth of the tax
-    bill for as long as the balance lasts.
-    """
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0  # far larger than any usage
-    rows = project(ddog, assumptions)
-    rate = assumptions.tax.marginal_tax_rate
-    limit = assumptions.dcf.nol.annual_limitation_pct
-
-    for r in rows:
-        assert r.ebit > 0
-        assert r.nol_used == pytest.approx(limit * r.ebit)
-        assert r.cash_taxes == pytest.approx(rate * (1 - limit) * r.ebit)
-        assert r.cash_taxes > 0
-        assert r.nopat == pytest.approx(r.ebit - r.cash_taxes)
-
-
-def test_a_loss_year_adds_to_the_balance_and_pays_nothing(ddog, assumptions):
-    """A loss creates a carryforward, which is the whole point of tracking one."""
-    assumptions.dcf.ebit_margin_start = -0.10
-    assumptions.dcf.ebit_margin_terminal = -0.05
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 1_000.0
-    rows = project(ddog, assumptions)
-
-    for r in rows:
-        assert r.ebit < 0
-        assert r.cash_taxes == 0.0
-        assert r.nol_used == 0.0
-        assert r.nol_closing == pytest.approx(r.nol_opening - r.ebit)
-    assert rows[-1].nol_closing > 1_000.0
-
-
-def test_the_balance_runs_down_as_it_is_used(ddog, assumptions):
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 2_000.0
-    rows = project(ddog, assumptions)
-
-    assert rows[0].nol_opening == 2_000.0
-    for prev, cur in zip(rows, rows[1:]):
-        assert cur.nol_opening == pytest.approx(prev.nol_closing)
-        assert cur.nol_closing == pytest.approx(cur.nol_opening - cur.nol_used)
-    assert rows[-1].nol_closing < rows[0].nol_opening
-
-
-def test_the_shield_is_reported_in_present_value(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """A gross NOL balance is a headline. The discounted tax it stops is the value."""
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 3_000.0
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    rate = assumptions.tax.marginal_tax_rate
-    shielded = sum(rate * p.nol_used for p in d.projections)
-    pv = sum(rate * p.nol_used * p.discount_factor for p in d.projections)
-    assert 0 < pv < shielded
-
-    line = next(c for c in d.checks if "shelters" in c)
-    assert f"{shielded:,.0f}mm" in line
-    assert f"{pv:,.0f}mm" in line
-    assert any("section 382" in c for c in d.checks)
-
-
-def test_tracking_the_carryforward_raises_the_valuation(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """The shield is cash, so it has to reach the answer, not just the footnotes."""
-    assumptions.dcf.wacc_override = PINNED_WACC
-    base = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).per_share_gordon
-
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 3_000.0
-    sheltered = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).per_share_gordon
-    assert sheltered > base
-
-
-def _carryforward_facts() -> CompanyFacts:
-    """A fact set holding only a 4.2bn carryforward, tagged at the 2025 year end."""
-    return CompanyFacts(
-        {
-            "entityName": "Datadog, Inc.",
-            "cik": 1561550,
-            "facts": {
-                "us-gaap": {
-                    "OperatingLossCarryforwards": {
-                        "units": {
-                            "USD": [
-                                {
-                                    "val": 4_200_000_000,
-                                    "end": "2025-12-31",
-                                    "filed": "2026-02-20",
-                                    "form": "10-K",
-                                }
-                            ]
-                        }
-                    }
-                }
-            },
-        },
-        "DDOG",
-    )
-
-
-def test_the_opening_balance_is_read_from_the_filings_when_the_assumption_is_null(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """OperatingLossCarryforwards is an instant, and an annual one.
-
-    The tax footnote is written once a year, so the newest fact can be almost
-    four quarters behind the balance sheet the rest of the model runs on.
-    Rejecting it for staleness would reject every filer, so it is taken and the
-    note says how old it is.
-    """
-    ddog.facts = _carryforward_facts()
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = None
-
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    assert d.projections[0].nol_opening == pytest.approx(4_200.0)
-    note = next(n for n in d.notes if "NOL carryforwards open" in n)
-    assert "OperatingLossCarryforwards" in note
-    assert "2025-12-31" in note
-
-
-def test_build_financials_hands_the_dcf_its_fact_set(market, assumptions):
-    """The filings path needed a fact set nothing outside the tests attached.
-
-    Every command builds its Financials through build_financials, which kept
-    no handle on the facts it read, so with the opening balance left null the
-    DCF refused even for a filer that tags its carryforward undimensioned, and
-    said the filer had probably tagged it only by jurisdiction.
-    """
-    payload = load_payload("DDOG")
-    payload["facts"]["us-gaap"]["OperatingLossCarryforwards"] = {
-        "units": {"USD": [{"val": 2_500_000_000, "end": "2025-12-31", "filed": "2026-02-18", "form": "10-K"}]}
-    }
-    fin = build_financials("DDOG", facts=CompanyFacts(payload, "DDOG"))
-    assumptions.dcf.nol.track = True
-    bridge = build_ev_bridge(fin, market.spot("DDOG"), assumptions)
-    d = run_dcf(fin, bridge, compute_wacc(fin, bridge, market, assumptions), assumptions)
-    assert d.projections[0].nol_opening == pytest.approx(2_500.0)
-
-
-def test_the_carryforward_sentences_say_what_the_arithmetic_did(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """Three sentences outran the numbers beside them.
-
-    A 3,000mm balance shelters 449mm, discounted, over the explicit period and
-    38mm more after it, and the first sentence called the 449mm what the NOL
-    is worth. The 80% limitation was said to bind in a year a 10mm section 382
-    cap stopped first, or a 5mm balance ran out. And a 30mm pool under a 50mm
-    cap, used up in year 2, was said to stay inside the cap through the period.
-    """
-    off = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).enterprise_value
-
-    def lines(balance, cap=None):
-        assumptions.dcf.nol.track = True
-        assumptions.dcf.nol.opening_balance = balance
-        assumptions.dcf.nol.section_382_limit = cap
-        d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-        return d, " ".join(d.checks + d.notes)
-
-    d, text = lines(3_000.0)
-    assert f"the NOL adds {d.enterprise_value - off:,.0f}mm to the enterprise value" in text
-    assert "limitation binds in year 1" in text
-    assert "limitation binds" not in lines(3_000.0, cap=10.0)[1]
-    assert "limitation binds" not in lines(5.0)[1]
-    assert "The cap never binds: the balance under it is used up in year 2." in lines(30.0, cap=50.0)[1]
-
-
-def test_the_assumption_beats_the_tag(ddog, ddog_bridge, assumptions, wacc_result):
-    """An analyst reading the tax footnote knows more than the tag does.
-
-    The gross federal carryforward is usually prose in the footnote, split by
-    jurisdiction and by expiry. Where the assumptions file carries a number it is
-    the number a human looked up, so it wins.
-    """
-    ddog.facts = _carryforward_facts()
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 900.0
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    assert d.projections[0].nol_opening == pytest.approx(900.0)
-
-
-def test_tracking_without_a_balance_anywhere_is_an_error(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """Dimensioned facts do not reach companyfacts, so absence is common.
-
-    A filer that tags the carryforward only by jurisdiction publishes nothing
-    consolidated, and the balance is sitting in the 10-K where a person can read
-    it. Guessing at zero would quietly hand the company a tax bill it will not
-    pay; guessing at something else would be worse.
-    """
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = None
-    with pytest.raises(ConfigError) as exc:
-        run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    assert "nol.opening_balance" in str(exc.value)
-
-
-def _full_rate_flow(year, rate):
-    """Year N's free cash flow had it paid tax at the full rate on its EBIT."""
-    return year.fcff + year.cash_taxes - rate * max(year.ebit, 0.0)
-
-
-def test_the_gordon_perpetuity_pays_tax_at_the_full_rate(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """A carryforward still sheltering year N runs out; the perpetuity cannot keep it.
-
-    The value-driver steady state already taxes year N+1 at the full rate.
-    Growing year N's sheltered flow for ever instead would capitalise a shield
-    the balance cannot pay for, and the two terminal methods would disagree for
-    a reason that has nothing to do with growth or returns.
-    """
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0  # still sheltering in year N
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    last = d.projections[-1]
-    assert last.nol_used > 0
-
-    flow = _full_rate_flow(last, assumptions.tax.marginal_tax_rate)
-    g = assumptions.dcf.terminal_growth
-    assert flow < last.fcff
-    assert d.terminal_gordon.value == pytest.approx(flow * (1 + g) / (PINNED_WACC - g))
-    # No reinvestment flag fires on what is only a difference in tax.
-    assert not any("inherits reinvestment" in c for c in d.checks)
-
-
-def test_the_balance_left_at_year_n_is_worth_the_tax_it_stops_until_it_runs_out(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """A balance unused at year N is an asset, and a finite one.
-
-    Each year after N it shelters the limitation's share of EBIT at the terminal
-    margin, growing at g, until it is gone. Rebuilt here by hand, year by year.
-    """
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.exit_multiple = 20.0
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    last = d.projections[-1]
-    assert last.nol_closing > 0
-
-    cfg = assumptions.dcf
-    rate = assumptions.tax.marginal_tax_rate
-    balance = last.nol_closing
-    ebit = cfg.ebit_margin_terminal * last.revenue * (1 + cfg.terminal_growth)
-    t, pv = len(d.projections) + 0.5, 0.0
-    while balance > 0:
-        used = min(balance, cfg.nol.annual_limitation_pct * ebit)
-        balance -= used
-        pv += rate * used / (1 + PINNED_WACC) ** t
-        ebit *= 1 + cfg.terminal_growth
-        t += 1
-    assert d.carryforward_value == pytest.approx(pv)
-
-    # Added once to every method's enterprise value, beside its terminal value.
-    explicit = sum(p.pv for p in d.projections)
-    assert d.enterprise_value_gordon == pytest.approx(explicit + d.terminal_gordon.pv + pv)
-    assert d.enterprise_value_exit == pytest.approx(explicit + d.terminal_exit.pv + pv)
-    assert d.enterprise_value_value_driver == pytest.approx(
-        explicit + d.terminal_value_driver.pv + pv
-    )
-    line = next(c for c in d.checks if "unused at the end of year" in c)
-    assert f"{pv:,.0f}mm" in line
-
-
-def test_a_balance_after_year_n_shelters_nothing_in_a_loss_and_keeps_the_clock():
-    """The function on its own, where every figure can be written down.
-
-    A 100mm balance against 1,000mm of EBIT is spent in year N+1, so its whole
-    value is one year's tax at that year's discount: a half-year earlier under
-    the mid-year convention, as the projection's own flows are.
-    """
-    rate, limit = 0.21, 0.80
-    end = carryforward_value(100.0, 1_000.0, 0.03, 0.10, 5, False, rate, limit)
-    mid = carryforward_value(100.0, 1_000.0, 0.03, 0.10, 5, True, rate, limit)
-    assert isinstance(end, float)
-    assert end == pytest.approx(rate * 100.0 / 1.10**6)
-    assert mid == pytest.approx(rate * 100.0 / 1.10**5.5)
-
-    # The limitation binds: 80% of 100mm shelters 80mm a year, then the rest.
-    slow = carryforward_value(100.0, 100.0, 0.0, 0.10, 5, False, rate, limit)
-    assert slow == pytest.approx(rate * (80.0 / 1.10**6 + 20.0 / 1.10**7))
-
-    # A loss year has no taxable income for the balance to shelter.
-    assert carryforward_value(1_000.0, -50.0, 0.03, 0.10, 5, True, rate, limit) == 0.0
-
-
-def test_a_carryforward_on_arrays_is_each_draw_valued_on_its_own():
-    """The Monte Carlo values every draw's balance at once, on its own rate and growth."""
-    balances = np.array([0.0, 100.0, 5_000.0, 40_000.0])
-    ebit = np.array([1_000.0, -10.0, 1_500.0, 2_000.0])
-    growth = np.array([0.02, 0.025, 0.03, 0.01])
-    rates = np.array([0.08, 0.10, 0.12, 0.09])
-    together = carryforward_value(balances, ebit, growth, rates, 5, True, 0.21, 0.80)
-
-    assert together.shape == balances.shape
-    for b, e, g, r, v in zip(balances, ebit, growth, rates, together):
-        alone = carryforward_value(b, e, g, r, 5, True, 0.21, 0.80)
-        assert v == pytest.approx(alone, rel=1e-12)
-    assert together[0] == together[1] == 0.0
-
-
-def test_the_balance_left_at_year_n_stays_under_its_section_382_cap(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """After year N the capped balance still comes out no faster than the cap.
-
-    Uncapped, the 48,500mm left at year five would shelter 80% of a growing EBIT
-    and be gone within decades. At 300mm a year it takes a century and a half,
-    and most of it is discounted away. Rebuilt here year by year.
-    """
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0
-    assumptions.dcf.nol.section_382_limit = 300.0
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    last = d.projections[-1]
-    assert last.nol_capped_closing == last.nol_closing > 0
-
-    cfg = assumptions.dcf
-    rate, g, n = assumptions.tax.marginal_tax_rate, cfg.terminal_growth, len(d.projections)
-    ebit_next = cfg.ebit_margin_terminal * last.revenue * (1 + g)
-    balance, unused, ebit, t, pv = last.nol_capped_closing, last.nol_cap_unused, ebit_next, n + 0.5, 0.0
-    for _ in range(200):
-        unused += 300.0
-        used = min(balance, unused, 0.80 * ebit)
-        balance, unused = balance - used, unused - used
-        pv += rate * used / (1 + PINNED_WACC) ** t
-        ebit *= 1 + g
-        t += 1
-    assert d.carryforward_value == pytest.approx(pv)
-
-    uncapped = carryforward_value(
-        last.nol_closing, ebit_next, g, PINNED_WACC, n, True, rate, 0.80
-    )
-    assert d.carryforward_value < 0.5 * uncapped
-
-
-def test_a_balance_spent_inside_the_projection_is_worth_nothing_after_it(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assert run_dcf(ddog, ddog_bridge, wacc_result, assumptions).carryforward_value == 0.0
-
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 2_000.0
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    assert d.projections[-1].nol_closing == 0.0
-    assert d.carryforward_value == 0.0
-
-
-@pytest.mark.parametrize("cap", [None, 300.0])
-def test_the_grid_centre_is_the_headline_with_a_carryforward(
-    ddog, ddog_bridge, assumptions, wacc_result, cap
-):
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0
-    assumptions.dcf.nol.section_382_limit = cap
     d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
     grid = sensitivity_wacc_growth(ddog, ddog_bridge, assumptions, PINNED_WACC)
     centre = grid.iloc[len(grid) // 2, len(grid.columns) // 2]
     assert centre == pytest.approx(d.per_share_gordon)
 
 
-@pytest.mark.parametrize("cap", [None, 300.0])
-def test_the_exit_grid_centre_is_the_exit_value_with_a_carryforward(
-    ddog, ddog_bridge, assumptions, wacc_result, cap
+def test_the_exit_grid_centre_is_the_exit_value(
+    ddog, ddog_bridge, assumptions, wacc_result
 ):
-    """Each row values the balance at its own rate, and the centre row is the headline's."""
     assumptions.dcf.wacc_override = PINNED_WACC
     assumptions.dcf.exit_multiple = 20.0
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0
-    assumptions.dcf.nol.section_382_limit = cap
     d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    assert d.carryforward_value > 0
-
     grid = sensitivity_wacc_exit(ddog, ddog_bridge, assumptions, PINNED_WACC)
     centre = grid.iloc[len(grid) // 2, len(grid.columns) // 2]
     assert centre == pytest.approx(d.per_share_exit)
-    # A higher rate is worth less in every column, the balance after N included.
+    # A higher rate is worth less in every column.
     assert (grid.diff().iloc[1:] < 0).all().all()
-
-
-def test_a_section_382_cap_rations_the_opening_balance_and_carries_its_unused_cap(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """After an ownership change the old balance is used no faster than the cap.
-
-    Datadog's early years earn less than a 300mm cap, so the cap they leave
-    unused carries forward and lets year three shelter more than 300mm; from
-    year four the cap binds and cash tax rises against the uncapped case.
-    """
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0
-    free = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    assumptions.dcf.nol.section_382_limit = 300.0
-    capped = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-
-    balance, unused = 50_000.0, 0.0
-    for p in capped.projections:
-        unused += 300.0
-        used = min(balance, unused, 0.80 * max(p.ebit, 0.0))
-        balance, unused = balance - used, unused - used
-        assert p.nol_used == pytest.approx(used)
-        assert p.nol_capped_closing == pytest.approx(balance) == p.nol_closing
-        assert p.nol_cap_unused == pytest.approx(unused)
-    assert capped.projections[2].nol_used > 300.0
-    assert capped.projections[-1].cash_taxes > free.projections[-1].cash_taxes
-    assert capped.per_share < free.per_share
-
-
-def test_the_checks_say_where_the_section_382_cap_binds(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 50_000.0
-    uncapped = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).checks
-    assert any("without dcf.nol.section_382_limit overstates" in c for c in uncapped)
-
-    assumptions.dcf.nol.section_382_limit = 300.0
-    d = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    left = d.projections[-1].nol_capped_closing
-    line = next(c for c in d.checks if c.startswith("Section 382 caps"))
-    assert "50,000mm balance" in line and "300mm a year" in line
-    assert "binds from year 4" in line
-    assert f"{left:,.0f}mm is still under it at the end of year 5" in line
-    tail = next(c for c in d.checks if "unused at the end of year" in c)
-    assert "no faster than the 300mm cap allows" in tail
-    assert f"{d.carryforward_value:,.0f}mm" in tail
-    assert any("beyond the annual cap" in c for c in d.checks)
-    implied = next(c for c in d.checks if c.startswith("A 300mm cap is"))
-    assert f"{300.0 / ddog_bridge.equity_value:.2%}" in implied
-    assert f"{ddog_bridge.equity_value:,.0f}mm equity value" in implied
-
-    assumptions.dcf.nol.section_382_limit = 5_000.0
-    roomy = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).checks
-    assert any("stays inside the cap through the explicit period" in c for c in roomy)
-
-    # Early losses leave a free balance beside the capped one at year N.
-    assumptions.dcf.ebit_margin_start = -0.40
-    assumptions.dcf.nol.opening_balance = 1_000.0
-    for cap, phrase in ((50.0, "of it under the cap no faster than 50mm a year"),
-                        (0.0, "under a zero cap aside")):
-        assumptions.dcf.nol.section_382_limit = cap
-        mixed = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-        last = mixed.projections[-1]
-        assert 0 < last.nol_capped_closing < last.nol_closing
-        tail = next(c for c in mixed.checks if "unused at the end of year" in c)
-        assert f"the {last.nol_capped_closing:,.0f}mm" in tail and phrase in tail
-
-
-def test_losses_made_after_the_change_are_not_capped(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    """Only the balance at the change is limited; the projection's own losses are not."""
-    assumptions.dcf.wacc_override = PINNED_WACC
-    assumptions.dcf.ebit_margin_start = -0.10
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 1_000.0
-    assumptions.dcf.nol.section_382_limit = 0.0
-    rows = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).projections
-
-    losses = -sum(p.ebit for p in rows if p.ebit < 0)
-    assert losses > 0
-    assert sum(p.nol_used for p in rows) == pytest.approx(losses)
-    assert all(p.nol_capped_closing == 1_000.0 for p in rows)
-
-
-def test_a_section_382_cap_cannot_be_negative():
-    with pytest.raises(ValueError, match="section_382_limit"):
-        Assumptions.model_validate({"dcf": {"nol": {"section_382_limit": -1.0}}})
 
 
 def _working_capital_note(d):
@@ -1159,27 +466,6 @@ def test_a_positive_working_capital_ratio_is_said_to_tie_up_cash(
     w = compute_wacc(mdb, bridge, market, assumptions)
     note = _working_capital_note(run_dcf(mdb, bridge, w, assumptions))
     assert "growth ties up cash" in note and "releases" not in note
-
-
-def test_the_carryforward_columns_stay_off_the_page_when_unused(
-    ddog, ddog_bridge, assumptions, wacc_result
-):
-    base = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    assert "NOL opening" not in base.to_frame().columns
-
-    assumptions.dcf.nol.track = True
-    assumptions.dcf.nol.opening_balance = 3_000.0
-    tracked = run_dcf(ddog, ddog_bridge, wacc_result, assumptions)
-    for column in ("NOL opening", "NOL used", "NOL closing", "Cash taxes"):
-        assert column in tracked.to_frame().columns
-    assert "NOL under 382 cap" not in tracked.to_frame().columns
-
-    assumptions.dcf.nol.section_382_limit = 300.0
-    frame = run_dcf(ddog, ddog_bridge, wacc_result, assumptions).to_frame()
-    columns = list(frame.columns)
-    assert columns.index("NOL closing") + 1 == columns.index("NOL under 382 cap")
-    assert columns.index("382 cap unused") + 1 == columns.index("Cash taxes")
-    assert frame["382 cap unused"].iloc[0] == pytest.approx(300.0 - frame["NOL used"].iloc[0])
 
 
 # --------------------------------------------------------------------------- #
@@ -1350,32 +636,6 @@ def test_the_method_setting_picks_the_headline_and_leaves_the_rest_alone(
     # The per-method figures are identical under either setting.
     assert driver_led.per_share_gordon == pytest.approx(gordon_led.per_share_gordon)
     assert driver_led.per_share_exit == pytest.approx(gordon_led.per_share_exit)
-
-
-def test_per_share_divides_by_the_count_the_equity_was_bridged_on(
-    ddog, assumptions, market
-):
-    """A treasury-stock count with an in-the-money convertible beside it.
-
-    The bridge adds the notes' conversion shares to the count, because it
-    carries the notes as equity; the DCF divided by the count without them,
-    which put Datadog's value per share 1.8% high, and walking the market's own
-    enterprise value back through it did not return the market price.
-    """
-    price = market.spot("DDOG")
-    assumptions.convertibles.treatment = "auto"
-    assumptions.convertibles.conversion_price = 148.15
-    ddog.valuation_shares = 377.73
-    bridge = build_ev_bridge(ddog, price, assumptions)
-    wacc = compute_wacc(ddog, bridge, market, assumptions)
-    result = run_dcf(ddog, bridge, wacc, assumptions)
-
-    shares = 377.73 + ddog.convertible_debt / 148.15
-    assert bridge.diluted_shares == pytest.approx(shares)
-    assert result.shares_for_value == pytest.approx(shares)
-    assert result.per_share == pytest.approx(result.equity_value / shares)
-    walked = equity_value_from_dcf_ev(bridge.enterprise_value, bridge)
-    assert walked / result.shares_for_value == pytest.approx(price)
 
 
 def test_a_filer_with_no_revenue_is_refused_before_any_ratio_is_formed(

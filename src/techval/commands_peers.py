@@ -43,17 +43,10 @@ was fitted on, and says so in the header before the table. The numbers printed
 beside it come from the model's own walk-forward evaluation and are never
 hardcoded here.
 
-**Which half of the model is working, and the two questions that get confused.**
-The evaluation ranks the same queries with the encoder and with five baselines,
-three of which are plain cosine in the encoder's own input spaces. That table is
-printed in full, because it says how far the raw features get alone and how much
-the contrastive fit added on top. It does not say which TRAINED tower carries the
-ranking, and on the committed universe the two questions point different ways:
-raw fundamentals cosine outranks raw text cosine, while refitting the model
-without each tower in turn shows the text tower doing work outside the fold noise
-and the fundamentals tower inside it. ``--ablate`` runs that refit and prints
-both rows with the fold standard deviation each has to clear, so neither half of
-the picture is available without the other.
+**How far the raw features get alone.** The evaluation ranks the same queries with
+the encoder and with five baselines, three of which are plain cosine in the
+encoder's own input spaces. That table is printed in full, because it says how much
+the contrastive fit added on top.
 
 **Label sources, which is where the cross-sector results come from.** Cold start
 is a property of the target. The names that come out visibly wrong are on the
@@ -65,9 +58,8 @@ Boston Scientific sixth, above Microsoft, on Analog Devices' proxy alone. A
 candidate enters the universe by being named once, so the universe is always
 wider than the supervision behind it, and the cross-sector name a compensation
 committee reaches for is exactly the kind that enters on one mention. The count
-is a column in the ranking and a single-source row gets a banner of its own.
-Nothing is dropped: see ``_render_thin_evidence`` for why a bad row printed and
-marked beats a bad row filtered out.
+is a column in the ranking, and a single-source row is printed in red. Nothing is
+dropped: a bad row printed and marked beats a bad row filtered out.
 
 **The hand-written comp set, beside it.** ``assumptions.comps.peers`` is what a
 human chose, and the disagreement between that list and the model's is the
@@ -87,7 +79,6 @@ from pathlib import Path
 from typing import Any
 
 import numpy as np
-import pandas as pd
 import typer
 from rich.text import Text
 
@@ -95,12 +86,9 @@ from .config import Assumptions, ml_cache_root
 from .errors import ConfigError, MissingDataError, TechvalError
 from .inputs import read_json
 from .ml.encoder import (
-    EMBARGO_DAYS,
-    MIN_TRAIN_PAIRS,
     PeerDataset,
     PeerEncoder,
     PeerEvaluation,
-    ablate_towers,
     build_dataset,
     evaluate_peer_encoder,
     fit_peer_encoder,
@@ -112,7 +100,7 @@ from .ml.peer_labels import PeerGroup
 from .ml.protocol import sentence_case
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
-from .prose import counted, listed, readable_name
+from .prose import counted, readable_name
 from .terminal import (
     make_console,
     plain_table,
@@ -320,10 +308,8 @@ class _Bundle:
     dataset: PeerDataset
     encoder: PeerEncoder
     evaluation: PeerEvaluation | None
-    ablation: pd.DataFrame | None
     cached_fit: bool
     cached_evaluation: bool
-    cached_ablation: bool
 
 
 def _digest(paths: list[Path], settings: dict[str, Any]) -> str:
@@ -341,33 +327,6 @@ def _digest(paths: list[Path], settings: dict[str, Any]) -> str:
     return h.hexdigest()[:16]
 
 
-def _tower_ablation(
-    dataset: PeerDataset, assumptions: Assumptions, n_folds: int
-) -> pd.DataFrame:
-    """Refit with each tower removed in turn, on folds this function supplies.
-
-    ``ablate_towers`` takes a ``folds`` argument and it is passed here rather
-    than left to default, for a reason that is a property of the sample rather
-    than a preference. Cut into equal blocks of dates with no floor on the
-    initial training window, the earliest walk-forward fold on the committed
-    universe holds nine disclosed pairs, because proxies arrive in a season and
-    the first season inside the window is one filer. ``_train_encoder`` then
-    refuses, correctly, to fit a contrastive model on nine relationships, and the
-    refusal takes the whole ablation with it rather than costing one fold.
-    Reserving an initial window that holds at least
-    ``MIN_TRAIN_PAIRS`` disclosed pairs is what ``walk_forward_folds(min_train=)``
-    exists for, and the boundaries it returns are dates, so they apply unchanged
-    to the expanded frame of positives and sampled negatives the ablation scores.
-    """
-    folds = walk_forward_folds(
-        [e.filed for e in dataset.examples],
-        n_folds,
-        min_train=MIN_TRAIN_PAIRS,
-        embargo_days=EMBARGO_DAYS,
-    )
-    return ablate_towers(dataset, assumptions, folds=folds)
-
-
 def _bundle(
     assumptions: Assumptions,
     *,
@@ -377,7 +336,6 @@ def _bundle(
     through: date | None,
     k: int,
     evaluate: bool,
-    ablate: bool,
     refit: bool,
     use_cache: bool,
 ) -> _Bundle:
@@ -409,7 +367,6 @@ def _bundle(
     )
     fit_file = root / f"peer_encoder_{key}.joblib"
     eval_file = root / f"peer_evaluation_{key}.joblib"
-    ablation_file = root / f"peer_ablation_{key}.joblib"
 
     encoder: PeerEncoder | None = None
     cached_fit = False
@@ -439,23 +396,6 @@ def _bundle(
         if use_cache:
             _write_cache(eval_file, evaluation)
 
-    ablation: pd.DataFrame | None = None
-    cached_ablation = False
-    if ablate and use_cache and not refit and ablation_file.exists():
-        try:
-            import joblib
-
-            ablation = joblib.load(ablation_file)
-            cached_ablation = True
-        except Exception:  # noqa: BLE001 - an unreadable cache is a miss
-            ablation = None
-    if ablate and ablation is None:
-        ablation = _tower_ablation(
-            dataset, assumptions, int(assumptions.ml.walk_forward_folds)
-        )
-        if use_cache:
-            _write_cache(ablation_file, ablation)
-
     if encoder is None:
         encoder = fit_peer_encoder(
             dataset,
@@ -479,10 +419,8 @@ def _bundle(
         dataset,
         encoder,
         evaluation,
-        ablation,
         cached_fit,
         cached_evaluation,
-        cached_ablation,
     )
 
 
@@ -710,65 +648,6 @@ def _render_ranking(
     console.print(t)
 
 
-def _render_thin_evidence(
-    ticker: str,
-    ranked: list[tuple[str, float]],
-    sources: dict[str, set[str]],
-    universe: list[str],
-    names: dict[str, str],
-) -> None:
-    """The rows the labels barely constrain, named, kept and argued over.
-
-    Nothing is dropped and nothing is capped. A ranking that quietly excluded its
-    embarrassing rows would be a worse object than one that prints them: the
-    reader would have no way to see that the model puts a consumer staples
-    company fifth for a media conglomerate, which is the single most useful thing
-    this output can tell them about how far the model can be trusted here.
-
-    The argument for refusing the whole ranking instead was considered and
-    rejected. On Disney seven of the eight names are Comcast, Verizon, AT&T,
-    Charter, T-Mobile, Netflix and Microsoft, which is a defensible media and
-    telecom comp set and is what the reader came for. Refusing all eight because
-    one of them rests on one proxy throws away a right answer to avoid printing a
-    wrong row that is now labelled as one. What IS refused is the silent version:
-    the row keeps its rank and carries the count that earned the warning.
-    """
-    thin = [(p, s) for p, s in ranked if len(sources.get(p, ())) < MIN_LABEL_SOURCES]
-    if not thin:
-        return
-    total_thin = sum(1 for t in universe if len(sources.get(t, ())) < MIN_LABEL_SOURCES)
-    console.print()
-    for peer, similarity in thin:
-        who = sorted(sources.get(peer, ()))
-        rank = next(i for i, (p, _s) in enumerate(ranked, 1) if p == peer)
-        origin = (
-            f"every labelled appearance it has comes from one filer's proxy ({who[0]})"
-            if who
-            else "no disclosed group in the training window mentions it at all"
-        )
-        console.print(
-            Text(
-                f"OUT OF ITS DEPTH. {peer} ({names.get(peer, 'name unknown')}) is "
-                f"ranked {rank} of {len(ranked):,} for {ticker} at {similarity:.4f}, "
-                f"and {origin}. The contrastive loss pulled on this name from one "
-                "direction, so its position here is driven by its features and its "
-                "prose rather than by anything a committee asserted about it. The "
-                "row is printed at its rank rather than dropped, because a ranking "
-                "that hides the names it cannot support is worse than one that "
-                "marks them.",
-                style="red bold",
-            )
-        )
-    console.print(
-        f"\n[dim]{total_thin:,} of the {len(universe):,} companies in the candidate "
-        f"universe are named by fewer than {MIN_LABEL_SOURCES} distinct filers. A "
-        "candidate enters the universe by being named once, so the universe is "
-        "wider than the supervision behind it, and the cross-sector names a "
-        "compensation committee reaches for are exactly the ones that enter on a "
-        "single mention.[/dim]"
-    )
-
-
 def _render_hand_set(
     encoder: PeerEncoder, ticker: str, hand: list[str], shown: int
 ) -> None:
@@ -813,42 +692,6 @@ def _render_hand_set(
         note = "" if rank <= shown else f"outside the model's top {shown}"
         t.add_row(peer, f"{rank}", f"{similarity_of[peer]:.4f}", note)
     console.print(t)
-
-
-def _render_disagreement(
-    target: str, model_top: list[str], hand: list[str], universe: set[str]
-) -> None:
-    """What the model adds to the hand-written set, drops from it and cannot place."""
-    added = [p for p in model_top if p not in set(hand)]
-    # A name with no feature row was never ranked, so it is not counted as
-    # dropped: the model had no view on it to disagree with.
-    unseen = [p for p in hand if p != target and p not in universe]
-    dropped = [
-        p
-        for p in hand
-        if p != target and p in universe and p not in set(model_top)
-    ]
-    console.print("\n[bold]Disagreement[/bold]")
-    console.print(
-        Text(
-            f"  The model adds  {', '.join(added) if added else 'nothing'}",
-            style="dim" if not added else "",
-        )
-    )
-    console.print(
-        Text(
-            f"  The model drops {', '.join(dropped) if dropped else 'nothing'}",
-            style="dim" if not dropped else "",
-        )
-    )
-    if unseen:
-        verb = "is" if len(unseen) == 1 else "are"
-        console.print(
-            Text(
-                f"  The model cannot place {listed(unseen)}, which {verb} "
-                "not in the fitted universe"
-            )
-        )
 
 
 def _render_evaluation(evaluation: PeerEvaluation) -> None:
@@ -922,10 +765,7 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
     console.print(
         "[dim]Three of these are plain cosine in the encoder's own input spaces, "
         "with no learning on top, so the table says how far the raw features get "
-        "on their own and how much the contrastive fit added. It is NOT the tower "
-        "question: which of the two TRAINED towers is carrying the ranking is what "
-        "--ablate answers by refitting without each one, and on this universe the "
-        "two questions do not give the same answer.[/dim]\n"
+        "on their own and how much the contrastive fit added.[/dim]\n"
     )
     frame = evaluation.scores
     t = plain_table()
@@ -952,59 +792,6 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
     console.print(t)
 
 
-def _render_ablation(frame: pd.DataFrame) -> None:
-    """What each tower's absence costs, against the fold noise it has to beat.
-
-    ``damage`` is signed so positive means the tower was doing work, and the
-    comparison that decides whether it was doing work is against ``fold_sd``
-    beside it rather than against zero. A tower whose damage is smaller than the
-    fold-to-fold standard deviation has not been shown to help, and printing the
-    verdict in that column is the whole point of running this: a model card
-    listing two towers invites a reader to assume both are earning their place.
-    """
-    print_rule(console, "What each tower is worth, refitted without it")
-    t = plain_table()
-    t.add_column("Configuration", no_wrap=True)
-    t.add_column("Columns", justify="right")
-    t.add_column("Spearman", justify="right")
-    t.add_column("Damage", justify="right")
-    t.add_column("Fold sd", justify="right")
-    t.add_column("Verdict", overflow="fold")
-    for _i, row in frame.iterrows():
-        full = row["group"] == "all features"
-        damage, sd = float(row["damage"]), float(row["fold_sd"])
-        # The test is the damage against the fold-to-fold standard deviation
-        # beside it, not against zero, and the ratio is printed rather than
-        # collapsed into a yes so a reader can tell 1.01 from 3.0.
-        ratio = damage / sd if np.isfinite(sd) and sd > 0 else float("nan")
-        if full:
-            verdict = "the model with both towers"
-        elif damage <= 0:
-            verdict = "removing it did not hurt: this tower is not helping"
-        elif np.isfinite(ratio) and ratio < 1:
-            verdict = f"damage is {ratio:.2f}x the fold noise: NOT shown to help"
-        else:
-            verdict = f"damage is {ratio:.2f}x the fold noise: shown to help"
-        style = "" if full else ("dim" if np.isfinite(ratio) and ratio < 1 else "bold")
-        t.add_row(
-            Text(str(row["group"]), style=style),
-            f"{int(row['n_columns']):,}",
-            _num(float(row["score"]), 4),
-            _num(damage, 4),
-            _num(sd, 4),
-            Text(verdict, style=style),
-        )
-    console.print(t)
-    console.print(
-        "\n[dim]A row here is a (target, candidate, date) pair, the outcome is 1 for "
-        "a candidate the target's proxy named and 0 for one it did not, and the "
-        "prediction is the cosine the model gives that pair. Spearman between the "
-        "two is a rank measure of the same thing the NDCG above measures, and unlike "
-        "NDCG it is defined per row, which is what refitting one group at a time "
-        "needs.[/dim]"
-    )
-
-
 def _run_rows(bundle: _Bundle) -> list[tuple[str, str]]:
     """Whether each part of the run was computed now, read from cache or skipped."""
 
@@ -1016,7 +803,6 @@ def _run_rows(bundle: _Bundle) -> list[tuple[str, str]]:
     return [
         ("fit", "read from cache" if bundle.cached_fit else "fitted on this run"),
         ("evaluation", source(bundle.cached_evaluation, bundle.evaluation)),
-        ("tower ablation", source(bundle.cached_ablation, bundle.ablation)),
     ]
 
 
@@ -1058,13 +844,8 @@ def peers(
         "--evaluate/--no-evaluate",
         help="Run the walk-forward evaluation behind the cold-start split.",
     ),
-    ablate: bool = typer.Option(
-        False,
-        "--ablate/--no-ablate",
-        help="Refit without each tower to say which one carries the ranking.",
-    ),
     refit: bool = typer.Option(
-        False, "--refit", help="Ignore the cache and recompute fit, evaluation and ablation."
+        False, "--refit", help="Ignore the cache and recompute both fit and evaluation."
     ),
     cache: bool = typer.Option(True, "--cache/--no-cache", help="Use the model cache."),
 ) -> None:
@@ -1088,12 +869,6 @@ def peers(
     solution that scores respectably by naming the same famous companies for
     every query, and a model that beat it by imitating it would otherwise be
     invisible.
-
-    ``--ablate`` adds a fifth, at the cost of about a minute: the model
-    refitted without each tower in turn, with the fold-to-fold standard deviation
-    each tower's damage has to clear before it counts as help. It is off by
-    default only because of what it costs, and the run that leaves it off says so
-    rather than letting the baseline table stand in for it.
     """
     try:
         assumptions = Assumptions.load(config)
@@ -1112,7 +887,6 @@ def peers(
             through=cut,
             k=k,
             evaluate=evaluate,
-            ablate=ablate,
             refit=refit,
             use_cache=cache,
         )
@@ -1142,7 +916,6 @@ def peers(
         hand = [p.upper() for p in assumptions.comps.peers]
         console.print()
         _render_ranking(target, ranked, hand, disclosed, names, sources)
-        _render_thin_evidence(target, ranked, sources, list(encoder.tickers), names)
         if size_gate:
             console.print(
                 f"\n[dim]Size gate on: candidates below "
@@ -1157,8 +930,6 @@ def peers(
         _render_hand_set(encoder, target, hand, shown)
 
         model_top = [p for p, _s in ranked]
-        if hand:
-            _render_disagreement(target, model_top, hand, set(encoder.tickers))
         if disclosed:
             found = [p for p in model_top if p in disclosed]
             console.print(
@@ -1177,16 +948,6 @@ def peers(
                 "cold scores are unavailable. Rerun without --no-evaluate rather than "
                 "reading the ranking as though the model were equally good on "
                 "both.[/yellow]"
-            )
-
-        if bundle.ablation is not None:
-            _render_ablation(bundle.ablation)
-        else:
-            console.print(
-                "\n[dim]The tower ablation was not run. The method table above is "
-                "about the raw input spaces and does not say which trained tower is "
-                "carrying the ranking; --ablate refits without each one and answers "
-                "that in about a minute.[/dim]"
             )
 
         print_notes(console, list(encoder.card.limitations), heading="Limitations")

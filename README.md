@@ -110,7 +110,7 @@ Enterprise value             78,659.4
 Risk-free rate           4.83%  assumptions file override
 Levered beta             1.639  median of 3 peer unlevered betas (CRWD, MDB, ZS), relevered
 Pre-tax cost of debt    11.27%  synthetic: EBIT/interest of 1.4x maps to B3/B-
-Cost of equity          13.02%  CAPM: risk-free + beta x ERP + size premium
+Cost of equity          13.02%  CAPM: risk-free + beta x ERP
 WACC                    12.97%  98.8% x 13.02% + 1.2% x 8.57%
 
 ─────────────────────────── Discounted cash flow ───────────────────────────
@@ -287,10 +287,9 @@ every case below was observed in a filing committed as a test fixture.
   split intersect.
 - **Averages are not sums.** Weighted-average share counts are aggregated as
   integrals, average times days, so they can be added and subtracted at all.
-- **Dimensioned facts are absent from `companyfacts`.** Segment rows, share
-  classes and option tables live only in the filing's instance document, which
-  the engine reads directly. Disney's segments and Datadog's two share classes
-  come from there.
+- **Dimensioned facts are absent from `companyfacts`.** Segment rows live only
+  in the filing's instance document, which the engine reads directly. Disney's
+  segments come from there.
 - **A component that outranks the total.** Charter tags
   `RevenueFromContractWithCustomerIncludingAssessedTax` at 889mm and
   `Revenues` at 54,774mm for the same year. The total is the one the income
@@ -329,12 +328,12 @@ own segment names to fill in.
 pytest
 ```
 
-About 1,600 tests, offline, in about a minute and a half; GitHub Actions runs
+About 1,400 tests, offline, in about a minute and a half; GitHub Actions runs
 them on Python 3.11 and 3.12 for every push and pull request. The fixtures are
 frozen SEC payloads, pruned XBRL instance documents, real proxy statements and
 recorded daily closes, each carrying its retrieval date and pruning rule. Five
 companies carry the valuation tests and each is there for what it breaks:
-Datadog for convertibles, thin GAAP EBITDA and two share classes; CrowdStrike
+Datadog for convertibles and thin GAAP EBITDA; CrowdStrike
 for a January year end and a four-for-one split; MongoDB for finance leases;
 Zscaler for a retired-tag balance; Verizon for a debt tag last used in 2013.
 The accretion/dilution test checks a worked example whose arithmetic is written

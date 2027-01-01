@@ -35,10 +35,9 @@ from .commands_sotp import app as _sotp_app
 from .comps import run_comps
 from .config import Assumptions
 from .dcf import run_dcf, sensitivity_wacc_exit, sensitivity_wacc_growth
-from .dilution import build_share_count
 from .edgar import EdgarClient, HttpCache
 from .errors import TechvalError
-from .ev_bridge import build_ev_bridge
+from .ev_bridge import EBITDA_BASIS, LEASE_CONVENTION, build_ev_bridge
 from .financials import build_financials
 from .football import football_field, valuation_rows
 from .market import MarketData, make_price_source
@@ -300,24 +299,6 @@ def _render_financials(fin) -> None:
     print_notes(console, fin.warnings, heading="Data quality")
 
 
-def _render_share_count(sc) -> None:
-    """The walk from shares outstanding to a fully diluted count."""
-    print_rule(console, "Share count")
-    t = plain_table()
-    t.add_column("")
-    t.add_column("", justify="right")
-    for label, value in sc.rows():
-        bold = label.lower().startswith("fully diluted")
-        t.add_row(Text(label, style="bold" if bold else ""),
-                  Text(f"{value:,.2f}", style="bold" if bold else ""))
-    console.print(t)
-    console.print(f"\n[dim]Method: {sc.method}"
-                  + (f", from {sc.accession}" if sc.accession else "")
-                  + (f" as of {sc.as_of}" if sc.as_of else "") + ".[/dim]")
-    print_notes(console, list(sc.flags), heading="Flags")
-    print_notes(console, list(sc.notes))
-
-
 # How each kind of figure in a fit prints. The z drops the sign of a rounded zero.
 _FIT_FIGURE = {
     "turns": lambda v: f"{v:z,.2f}x",
@@ -354,10 +335,6 @@ def _render_purchase_accounting(pa) -> None:
         t.add_column(f"Year {y.year}", justify="right")
     rows = [
         ("Revenue", "revenue", 0), ("EBITDA", "ebitda", 0),
-    ]
-    if any(y.cost_to_achieve for y in pa.years):
-        rows.append(("Cost to achieve, inside EBITDA", "cost_to_achieve", 0))
-    rows += [
         ("Intangible amortisation", "intangible_amortisation", 0),
         ("EBIT", "ebit", 0), ("Interest", "interest", 0),
         ("Taxes", "taxes", 0), ("Net income", "net_income", 0),
@@ -374,8 +351,6 @@ def _render_purchase_accounting(pa) -> None:
     ]
     if any(y.carryforward for y in pa.years):
         rows.append(("Loss carried forward", "carryforward", 0))
-    if any(y.capped_carryforward for y in pa.years):
-        rows.append(("Of which the target's, under its cap", "capped_carryforward", 0))
     for label, attr, dp in rows:
         bold = label in ("EPS", "Net income")
         cells = [Text(format_money(getattr(y, attr), dp), style="bold" if bold else "")
@@ -466,14 +441,14 @@ def _render_bridge(bridge, fin) -> None:
     # The earnings figure in millions, as the report's sentences give one. It
     # read "with EBITDA (after operating lease cost, per ASC 842) = 78.3.", and
     # "= n/a." where the figure cannot be formed.
-    den, label = bridge.multiple_denominator(fin)
+    den, label = fin.ebitda, EBITDA_BASIS
     pairs = (
         f"Multiples pair this EV with {label} of {den:,.0f}mm."
         if den is not None and math.isfinite(den)
         else f"Multiples pair this EV with {label}, which cannot be formed from "
         "this filer's tags."
     )
-    console.print(f"\n[dim]Convention: {bridge.lease_convention}. {pairs}[/dim]")
+    console.print(f"\n[dim]Convention: {LEASE_CONVENTION}. {pairs}[/dim]")
     console.print(f"[dim]{_lease_values(bridge, fin)}[/dim]")
     print_notes(console, bridge.notes)
 
@@ -487,7 +462,7 @@ def _lease_values(bridge, fin) -> str:
     including 235,893" while it pays 773mm a year in lease cost. Where cost is
     read and no liability is, the line says so instead.
     """
-    ev = format_money(bridge.ev_excluding_leases)
+    ev = format_money(bridge.enterprise_value)
     excluding = f"EV excluding operating leases {ev}"
     cost = fin.operating_lease_cost or 0.0
     if fin.operating_lease_liability <= 0 and cost > 0:
@@ -572,10 +547,7 @@ def _render_dcf(d) -> None:
                       *(Text(c, style="bold" if bold else "") for c in cells))
     console.print(table)
 
-    # Each enterprise value below includes it once, so it is shown beside them.
-    left = d.carryforward_value
-    summary = [("Carryforward left at year N, discounted", left)] if left else []
-    summary += [
+    summary = [
         ("Enterprise value, Gordon growth", d.enterprise_value_gordon),
         ("Enterprise value, exit multiple", d.enterprise_value_exit),
         ("Enterprise value, value driver", d.enterprise_value_value_driver),
@@ -713,25 +685,6 @@ def value(
         price = market.spot(ticker)
         _render_financials(fin)
 
-        # The share count is settled BEFORE the bridge is priced, because equity
-        # value and every multiple built on it divide by whatever it decides.
-        if assumptions.dilution.method == "treasury_stock":
-            try:
-                sc = build_share_count(ticker, price, fin, assumptions, client)
-                _render_share_count(sc)
-                # Only a count built from the award tables replaces diluted WASO.
-                # A fallback IS diluted WASO, which already holds an in-the-money
-                # convertible's shares, and the bridge adds those to any count
-                # set here.
-                if sc.from_awards:
-                    fin.valuation_shares = sc.fully_diluted
-            except TechvalError as exc:
-                print_rule(console, "Share count")
-                console.print(
-                    f"[yellow]Treasury stock count unavailable, falling back to "
-                    f"diluted WASO: {escape(str(exc))}[/yellow]"
-                )
-
         bridge = build_ev_bridge(fin, price, assumptions)
         _render_bridge(bridge, fin)
 
@@ -744,7 +697,6 @@ def value(
                 assumptions,
                 client,
                 market,
-                valuation_shares=fin.valuation_shares,
             )
             median = comps_result.stats.loc["Median"].get("EV/EBITDA")
             if median is not None and pd.notna(median):

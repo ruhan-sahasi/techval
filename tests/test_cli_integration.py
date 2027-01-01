@@ -4,7 +4,7 @@ Every command is reachable: the four defined in ``cli.py`` and the two mounted
 from their own modules answer ``--help``, no two claim a name, and a value an
 option cannot take is refused as typed rather than failing late under another
 name. The value report carries its sections, the merger command renders to its
-last row, and the carryforward and the share count reach the page. Nothing here
+last row, and the share count reaches the page. Nothing here
 touches the network: the CLI's own constructors are pointed at the fixtures.
 """
 
@@ -21,14 +21,11 @@ from typer.testing import CliRunner
 
 from techval import cli as C
 from techval import commands_peers, commands_sotp, tags
-from techval.dcf import run_dcf
 from techval.edgar import CompanyFacts, Provenance
 from techval.ev_bridge import build_ev_bridge
-from techval.errors import MissingDataError
 from techval.financials import build_financials
 from techval.market import CsvSource
 from techval.merger import run_merger
-from techval.wacc import compute_wacc
 from conftest import (
     FIXTURES,
     PRICES,
@@ -441,7 +438,6 @@ def test_merger_with_purchase_accounting_renders_to_the_last_row(tmp_path):
     assert "Cash taxes" in result.output and "Free cash flow" in result.output
     assert "Change in working capital" in result.output
     assert "under its cap" not in result.output
-    assert "Cost to achieve" not in result.output
 
 
 def test_percentages_past_a_thousand_carry_a_separator(tmp_path):
@@ -625,33 +621,6 @@ def test_every_sensitivity_cell_keeps_its_decimal(tmp_path):
         assert all(re.fullmatch(r"-?[\d,]+\.\d", c) for c in cells), cells
 
 
-def test_the_merger_command_prints_the_targets_capped_carryforward(tmp_path):
-    body = MERGER_BODY + (
-        "    acquirer_carryforward: 1000\n"
-        "    target_carryforward: 3000\n"
-        "    long_term_tax_exempt_rate: 0.034\n"
-    )
-    result = run_merger_command("-c", str(_config(tmp_path, body)))
-    assert result.exit_code == 0
-    text = flat(result.output)
-    assert "Of which the target's, under its cap" in text
-    assert "Carryforwards at close shelter the sweep's cash taxes" in text
-
-    # The opening balance sheet it prints books the target's balance at the rate.
-    assumptions, client, market = C._setup(_config(tmp_path, body), True, AS_OF)
-    acq_fin, acq_price, acq_bridge = C._load("DDOG", client, market, assumptions)
-    tgt_fin, tgt_price, tgt_bridge = C._load("MDB", client, market, assumptions)
-    opening = run_merger(
-        acq_fin, tgt_fin, acq_bridge, tgt_bridge, acq_price, tgt_price, assumptions
-    ).purchase_accounting.opening
-    assert opening.deferred_tax_asset == pytest.approx(assumptions.tax.marginal_tax_rate * 3000)
-    row = next(
-        line for line in result.output.splitlines()
-        if "Deferred tax asset on the target's carryforward" in line
-    )
-    assert f"({opening.deferred_tax_asset:,.0f})" in row
-
-
 def test_the_accretion_row_prints_the_dollars_the_model_computed(tmp_path):
     """The rendered cells are the tuple's per-share dollars, not any other field.
 
@@ -826,42 +795,6 @@ def test_the_chart_is_reported_where_it_was_written(tmp_path):
     assert "".join(str(written).split()) in "".join(result.output.split())
 
 
-# --------------------------------------------------------------------------- #
-# the carryforward left at year N
-# --------------------------------------------------------------------------- #
-
-
-# The rate is pinned so the figure can be rebuilt here without the peer betas.
-NOL_BODY = "dcf:\n  wacc_override: 0.105\n  nol:\n    track: true\n    opening_balance: 50000\n"
-
-
-def test_the_value_report_states_the_carryforward_left_at_year_n(tmp_path):
-    """The figure joins the enterprise values, so it gets a line of its own beside them."""
-    default = run_value("-c", str(_config(tmp_path)))
-    tracked = run_value("-c", str(_config(tmp_path, NOL_BODY)))
-    assert default.exit_code == 0 and tracked.exit_code == 0
-    label = "Carryforward left at year N, discounted"
-    assert label not in default.output
-
-    assumptions, client, market = C._setup(_config(tmp_path, NOL_BODY), True, AS_OF)
-    fin, _, bridge = C._load("DDOG", client, market, assumptions)
-
-    d = run_dcf(fin, bridge, compute_wacc(fin, bridge, market, assumptions), assumptions)
-    row = next(line for line in tracked.output.splitlines() if label in line)
-    assert f"{d.carryforward_value:,.0f}" in row
-
-
-def test_the_value_report_shows_the_section_382_cap_at_work(tmp_path):
-    """The rationed balance gets rows of its own, and the checks say where it binds."""
-    body = NOL_BODY + "    section_382_limit: 300\n"
-    tracked = run_value("-c", str(_config(tmp_path, NOL_BODY)))
-    capped = run_value("-c", str(_config(tmp_path, body)))
-    assert tracked.exit_code == 0 and capped.exit_code == 0
-    assert "NOL under 382 cap" not in tracked.output
-    for text in ("NOL under 382 cap", "382 cap unused", "The cap binds from year 4"):
-        assert text in capped.output, text
-
-
 def test_the_financials_table_shows_working_capital_without_the_financing(tmp_path):
     """The balance the DCF notes quote is printed where the reader can find it."""
     result = run_value("-c", str(_config(tmp_path)))
@@ -870,39 +803,6 @@ def test_the_financials_table_shows_working_capital_without_the_financing(tmp_pa
     wc = ddog.operating_working_capital
     row = next(line for line in result.output.splitlines() if "Working capital, ex financing" in line)
     assert f"({abs(wc):,.1f})" in row and f"{wc / ddog.revenue:.1%} of revenue" in row
-
-
-def test_the_merger_command_prints_the_cost_to_achieve(tmp_path):
-    body = MERGER_BODY.replace(
-        "merger:\n", "merger:\n  synergies:\n    cost_to_achieve: 600\n    cost_to_achieve_years: 3\n"
-    )
-    result = run_merger_command("-c", str(_config(tmp_path, body)))
-    assert result.exit_code == 0
-    row = next(line for line in result.output.splitlines() if "Cost to achieve, inside EBITDA" in line)
-    assert row.count("200") == 3
-
-
-def test_the_merger_command_repays_the_targets_borrowings_when_told_to(tmp_path):
-    """Disney carries 46bn of borrowings, so a forced repayment is visible end to end."""
-    body = MERGER_BODY.replace(
-        "merger:\n", "merger:\n  refinance_target_debt: true\n  refinancing_premium: 0.01\n"
-    )
-    result = runner.invoke(
-        C.app, ["merger", "DDOG", "DIS", "--as-of", AS_OF, "-c", str(_config(tmp_path, body))]
-    )
-    if result.exception is not None and not isinstance(result.exception, SystemExit):
-        raise result.exception
-    assert result.exit_code == 0
-    out = flat(result.output)
-    for text in (
-        "of which borrowings repaid at close",
-        "Repayment of target borrowings",
-        "DIS interest no longer paid",
-        "of target borrowings are repaid at close",
-        "prepayment premium paid on them 460 ",
-        "Prepayment premium on them 460",
-    ):
-        assert text in out, text
 
 
 # --------------------------------------------------------------------------- #
@@ -934,31 +834,3 @@ def test_a_chart_folder_that_cannot_be_made_is_refused_with_its_path(tmp_path):
 # --------------------------------------------------------------------------- #
 # the share count the bridge divides by
 # --------------------------------------------------------------------------- #
-
-
-def test_a_treasury_stock_count_that_fell_back_takes_no_conversion_shares(
-    tmp_path, monkeypatch
-):
-    """The fallback is diluted WASO, which already holds the conversion shares.
-
-    The command set it as the valuation count all the same, and the bridge,
-    reading any such count as one built from the award tables, added Datadog's
-    6.65mm conversion shares a second time: 373.6mm and an enterprise value of
-    79,172mm where diluted WASO gives 366.9mm and 77,674mm.
-    """
-
-    def unreadable(self, ticker, forms=("10-K", "10-Q")):
-        raise MissingDataError(
-            "XBRL instance document", ticker=ticker, hint="unreadable"
-        )
-
-    monkeypatch.setattr(FixtureClient, "instance_facts", unreadable)
-    config = _config(
-        tmp_path,
-        "dilution:\n  method: treasury_stock\n"
-        "convertibles:\n  conversion_price: 148.15\n",
-    )
-    text = flat(run_value("-c", str(config)).stdout)
-    assert "Method: diluted WASO fallback" in text
-    assert "conversion shares to the treasury stock count" not in text
-    assert "Enterprise value 77,673.9" in text

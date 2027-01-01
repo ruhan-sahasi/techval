@@ -9,84 +9,13 @@ Money is USD millions, share counts are millions, per-share figures are dollars.
 
 **Stock-based compensation, and the double count.** GAAP EBIT is already net of
 SBC. It is an operating expense on the face of the income statement, not a line
-below it. So under the default treatment this model adds nothing back, because
-nothing was removed. A formula written as ``EBIT*(1-t) + D&A - capex - dNWC -
-SBC`` charges the expense twice and understates free cash flow by the whole SBC
-amount, which for a subscription software company is routinely a tenth to a
-fifth of revenue. That formula is wrong and is not implemented here.
-
-Both camps deserve a hearing. Expensing, the default, treats SBC as what it is:
-compensation the company elected to settle in shares instead of cash. An
-engineer paid in equity is paid. Adding it back, available as
-``sbc_treatment='addback'``, treats it as a non-cash charge in the manner of
-depreciation. That is only honest when the dilution it creates is modelled
-alongside it, because the cash the company did not spend was funded by existing
-holders giving up claim. When the addback is on, it sits after tax next to D&A,
-since the award is deductible when it vests.
-
-**Closing that loop: SBC dilution.** With ``sbc_dilution`` on, which is the
-default, every projected year issues ``SBC dollars / share price`` new shares and
-the count carried forward grows by them. Three judgments sit inside that line.
-
-The price is held at today's price for the whole forecast. A rising share price
-would issue fewer shares for the same dollars, so a constant price is not a
-neutral assumption, it is a choice. Growing the price at the cost of equity would
-make the share count depend on the answer the model is trying to produce, and the
-whole point of the exercise is to hold an intrinsic value up against the price
-quoted today. Where the model's own per-share value is far below that price, as
-it is for most of this cohort, shares are being issued at a valuation the model
-does not believe, so the dilution charged here is the smallest defensible one.
-
-The per-share value divides by the share count at the END of the explicit
-period, not by the starting count and not by the average. Every share the
-addback pays for has been issued by then, and the terminal value belongs to the
-register as it stands at that date. Against the year-one flows that is too many
-shares. Against the terminal value it is far too few, for the reason below, and
-the second error is much the larger of the two.
-
-The loop does not close all the way, and pretending otherwise would be worse
-than leaving it open. On Datadog, whose SBC runs at a fifth of revenue, at a
-10.5% discount rate and the default assumptions, expensing gives 39.55 a share,
-the addback without dilution gives 85.67, and the addback with dilution gives
-79.60. Five years of issuance is 7.6% of the count, and it
-cannot pay for a terminal value that capitalises the addback in perpetuity:
-roughly 71% of the uplift sits in the terminal value, which no modelled share
-issuance funds. The checks report the cumulative dilution and the terminal year's
-issuance rate against the terminal growth rate, because a company issuing 1.7% of
-itself every year while growing at 2.5% is growing at 0.8% per share, and that is
-the number the addback camp has to defend.
-
-**Net operating losses.** Off by default, and on it replaces the tax on positive
-EBIT with a cash tax. A projected loss adds to the carryforward balance and pays
-nothing. A profitable year shelters the lesser of the balance and
-``annual_limitation_pct`` of taxable income, and pays tax on the rest. The
-limitation is the post-2017 federal rule, and it is the part people forget: a
-company with a decade of accumulated losses still pays cash tax the moment it
-turns profitable, because only 80% of taxable income can be sheltered however
-large the carryforward. NOPAT is struck on the cash tax, so the shield reaches
-free cash flow in the year it is used rather than being asserted in a footnote.
-
-``nol.section_382_limit``, null by default, caps each year's use of the opening
-balance as an ownership change does: the equity value just before the change
-times the IRS long-term tax-exempt rate. Any of the cap a year leaves unused
-carries to the next, and losses the projection makes are free of it, so the
-balance is held in two pools and the older, capped one is used first; together
-they still shelter no more than the limitation allows. ``_shelter`` is that
-rule for one year, and the projection and the balance after year N both run
-it.
-
-What the NOL model does not do: the parts of section 382 beyond the annual cap,
-such as the built-in gains that raise it; state carryforwards, which have their
-own expiry rules and apportionment; and the valuation allowance, so the balance
-used is the gross federal carryforward and not the deferred tax asset the filer
-believes it will realise.
-
-The perpetuity is taxed at the full rate, because a carryforward runs out and a
-sheltered year N grown for ever would capitalise a shield the balance cannot pay
-for. Whatever survives year N is valued on its own instead: it shelters the
-limitation's share of EBIT at the terminal margin, growing at g, no faster than
-any cap allows, until it is gone, and that tax, discounted, is added once
-beside the terminal value.
+below it, so this model adds nothing back, because nothing was removed. A formula
+written as ``EBIT*(1-t) + D&A - capex - dNWC - SBC`` charges the expense twice and
+understates free cash flow by the whole SBC amount, which for a subscription
+software company is routinely a tenth to a fifth of revenue. That formula is wrong
+and is not implemented here. Adding SBC back would be the opposite error: it is
+compensation the company elected to settle in shares instead of cash, and an
+engineer paid in equity is paid.
 
 **Terminal value the value-driver way.** The Gordon path assumes capex and
 working capital in the terminal year and leaves the implied return on capital to
@@ -149,8 +78,7 @@ different code paths.
 with D&A at ``da_pct_revenue`` of terminal revenue. It is a post-rent figure
 under ASC 842, exactly the EBITDA definition the comps module quotes multiples
 on, so a peer median multiple can be applied to it without silently switching
-conventions. If operating leases are capitalised into debt the comp denominator
-becomes EBITDAR and that equivalence breaks, which the checks report.
+conventions.
 
 **Reinvestment consistency** is the check worth reading first. In perpetuity,
 ``g = ROIC * reinvestment rate``, so any terminal growth assumption implies a
@@ -172,7 +100,7 @@ import pandas as pd
 
 from .config import Assumptions, DCFAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, equity_value_from_dcf_ev, shortfall
+from .ev_bridge import EVBridge, equity_value_from_ev, shortfall
 from .financials import Financials
 from .prose import dollars, with_article
 
@@ -184,21 +112,8 @@ if TYPE_CHECKING:  # the WACC build is a peer module, imported for typing only
 # assumptions file where every entry moves a price.
 _TV_SHARE_FLAG = 0.75
 _ROIC_CEILING = 0.60
-_TERMINAL_DILUTION_FLAG = 0.005
 _SENSITIVITY_POINTS = 5
 _EXIT_MULTIPLE_SPREAD = 0.25
-
-# Unit convention, not an assumption: companyfacts reports dollars and every
-# figure in this engine is millions.
-_MM = 1e6
-
-# The gross federal carryforward. Deliberately one entry: the deferred-tax-asset
-# tags that look like near neighbours are the balance already tax-effected.
-_NOL_TAGS = ("OperatingLossCarryforwards",)
-
-# A tax-footnote instant is published once a year, so the newest one can sit
-# almost four quarters behind the balance sheet the rest of the model uses.
-_NOL_TOLERANCE_DAYS = 400
 
 # Each opens a sentence about its terminal value, which it modifies, so the
 # two-word methods are hyphenated as the notes hyphenate them.
@@ -213,14 +128,7 @@ _TV_LABELS = {
 class ProjectionYear:
     """One explicit forecast year, USD millions except the rates and the counts.
 
-    ``taxes`` is the charge at the tax rate on positive EBIT, before any
-    carryforward. ``cash_taxes`` is what is actually paid after the carryforward
-    shelters what it is allowed to shelter, and NOPAT is struck on that, because
-    a shield that never reaches the cash flow is not worth anything. With NOL
-    tracking off the two are the same number.
-
-    ``shares_outstanding`` is the count at the END of the year, after that year's
-    stock compensation has been issued.
+    ``taxes`` is the charge at the tax rate on positive EBIT.
     """
 
     year: int
@@ -237,30 +145,11 @@ class ProjectionYear:
     fcff: float
     discount_factor: float
     pv: float
-    cash_taxes: float = 0.0
-    nol_opening: float = 0.0
-    nol_used: float = 0.0
-    nol_closing: float = 0.0
-    nol_capped_closing: float = 0.0
-    nol_cap_unused: float = 0.0
-    sbc_shares_issued: float = 0.0
-    shares_outstanding: float = 0.0
 
     @property
     def ebitda(self) -> float:
         """Post-rent, per ASC 842, matching the comps denominator."""
         return self.ebit + self.da
-
-    @property
-    def fcff_taxed_in_full(self) -> float:
-        """The year's free cash flow had the carryforward sheltered nothing.
-
-        A carryforward is finite, so this is the flow a perpetuity may grow: a
-        sheltered year N grown for ever would capitalise a shield the balance
-        cannot pay for.
-        """
-        return self.fcff + self.cash_taxes - self.taxes
-
 
 @dataclass
 class TerminalValue:
@@ -288,13 +177,8 @@ class DCFResult:
     figures, and they repeat whichever method ``dcf.terminal.method`` selected.
     The per-method fields keep their own meanings whatever that is set to.
 
-    ``shares_for_value`` is the count the per-share figures divide by: the
-    diluted share count at the end of the explicit period, which equals the
-    starting count unless SBC dilution is being modelled.
-
-    ``carryforward_value`` is the present value of the tax a carryforward left
-    unused at year N stops after it, added once to each method's enterprise
-    value. It is zero unless ``dcf.nol.track`` is on and a balance survives.
+    ``shares_for_value`` is the count the per-share figures divide by, the one the
+    equity value was bridged on.
     """
 
     projections: list[ProjectionYear]
@@ -316,21 +200,11 @@ class DCFResult:
     equity_value: float = float("nan")
     per_share: float = float("nan")
     shares_for_value: float = float("nan")
-    carryforward_value: float = 0.0
     checks: list[str] = field(default_factory=list)
     notes: list[str] = field(default_factory=list)
 
     def to_frame(self) -> pd.DataFrame:
-        """The projection as raw numbers. Formatting belongs to the renderer.
-
-        The carryforward and share-count blocks appear only when they carry
-        information. A column of zeros beside twelve live ones is not disclosure,
-        it is clutter, and on a transposed terminal table it costs five rows.
-        """
-        show_nol = any(p.nol_opening or p.nol_used for p in self.projections)
-        show_cap = any(p.nol_capped_closing or p.nol_cap_unused for p in self.projections)
-        show_dilution = any(p.sbc_shares_issued for p in self.projections)
-
+        """The projection as raw numbers. Formatting belongs to the renderer."""
         records = []
         for p in self.projections:
             row = {
@@ -340,34 +214,11 @@ class DCFResult:
                 "EBIT": p.ebit,
                 "EBIT margin": p.ebit_margin,
                 "Taxes": p.taxes,
-            }
-            if show_nol:
-                row |= {
-                    "NOL opening": p.nol_opening,
-                    "NOL used": p.nol_used,
-                    "NOL closing": p.nol_closing,
-                }
-                if show_cap:
-                    # What is still rationed, and the cap carried unused, which
-                    # is how a year can shelter more than one year's cap.
-                    row |= {
-                        "NOL under 382 cap": p.nol_capped_closing,
-                        "382 cap unused": p.nol_cap_unused,
-                    }
-                row["Cash taxes"] = p.cash_taxes
-            row |= {
                 "NOPAT": p.nopat,
                 "D&A": p.da,
                 "Capex": p.capex,
                 "Change in NWC": p.delta_nwc,
                 "SBC": p.sbc,
-            }
-            if show_dilution:
-                row |= {
-                    "SBC shares issued": p.sbc_shares_issued,
-                    "Shares outstanding": p.shares_outstanding,
-                }
-            row |= {
                 "FCFF": p.fcff,
                 "Discount factor": p.discount_factor,
                 "PV": p.pv,
@@ -398,24 +249,6 @@ def _margin_start(fin: Financials, cfg: DCFAssumptions) -> float:
     return cfg.ebit_margin_start if cfg.ebit_margin_start is not None else fin.ebit_margin
 
 
-def _tax_rate(fin: Financials, assumptions: Assumptions) -> tuple[float, str | None]:
-    marginal = assumptions.tax.marginal_tax_rate
-    if not assumptions.tax.use_effective_rate:
-        return marginal, None
-    effective = fin.effective_tax_rate
-    if effective is None:
-        return marginal, (
-            "The assumptions ask for the filed effective tax rate, but this filer's "
-            "rate is not economically meaningful: it reflects valuation allowances "
-            f"and discrete items rather than the burden on an incremental dollar. The "
-            f"marginal rate of {marginal:.1%} is used instead."
-        )
-    return effective, (
-        f"NOPAT is taxed at the filed effective rate of {effective:.1%} rather than "
-        f"the marginal {marginal:.1%}, at the request of the assumptions file."
-    )
-
-
 def _require_revenue(fin: Financials) -> None:
     """Refuse a zero or negative revenue base before anything divides by it."""
     if fin.revenue <= 0:
@@ -426,150 +259,29 @@ def _require_revenue(fin: Financials) -> None:
         )
 
 
-def _sbc_ratio(fin: Financials, assumptions: Assumptions) -> tuple[float, str | None]:
+def _sbc_ratio(fin: Financials) -> tuple[float, str | None]:
     if fin.sbc is not None:
         return fin.sbc / fin.revenue, None
-    if assumptions.dcf.sbc_treatment == "addback":
-        raise MissingDataError(
-            "stock-based compensation",
-            ticker=fin.ticker,
-            hint=(
-                "sbc_treatment is 'addback', which cannot proceed without an SBC "
-                "figure to add back. Set sbc_treatment to 'expense' to leave the "
-                "charge inside EBIT where the filer already put it."
-            ),
-        )
     return 0.0, (
         "No SBC figure was resolved, so the SBC column is zero. The charge is still "
         "inside EBIT and still borne by free cash flow; only the disclosure is absent."
     )
 
 
-def _opening_nol(fin: Financials, assumptions: Assumptions) -> tuple[float, str]:
-    """The carryforward balance the projection starts from, and where it came from.
-
-    The assumptions file wins when it carries a number, because the gross federal
-    carryforward usually lives in the tax footnote as prose and an analyst reading
-    that footnote knows more than any tag does. Failing that the filer's own
-    ``OperatingLossCarryforwards`` instant is used if it is there.
-
-    Two traps. The first is the tag next door: ``DeferredTaxAssets``-prefixed
-    carryforward tags are the balance already multiplied by a tax rate, so taking
-    one as a gross NOL understates the shelter by roughly three quarters. Only the
-    gross tag is read here. The second is dimensions. Filers commonly tag this
-    concept only by jurisdiction, federal against state against foreign, and the
-    companyfacts endpoint publishes consolidated facts, so the concept can be
-    absent from the fact set while sitting in plain sight in the 10-K. That is a
-    reason to raise and ask for the number, not to guess at one.
-
-    ``build_financials`` keeps the fact set on ``fin.facts`` for this; a
-    ``Financials`` built by hand without one has the assumption as its only
-    source.
-    """
-    cfg = assumptions.dcf.nol
-    if cfg.opening_balance is not None:
-        return cfg.opening_balance, (
-            f"NOL carryforwards open at {cfg.opening_balance:,.0f}mm, from the "
-            "assumptions file rather than from a tag."
-        )
-
-    facts = fin.facts
-    if facts is not None:
-        # The carryforward is a tax-footnote disclosure made once a year, so the
-        # newest instant can be almost a full year behind the balance-sheet date
-        # the rest of the model runs on. Refusing it for staleness would reject
-        # every filer; carrying it and saying how old it is, is the honest trade.
-        value, prov = facts.resolve_instant(
-            "operating loss carryforwards",
-            _NOL_TAGS,
-            fin.as_of,
-            tolerance_days=_NOL_TOLERANCE_DAYS,
-            required=False,
-        )
-        if value is not None:
-            balance = value / _MM
-            period = prov.periods[0] if prov.periods else "an undated instant"
-            return balance, (
-                f"NOL carryforwards open at {balance:,.0f}mm, read from "
-                f"{prov.tag} as of {period}. That is a fiscal year end "
-                "disclosure, so it is carried forward to the valuation date "
-                "without the losses or usage of the intervening quarters."
-            )
-
-    raise ConfigError(
-        f"dcf.nol.track is on, but no opening carryforward balance could be "
-        f"sourced for {fin.ticker}. Filers commonly tag OperatingLossCarryforwards "
-        "only by jurisdiction, and dimensioned facts do not reach the companyfacts "
-        "endpoint, so the balance has to come from the tax footnote by hand. Set "
-        "dcf.nol.opening_balance in USD millions, or turn dcf.nol.track off."
-    )
-
-
-def _shelter(ebit, free, capped, unused_cap, limit: float, cap: float):
-    """One year's use of the carryforward, and the balances it leaves.
-
-    ``capped`` is the balance under a section 382 cap. It is the older loss, so
-    it is used first, and only as far as this year's ``cap`` plus the cap
-    earlier years left unused reaches. ``free`` is every other loss, the
-    projection's own included. Together they shelter at most ``limit`` of the
-    year's EBIT; a loss year shelters nothing and its loss joins ``free``.
-    Returns the income sheltered, ``free``, ``capped`` and the unused cap carried
-    to the next year. Works elementwise on arrays as well as on floats.
-    """
-    room = np.maximum(limit * ebit, 0.0)
-    unused_cap = unused_cap + cap
-    from_capped = np.minimum(np.minimum(capped, unused_cap), room)
-    from_free = np.minimum(free, room - from_capped)
-    free = free - from_free + np.maximum(-ebit, 0.0)
-    return from_capped + from_free, free, capped - from_capped, unused_cap - from_capped
-
-
-def project(
-    fin: Financials,
-    assumptions: Assumptions,
-    price: float | None = None,
-    *,
-    shares: float | None = None,
-) -> list[ProjectionYear]:
+def project(fin: Financials, assumptions: Assumptions) -> list[ProjectionYear]:
     """Build the explicit forecast.
 
     Discount factors are stamped only when the assumptions already fix a WACC.
     Otherwise they come back as NaN and ``run_dcf`` fills them once the cost of
     capital is known. An undiscounted flow carrying a factor of 1.0 looks exactly
     like a discounted one on a printed page, which is why it is not done.
-
-    ``price`` is the share price new stock compensation is issued at. It is
-    optional because a projection is a projection whether or not anyone has
-    priced the equity, and without it the share count is held flat and the issued
-    column reads zero, which is visible rather than silent. ``run_dcf`` always
-    passes the bridge's price, so the valuation path never runs blind.
-
-    ``shares`` is the count year one starts from, ``fin.shares_for_valuation``
-    when left None. The valuation path passes the bridge's count, which differs
-    only where the bridge added an in-the-money convertible's conversion shares
-    to a treasury-stock count; per-share values divide by the same count the
-    equity value was bridged on.
     """
     cfg = assumptions.dcf
     _require_revenue(fin)
 
     n = cfg.projection_years
-    tax_rate, _ = _tax_rate(fin, assumptions)
-    sbc_ratio, _ = _sbc_ratio(fin, assumptions)
-    addback_sbc = cfg.sbc_treatment == "addback"
-    dilute = addback_sbc and cfg.sbc_dilution and price is not None
-    if dilute and price <= 0:
-        raise ConfigError(
-            f"SBC dilution divides the charge by a share price, and {dollars(price)} "
-            "cannot issue shares. Supply a positive price or set "
-            "dcf.sbc_dilution to false and read the per-share figure as overstated."
-        )
-    nol_balance = _opening_nol(fin, assumptions)[0] if cfg.nol.track else 0.0
-    # Under a section 382 cap the whole opening balance is the capped one; only
-    # losses the projection itself makes are free of it.
-    cap = cfg.nol.section_382_limit
-    nol_capped, nol_free = (nol_balance, 0.0) if cap is not None else (0.0, nol_balance)
-    cap_unused = 0.0
+    tax_rate = assumptions.tax.marginal_tax_rate
+    sbc_ratio, _ = _sbc_ratio(fin)
 
     growth = _fade(cfg.revenue_growth_start, cfg.revenue_growth_terminal, n)
     margin = _fade(_margin_start(fin, cfg), cfg.ebit_margin_terminal, n)
@@ -583,40 +295,21 @@ def project(
     rows: list[ProjectionYear] = []
     revenue = fin.revenue
     nwc_prev = cfg.nwc_pct_revenue * fin.revenue
-    shares = fin.shares_for_valuation if shares is None else shares
     for i in range(n):
         revenue = revenue * (1.0 + float(growth[i]))
         ebit = revenue * float(margin[i])
         # No tax benefit is taken on a loss year. A loss creates a carryforward,
         # not a refund, so crediting one here would book cash the company will
-        # not receive whether or not the balance is being tracked.
+        # not receive.
         taxes = tax_rate * max(ebit, 0.0)
-        nol_opening = nol_balance
-        nol_used = 0.0
-        if cfg.nol.track:
-            # A loss joins the balance and shelters nothing this year, because
-            # there is nothing to shelter.
-            nol_used, nol_free, nol_capped, cap_unused = (
-                float(x)
-                for x in _shelter(
-                    ebit, nol_free, nol_capped, cap_unused,
-                    cfg.nol.annual_limitation_pct, cap or 0.0,
-                )
-            )
-            nol_balance = nol_free + nol_capped
-            cash_taxes = tax_rate * max(ebit - nol_used, 0.0)
-        else:
-            cash_taxes = taxes
-        nopat = ebit - cash_taxes
+        nopat = ebit - taxes
         da = cfg.da_pct_revenue * revenue
         capex = cfg.capex_pct_revenue * revenue
         nwc = cfg.nwc_pct_revenue * revenue
         delta_nwc = nwc - nwc_prev
         nwc_prev = nwc
         sbc = sbc_ratio * revenue
-        fcff = nopat + da - capex - delta_nwc + (sbc if addback_sbc else 0.0)
-        issued = sbc / price if dilute else 0.0
-        shares += issued
+        fcff = nopat + da - capex - delta_nwc
         rows.append(
             ProjectionYear(
                 year=i + 1,
@@ -633,14 +326,6 @@ def project(
                 fcff=fcff,
                 discount_factor=float(factors[i]),
                 pv=fcff * float(factors[i]),
-                cash_taxes=cash_taxes,
-                nol_opening=nol_opening,
-                nol_used=nol_used,
-                nol_closing=nol_balance,
-                nol_capped_closing=nol_capped,
-                nol_cap_unused=cap_unused,
-                sbc_shares_issued=issued,
-                shares_outstanding=shares,
             )
         )
     return rows
@@ -727,77 +412,6 @@ def _pv_terminal_exit(tv: float, wacc: float, n: int) -> float:
     return tv * (1.0 + wacc) ** (-float(n))
 
 
-# Years past N a carryforward is followed for. Two centuries out at a 5% cost of
-# capital, a year's shield is discounted to under a ten-thousandth of itself.
-_CARRYFORWARD_HORIZON = 200
-
-
-def carryforward_value(
-    balance,
-    ebit_next,
-    g,
-    rate,
-    n: int,
-    mid_year: bool,
-    tax_rate: float,
-    limit: float,
-    capped=0.0,
-    cap_unused=0.0,
-    cap: float = 0.0,
-):
-    """The tax a balance left at year N stops after it, discounted to today.
-
-    From year N+1 the balance shelters ``limit`` of EBIT, which starts at
-    ``ebit_next`` and grows at ``g``, until it is gone; a loss year shelters
-    nothing. ``balance`` is the part free of any cap. ``capped`` is the part
-    still under a section 382 cap, which goes on being used no faster than
-    ``cap`` a year plus the ``cap_unused`` carried out of year N. The flows
-    arrive through each year, so they take the mid-year clock when the
-    projection does. Works elementwise on arrays as well as on floats.
-    """
-    balance, capped, cap_unused, ebit, g, rate = (
-        np.array(x, dtype=float)
-        for x in np.broadcast_arrays(balance, capped, cap_unused, ebit_next, g, rate)
-    )
-    pv = np.zeros_like(balance)
-    t = n + (0.5 if mid_year else 1.0)
-    for _ in range(_CARRYFORWARD_HORIZON):
-        if not ((balance + capped > 0) & (ebit > 0)).any():
-            break
-        used, balance, capped, cap_unused = _shelter(
-            ebit, balance, capped, cap_unused, limit, cap
-        )
-        pv = pv + tax_rate * used * (1.0 + rate) ** (-t)
-        ebit = ebit * (1.0 + g)
-        t += 1.0
-    return pv if pv.ndim else float(pv)
-
-
-def _sbc_treatment_note(cfg: DCFAssumptions, price: float) -> str:
-    """How the flows treat stock compensation, and whether its shares are counted."""
-    if cfg.sbc_treatment != "addback":
-        return (
-            "SBC is left inside EBIT, where the filer charged it. Nothing is added "
-            "back, because nothing was taken out."
-        )
-    if not cfg.sbc_dilution:
-        return (
-            "SBC is added back as a non-cash charge. GAAP EBIT was already net of "
-            "it, so this raises free cash flow by the full amount. The share count "
-            "is held flat, so the dilution that pays for the charge is not in the "
-            "per-share result and value per share is overstated. Set "
-            "dcf.sbc_dilution to true to close that loop."
-        )
-    return (
-        "SBC is added back as a non-cash charge, and the shares that pay for "
-        f"it are issued: each year's charge divided by the {dollars(price)} "
-        "share price, at that price throughout, because a forecast share price "
-        "would make the count depend on the answer. Per-share value divides by "
-        "the count at the end of the explicit period, since every share the "
-        "addback pays for has been issued by then."
-    )
-
-
 def _working_capital_note(fin: Financials, ratio: float) -> str:
     """Where year one's working capital starts, against the balance reported."""
     flow = (
@@ -834,32 +448,6 @@ def _working_capital_note(fin: Financials, ratio: float) -> str:
     )
 
 
-def _carryforward_after(
-    terminal: ProjectionYear,
-    assumptions: Assumptions,
-    tax_rate: float,
-    wacc: float,
-    g: float,
-) -> float:
-    """``carryforward_value`` for the balance a scalar projection leaves at year N."""
-    cfg = assumptions.dcf
-    if not cfg.nol.track or terminal.nol_closing <= 0:
-        return 0.0
-    return carryforward_value(
-        terminal.nol_closing - terminal.nol_capped_closing,
-        cfg.ebit_margin_terminal * terminal.revenue * (1.0 + g),
-        g,
-        wacc,
-        terminal.year,
-        cfg.mid_year_convention,
-        tax_rate,
-        cfg.nol.annual_limitation_pct,
-        capped=terminal.nol_capped_closing,
-        cap_unused=terminal.nol_cap_unused,
-        cap=cfg.nol.section_382_limit or 0.0,
-    )
-
-
 def _implied_growth(tv_end_year: float, fcff_n: float, wacc: float) -> float | None:
     """Solve TV = FCFF_N*(1+g)/(w-g) for g."""
     denominator = tv_end_year + fcff_n
@@ -888,7 +476,6 @@ class _SteadyState:
     da: float
     capex: float
     delta_nwc: float
-    sbc: float
 
     @property
     def reinvestment(self) -> float:
@@ -897,19 +484,7 @@ class _SteadyState:
 
     @property
     def fcff(self) -> float:
-        return self.nopat + self.da - self.capex - self.delta_nwc + self.sbc
-
-    @property
-    def nopat_for_value(self) -> float:
-        """NOPAT on the same SBC convention the explicit years were built on.
-
-        Under the addback the projected flows carry stock compensation as a
-        non-cash charge restored, so a terminal NOPAT struck without it would
-        switch conventions between year N and year N+1 and the two terminal
-        methods would stop being comparable.
-        """
-        return self.nopat + self.sbc
-
+        return self.nopat + self.da - self.capex - self.delta_nwc
 
 def _steady_state(
     terminal: ProjectionYear,
@@ -918,20 +493,10 @@ def _steady_state(
     tax_rate: float,
 ) -> _SteadyState:
     """One notch of g past the terminal year, at terminal margins and intensity.
-
-    Taxes are struck at the full rate even when a carryforward is being tracked.
-    A carryforward is a finite asset: whatever survives year N shelters a few
-    more years and is gone, so capitalising a sheltered tax rate in perpetuity
-    would value a shield that does not exist.
     """
     cfg = assumptions.dcf
     revenue = terminal.revenue * (1.0 + g)
     ebit = cfg.ebit_margin_terminal * revenue
-    sbc = (
-        (terminal.sbc / terminal.revenue) * revenue
-        if cfg.sbc_treatment == "addback" and terminal.revenue
-        else 0.0
-    )
     return _SteadyState(
         revenue=revenue,
         ebit=ebit,
@@ -942,7 +507,6 @@ def _steady_state(
         # the NWC ratio applied to one year of growth, not to the terminal
         # year's faster revenue step.
         delta_nwc=cfg.nwc_pct_revenue * terminal.revenue * g,
-        sbc=sbc,
     )
 
 
@@ -951,12 +515,7 @@ def _steady_state(
 
 @dataclass(frozen=True)
 class _Horizon:
-    """What every terminal method starts from: year N, and what is valued already.
-
-    ``carryforward`` is the balance left at year N, valued once and added beside
-    every terminal value: it is an asset of the company whichever way the tail is
-    priced.
-    """
+    """What every terminal method starts from: year N, and what is valued already."""
 
     last: ProjectionYear
     years: int
@@ -964,10 +523,9 @@ class _Horizon:
     growth: float
     mid_year: bool
     pv_explicit: float
-    carryforward: float
 
     def enterprise_value(self, pv_terminal: float) -> float:
-        return self.pv_explicit + pv_terminal + self.carryforward
+        return self.pv_explicit + pv_terminal
 
     def share_of_value(self, pv_terminal: float) -> float:
         ev = self.enterprise_value(pv_terminal)
@@ -991,7 +549,7 @@ class _Horizon:
 
 
 def _gordon(h: _Horizon) -> TerminalValue:
-    value = gordon_terminal_value(h.last.fcff_taxed_in_full, h.wacc, h.growth)
+    value = gordon_terminal_value(h.last.fcff, h.wacc, h.growth)
     pv = _pv_terminal_gordon(value, h.wacc, h.years, h.mid_year)
     return TerminalValue(
         method="gordon",
@@ -1048,7 +606,7 @@ def _exit_multiple(
         value=value,
         pv=pv,
         implied_exit_multiple=multiple,
-        implied_growth=_implied_growth(equivalent, h.last.fcff_taxed_in_full, h.wacc),
+        implied_growth=_implied_growth(equivalent, h.last.fcff, h.wacc),
         pct_of_ev=h.share_of_value(pv),
         note=(
             f"{multiple:.1f}x terminal EBITDA of {ebitda:,.0f}mm, "
@@ -1126,7 +684,7 @@ def run_dcf(
     notes: list[str] = []
     checks: list[str] = []
 
-    if fin.shares_for_valuation <= 0:
+    if fin.diluted_shares <= 0:
         raise MissingDataError(
             "diluted shares outstanding",
             ticker=fin.ticker,
@@ -1150,24 +708,17 @@ def run_dcf(
             "business compounds faster forever than the rate its investors demand."
         )
 
-    tax_rate, tax_note = _tax_rate(fin, assumptions)
-    if tax_note:
-        notes.append(tax_note)
-    _, sbc_note = _sbc_ratio(fin, assumptions)
+    tax_rate = assumptions.tax.marginal_tax_rate
+    _, sbc_note = _sbc_ratio(fin)
     if sbc_note:
         notes.append(sbc_note)
-    notes.append(_sbc_treatment_note(cfg, bridge.price))
+    notes.append(
+        "SBC is left inside EBIT, where the filer charged it. Nothing is added back, "
+        "because nothing was taken out."
+    )
     notes.append(_working_capital_note(fin, cfg.nwc_pct_revenue))
 
-    if cfg.nol.track:
-        notes.append(_opening_nol(fin, assumptions)[1])
-
-    projections = project(
-        fin,
-        assumptions,
-        price=bridge.price,
-        shares=bridge.diluted_shares,
-    )
+    projections = project(fin, assumptions)
     n = len(projections)
     fcff = np.array([p.fcff for p in projections])
     factors = discount_factors(n, wacc, cfg.mid_year_convention)
@@ -1177,11 +728,8 @@ def run_dcf(
     pv_explicit = float(np.sum(fcff * factors))
 
     terminal = projections[-1]
-    # The register the terminal value belongs to, which is the starting count
-    # unless dilution is being modelled.
-    shares = terminal.shares_outstanding
+    shares = bridge.diluted_shares
     steady = _steady_state(terminal, g, assumptions, tax_rate)
-    carryforward = _carryforward_after(terminal, assumptions, tax_rate, wacc, g)
     horizon = _Horizon(
         last=terminal,
         years=n,
@@ -1189,7 +737,6 @@ def run_dcf(
         growth=g,
         mid_year=cfg.mid_year_convention,
         pv_explicit=pv_explicit,
-        carryforward=carryforward,
     )
     explicit_roic = cfg.terminal.terminal_roic is not None
     roic = cfg.terminal.terminal_roic if explicit_roic else wacc
@@ -1199,7 +746,7 @@ def run_dcf(
         horizon, cfg.exit_multiple, peer_median_ev_ebitda
     )
     terminal_vd, vd_note = _value_driver(
-        horizon, steady.nopat_for_value, roic, explicit_roic
+        horizon, steady.nopat, roic, explicit_roic
     )
     notes.extend(note for note in (exit_note, vd_note) if note)
 
@@ -1213,7 +760,7 @@ def run_dcf(
         if tv is None:
             return None, None, None
         ev = horizon.enterprise_value(tv.pv)
-        equity = equity_value_from_dcf_ev(ev, bridge)
+        equity = equity_value_from_ev(ev, bridge)
         return ev, equity, equity / shares
 
     ev_gordon, equity_gordon, per_share_gordon = priced(terminal_gordon)
@@ -1246,17 +793,13 @@ def run_dcf(
             g=g,
             tax_rate=tax_rate,
             projections=projections,
-            factors=factors,
             steady=steady,
-            price=bridge.price,
-            shares=shares,
             roic=roic,
             terminal_ebitda=terminal.ebitda,
             terminal_gordon=terminal_gordon,
             terminal_exit=terminal_exit,
             terminal_vd=terminal_vd,
             peer_median_ev_ebitda=peer_median_ev_ebitda,
-            carryforward=carryforward,
         )
     )
 
@@ -1280,7 +823,6 @@ def run_dcf(
         equity_value=equity_headline,
         per_share=per_share_headline,
         shares_for_value=shares,
-        carryforward_value=carryforward,
         checks=checks,
         notes=notes,
     )
@@ -1296,17 +838,13 @@ def _cross_checks(
     g: float,
     tax_rate: float,
     projections: list[ProjectionYear],
-    factors: np.ndarray,
     steady: _SteadyState,
-    price: float,
-    shares: float,
     roic: float,
     terminal_ebitda: float,
     terminal_gordon: TerminalValue,
     terminal_exit: TerminalValue | None,
     terminal_vd: TerminalValue | None,
     peer_median_ev_ebitda: float | None,
-    carryforward: float = 0.0,
 ) -> list[str]:
     """What each terminal assumption implies about the others, and about returns."""
     out: list[str] = []
@@ -1390,22 +928,6 @@ def _cross_checks(
             explicit_roic=assumptions.dcf.terminal.terminal_roic is not None,
         )
     )
-    out.extend(_dilution_check(projections, assumptions, price, shares, g))
-    out.extend(
-        _nol_check(
-            projections, factors, assumptions, tax_rate, carryforward, bridge.equity_value
-        )
-    )
-
-    if bridge.operating_lease_in_debt > 0 and terminal_exit is not None:
-        out.append(
-            "FLAG: operating leases are capitalised into debt, so the comp set is "
-            "quoted on EBITDAR, before rent. The terminal EBITDA here is after rent "
-            "and the projection does not model lease cost separately, so the exit "
-            "multiple is being applied across two different denominators. Either "
-            "turn off leases.capitalize_operating_leases or read the exit value as "
-            "understated."
-        )
 
     if fin.capex is not None and fin.revenue:
         realised_capex = fin.capex / fin.revenue
@@ -1417,20 +939,11 @@ def _cross_checks(
                 "it is not neutral."
             )
 
-    if assumptions.dcf.nol.track:
-        out.append(
-            "NOPAT is struck on cash taxes at "
-            f"{with_article(f'{tax_rate:.1%}')} rate after the "
-            "carryforward shelters what the limitation allows, so a loss year pays "
-            "nothing and adds to the balance."
-        )
-    else:
-        out.append(
-            f"NOPAT is struck at {with_article(f'{tax_rate:.1%}')} tax rate, "
-            "with no benefit taken on "
-            "a loss year, since a loss creates a carryforward rather than a refund. "
-            "Set dcf.nol.track to carry those losses forward against later profits."
-        )
+    out.append(
+        f"NOPAT is struck at {with_article(f'{tax_rate:.1%}')} tax rate, with no "
+        "benefit taken on a loss year, since a loss creates a carryforward rather "
+        "than a refund, and the carryforward is not valued."
+    )
     return out
 
 
@@ -1476,7 +989,7 @@ def _reinvestment_check(
     out: list[str] = []
 
     fcff_steady = steady.fcff
-    fcff_shortcut = terminal.fcff_taxed_in_full * (1.0 + g)
+    fcff_shortcut = terminal.fcff * (1.0 + g)
     if fcff_shortcut:
         gap = fcff_shortcut / fcff_steady - 1.0 if fcff_steady else float("inf")
         if abs(gap) > 0.02:
@@ -1564,7 +1077,7 @@ def _value_driver_check(
         return []
 
     out: list[str] = []
-    nopat = steady.nopat_for_value
+    nopat = steady.nopat
     reinvestment_vd = nopat * g / roic
     # At the WACC the return is quoted to the WACC's own two places.
     roic_text = f"{roic:.1%}" if explicit_roic else f"{roic:.2%}"
@@ -1619,196 +1132,12 @@ def _value_driver_check(
         f"{'more' if gap >= 0 else 'less'}, which is {abs(gap) / (wacc - g):,.0f}mm "
         f"{'off' if gap >= 0 else 'onto'} the terminal value."
     )
-    if steady.sbc:
-        line += (
-            f" That NOPAT carries the SBC addback the projected flows carry, so it "
-            f"sits above the {steady.nopat:,.0f}mm the reinvestment rate is "
-            "measured against."
-        )
     out.append(line)
     out.append(
         f"Gordon as reported is {terminal_gordon.value:,.0f}mm, struck on the "
         f"final explicit year grown at {g:.2%} rather than on that steady state. "
         "The difference between the two Gordon figures is the shortcut flow, not "
         "a difference of method."
-    )
-    return out
-
-
-def _dilution_check(
-    projections: list[ProjectionYear],
-    assumptions: Assumptions,
-    price: float,
-    shares: float,
-    g: float,
-) -> list[str]:
-    """What the addback costs the existing holder, stated as a share count.
-
-    The explicit period's issuance is arithmetic. The line worth reading is the
-    second one: the terminal year issues a fixed percentage of the company every
-    year, and if that rate persists alongside the terminal growth rate then cash
-    flow PER SHARE compounds at the difference, not at g. The terminal value
-    capitalises the addback in perpetuity while the modelled share count stops
-    growing at year N, so the per-share answer is still generous however the
-    explicit years are handled.
-    """
-    cfg = assumptions.dcf
-    if cfg.sbc_treatment != "addback" or not cfg.sbc_dilution:
-        return []
-    issued = sum(p.sbc_shares_issued for p in projections)
-    if issued <= 0:
-        return []
-
-    opening = shares - issued
-    out = [
-        f"Stock compensation issues {issued:,.1f}mm shares over the "
-        f"{len(projections):,} explicit years at {dollars(price)}, taking the count "
-        f"from {opening:,.1f}mm to {shares:,.1f}mm: cumulative dilution of "
-        f"{issued / opening:.1%}, which the per-share figures divide by."
-    ]
-
-    rate = projections[-1].sbc / (price * shares)
-    if rate >= _TERMINAL_DILUTION_FLAG:
-        per_share_growth = (1.0 + g) / (1.0 + rate) - 1.0
-        out.append(
-            f"FLAG: the terminal year issues {rate:.2%} of the share count in "
-            f"stock compensation. Held at that rate beside {g:.2%} terminal "
-            f"growth, cash flow per share compounds at {per_share_growth:.2%}, "
-            f"not {g:.2%}. The terminal value capitalises the addback forever and "
-            "nothing beyond year N is modelled to pay for it, so the per-share "
-            "value here is still the generous reading of this treatment."
-        )
-    return out
-
-
-def _nol_check(
-    projections: list[ProjectionYear],
-    factors: np.ndarray,
-    assumptions: Assumptions,
-    tax_rate: float,
-    carryforward: float = 0.0,
-    equity_value: float = float("nan"),
-) -> list[str]:
-    """What the carryforward is worth, what caps it, and what it does not include.
-
-    The shield is reported in present value because that is the only form in
-    which it is comparable to anything else in the model. An NOL balance quoted
-    gross is a headline; the tax it actually stops the company paying, discounted,
-    is the part that belongs in a valuation.
-    """
-    cfg = assumptions.dcf.nol
-    if not cfg.track:
-        return []
-
-    sheltered = sum(p.nol_used for p in projections)
-    shielded = tax_rate * sheltered
-    pv_shield = float(
-        sum(tax_rate * p.nol_used * f for p, f in zip(projections, factors))
-    )
-    closing = projections[-1].nol_closing
-    out = [
-        f"The carryforward shelters {sheltered:,.0f}mm of taxable income across "
-        f"the explicit period, worth {shielded:,.0f}mm of cash tax not paid and "
-        f"{pv_shield:,.0f}mm discounted. "
-        + (
-            f"With the {carryforward:,.0f}mm the balance left after year "
-            f"{projections[-1].year} is worth, the NOL adds "
-            f"{pv_shield + carryforward:,.0f}mm to the enterprise value."
-            if carryforward > 0
-            else "That present value is what the NOL is worth to this valuation."
-        )
-    ]
-
-    # A year whose shelter the limitation itself cut short. Cash tax is paid in
-    # a year the section 382 cap or the end of the balance stops first too,
-    # and that is not the limitation binding.
-    paying = next(
-        (
-            p for p in projections
-            if p.nol_used > 0
-            and p.cash_taxes > 0
-            and p.nol_used >= cfg.annual_limitation_pct * p.ebit * (1.0 - 1e-9)
-        ),
-        None,
-    )
-    if paying is not None:
-        out.append(
-            f"The {cfg.annual_limitation_pct:.0%} limitation binds in year "
-            f"{paying.year}: cash tax of {paying.cash_taxes:,.0f}mm is still paid "
-            f"against {paying.taxes:,.0f}mm at the full rate, on an opening "
-            f"balance of {paying.nol_opening:,.0f}mm. Post-2017 federal losses "
-            "carry forward indefinitely but shelter only part of taxable income, "
-            "so a profitable year pays cash tax however large the carryforward."
-        )
-    cap = cfg.section_382_limit
-    still_capped = projections[-1].nol_capped_closing
-    if cap is not None:
-        binds = next(
-            (
-                p for p in projections
-                if p.ebit > 0 and p.nol_capped_closing > 0 and p.nol_cap_unused <= 0
-            ),
-            None,
-        )
-        out.append(
-            f"Section 382 caps use of the {projections[0].nol_opening:,.0f}mm "
-            f"balance at the ownership change at {cap:,.0f}mm a year, and any of "
-            "the cap a year leaves unused carries to the next; losses the "
-            "projection makes are not capped. "
-            + (
-                f"The cap binds from year {binds.year}, and {still_capped:,.0f}mm is "
-                f"still under it at the end of year {projections[-1].year}."
-                if binds is not None
-                else "Taxable income stays inside the cap through the explicit "
-                f"period, and {still_capped:,.0f}mm is still under it at the end of "
-                f"year {projections[-1].year}."
-                if still_capped > 0
-                else "The cap never binds: the balance under it is used up in year "
-                f"{next(p.year for p in projections if p.nol_capped_closing <= 0)}."
-            )
-        )
-        if equity_value > 0:
-            # The statute's own formula run backwards, so a mistyped cap shows.
-            out.append(
-                f"{with_article(f'{cap:,.0f}mm', start=True)} cap is "
-                f"{cap / equity_value:.2%} of today's "
-                f"{equity_value:,.0f}mm equity value. The cap is the equity value "
-                "just before the change times the IRS long-term tax-exempt rate, "
-                "so that is the rate it implies for a change at today's price; a "
-                "deal at a premium raises the cap in proportion."
-            )
-    if closing > 0:
-        pace = ""
-        if cap is not None and still_capped > 0:
-            if cap == 0:
-                pace = f", the {still_capped:,.0f}mm under a zero cap aside,"
-            elif still_capped >= closing:
-                pace = f", no faster than the {cap:,.0f}mm cap allows,"
-            else:
-                pace = (
-                    f", the {still_capped:,.0f}mm of it under the cap no faster "
-                    f"than {cap:,.0f}mm a year,"
-                )
-        out.append(
-            f"{closing:,.0f}mm of carryforward is unused at the end of year "
-            f"{projections[-1].year}. It goes on sheltering up to "
-            f"{cfg.annual_limitation_pct:.0%} of taxable income at the terminal "
-            f"margin{pace} until it runs out, worth {carryforward:,.0f}mm "
-            "discounted, and that is added to the enterprise value beside the "
-            f"terminal value, which is itself taxed at the full {tax_rate:.1%} rate."
-        )
-    unmodelled = (
-        "the parts of section 382 beyond the annual cap, such as the built-in "
-        "gains that raise it"
-        if cap is not None
-        else "section 382, which caps annual use after a change of control, so "
-        "a deal case without dcf.nol.section_382_limit overstates the shield"
-    )
-    out.append(
-        f"Not modelled in the carryforward: {unmodelled}; state carryforwards, "
-        "with their own expiry and apportionment; and the valuation allowance, "
-        "so this is the gross federal balance rather than the deferred tax "
-        "asset the filer expects to realise."
     )
     return out
 
@@ -1823,7 +1152,7 @@ def _grid_axis(centre: float, step: float) -> np.ndarray:
 def _per_share(ev: float, bridge: EVBridge, shares: float) -> float:
     # The same denominator run_dcf uses, so a grid cell and the headline are the
     # same number when the axes cross at the base case.
-    return equity_value_from_dcf_ev(ev, bridge) / shares
+    return equity_value_from_ev(ev, bridge) / shares
 
 
 def sensitivity_wacc_growth(
@@ -1839,14 +1168,11 @@ def sensitivity_wacc_growth(
     printed number invites someone to read it.
     """
     cfg = assumptions.dcf
-    projections = project(
-        fin, assumptions, price=bridge.price, shares=bridge.diluted_shares
-    )
+    projections = project(fin, assumptions)
     n = len(projections)
     fcff = np.array([p.fcff for p in projections])
-    flow = projections[-1].fcff_taxed_in_full
-    shares = projections[-1].shares_outstanding
-    tax_rate, _ = _tax_rate(fin, assumptions)
+    flow = projections[-1].fcff
+    shares = bridge.diluted_shares
 
     waccs = _grid_axis(wacc, cfg.sensitivity_wacc_step)
     growths = _grid_axis(cfg.terminal_growth, cfg.sensitivity_growth_step)
@@ -1860,12 +1186,8 @@ def sensitivity_wacc_growth(
             if gg >= w:
                 continue
             tv = gordon_terminal_value(flow, float(w), float(gg))
-            ev = (
-                pv_explicit
-                + _pv_terminal_gordon(tv, float(w), n, cfg.mid_year_convention)
-                + _carryforward_after(
-                    projections[-1], assumptions, tax_rate, float(w), float(gg)
-                )
+            ev = pv_explicit + _pv_terminal_gordon(
+                tv, float(w), n, cfg.mid_year_convention
             )
             grid[i, j] = _per_share(ev, bridge, shares)
 
@@ -1900,12 +1222,10 @@ def sensitivity_wacc_exit(
             "passed in."
         )
 
-    projections = project(
-        fin, assumptions, price=bridge.price, shares=bridge.diluted_shares
-    )
+    projections = project(fin, assumptions)
     n = len(projections)
     fcff = np.array([p.fcff for p in projections])
-    shares = projections[-1].shares_outstanding
+    shares = bridge.diluted_shares
     terminal_ebitda = projections[-1].ebitda
     if terminal_ebitda <= 0:
         raise NotMeaningfulError(
@@ -1919,17 +1239,13 @@ def sensitivity_wacc_exit(
     )
     grid = np.empty((_SENSITIVITY_POINTS, _SENSITIVITY_POINTS))
 
-    tax_rate, _ = _tax_rate(fin, assumptions)
     for i, w in enumerate(waccs):
         pv_explicit = float(
             np.sum(fcff * discount_factors(n, float(w), cfg.mid_year_convention))
         )
-        left = _carryforward_after(
-            projections[-1], assumptions, tax_rate, float(w), cfg.terminal_growth
-        )
         for j, m in enumerate(multiples):
             tv = exit_multiple_terminal_value(terminal_ebitda, float(m))
-            ev = pv_explicit + _pv_terminal_exit(tv, float(w), n) + left
+            ev = pv_explicit + _pv_terminal_exit(tv, float(w), n)
             grid[i, j] = _per_share(ev, bridge, shares)
 
     frame = pd.DataFrame(

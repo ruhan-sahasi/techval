@@ -38,7 +38,6 @@ from techval.ml.encoder import (
     TwoTowerEncoder,
     _batches,
     _fit_space,
-    ablate_towers,
     build_dataset,
     cache_path,
     evaluate_peer_encoder,
@@ -47,7 +46,6 @@ from techval.ml.encoder import (
     paired_lift,
     popularity_collapse,
     popularity_ranking,
-    survivorship_report,
 )
 from techval.ml.evaluation import ndcg_at_k, walk_forward_folds
 from techval.ml.features import FEATURE_NAMES, MATRIX_COLUMNS, FeaturePanel, FeatureRow
@@ -381,7 +379,6 @@ def test_the_note_on_peers_outside_the_universe_counts_namings(synthetic):
         "counted once for each group that named it. They stay in the relevance "
         "set, "
     ), note
-    assert "The census of the companies themselves, one row each, is " in note
 
 
 def test_a_dataset_with_no_corpus_for_a_panel_date_is_refused(synthetic):
@@ -891,37 +888,6 @@ def test_the_progress_lines_count_folds_as_the_notes_do(thin_run):
     assert [line.split(":")[0] for line in said] == ["Fold 2 of 3", "Fold 3 of 3"]
 
 
-def test_a_gate_that_leaves_nothing_to_score_says_so(evaluated):
-    """Every synthetic company is under the default 1,000mm floor, so the gate
-    empties every candidate list, and the note printed "NDCG@5 is nan against
-    0.9765 ungated"."""
-    gate = next(n for n in evaluated.notes if "size gate" in n)
-    assert "nan" not in gate
-    assert "no query kept a disclosed peer inside the gate" in gate
-
-
-def test_a_gated_score_says_how_many_queries_it_is_taken_over(synthetic):
-    """NDCG is defined only where a ranked candidate is relevant, so the gated
-    mean skips every query the gate left without a disclosed peer, while the
-    ungated score beside it is taken over all of them. A 1.5x band leaves 96 of
-    the 114; a 1,000x band leaves them all, and then there is nothing to say."""
-
-    def gate_note(ratio):
-        a = Assumptions()
-        a.ml.peers.min_market_cap = 0.0
-        a.ml.peers.max_size_ratio = ratio
-        result = evaluate_peer_encoder(
-            synthetic, a, k=5, n_folds=3, embargo_days=0, dim=8, hidden=(8,),
-            text_dim=8, epochs=1, patience=1,
-        )
-        return next(n for n in result.notes if "size gate" in n)
-
-    banded = gate_note(1.5)
-    said = ", over the 96 of 114 queries that kept a disclosed peer inside the gate."
-    assert said in banded, banded
-    assert ", over the" not in gate_note(1000.0)
-
-
 def test_the_collapse_diagnostic_is_reported_beside_the_score(evaluated):
     """Beating popularity by imitating it has to be visible, not merely suspected."""
     assert -1.0 <= evaluated.collapse <= 1.0
@@ -1002,98 +968,6 @@ def test_folds_train_strictly_before_the_window_they_test(evaluated):
         assert fold.test_start <= fold.test_end
 
 
-# --------------------------------------------------------------------------- #
-# Ablation and survivorship
-# --------------------------------------------------------------------------- #
-
-
-def test_the_ablation_reports_the_full_model_and_one_row_per_tower(synthetic, evaluated):
-    frame = ablate_towers(
-        synthetic,
-        Assumptions(),
-        folds=evaluated.folds,
-        dim=12,
-        hidden=(16,),
-        text_dim=16,
-        epochs=6,
-        patience=6,
-        negatives_per_pair=3,
-    )
-    assert list(frame["group"])[0] == "all features"
-    assert set(frame["group"]) == {"all features", "without fundamentals", "without text"}
-    assert frame["n_test"].min() > 0
-    # Damage is signed so positive means the tower was doing work.
-    assert frame.loc[frame["group"] == "all features", "damage"].iloc[0] == 0.0
-
-
-def test_the_ablation_cuts_its_own_folds_deep_enough_to_fit_on_real_proxies(
-    real_dataset,
-):
-    """The default fold path, which is the one no test used to take.
-
-    ``ablate_towers`` cut its folds on the rows of its own pair frame, where
-    five sampled negatives ride along with every disclosed pair, and asked
-    ``walk_forward_folds`` for its generic floor of thirty observations. Thirty
-    rows is five disclosed pairs. On the committed proxies that gave fold 0 a
-    training window of 46 rows holding 9 disclosed pairs, ``_train_encoder``
-    refused it as too narrow for in-batch negatives, and the refusal killed the
-    whole ablation rather than one fold: at two, three and five folds alike,
-    because proxies arrive in a season and the first season in the window is one
-    filer. The only test that existed passed ``folds=`` and never reached it.
-
-    The settings are small because the property under test is the fold cut, not
-    the score.
-    """
-    frame = ablate_towers(
-        real_dataset,
-        Assumptions(),
-        n_folds=2,
-        dim=12,
-        hidden=(16,),
-        text_dim=16,
-        epochs=4,
-        patience=2,
-    )
-    assert set(frame["group"]) == {"all features", "without fundamentals", "without text"}
-    assert frame["n_test"].min() > 0
-
-
-def test_survivorship_lists_the_named_peers_the_universe_never_held():
-    listed = [f"P{i:02d}" for i in range(8)]
-    groups = [
-        PeerGroup(
-            ticker="AAA",
-            cik=1,
-            accession="x",
-            filed=date(2024, 4, 1),
-            fiscal_year=2023,
-            peers=sorted(listed + ["GONE"]),
-            confidence=1.0,
-        )
-    ]
-    frame = survivorship_report(
-        groups, ["AAA", *listed], deal_events=[("GONE", date(2023, 6, 1), True)]
-    )
-    absent = frame[~frame["in_universe"]]
-    assert list(absent["peer"]) == ["GONE"]
-    assert absent.iloc[0]["merger_announced"] == date(2023, 6, 1)
-    assert bool(absent.iloc[0]["merger_completed"]) is True
-
-
-def test_companies_named_equally_often_are_listed_by_ticker():
-    """peer_survivorship.csv listed them as a set gave them up, so two builds of
-    the same labels wrote two different files."""
-    names = [f"P{i:02d}" for i in range(20)]
-    group = PeerGroup(
-        ticker="AAA",
-        cik=1,
-        accession="x",
-        filed=date(2024, 4, 1),
-        fiscal_year=2023,
-        peers=names[::-1],
-        confidence=1.0,
-    )
-    assert list(survivorship_report([group], ["AAA"])["peer"]) == names
 
 
 # --------------------------------------------------------------------------- #

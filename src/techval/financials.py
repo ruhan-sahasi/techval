@@ -10,8 +10,7 @@ they drive the enterprise value bridge and the multiples built on it.
 operating lease expense inside operating income as a single straight-line rent
 charge. It is not split into depreciation and interest the way IFRS 16 requires,
 so it is not in the D&A that gets added back. US-GAAP EBITDA is therefore a
-post-rent number. ``ebitdar`` is published alongside it for the case where lease
-liabilities are treated as debt, and the EV bridge refuses to mix the two.
+post-rent number, and the EV bridge leaves operating lease liabilities out of debt.
 
 **Convertible notes are resolved separately from straight debt.** Whether they
 are debt or equity depends on where their shares already sit, which is a bridge
@@ -92,11 +91,6 @@ class Financials:
     common_equity: float | None = None
     goodwill: float = 0.0
 
-    # A point-in-time share count, when one has been built. ``diluted_shares``
-    # stays as filed so the two can always be compared and so the EPS tie-out
-    # control keeps comparing like with like.
-    valuation_shares: float | None = None
-
     # The basic average over the last quarter alone. The two above are averages over
     # the year, and the balance sheet is at its end.
     latest_basic_shares: float | None = None
@@ -122,11 +116,6 @@ class Financials:
     provenance: dict[str, Provenance] = field(default_factory=dict)
     warnings: list[str] = field(default_factory=list)
 
-    # The fact set these were read from, for a reader that needs a concept no
-    # field carries: the DCF's opening NOL balance, read only when
-    # dcf.nol.track asks for it and the assumptions file gives none.
-    facts: CompanyFacts | None = field(default=None, repr=False, compare=False)
-
     # -- derived ----------------------------------------------------------- #
 
     @property
@@ -149,29 +138,6 @@ class Financials:
         return "net income to common"
 
     @property
-    def ebitdar(self) -> float | None:
-        """EBITDA before operating lease cost.
-
-        The only earnings figure that may be paired with an enterprise value
-        which counts lease liabilities as debt.
-        """
-        if self.ebitda is None or self.operating_lease_cost is None:
-            return None
-        return self.ebitda + self.operating_lease_cost
-
-    @property
-    def ebitr(self) -> float | None:
-        """EBIT before operating lease cost.
-
-        The EBIT counterpart of ``ebitdar``, and the only operating profit figure
-        that may be paired with an enterprise value counting lease liabilities as
-        debt.
-        """
-        if self.operating_lease_cost is None:
-            return None
-        return self.ebit + self.operating_lease_cost
-
-    @property
     def ebitda_margin(self) -> float | None:
         e = self.ebitda
         return None if e is None or not self.revenue else e / self.revenue
@@ -185,23 +151,6 @@ class Financials:
         if self.gross_profit is None or not self.revenue:
             return None
         return self.gross_profit / self.revenue
-
-    @property
-    def effective_tax_rate(self) -> float | None:
-        """Filed effective rate, or None when it is not economically meaningful.
-
-        A negative pre-tax result, or a tax benefit against a profit, produces a
-        rate that describes valuation allowances and discrete items rather than
-        the burden on an incremental dollar. Those cases return None so callers
-        fall back to the configured marginal rate rather than quietly using a
-        nonsense number.
-        """
-        if self.pretax_income is None or self.tax_expense is None:
-            return None
-        if self.pretax_income <= 0:
-            return None
-        rate = self.tax_expense / self.pretax_income
-        return rate if 0.0 <= rate <= 0.60 else None
 
     @property
     def interest_incurred(self) -> float | None:
@@ -268,17 +217,6 @@ class Financials:
         if self.net_working_capital is None or self.current_financing is None:
             return None
         return self.net_working_capital + self.current_financing
-
-    @property
-    def shares_for_valuation(self) -> float:
-        """The count equity value and per-share figures divide by.
-
-        The treasury-stock count when one has been built, otherwise trailing
-        diluted weighted-average shares. Keeping both on the object rather than
-        overwriting one with the other means a reader can always see which was
-        used and what the other would have given.
-        """
-        return self.valuation_shares or self.diluted_shares
 
     @property
     def count_drift(self) -> float | None:
@@ -2051,7 +1989,6 @@ def build_financials(
         deferred_revenue=_deferred_revenue(read),
         provenance=read.provenance,
         warnings=read.warnings,
-        facts=facts,
     )
     fin.net_income_to_common = _net_income_to_common(
         read, fin.net_income, fin.diluted_shares

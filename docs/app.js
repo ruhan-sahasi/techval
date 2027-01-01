@@ -225,7 +225,7 @@
   // is set as code, so it reads as a name to look up.
   // In a narrow table column a key may break after a dot or an underscore;
   // in a sentence it stays whole, since the line can break at a space.
-  const SETTING = /\b(?:(?:market|tax|leases|convertibles|cost_of_debt|dcf|comps|merger|dilution|ml)\.[a-z_]+(?:\.[a-z_]+)*|conglomerate_discount(?![a-z_]))/g;
+  const SETTING = /\b(?:(?:market|tax|convertibles|cost_of_debt|dcf|comps|merger|ml)\.[a-z_]+(?:\.[a-z_]+)*|conglomerate_discount(?![a-z_]))/g;
   function keyed(text, breakable) {
     const out = [];
     let at = 0;
@@ -1048,7 +1048,7 @@
       ["EBIT margin", "today’s, rising to " + pct(A.ebit_margin_terminal, 0)],
       ["Capex and D&A", pct(A.capex_pct_revenue, 1) + " and " + pct(A.da_pct_revenue, 1) + " of revenue"],
       ["Working capital", pct(A.nwc_pct_revenue, 0) + " of revenue"],
-      ["Stock compensation", A.sbc_treatment === "expense" ? "charged as the expense it is" : "added back"],
+      ["Stock compensation", "charged as the expense it is"],
       ["Terminal growth", pct(A.terminal_growth, 1)],
       ["Equity risk premium", pct(A.equity_risk_premium, 1)],
     ];

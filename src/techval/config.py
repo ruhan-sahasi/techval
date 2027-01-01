@@ -51,113 +51,6 @@ class MarketAssumptions(_Base):
         description="Market proxy for the beta regression. SPY is the S&P 500 tracker.",
     )
     beta_lookback_years: float = 2.0
-    beta_frequency: Literal["weekly", "monthly"] = "weekly"
-    beta_adjustment: Literal["raw", "blume"] = Field(
-        "raw",
-        description=(
-            "'blume' applies 0.67*raw + 0.33*1.0, the Bloomberg adjusted-beta "
-            "convention that shrinks toward the market. 'raw' is the OLS estimate."
-        ),
-    )
-    peer_beta_method: Literal["median", "vasicek"] = Field(
-        "median",
-        description=(
-            "How peer asset betas are pooled. 'median' is the sell-side default and "
-            "treats a beta measured on an R-squared of 0.05 exactly like one measured "
-            "on 0.40. 'vasicek' weights each peer by the precision of its own "
-            "regression, shrinking noisy estimates toward the cross-sectional mean by "
-            "an amount the data decides rather than by a fixed rule. Blume shrinks "
-            "every beta by the same 33% no matter how well measured it was."
-        ),
-    )
-    size_premium: float = Field(
-        0.0,
-        description="Additive CAPM adjustment for small-cap illiquidity. Default off.",
-    )
-
-
-class DilutionAssumptions(_Base):
-    """How the share count in equity value is built."""
-
-    method: Literal["waso", "treasury_stock"] = Field(
-        "waso",
-        description=(
-            "'waso' uses trailing-twelve-month weighted-average diluted shares, which "
-            "is an average over a past window and understates the count for a company "
-            "issuing steadily. 'treasury_stock' counts basic shares outstanding plus "
-            "the net new shares in-the-money awards would create at today's price, "
-            "which is the point-in-time figure a live model uses."
-        ),
-    )
-    include_rsus: bool = Field(
-        True,
-        description=(
-            "Unvested RSUs have no strike, so they contribute their full count with no "
-            "buyback offset. Excluding them understates dilution at any software "
-            "company that has moved from options to units."
-        ),
-    )
-    assumed_forfeiture_rate: float = Field(
-        0.0,
-        ge=0.0,
-        le=0.5,
-        description=(
-            "Share of unvested awards assumed never to vest. Left at zero: the "
-            "treasury stock method as written in ASC 260 does not haircut for "
-            "forfeitures, and guessing one is a thumb on the scale."
-        ),
-    )
-
-
-class NOLAssumptions(_Base):
-    """Net operating loss carryforwards in the projection."""
-
-    track: bool = Field(
-        False,
-        description=(
-            "Off by default so the base case stays simple. On, a projected loss "
-            "creates a carryforward that shelters later taxable income, which is "
-            "worth real money to a company with a decade of accumulated losses."
-        ),
-    )
-    opening_balance: float | None = Field(
-        None,
-        description=(
-            "Federal NOL carryforward at the valuation date, USD millions. Null reads "
-            "it from the filings where the filer tags it; the tax footnote carries the "
-            "number when the tag is absent."
-        ),
-    )
-    annual_limitation_pct: float = Field(
-        0.80,
-        description=(
-            "Share of taxable income a carryforward may shelter in one year. Post-2017 "
-            "federal losses carry forward indefinitely but offset only 80% of taxable "
-            "income, so a profitable year still pays some cash tax."
-        ),
-    )
-    section_382_limit: float | None = Field(
-        None,
-        ge=0.0,
-        description=(
-            "Annual cap on using the opening balance after an ownership change, USD "
-            "millions: the equity value just before the change times the IRS "
-            "long-term tax-exempt rate. Any of the cap a year leaves unused carries "
-            "forward to the next. Losses projected after the valuation date are not "
-            "capped. Null means no change of control."
-        ),
-    )
-
-    @model_validator(mode="after")
-    def _check(self) -> "NOLAssumptions":
-        if self.section_382_limit is not None and not self.track:
-            raise ConfigError(
-                "dcf.nol.section_382_limit caps the use of a carryforward, but "
-                "dcf.nol.track is off, so there is no carryforward for it to cap and "
-                "the setting would change nothing. Turn dcf.nol.track on, or leave "
-                "the limit null."
-            )
-        return self
 
 
 class TerminalAssumptions(_Base):
@@ -232,18 +125,6 @@ class PurchaseAccountingAssumptions(_Base):
         ),
     )
     intangible_life_years: int = Field(7, ge=1, le=40)
-    deferred_revenue_haircut: float = Field(
-        0.0,
-        ge=0.0,
-        le=1.0,
-        description=(
-            "Write-down of acquired deferred revenue at close, taken out of year one. "
-            "None since ASU 2021-08: in fiscal years beginning after 15 December 2022 "
-            "the acquirer carries the target's balance over under ASC 606. A deal from "
-            "before then wrote it down to the cost of delivering the service plus a "
-            "margin, so for one of those set the share it lost."
-        ),
-    )
     projection_years: int = Field(3, ge=1, le=10)
     debt_repayment_pct_of_fcf: float = Field(
         0.50,
@@ -251,52 +132,6 @@ class PurchaseAccountingAssumptions(_Base):
         le=1.0,
         description="Share of free cash flow swept to repay acquisition debt each year.",
     )
-    acquirer_carryforward: float | None = Field(
-        None,
-        ge=0.0,
-        description=(
-            "The acquirer's own federal NOL carryforward at close, USD millions. The "
-            "acquirer has no ownership change, so it shelters the combined company's "
-            "taxable income uncapped, up to the annual limitation. Null carries none."
-        ),
-    )
-    target_carryforward: float | None = Field(
-        None,
-        ge=0.0,
-        description=(
-            "The target's federal NOL carryforward at close, USD millions. The deal is "
-            "its ownership change, so section 382 caps its use each year at the equity "
-            "purchase price times long_term_tax_exempt_rate, which must be set with it. "
-            "Null carries none."
-        ),
-    )
-    long_term_tax_exempt_rate: float | None = Field(
-        None,
-        ge=0.0,
-        le=0.20,
-        description=(
-            "The IRS long-term tax-exempt rate for the month of the change, which sets "
-            "the target's section 382 cap. Only read when target_carryforward is set."
-        ),
-    )
-
-    @model_validator(mode="after")
-    def _check(self) -> "PurchaseAccountingAssumptions":
-        if self.target_carryforward and self.long_term_tax_exempt_rate is None:
-            raise ConfigError(
-                "merger.purchase_accounting.target_carryforward is set without "
-                "long_term_tax_exempt_rate. The deal is the target's ownership change, "
-                "so section 382 caps the use of that balance at the equity purchase "
-                "price times the rate, and carrying it uncapped would overstate the "
-                "shield. Set the rate, or leave the target's balance null."
-            )
-        if self.long_term_tax_exempt_rate is not None and not self.target_carryforward:
-            raise ConfigError(
-                "merger.purchase_accounting.long_term_tax_exempt_rate sets the cap on "
-                "the target's carryforward, but target_carryforward is not set, so the "
-                "rate would change nothing. Set the balance, or leave the rate null."
-            )
-        return self
 
 
 class TaxAssumptions(_Base):
@@ -305,32 +140,8 @@ class TaxAssumptions(_Base):
         description=(
             "21% US federal plus a blended state burden. Used for NOPAT, the debt "
             "tax shield and synergy taxation. Deliberately not the effective rate: "
-            "the GAAP effective rate of a loss-making or NOL-rich software company "
+            "the GAAP effective rate of a loss-making software company "
             "is a reporting artefact, not the rate an incremental dollar bears."
-        ),
-    )
-    use_effective_rate: bool = Field(
-        False,
-        description="Use the filed effective rate instead. Off by default; see methodology.",
-    )
-
-
-class LeaseAssumptions(_Base):
-    capitalize_operating_leases: bool = Field(
-        False,
-        description=(
-            "False (default): operating lease liabilities are excluded from debt in "
-            "the headline EV, which is the consistent pairing with a US-GAAP EBITDA "
-            "that is already net of operating lease cost. True: liabilities go into "
-            "debt, and every earnings metric is then taken pre-rent (EBITDAR). The "
-            "engine will not let you mix the two."
-        ),
-    )
-    include_finance_leases_in_debt: bool = Field(
-        True,
-        description=(
-            "Finance lease liabilities are debt under both conventions: their "
-            "interest and amortisation are already outside EBITDA."
         ),
     )
 
@@ -376,15 +187,6 @@ class DCFAssumptions(_Base):
             "revenue, not the reported balance."
         ),
     )
-    sbc_treatment: Literal["expense", "addback"] = Field(
-        "expense",
-        description=(
-            "'expense' (default) leaves SBC inside EBIT, so it is charged against "
-            "free cash flow as the real compensation cost it is. 'addback' restores "
-            "it as a non-cash charge, which overstates FCF unless you separately "
-            "model the dilution it creates. See methodology for both camps."
-        ),
-    )
     mid_year_convention: bool = Field(
         True,
         description="Discount explicit-period flows at t-0.5. See methodology for the terminal-value interaction.",
@@ -397,21 +199,6 @@ class DCFAssumptions(_Base):
     sensitivity_wacc_step: float = 0.015
     sensitivity_growth_step: float = 0.010
 
-    sbc_dilution: bool = Field(
-        True,
-        description=(
-            "Only bites under sbc_treatment: addback. Grows the share count each year "
-            "by the stock compensation issued divided by the share price, which is the "
-            "other half of that treatment: adding the cash back while holding the "
-            "denominator flat counts the benefit of paying in equity and ignores its "
-            "cost. It does NOT reconcile the two camps. Modelling the dilution closes "
-            "only about an eighth of the gap, because the addback lands mostly in the "
-            "terminal value, which capitalises it in perpetuity, while a five year "
-            "projection issues shares against just five years of it. See "
-            "docs/methodology.md; the number is reported in the DCF checks."
-        ),
-    )
-    nol: NOLAssumptions = Field(default_factory=NOLAssumptions)
     terminal: TerminalAssumptions = Field(default_factory=TerminalAssumptions)
 
     @model_validator(mode="after")
@@ -469,20 +256,6 @@ class SynergyAssumptions(_Base):
     phase_in_year_one: float = Field(
         1.0, ge=0.0, le=1.0, description="Share of run-rate synergies realised in year 1."
     )
-    cost_to_achieve: float = Field(
-        0.0,
-        ge=0.0,
-        description=(
-            "One-time pre-tax cost of reaching the synergies, USD millions in total: "
-            "severance, systems, facilities, retention. Charged evenly over "
-            "cost_to_achieve_years in the purchase accounting roll-forward, where it "
-            "is an operating expense and deductible, and kept out of the year-one "
-            "screen, which quotes run-rate EPS."
-        ),
-    )
-    cost_to_achieve_years: int = Field(
-        2, ge=1, le=10, description="Years the cost to achieve is spread over, from year 1."
-    )
 
 
 class MergerAssumptions(_Base):
@@ -497,27 +270,6 @@ class MergerAssumptions(_Base):
     )
     balance_sheet_cash_used: float = Field(
         0.0, description="USD millions of existing cash funding the cash portion."
-    )
-    refinance_target_debt: bool = Field(
-        False,
-        description=(
-            "Off, the target's borrowings are assumed at close on unchanged terms. On, "
-            "a change-of-control clause is taken to force their repayment: the "
-            "borrowings the EV bridge counts as debt, leases aside, are repaid at "
-            "close and funded like the cash consideration, and the target's interest "
-            "on them stops."
-        ),
-    )
-    refinancing_premium: float = Field(
-        0.0,
-        ge=0.0,
-        le=0.5,
-        description=(
-            "Prepayment premium on the borrowings repaid at close, as a share of them: "
-            "a make-whole or call premium. Paid at close and funded with the "
-            "repayment, it is a loss on extinguishment and is kept out of the run-rate "
-            "walk as the deal fees are. Only read with refinance_target_debt on."
-        ),
     )
     acquirer_conversion_price: float | None = Field(
         None,
@@ -556,30 +308,10 @@ class MergerAssumptions(_Base):
     deal_fees: float = Field(0.0, description="Advisory and other one-time fees, USD mm.")
     financing_fees: float = 0.0
     financing_fee_amort_years: int = 7
-    include_intangible_amortization: bool = Field(
-        False,
-        description=(
-            "Off by default: purchase-accounting step-up amortisation is a non-cash "
-            "artefact of the deal and the street quotes cash EPS. Turn on to see it."
-        ),
-    )
-    intangible_step_up: float = 0.0
-    intangible_life_years: int = 10
     synergies: SynergyAssumptions = Field(default_factory=SynergyAssumptions)
     purchase_accounting: PurchaseAccountingAssumptions = Field(
         default_factory=PurchaseAccountingAssumptions
     )
-
-    @model_validator(mode="after")
-    def _check(self) -> "MergerAssumptions":
-        if self.refinancing_premium and not self.refinance_target_debt:
-            raise ConfigError(
-                "merger.refinancing_premium is a premium on borrowings repaid at close, "
-                "but merger.refinance_target_debt is off, so nothing is repaid and the "
-                "premium would change nothing. Turn refinancing on, or leave the premium "
-                "at zero."
-            )
-        return self
 
 
 # --------------------------------------------------------------------------- #
@@ -642,13 +374,11 @@ class Assumptions(_Base):
     ticker: str | None = None
     market: MarketAssumptions = Field(default_factory=MarketAssumptions)
     tax: TaxAssumptions = Field(default_factory=TaxAssumptions)
-    leases: LeaseAssumptions = Field(default_factory=LeaseAssumptions)
     convertibles: ConvertibleAssumptions = Field(default_factory=ConvertibleAssumptions)
     cost_of_debt: CostOfDebtAssumptions = Field(default_factory=CostOfDebtAssumptions)
     dcf: DCFAssumptions = Field(default_factory=DCFAssumptions)
     comps: CompsAssumptions = Field(default_factory=CompsAssumptions)
     merger: MergerAssumptions = Field(default_factory=MergerAssumptions)
-    dilution: DilutionAssumptions = Field(default_factory=DilutionAssumptions)
     ml: MLAssumptions = Field(default_factory=MLAssumptions)
 
     as_of: str | None = Field(

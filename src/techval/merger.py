@@ -72,13 +72,12 @@ charges, which is exactly what the rule of thumb leaves out. The rule is
 undefined when either side loses money, and in that case it says so rather than
 printing a negative earnings yield and pretending it means something.
 
-**What the screen leaves out.** Left at its default the module stops here: no
-opening balance sheet, no goodwill, no deferred tax liability on the step-up, no
-debt paydown or share buyback over time, and no purchase-accounting step-up
-amortisation unless the config asks for it. Year-one EPS built on two sets of
-trailing-twelve-month figures is a screening tool that tells you the shape of a deal
-and roughly what it costs. It is not a merger model, and no one should take a bid to
-a board on it.
+**What the screen leaves out.** Left at its default the module stops here: no opening
+balance sheet, no goodwill, no deferred tax liability on the step-up, no debt paydown
+or share buyback over time, and no amortisation of the step-up. Year-one EPS built on
+two sets of trailing-twelve-month figures is a screening tool that tells you the
+shape of a deal and roughly what it costs. It is not a merger model, and no one
+should take a bid to a board on it.
 
 **What ``merger.purchase_accounting.enabled`` adds.** Switched on, the module
 builds the opening balance sheet and rolls the combined company forward, and the
@@ -118,10 +117,7 @@ therefore overstates how fast the acquisition debt is repaid.
 
 *Deferred revenue comes over whole.* ASU 2021-08 has the acquirer measure it under
 ASC 606, as if it had signed the contracts itself, in fiscal years beginning after
-15 December 2022. Before that it was remeasured at the cost of delivering the
-service plus a normal margin, and the difference was revenue the target would have
-recognised and the combined company never did, which left a visible hole in the first
-year of a software deal. ``deferred_revenue_haircut`` models one from then.
+15 December 2022.
 """
 
 from __future__ import annotations
@@ -131,20 +127,18 @@ from typing import Literal
 
 import pandas as pd
 
-from .config import (
-    Assumptions,
-    PurchaseAccountingAssumptions,
-    SynergyAssumptions,
-)
-from .dcf import _shelter
+from .config import Assumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError
-from .ev_bridge import EVBridge, build_ev_bridge, counts_said
+from .ev_bridge import EBITDA_BASIS, EVBridge, build_ev_bridge, counts_said
 from .financials import Financials
 from .prose import counted, dollars, listed, with_article
 
 # Sources and uses is an identity, not an estimate. Anything above rounding noise
 # on figures of this size is a construction error.
 _BALANCE_TOLERANCE = 1e-6
+
+# The share of a year's taxable income a federal loss since 2017 may shelter.
+_LOSS_LIMIT = 0.80
 
 
 @dataclass
@@ -164,14 +158,10 @@ class Consideration:
     pct_cash: float
     pct_stock: float
     # The target's debt at the offer price, the offer bridge's total debt: what
-    # the combined company owes on the target's account at close, before any of
-    # it is repaid. Notes the offer converts are not in it, and notes it leaves
+    # the combined company owes on the target's account at close. Notes the
+    # offer converts are not in it, and notes it leaves
     # out of the money are, whatever the market price made of either.
     target_total_debt: float
-    # Repaid at close under merger.refinance_target_debt, and funded with the cash,
-    # with any prepayment premium paid on them.
-    target_debt_repaid: float = 0.0
-    refinancing_premium_paid: float = 0.0
     # Convertible notes the offer converts: the bridge at the offer price carries
     # them as equity, so the price buys their shares and no liability survives.
     convertible_converted: float = 0.0
@@ -199,14 +189,6 @@ class Consideration:
             ("Equity purchase price", self.equity_purchase_price),
             (assumed, self.target_net_debt),
         ] + (
-            [("  of which borrowings repaid at close", self.target_debt_repaid)]
-            if self.target_debt_repaid
-            else []
-        ) + (
-            [("  prepayment premium paid on them", self.refinancing_premium_paid)]
-            if self.refinancing_premium_paid
-            else []
-        ) + (
             [("- Target long-term investments acquired", -self.target_investments)]
             if self.target_investments
             else []
@@ -284,16 +266,12 @@ class OpeningBalanceSheet:
     The identity that has to hold, and that ``_opening_balance_sheet`` asserts
     rather than trusts:
 
-        book equity acquired + intangibles + goodwill - DTL + DTA = equity purchase price
+        book equity acquired + intangibles + goodwill - DTL = equity purchase price
 
-    where the DTA is the deferred tax asset on the target's own carryforward,
-    zero unless one is carried.
-
-    Goodwill is the residual in that line, never an input. ``deferred_revenue_haircut``
-    and ``target_debt_refinanced`` are memo figures: they carry earnings and
-    funding consequences that are handled elsewhere in this module, and they are
-    deliberately outside the allocation above so the reconciliation stays the one
-    a reader can check in their head.
+    Goodwill is the residual in that line, never an input. ``target_debt_assumed``
+    is a memo figure: it stays in place and needs no funding, and it is
+    outside the allocation above so the reconciliation stays the one a reader can
+    check in their head.
     """
 
     equity_purchase_price: float
@@ -302,10 +280,7 @@ class OpeningBalanceSheet:
     intangibles_created: float
     goodwill_created: float
     deferred_tax_liability: float
-    deferred_revenue_haircut: float
-    target_debt_refinanced: float
-    # On the target's carryforward, an identifiable asset acquired.
-    deferred_tax_asset: float = 0.0
+    target_debt_assumed: float
 
     def rows(self) -> list[tuple[str, float]]:
         return [
@@ -317,23 +292,8 @@ class OpeningBalanceSheet:
                 _charge(self.intangibles_created),
             ),
             ("+ Deferred tax liability on the write-up", self.deferred_tax_liability),
-        ] + (
-            [
-                (
-                    "- Deferred tax asset on the target's carryforward",
-                    _charge(self.deferred_tax_asset),
-                )
-            ]
-            if self.deferred_tax_asset
-            else []
-        ) + [
             ("Goodwill created", self.goodwill_created),
-        ] + (
-            [("Memo: deferred revenue written down", self.deferred_revenue_haircut)]
-            if self.deferred_revenue_haircut
-            else []
-        ) + [
-            ("Memo: target debt assumed or refinanced", self.target_debt_refinanced),
+            ("Memo: target debt assumed", self.target_debt_assumed),
         ]
 
 
@@ -357,10 +317,8 @@ class ProFormaYear:
     ``taxes`` is the book charge EPS is struck on, a benefit in a loss year as
     GAAP books one. ``cash_taxes`` is what is paid: the step-up amortisation is
     not deductible, a loss is carried forward rather than refunded, and
-    ``carryforward`` is the balance left at year end: the companies' own
-    carryforwards at close plus the roll-forward's losses, less what they have
-    sheltered. ``capped_carryforward`` is the part of it that is the target's,
-    still under its section 382 cap.
+    ``carryforward`` is what the roll-forward's losses have left at year end, less
+    what they have sheltered.
     ``change_in_working_capital`` comes out of the cash flow, so a release from
     a subscription business's negative working capital is a negative figure.
     """
@@ -382,8 +340,6 @@ class ProFormaYear:
     cash_taxes: float = 0.0
     carryforward: float = 0.0
     change_in_working_capital: float = 0.0
-    capped_carryforward: float = 0.0
-    cost_to_achieve: float = 0.0
     # What EPS divides, where that is not the whole of ``net_income``.
     net_income_to_common: float | None = None
 
@@ -439,7 +395,7 @@ class MergerResult:
 # --------------------------------------------------------------------------- #
 
 
-def _tax_rate(acq_fin: Financials, assumptions: Assumptions, notes: list[str]) -> float:
+def _tax_rate(assumptions: Assumptions) -> float:
     """The rate applied to synergies and to every financing charge.
 
     The acquirer's rate, on both sides of the walk. The target's earnings arrive
@@ -447,20 +403,6 @@ def _tax_rate(acq_fin: Financials, assumptions: Assumptions, notes: list[str]) -
     structuring exercise.
     """
     rate = assumptions.tax.marginal_tax_rate
-    if assumptions.tax.use_effective_rate:
-        filed = acq_fin.effective_tax_rate
-        if filed is None:
-            notes.append(
-                "tax.use_effective_rate is set but the acquirer's filed effective "
-                "rate is not meaningful (a loss, or a benefit against a profit), so "
-                f"the marginal rate of {rate:.1%} was used instead."
-            )
-        else:
-            rate = filed
-            notes.append(
-                f"Synergies and financing charges are taxed at the acquirer's filed "
-                f"effective rate of {rate:.1%} rather than the marginal rate."
-            )
     if not 0.0 <= rate < 1.0:
         raise ConfigError(
             f"tax rate of {rate:.1%} is outside [0, 100). Every after-tax figure "
@@ -570,7 +512,7 @@ def _net_debt(bridge: EVBridge) -> float:
 
     Written out rather than taken from ``bridge.net_debt`` so the reader can see
     which claims are being assumed. It reproduces that property by construction,
-    including the bridge's convertible and operating lease decisions, so a
+    including the bridge's convertible decision, so a
     purchase price here and an enterprise value elsewhere are reconcilable. It is
     what leverage is quoted on, so long-term investments are not in it: a stake in
     another company does not repay a loan.
@@ -579,7 +521,6 @@ def _net_debt(bridge: EVBridge) -> float:
         bridge.straight_debt
         + bridge.convertible_in_debt
         + bridge.finance_lease
-        + bridge.operating_lease_in_debt
         + bridge.preferred
         + bridge.nci
         - bridge.cash
@@ -592,9 +533,7 @@ def _pro_forma_net_debt(acq_bridge: EVBridge, cons: Consideration) -> float:
 
     Post-deal debt is D_acq + D_tgt + new debt; post-deal cash is C_acq + C_tgt
     less the cash used. Net debt is the difference, which puts cash used on the
-    same side as new borrowing, not against it. Borrowings repaid at close are in
-    the target's net debt and, through the facility that repaid them, in the new
-    debt too, so they are counted once.
+    same side as new borrowing, not against it.
 
     The target's side is the net debt the offer assumes, struck at the offer
     price, not at the market. Notes the offer converts are bought through their
@@ -605,7 +544,6 @@ def _pro_forma_net_debt(acq_bridge: EVBridge, cons: Consideration) -> float:
         + cons.target_net_debt
         + cons.new_debt
         + cons.cash_used
-        - cons.target_debt_repaid
     )
 
 
@@ -616,36 +554,14 @@ def _net_position(net_debt: float) -> str:
     return f"net cash of {-net_debt:,.0f}mm"
 
 
-def _leverage_basis(
-    *sides: tuple[Financials, EVBridge]
-) -> tuple[float, str, str | None]:
-    """The rent to add back to EBITDA, what the sum is called, and any gap in it.
-
-    A side whose operating leases are counted as debt is taken before rent, or
-    the same obligation is counted twice. The gap is the line to print where a
-    filing does not give what the sum needs.
-    """
-    leased = [side for side in sides if side[1].operating_lease_in_debt > 0]
-    fin, bridge = (leased or sides)[0]
-    label = bridge.multiple_denominator(fin)[1]
-    rent = sum(fin.operating_lease_cost or 0.0 for fin, _ in leased)
-
-    missing = [f"no {fin.ticker} D&A" for fin, _ in sides if fin.da is None]
-    missing += [
-        f"no {fin.ticker} operating lease cost"
-        for fin, _ in leased
-        if fin.operating_lease_cost is None
-    ]
+def _leverage_gap(*fins: Financials) -> str | None:
+    """The line to print where a filing does not give the D&A that EBITDA needs."""
+    missing = [f"no {fin.ticker} D&A" for fin in fins if fin.da is None]
     if not missing:
-        return rent, label, None
-    basis = (
-        "operating leases are counted as debt, so it is quoted on EBITDA before rent"
-        if leased
-        else "it is quoted on EBITDA"
-    )
-    return rent, label, (
-        f"Pro forma leverage is not shown: {basis}, and the filings give "
-        f"{listed(missing)}."
+        return None
+    return (
+        "Pro forma leverage is not shown: it is quoted on EBITDA, and the filings "
+        f"give {listed(missing)}."
     )
 
 
@@ -653,7 +569,6 @@ def _leverage_path(
     at_close: float,
     at_horizon: float,
     earnings: tuple[float, float],
-    label: str,
     year: int,
 ) -> str:
     """Net debt at close and at the horizon, each over its own year's ``earnings``.
@@ -670,12 +585,11 @@ def _leverage_path(
     if at_close < 0:
         return (
             f"{opening} turns to {ending} by year {year}, "
-            f"{at_horizon / last:,.1f}x {label}."
+            f"{at_horizon / last:,.1f}x EBITDA."
         )
     # The headline check divides the same net debt by trailing pro forma
-    # EBITDA. This one divides by year one, after any deferred revenue haircut,
-    # so it names the year: DDOG for MDB gave 145.4x and 149.3x with one of 40%.
-    opening += f" is {at_close / first:,.1f}x year-one {label}, "
+    # EBITDA. This one divides by year one, so it names the year.
+    opening += f" is {at_close / first:,.1f}x year-one EBITDA, "
     if at_horizon < 0:
         return f"{opening}turning to {ending} by year {year}."
     direction = "falling" if at_horizon < at_close else "rising"
@@ -758,27 +672,10 @@ def build_consideration(
     exchange_ratio = offer_price / acq_price
     new_shares_issued = stock_consideration / acq_price
 
-    # Borrowings a change-of-control clause forces out are repaid at close: the
-    # ones the bridge counts as debt. Leases stay, and a convertible the bridge
-    # has turned into shares is already in the price.
-    repaid = (
-        tgt_bridge.straight_debt + tgt_bridge.convertible_in_debt
-        if m.refinance_target_debt
-        else 0.0
-    )
-    if m.refinance_target_debt and not repaid:
-        notes.append(
-            f"merger.refinance_target_debt is on, but {tgt_fin.ticker} has no borrowings "
-            "the EV bridge counts as debt, so nothing is repaid at close."
-        )
-
-    # Fees and any repayment are funded like the cash portion. Balance sheet cash
+    # Fees are funded like the cash portion. Balance sheet cash
     # goes first, new debt takes the remainder, which is what "cash and new debt"
     # means in a press release.
-    premium_paid = repaid * m.refinancing_premium
-    cash_need = (
-        cash_consideration + m.deal_fees + m.financing_fees + repaid + premium_paid
-    )
+    cash_need = cash_consideration + m.deal_fees + m.financing_fees
     available = acq_fin.cash + acq_fin.short_term_investments
     if m.balance_sheet_cash_used > available:
         raise ConfigError(
@@ -810,8 +707,6 @@ def build_consideration(
         pct_cash=pct_cash,
         pct_stock=pct_stock,
         target_total_debt=tgt_bridge.total_debt,
-        target_debt_repaid=repaid,
-        refinancing_premium_paid=premium_paid,
         convertible_converted=converted,
         target_investments=tgt_bridge.long_term_investments,
     )
@@ -843,15 +738,7 @@ def _sources_and_uses(
         ("Use", "Purchase of target equity", cons.equity_purchase_price),
         ("Use", "Advisory and other deal fees", m.deal_fees),
         ("Use", "Financing fees", m.financing_fees),
-    ] + (
-        [("Use", "Repayment of target borrowings", cons.target_debt_repaid)]
-        if cons.target_debt_repaid
-        else []
-    ) + (
-        [("Use", "Prepayment premium on them", cons.refinancing_premium_paid)]
-        if cons.refinancing_premium_paid
-        else []
-    )
+    ]
     sources = [
         ("Source", "New debt", cons.new_debt),
         ("Source", "Balance sheet cash", cons.cash_used),
@@ -937,51 +824,6 @@ def _accretion_percent(accretion_dollars: float, standalone_eps: float) -> float
     return accretion_dollars / standalone_eps
 
 
-def _interest_stopped(
-    tgt_fin: Financials, cons: Consideration, rate: float | None
-) -> float:
-    """Pre-tax interest the target no longer pays on the borrowings repaid at close.
-
-    Its filed interest expense, pro rata to the share of its borrowings repaid, so
-    the coupon on anything left outstanding stays where it was. Where the offer
-    converts the notes and ``rate``, their own, is given, their interest comes out
-    of the filed figure first, and the repaid borrowings carry their share of the
-    rest among the borrowings that are not notes. An expense concept is read by
-    its size, since Disney, for one, files InterestExpense with a minus sign. A
-    net interest figure is refused: it is the coupon less what the cash earns.
-    """
-    if not cons.target_debt_repaid:
-        return 0.0
-    if tgt_fin.interest_is_net:
-        raise MissingDataError(
-            "target interest expense",
-            ticker=tgt_fin.ticker,
-            hint=(
-                "the target files only net interest, "
-                f"{tgt_fin.provenance['interest expense'].tag}, which is its coupon "
-                "less what its cash earns, so the interest that stops when its "
-                "borrowings are repaid cannot be read from it"
-            ),
-        )
-    if tgt_fin.interest_expense is None:
-        raise MissingDataError(
-            "target interest expense",
-            ticker=tgt_fin.ticker,
-            hint=(
-                "repaying the target's borrowings at close stops its interest on them, "
-                "and without its interest expense that saving cannot be formed. "
-                "Charging the new debt without it would count the borrowing twice"
-            ),
-        )
-    filed = abs(tgt_fin.interest_expense)
-    borrowings = tgt_fin.total_debt_ex_leases
-    if cons.convertible_converted and rate is not None:
-        filed -= min(cons.convertible_converted * rate, filed)
-        borrowings -= cons.convertible_converted
-    share = min(cons.target_debt_repaid / borrowings, 1.0) if borrowings > 0 else 0.0
-    return filed * share
-
-
 def _converted_interest(
     tgt_fin: Financials, cons: Consideration, rate: float | None
 ) -> tuple[float, str]:
@@ -992,7 +834,7 @@ def _converted_interest(
     ``rate``, their effective rate from the notes footnote, fixes it, up to the
     interest expense the target filed: the walk starts from filed earnings, which
     never paid more. Without it their part of the filed interest expense is taken
-    pro rata to the borrowings, as the part repaid borrowings carried is. A target
+    pro rata to the borrowings. A target
     that files no interest expense, or only net interest, which is its coupon
     less what its cash earns, leaves no part to take, and the note says nothing
     comes back.
@@ -1052,9 +894,9 @@ def _converted_interest(
     return filed * share, (
         f"{head} and stop charging interest. They are {share:.0%} of its borrowings, "
         f"so they are taken to have charged {filed * share:,.1f}mm of the "
-        f"{filed:,.1f}mm of interest expense it filed, pro rata, as borrowings "
-        "repaid at close are, and the walk adds that back after tax. That overstates "
-        "it where the notes carry a lower rate than the rest, as convertible notes "
+        f"{filed:,.1f}mm of interest expense it filed, pro rata, and the walk adds "
+        "that back after tax. That overstates it "
+        "where the notes carry a lower rate than the rest, as convertible notes "
         f"usually do: {setting} takes their effective rate from the notes footnote "
         "instead."
     )
@@ -1084,12 +926,6 @@ def _run_accretion(
             "are charged; the fees are capitalised and written off over the life of "
             "the facility"
         )
-    if m.include_intangible_amortization and m.intangible_life_years <= 0:
-        raise ConfigError(
-            "merger.intangible_life_years must be positive when intangible "
-            "amortisation is switched on"
-        )
-
     synergy_pretax = (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
     synergy_after_tax = synergy_pretax * syn.phase_in_year_one * after_tax
     interest_new_debt = cons.new_debt * m.cost_of_new_debt * after_tax
@@ -1099,13 +935,7 @@ def _run_accretion(
         if m.financing_fees
         else 0.0
     )
-    intangible_amort = (
-        (m.intangible_step_up / m.intangible_life_years) * after_tax
-        if m.include_intangible_amortization
-        else 0.0
-    )
     rate = m.target_convertible_interest_rate
-    interest_stopped = _interest_stopped(tgt_fin, cons, rate) * after_tax
     converted_interest, converted_note = _converted_interest(tgt_fin, cons, rate)
 
     components: list[tuple[str, float]] = [
@@ -1118,14 +948,7 @@ def _run_accretion(
         ("- After-tax interest on new debt", _charge(interest_new_debt)),
         ("- After-tax interest foregone on cash used", _charge(interest_foregone)),
         ("- After-tax financing fee amortisation", _charge(financing_amort)),
-        ("- After-tax intangible amortisation", _charge(intangible_amort)),
     ]
-    if cons.target_debt_repaid:
-        # The new debt above already carries the repayment; this is the interest
-        # the target's own net income was paying on it.
-        components.append(
-            (f"+ After-tax {tgt_fin.ticker} interest no longer paid", interest_stopped)
-        )
     if cons.convertible_converted:
         # The price bought the notes' shares; the interest they charged the
         # target's net income goes with them.
@@ -1151,13 +974,6 @@ def _run_accretion(
 
     if converted_note:
         notes.append(converted_note)
-    if cons.refinancing_premium_paid:
-        notes.append(
-            f"The {cons.refinancing_premium_paid:,.0f}mm prepayment premium on the "
-            "target's refinanced borrowings is paid at close and funded in sources and "
-            "uses, and kept out of this walk with the deal fees: it is a loss on "
-            "extinguishment booked once, at close, not a run-rate cost."
-        )
     deal_fees = (
         f"Deal fees of {m.deal_fees:,.0f}mm are funded in sources and uses but are "
         "excluded from this walk."
@@ -1178,33 +994,11 @@ def _run_accretion(
             f"{syn.phase_in_year_one:.0%} in year one, so "
             f"{synergy_pretax * syn.phase_in_year_one:,.0f}mm is credited here."
         )
-    if syn.cost_to_achieve:
-        notes.append(
-            f"The {syn.cost_to_achieve:,.0f}mm cost to achieve the synergies is kept "
-            "out of this walk, as the deal fees are: it is spent once, and charging it "
-            "against run-rate earnings would understate what the deal leaves behind. "
-            + (
-                "The purchase accounting roll-forward charges it over "
-                f"{syn.cost_to_achieve_years} year"
-                f"{'s' if syn.cost_to_achieve_years > 1 else ''} as an operating expense."
-                if m.purchase_accounting.enabled
-                else "With merger.purchase_accounting on, the roll-forward charges it "
-                "year by year as an operating expense."
-            )
-        )
-    if m.include_intangible_amortization:
-        notes.append(
-            f"Intangible step-up of {m.intangible_step_up:,.0f}mm is amortised over "
-            f"{m.intangible_life_years} years. No deferred tax liability is set up "
-            "against it and no goodwill is computed, so this is the EPS charge only, "
-            "not purchase accounting."
-        )
-    else:
-        notes.append(
-            "Purchase-accounting step-up amortisation is off, so this is a cash EPS "
-            "basis. That is how the street quotes it, and it is the convention that "
-            "makes a stock deal and a cash deal comparable."
-        )
+    notes.append(
+        "The step-up amortisation is left out, so this is a cash EPS basis. That is "
+        "how the street quotes it, and it is the convention that makes a stock deal "
+        "and a cash deal comparable."
+    )
 
     return AccretionResult(
         acquirer_eps_standalone=standalone_eps,
@@ -1419,15 +1213,9 @@ def _rule_of_thumb_checks(
     acq_yield = acq_ni / acq_equity if acq_ni > 0 and acq_equity > 0 else None
     tgt_yield = tgt_ni / cons.equity_purchase_price if tgt_ni > 0 else None
 
-    # Borrowings repaid at close, and any premium on them, are funded too but buy
-    # nothing, so they come out of the mix first, from the facility at the margin,
-    # then from the cash.
-    refinancing = cons.target_debt_repaid + cons.refinancing_premium_paid
-    debt_for_deal = max(cons.new_debt - refinancing, 0.0)
-    cash_for_deal = cons.cash_used - max(refinancing - cons.new_debt, 0.0)
-    funded = debt_for_deal + cash_for_deal
+    funded = cons.new_debt + cons.cash_used
     pretax_cash_cost = (
-        (debt_for_deal * m.cost_of_new_debt + cash_for_deal * m.foregone_cash_yield)
+        (cons.new_debt * m.cost_of_new_debt + cons.cash_used * m.foregone_cash_yield)
         / funded
         if funded > 0
         else m.cost_of_new_debt
@@ -1496,24 +1284,10 @@ def _rule_of_thumb_checks(
     if acq_yield is not None and tgt_yield is not None:
         blended = cons.pct_stock * acq_yield + cons.pct_cash * cash_cost
         predicted = tgt_yield > blended
-        # The full calculation's terms the yields never see, past the three every
+        # A term of the full calculation the yields never see, past the three every
         # deal has.
-        unseen = [
-            words
-            for words, present in (
-                (
-                    "the rate on the target's refinanced borrowings",
-                    cons.target_debt_repaid,
-                ),
-                (
-                    "the interest the target's converted notes stop charging",
-                    _converted_interest(
-                        tgt_fin, cons, m.target_convertible_interest_rate
-                    )[0],
-                ),
-            )
-            if present
-        ]
+        rate = m.target_convertible_interest_rate
+        converted = _converted_interest(tgt_fin, cons, rate)[0]
         checks.append(
             f"At {cons.pct_cash:.0%} cash and {cons.pct_stock:.0%} stock the blended "
             f"cost of the consideration is {blended:.2%} against {tgt_yield:.2%} "
@@ -1527,36 +1301,12 @@ def _rule_of_thumb_checks(
                 else "disagrees. The difference is what the rule of thumb leaves "
                 "out: after-tax synergies, financing fee amortisation and the yield "
                 "given up on cash spent"
-                + (f", and {listed(unseen)}." if unseen else ".")
+                + (
+                    ", and the interest the target's converted notes stop charging."
+                    if converted
+                    else "."
+                )
             )
-        )
-
-    if cons.target_debt_repaid:
-        rate = m.target_convertible_interest_rate
-        own = _interest_stopped(tgt_fin, cons, rate) / cons.target_debt_repaid
-        spread = (m.cost_of_new_debt - own) * cons.target_debt_repaid
-        paid = cons.refinancing_premium_paid
-        premium = ""
-        if paid:
-            premium = (
-                f", on top of {with_article(f'{paid:,.0f}mm')} prepayment premium "
-                "paid once at close"
-            )
-            if spread < 0:
-                years = paid / -spread
-                premium += f", which the lower rate takes {years:,.1f} years to earn back"
-        checks.append(
-            f"Refinancing {cons.target_debt_repaid:,.0f}mm of {tgt_fin.ticker} "
-            f"borrowings moves them from the {own:.2%} they cost the target to the "
-            f"facility's {m.cost_of_new_debt:.2%}, "
-            + (
-                f"{spread:,.0f}mm a year more before tax"
-                if spread >= 0
-                else f"{-spread:,.0f}mm a year less before tax"
-            )
-            + premium
-            + ". Where a change-of-control clause forces the repayment, that is a "
-            "cost of the deal; where the debt could have stayed, it is a choice."
         )
 
     return checks
@@ -1616,41 +1366,16 @@ def _target_book_equity(
     return book
 
 
-def _deferred_revenue_note(tgt_fin: Financials, haircut: float) -> list[str]:
+def _deferred_revenue_note(tgt_fin: Financials) -> list[str]:
     """What becomes at close of what the target's customers have paid for ahead."""
-    owed = f"{tgt_fin.ticker}'s deferred revenue of {tgt_fin.deferred_revenue:,.0f}mm"
-    if haircut and tgt_fin.deferred_revenue:
-        return [
-            f"{owed} is written down by {haircut:.0%}, or "
-            f"{haircut * tgt_fin.deferred_revenue:,.0f}mm, as an acquirer did before "
-            "ASU 2021-08, which has it carry the balance over in fiscal years "
-            "beginning after 15 December 2022. The write-down is shown as a memo "
-            "rather than inside the allocation above: a full fair value exercise would "
-            "add it to identifiable net assets and take the same amount back out of "
-            "goodwill, which nets to nothing for EPS. Its earnings effect, which does "
-            "not net to nothing, is charged against year-one revenue below."
-        ]
-    if haircut:
-        return [f"{tgt_fin.ticker}'s filings give no deferred revenue to write down."]
-    if tgt_fin.deferred_revenue:
-        return [
-            f"{owed} carries over whole, so none of it is lost to year one. ASU "
-            "2021-08 has an acquirer measure it under ASC 606, as if it had signed the "
-            "contracts itself, in fiscal years beginning after 15 December 2022. For a "
-            "deal from before then, set "
-            "merger.purchase_accounting.deferred_revenue_haircut."
-        ]
-    return []
-
-
-# How a bargain purchase is carried, wherever the negative goodwill comes from:
-# a price at or below book, or a carryforward worth more than the premium.
-_BARGAIN_GAIN = (
-    "is a bargain purchase gain taken to earnings at close once fair values have "
-    "been reassessed. It is shown here as negative goodwill and is deliberately "
-    "kept out of the pro forma income statement, because a one-time gain is not "
-    "run-rate earnings."
-)
+    if not tgt_fin.deferred_revenue:
+        return []
+    return [
+        f"{tgt_fin.ticker}'s deferred revenue of {tgt_fin.deferred_revenue:,.0f}mm "
+        "carries over whole, so none of it is lost to year one. ASU 2021-08 has an "
+        "acquirer measure it under ASC 606, as if it had signed the contracts itself, "
+        "in fiscal years beginning after 15 December 2022."
+    ]
 
 
 def _opening_balance_sheet(
@@ -1669,26 +1394,13 @@ def _opening_balance_sheet(
     acquirer's rate, and the liability that represents it is assumed at close, so
     it lifts goodwill rather than reducing it.
 
-    The target's own carryforward is the opposite case: an identifiable asset
-    acquired, booked at the tax it will save. Section 382 slows its use but does
-    not shrink it, since post-2017 losses do not expire and deferred tax is not
-    discounted, so it is the whole balance at the rate; a zero cap means it is
-    never used, and nothing is booked. It takes goodwill down.
-
-    ``leases_in_debt`` is the part of the target's bridge debt that is leases,
-    finance leases and any operating leases capitalised, which no repayment at
-    close touches.
+    ``leases_in_debt`` is the part of the target's bridge debt that is finance leases.
     """
     pa = assumptions.merger.purchase_accounting
 
     price = cons.equity_purchase_price
     book = _target_book_equity(tgt_fin, notes, cons.convertible_converted)
     excess = price - book
-    dta = (
-        tax_rate * pa.target_carryforward
-        if pa.target_carryforward and (pa.long_term_tax_exempt_rate or 0.0) > 0
-        else 0.0
-    )
 
     if excess <= 0:
         # A price below book is a bargain purchase. ASC 805 requires the buyer to
@@ -1698,22 +1410,21 @@ def _opening_balance_sheet(
         # pro forma below, so it is flagged instead of being quietly booked.
         intangibles = 0.0
         dtl = 0.0
-        goodwill = excess - dta
+        goodwill = excess
         notes.append(
             f"The offer of {price:,.0f}mm is at or below the {book:,.0f}mm of book "
             "equity acquired, so there is nothing to write up. Under ASC 805 the "
-            f"difference of {-goodwill:,.0f}mm"
-            + (", the deferred tax asset on the target's carryforward included," if dta else "")
-            + " "
-            + _BARGAIN_GAIN
+            f"difference of {-goodwill:,.0f}mm is a bargain purchase gain taken to "
+            "earnings at close once fair values have been reassessed. It is shown here "
+            "as negative goodwill and is deliberately kept out of the pro forma income "
+            "statement, because a one-time gain is not run-rate earnings."
         )
     else:
         intangibles = pa.intangible_pct_of_excess * excess
         dtl = intangibles * tax_rate
-        goodwill = excess - intangibles + dtl - dta
+        goodwill = excess - intangibles + dtl
 
-    haircut = pa.deferred_revenue_haircut * tgt_fin.deferred_revenue
-    refinanced = cons.target_total_debt
+    debt = cons.target_total_debt
 
     opening = OpeningBalanceSheet(
         equity_purchase_price=price,
@@ -1722,14 +1433,12 @@ def _opening_balance_sheet(
         intangibles_created=intangibles,
         goodwill_created=goodwill,
         deferred_tax_liability=dtl,
-        deferred_revenue_haircut=haircut,
-        target_debt_refinanced=refinanced,
-        deferred_tax_asset=dta,
+        target_debt_assumed=debt,
     )
 
     # The allocation is an identity. A residual here means the deferred tax was
     # signed the wrong way, which is the failure this construction exists to avoid.
-    reconciled = book + intangibles + goodwill - dtl + dta
+    reconciled = book + intangibles + goodwill - dtl
     assert abs(reconciled - price) <= _BALANCE_TOLERANCE * max(1.0, abs(price)), (
         f"opening balance sheet does not reconcile: assets acquired of "
         f"{reconciled:,.6f}mm against consideration of {price:,.6f}mm"
@@ -1743,91 +1452,32 @@ def _opening_balance_sheet(
             f"Intangibles of {intangibles:,.0f}mm are written up against a deferred "
             f"tax liability of {dtl:,.0f}mm at {tax_rate:.0%}, because a stock deal "
             "carries over the seller's tax basis. "
-            + (
-                f"Goodwill of {goodwill:,.0f}mm is the residual and includes that "
-                "liability. Goodwill is not amortised under ASC 350, so it never "
-                "touches EPS until an impairment takes it all at once; the intangibles "
-                f"are amortised over {pa.intangible_life_years} years and touch EPS "
-                "every quarter."
-                if goodwill > 0
-                else f"They are amortised over {pa.intangible_life_years} years and "
-                "touch EPS every quarter."
-            )
+            f"Goodwill of {goodwill:,.0f}mm is the residual and includes that "
+            "liability. Goodwill is not amortised under ASC 350, so it never "
+            "touches EPS until an impairment takes it all at once; the intangibles "
+            f"are amortised over {pa.intangible_life_years} years and touch EPS "
+            "every quarter."
         )
-    if dta:
-        line = (
-            f"The target's {pa.target_carryforward:,.0f}mm carryforward is booked as a "
-            f"deferred tax asset of {dta:,.0f}mm at {tax_rate:.0%}, which takes goodwill "
-            "down by as much. Section 382 slows its use but does not shrink it: "
-            "post-2017 losses do not expire, and deferred tax is not discounted."
-        )
-        # Above book, an asset worth more than the premium left after the
-        # intangibles is a bargain purchase as surely as a price below book.
-        if excess > 0 and goodwill < 0:
-            line += (
-                f" The asset is {-goodwill:,.0f}mm more than the "
-                f"{goodwill + dta:,.0f}mm of the price left after book equity and the "
-                "intangibles net of their deferred tax. Under ASC 805 the "
-                f"{-goodwill:,.0f}mm " + _BARGAIN_GAIN
-            )
-        notes.append(line)
-    notes.extend(_deferred_revenue_note(tgt_fin, pa.deferred_revenue_haircut))
-    if cons.target_debt_repaid:
-        left = refinanced - cons.target_debt_repaid
+    notes.extend(_deferred_revenue_note(tgt_fin))
+    if round(debt - leases_in_debt):
+        # Leases the bridge counts as debt are not borrowings, so they are named apart.
         notes.append(
-            f"{cons.target_debt_repaid:,.0f}mm of target borrowings are repaid at close, "
-            "as merger.refinance_target_debt has it, and funded with the cash "
-            "consideration in sources and uses. The target's interest on them comes out "
-            "of the non-operating line and the facility charges for them instead."
-            + (
-                f" The {cons.refinancing_premium_paid:,.0f}mm prepayment premium on them "
-                "is a loss on extinguishment, expensed at close rather than allocated, so "
-                "it touches neither book equity nor goodwill."
-                if cons.refinancing_premium_paid
-                else ""
-            )
-            + (
-                f" The other {left:,.0f}mm of the target's debt, its leases counted as "
-                "debt and anything the bridge does not treat as borrowing, stays in "
-                "place."
-                if left > 0.5
-                else ""
-            )
-        )
-    elif round(refinanced - leases_in_debt):
-        # Leases the bridge counts as debt are not borrowings: the switch that
-        # repays the borrowings leaves them, so they are named apart.
-        notes.append(
-            f"{refinanced - leases_in_debt:,.0f}mm of target borrowings are assumed at "
+            f"{debt - leases_in_debt:,.0f}mm of target borrowings are assumed at "
             "close and carried on unchanged terms, so their interest stays inside the "
             "non-operating line and no funding for them appears in sources and uses. "
-            "Where a change of control clause forces repayment instead, "
-            "merger.refinance_target_debt repays them at close and funds them with "
-            "the facility."
+            "A change-of-control clause that forces repayment is not modelled."
             + (
                 f" The {leases_in_debt:,.0f}mm of leases counted as debt stay in place "
-                "either way."
+                "too."
                 if round(leases_in_debt)
                 else ""
             )
         )
-    elif round(refinanced):
+    elif round(debt):
         notes.append(
-            f"The target's {refinanced:,.0f}mm of debt is all leases, assumed at close "
+            f"The target's {debt:,.0f}mm of debt is all leases, assumed at close "
             "on their own terms, so their interest stays inside the non-operating "
-            "line and no funding for them appears in sources and uses. "
-            "merger.refinance_target_debt repays borrowings only, so it would leave "
-            "them in place."
-        )
-    if assumptions.tax.use_effective_rate:
-        notes.append(
-            "The deferred tax liability is measured at the same rate the rest of this "
-            "module uses, which tax.use_effective_rate has set to the acquirer's filed "
-            "effective rate. ASC 740 measures deferred tax at the enacted statutory "
-            "rate expected when the difference reverses, not at an effective rate that "
-            "carries discrete items. The figures here stay internally consistent, so "
-            "the liability still unwinds to exactly zero over the life of the asset, "
-            "but the opening balance is not the one the auditors would book."
+            "line and no funding for them appears in sources and uses."
         )
     return opening
 
@@ -1913,10 +1563,8 @@ def _pro_forma_basis(
     nonoperating = (acq_fin.pretax_income - acq_fin.ebit) + (
         tgt_fin.pretax_income - tgt_fin.ebit
     )
-    # The target's interest on borrowings repaid at close, and on notes the offer
-    # converts, is inside that line. The acquisition facility charges for the
-    # borrowings instead, and the notes are gone.
-    nonoperating += _interest_stopped(tgt_fin, cons, coupon)
+    # The target's interest on notes the offer converts is inside that line, and the
+    # notes are gone.
     nonoperating += _converted_interest(tgt_fin, cons, coupon)[0]
     held = [f.operating_working_capital for f in (acq_fin, tgt_fin)]
     unread = [f.ticker for f, nwc in zip((acq_fin, tgt_fin), held) if nwc is None]
@@ -1964,18 +1612,12 @@ def _roll_forward(
     expenditure. The tax paid is on taxable income, which adds back the step-up
     amortisation because a stock deal carries the target's tax basis over. A
     loss year pays nothing and its loss joins a carryforward that shelters later
-    years up to ``dcf.nol.annual_limitation_pct``, by the rule the DCF uses. The
-    acquirer's own carryforward at close joins it uncapped. The target's is
-    used first, being older, and no faster than its section 382 cap: the equity
-    purchase price times the long-term tax-exempt rate, with any cap a year
-    leaves unused carried to the next. In a
+    years up to the federal limit of 80% of a year's taxable income. In a
     profitable year with no carryforward this is net income plus the after-tax
     amortisation, since the deferred tax benefit inside net income is not cash.
     Working capital is held at the share of revenue the two balance sheets carry
     together, with current debt and leases taken out, like every other ratio
-    here, and its change comes out of the cash flow. It is struck on revenue
-    before the deferred revenue haircut, which writes down a liability for cash
-    collected before close and moves no cash. A configured share of the cash
+    here, and its change comes out of the cash flow. A configured share of the cash
     flow repays the acquisition facility at the end of each year, and the next
     year's interest is charged on what is left.
     """
@@ -1983,7 +1625,6 @@ def _roll_forward(
     pa = m.purchase_accounting
     syn = m.synergies
     growth = assumptions.dcf.revenue_growth_start
-    limit = assumptions.dcf.nol.annual_limitation_pct
     synergy_pretax = syn.pretax_cost_synergies + syn.pretax_revenue_synergies
     annual_amortisation = opening.intangibles_created / pa.intangible_life_years
     # The yield given up on cash spent at close is permanent: the cash is gone,
@@ -1996,32 +1637,14 @@ def _roll_forward(
 
     years: list[ProFormaYear] = []
     debt = cons.new_debt
-    # The deal is the target's ownership change and not the acquirer's, so only
-    # the target's balance is capped, at the price paid times the IRS rate.
-    carryforward = pa.acquirer_carryforward or 0.0
-    capped = pa.target_carryforward or 0.0
-    cap = opening.equity_purchase_price * (pa.long_term_tax_exempt_rate or 0.0)
-    cap_unused = 0.0
+    carryforward = 0.0
     working_before = basis.revenue * nwc_pct
     for y in range(1, pa.projection_years + 1):
-        undisturbed = basis.revenue * (1.0 + growth) ** (y - 1)
-        revenue = undisturbed - (opening.deferred_revenue_haircut if y == 1 else 0.0)
+        revenue = basis.revenue * (1.0 + growth) ** (y - 1)
         synergy = synergy_pretax * (syn.phase_in_year_one if y == 1 else 1.0)
         amortisation = annual_amortisation if y <= pa.intangible_life_years else 0.0
-        # An operating expense under GAAP, so it comes out of EBITDA, and a
-        # deductible one, so the cash taxes below see it.
-        achieve = (
-            syn.cost_to_achieve / syn.cost_to_achieve_years
-            if y <= syn.cost_to_achieve_years
-            else 0.0
-        )
 
-        # Applying the margin to revenue already net of the haircut takes the
-        # margin on the destroyed revenue out of EBITDA with it. The blended
-        # margin is the mild version of that charge: deferred revenue is written
-        # down to cost plus a normal margin, so what the haircut actually removes
-        # is close to a full-margin dollar of the target's revenue.
-        ebitda = revenue * basis.ebitda_margin + synergy - achieve
+        ebitda = revenue * basis.ebitda_margin + synergy
         da = revenue * basis.da_pct
         ebit = ebitda - da - amortisation
         interest = debt * m.cost_of_new_debt
@@ -2033,12 +1656,10 @@ def _roll_forward(
         to_common = net_income - basis.ahead_of_common
 
         taxable = pretax + amortisation
-        used, carryforward, capped, cap_unused = (
-            float(x)
-            for x in _shelter(taxable, carryforward, capped, cap_unused, limit, cap)
-        )
+        used = min(carryforward, _LOSS_LIMIT * max(taxable, 0.0))
+        carryforward += max(-taxable, 0.0) - used
         cash_taxes = tax_rate * max(taxable - used, 0.0)
-        working = undisturbed * nwc_pct
+        working = revenue * nwc_pct
         change_in_working_capital = working - working_before
         working_before = working
         # The financing fees were paid at close, out of the sources and uses, so
@@ -2073,10 +1694,8 @@ def _roll_forward(
                 cash_flow=cash_flow,
                 debt_repaid=repaid,
                 cash_taxes=cash_taxes,
-                carryforward=carryforward + capped,
+                carryforward=carryforward,
                 change_in_working_capital=change_in_working_capital,
-                capped_carryforward=capped,
-                cost_to_achieve=achieve,
                 net_income_to_common=to_common if basis.ahead_of_common else None,
             )
         )
@@ -2174,14 +1793,6 @@ def _roll_forward_notes(
         "the two are comparable. No fade and no buyback: the only capital action "
         "modelled after close is the debt sweep."
     ]
-    beyond = syn.cost_to_achieve_years - pa.projection_years
-    if syn.cost_to_achieve and beyond > 0:
-        notes.append(
-            f"The cost to achieve is spread over {syn.cost_to_achieve_years} years and "
-            f"the roll-forward runs {pa.projection_years}, so "
-            f"{syn.cost_to_achieve * beyond / syn.cost_to_achieve_years:,.0f}mm of it "
-            "falls after the horizon and is not charged here."
-        )
     if basis.nwc_pct is None:
         notes.append(
             "Working capital does not move in the sweep, because "
@@ -2197,12 +1808,6 @@ def _roll_forward_notes(
             "so growth "
             + ("releases cash into" if basis.nwc_pct < 0 else "takes cash out of")
             + " the sweep."
-            + (
-                " It is struck on revenue before the deferred revenue haircut, which "
-                "moves no cash."
-                if opening.deferred_revenue_haircut
-                else ""
-            )
         )
     idle = _idle_cash_note(years)
     if idle is not None:
@@ -2214,14 +1819,6 @@ def _roll_forward_notes(
         "this starts from revenue."
     )
     notes.append(_unit_note(accretion_by_year, standalone_eps))
-    if m.include_intangible_amortization:
-        notes.append(
-            f"merger.intangible_step_up of {m.intangible_step_up:,.0f}mm is the "
-            "hand-entered figure the year-one screen charges. It is ignored here: the "
-            f"write-up in this projection is the {opening.intangibles_created:,.0f}mm "
-            "derived from the price actually paid. Where the two differ, the derived "
-            "figure is the one the opening balance sheet supports."
-        )
     return notes
 
 
@@ -2239,8 +1836,8 @@ def build_purchase_accounting(
     **Year one is the trailing twelve months.** Growth starts in year two, so
     year one of this projection covers the same period as the year-one screen
     above and the two are directly comparable. The gap between them is exactly
-    the purchase accounting: the intangible amortisation, a deferred revenue
-    haircut where one is set, and a combined tax charge struck at one rate.
+    the purchase accounting: the intangible amortisation, and a combined tax charge
+    struck at one rate.
     """
     m = assumptions.merger
     pa = m.purchase_accounting
@@ -2251,7 +1848,7 @@ def build_purchase_accounting(
         assumptions,
         tax_rate,
         notes,
-        tgt_bridge.finance_lease + tgt_bridge.operating_lease_in_debt,
+        tgt_bridge.finance_lease,
     )
     basis = _pro_forma_basis(acq_fin, tgt_fin, cons, m.target_convertible_interest_rate)
     shares = acq_fin.diluted_shares + cons.new_shares_issued
@@ -2269,20 +1866,16 @@ def build_purchase_accounting(
     # The questions a reader asks of an opening balance sheet, those that apply.
     asked = (
         _goodwill_check(opening),
-        _crossover_check(
-            accretion_by_year, years, basis, opening, assumptions, tax_rate
-        ),
-        _payback_check(years, m.synergies),
-        _carryforward_check(opening, years[-1], pa),
+        _crossover_check(accretion_by_year, years, pa.intangible_life_years, tax_rate),
         _tax_benefit_check(years),
         _leverage_check(
-            (acq_fin, acq_bridge),
-            (tgt_fin, tgt_bridge),
+            acq_fin,
+            acq_bridge,
+            tgt_fin,
             cons,
             years,
             pa.debt_repayment_pct_of_fcf,
         ),
-        _cash_eps_check(years[0], accretion_by_year[0][1], tax_rate),
     )
     return PurchaseAccounting(
         opening=opening,
@@ -2318,11 +1911,6 @@ def _goodwill_check(opening: OpeningBalanceSheet) -> str | None:
         held.append(f"{book / price:.0%} in book equity acquired")
     else:
         less.append(f"{-book / price:.0%} for the negative book equity acquired")
-    if opening.deferred_tax_asset:
-        held.append(
-            f"{opening.deferred_tax_asset / price:.0%} in a deferred tax asset on the "
-            "target's carryforward"
-        )
     if opening.deferred_tax_liability:
         less.append(
             f"{opening.deferred_tax_liability / price:.0%} for the deferred tax "
@@ -2380,176 +1968,25 @@ def _still_dilutive(
     )
 
 
-def _what_moved(
-    basis: _Basis,
-    opening: OpeningBalanceSheet,
-    first: ProFormaYear,
-    then: ProFormaYear,
-    move: float,
-    assumptions: Assumptions,
-    tax_rate: float,
-) -> str:
-    """The parts of a move in accretion between two years, what helped it first.
-
-    Per share after tax. Each charge that fell and each benefit that arrived is
-    worked out on its own, and growth is what is left of ``move``: it lifts the two
-    companies' earnings and, taken off them, the acquirer's own.
-    """
-    m = assumptions.merger
-    pa, syn = m.purchase_accounting, m.synergies
-    fees = m.financing_fees if then.year > m.financing_fee_amort_years else 0.0
-    pretax = {
-        "the intangible amortisation, written off after year "
-        f"{pa.intangible_life_years}": (
-            first.intangible_amortisation - then.intangible_amortisation
-        ),
-        "the cost to achieve the synergies running off": (
-            first.cost_to_achieve - then.cost_to_achieve
-        ),
-        "synergies reaching their run rate": (
-            (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
-            * (1.0 - syn.phase_in_year_one)
-        ),
-        "the interest the sweep saves": first.interest - then.interest,
-        "the deferred revenue haircut, which falls on year one alone": (
-            opening.deferred_revenue_haircut * (basis.ebitda_margin - basis.da_pct)
-        ),
-        f"the financing fees, amortised by year {m.financing_fee_amort_years}": (
-            fees / m.financing_fee_amort_years
-        ),
-    }
-    parts = {
-        name: amount * (1.0 - tax_rate) / then.shares for name, amount in pretax.items()
-    }
-    rate = assumptions.dcf.revenue_growth_start
-    growth = move - sum(parts.values())
-    parts[
-        f"revenue growth of {rate:.1%} a year, which is worth "
-        f"{'more' if growth > 0 else 'less'} to the combined company than to the "
-        "acquirer alone"
-    ] = growth
-    said = []
-    for name, amount in sorted(
-        parts.items(), key=lambda part: (part[1] < 0, -abs(part[1]))
-    ):
-        if round(amount, 3):
-            unit = "" if said else " per share"
-            less = "less " if amount < 0 else ""
-            said.append(f"{less}{dollars(abs(amount), 3)}{unit} from {name}")
-    return "; ".join(said)
-
-
 def _crossover_check(
     accretion_by_year: list[tuple[int, float, float | None]],
     years: list[ProFormaYear],
-    basis: _Basis,
-    opening: OpeningBalanceSheet,
-    assumptions: Assumptions,
+    life: int,
     tax_rate: float,
 ) -> str:
     """The first year the deal adds to EPS, or how far off it still is."""
     first = accretion_by_year[0][1]
     turns = next((y for y, amount, _ in accretion_by_year if amount > 0), None)
     if turns is None:
-        life = assumptions.merger.purchase_accounting.intangible_life_years
         return _still_dilutive(accretion_by_year, years[-1], life, tax_rate)
     if turns == 1:
-        charged = [
-            name
-            for name, amount in (
-                ("the intangible amortisation", years[0].intangible_amortisation),
-                ("the deferred revenue haircut", opening.deferred_revenue_haircut),
-            )
-            if amount
-        ]
-        after = f" after {listed(charged)}" if charged else ""
+        charged = years[0].intangible_amortisation
+        after = " after the intangible amortisation" if charged else ""
         return f"Accretive from year one, at {dollars(first, 3)} per share{after}."
     then = accretion_by_year[turns - 1][1]
-    moved = _what_moved(
-        basis, opening, years[0], years[turns - 1], then - first, assumptions, tax_rate
-    )
     return (
         f"Dilutive in year one at {dollars(-first, 3)} per share and crossing into "
         f"accretion in year {turns} at {dollars(then, 3)} per share."
-        + (f" The move, after tax: {moved}." if moved else "")
-    )
-
-
-def _payback_check(years: list[ProFormaYear], syn: SynergyAssumptions) -> str | None:
-    """Whether the synergies credited have paid for the cost of reaching them.
-
-    Paid back once they cover the whole cost, not just the part spent so far, so
-    a cost spread past the horizon is not paid back early.
-    """
-    if not syn.cost_to_achieve:
-        return None
-    line = f"The {syn.cost_to_achieve:,.0f}mm cost to achieve "
-    run_rate = syn.pretax_cost_synergies + syn.pretax_revenue_synergies
-    if not run_rate:
-        return line + "is spent with no synergies configured to pay it back."
-    credited = 0.0
-    paid_back = None
-    for y in years:
-        credited += run_rate * (syn.phase_in_year_one if y.year == 1 else 1.0)
-        if paid_back is None and credited >= syn.cost_to_achieve:
-            paid_back = y.year
-    line += (
-        f"is {syn.cost_to_achieve / run_rate:.1f} times a year of run-rate synergies, "
-        f"spent over {counted(syn.cost_to_achieve_years, 'year')}. The synergies "
-        "credited have "
-    )
-    if paid_back is not None:
-        return line + f"paid it back by year {paid_back}."
-    return line + (
-        f"not paid it back inside the {len(years):,}-year horizon: "
-        f"{syn.cost_to_achieve - credited:,.0f}mm of it is still ahead of them."
-    )
-
-
-def _carryforward_check(
-    opening: OpeningBalanceSheet,
-    horizon: ProFormaYear,
-    pa: PurchaseAccountingAssumptions,
-) -> str | None:
-    """What each side's own carryforward shelters, and how fast."""
-    cap = opening.equity_purchase_price * (pa.long_term_tax_exempt_rate or 0.0)
-    held: list[str] = []
-    if pa.acquirer_carryforward:
-        held.append(f"the acquirer's {pa.acquirer_carryforward:,.0f}mm, uncapped")
-    if pa.target_carryforward:
-        held.append(
-            f"the target's {pa.target_carryforward:,.0f}mm, no faster than "
-            f"{cap:,.0f}mm a year under section 382, the price paid times "
-            f"{pa.long_term_tax_exempt_rate:.2%}"
-        )
-    if not held:
-        return None
-    line = (
-        "Carryforwards at close shelter the sweep's cash taxes: "
-        + ", and ".join(held)
-        + "."
-    )
-    if not pa.target_carryforward:
-        return line
-    if horizon.capped_carryforward > 0:
-        line += (
-            f" {horizon.capped_carryforward:,.0f}mm of the target's is still under the "
-            f"cap at the end of year {horizon.year}, "
-            + (
-                f"about {horizon.capped_carryforward / cap:,.0f} more years of it."
-                if cap > 0
-                else "and a zero cap never releases it."
-            )
-        )
-    if not opening.deferred_tax_asset:
-        return line + (
-            " A zero cap means it is never used, so no deferred tax asset is booked "
-            "for it."
-        )
-    booked = with_article(f"{opening.deferred_tax_asset:,.0f}mm")
-    return line + (
-        f" The target's is booked as {booked} deferred tax asset in the opening "
-        "balance sheet, which takes goodwill down by as much."
     )
 
 
@@ -2586,8 +2023,9 @@ def _tax_benefit_check(years: list[ProFormaYear]) -> str | None:
 
 
 def _leverage_check(
-    acq: tuple[Financials, EVBridge],
-    tgt: tuple[Financials, EVBridge],
+    acq_fin: Financials,
+    acq_bridge: EVBridge,
+    tgt_fin: Financials,
     cons: Consideration,
     years: list[ProFormaYear],
     swept: float,
@@ -2599,25 +2037,18 @@ def _leverage_check(
     how much interest is saved, not how levered the company is.
     """
     first, last = years[0], years[-1]
-    at_close = _pro_forma_net_debt(acq[1], cons)
+    at_close = _pro_forma_net_debt(acq_bridge, cons)
     at_horizon = at_close - sum(y.cash_flow for y in years)
 
-    # The earnings the lease convention allows, the same rule the headline check
-    # follows, and named without its footnote. The cost to achieve is added back,
-    # as a credit agreement adds back one-time integration cost: a year depressed
-    # by it is not the earnings the debt is serviced from.
-    rent, label, gap = _leverage_basis(acq, tgt)
-    label = label.split(" (")[0]
-    earnings = [y.ebitda + y.cost_to_achieve + rent for y in (first, last)]
-    if first.cost_to_achieve or last.cost_to_achieve:
-        label += " before the cost to achieve"
+    gap = _leverage_gap(acq_fin, tgt_fin)
+    earnings = [y.ebitda for y in (first, last)]
     # Net debt is quoted on earnings, and net cash needs none.
     divisors = [e for n, e in zip((at_close, at_horizon), earnings) if n >= 0]
     if divisors and gap is not None:
         return gap
     if any(e <= 0 for e in divisors):
         return (
-            f"Pro forma leverage is not shown: combined {label} is not positive in "
+            f"Pro forma leverage is not shown: combined EBITDA is not positive in "
             "every year of the horizon, and a debt multiple of a negative number is "
             "not a leverage ratio."
         )
@@ -2650,34 +2081,8 @@ def _leverage_check(
             f"{last.debt_balance:,.0f}mm; the rest of the move is cash retained on the "
             "balance sheet, or drawn down to fund losses."
         )
-    path = _leverage_path(at_close, at_horizon, tuple(earnings), label, last.year)
+    path = _leverage_path(at_close, at_horizon, tuple(earnings), last.year)
     return f"{path} {facility}"
-
-
-def _cash_eps_check(
-    first: ProFormaYear, accretion: float, tax_rate: float
-) -> str | None:
-    """How much of a dilutive year one is the intangible amortisation."""
-    if accretion >= 0 or first.intangible_amortisation <= 0:
-        return None
-    charge = first.intangible_amortisation * (1.0 - tax_rate) / first.shares
-    without = accretion + charge
-    if without > 0:
-        return (
-            "The whole of the year-one dilution is the intangible amortisation. "
-            f"Excluding it, {first.intangible_amortisation:,.0f}mm pre-tax and "
-            f"{dollars(charge, 3)} per share after tax, the deal is "
-            f"{dollars(without, 3)} per share accretive. That is the case for quoting "
-            "cash EPS: the charge is non-cash, it has no tax deduction behind it in a "
-            "stock deal, and it runs off on a schedule set at close rather than by how "
-            "the business performs."
-        )
-    return (
-        f"Year-one dilution of {dollars(-accretion, 3)} per share is not explained by "
-        "the intangible amortisation. Excluding that charge the deal is still "
-        f"{dollars(-without, 3)} per share dilutive, so cash EPS does not rescue it "
-        "and the price, the funding mix or the synergies have to move."
-    )
 
 
 def run_merger(
@@ -2703,7 +2108,7 @@ def run_merger(
             "company would count every figure twice."
         )
     notes: list[str] = []
-    tax_rate = _tax_rate(acq_fin, assumptions, notes)
+    tax_rate = _tax_rate(assumptions)
 
     # The consideration prices the target's balance sheet at the OFFER, not at
     # the unaffected market price, because moneyness at the offer is what
@@ -2751,8 +2156,6 @@ def run_merger(
     uses = [f"{cons.equity_purchase_price:,.0f}mm of equity purchased"] + [
         f"{amount:,.0f}mm of {what}"
         for amount, what in (
-            (cons.target_debt_repaid, "target borrowings repaid"),
-            (cons.refinancing_premium_paid, "prepayment premium"),
             (fees, "fees"),
         )
         if amount
@@ -2767,9 +2170,7 @@ def run_merger(
     # purchase-accounting leverage check reads the same figure.
     pf_net_debt = _pro_forma_net_debt(acq_bridge, cons)
     standalone = _net_debt(acq_bridge)
-    rent, den_label, gap = _leverage_basis(
-        (acq_fin, acq_bridge), (tgt_fin, tgt_bridge)
-    )
+    gap = _leverage_gap(acq_fin, tgt_fin)
     if pf_net_debt < 0:
         checks.append(
             f"Pro forma {_net_position(pf_net_debt)} leaves no leverage to quote, "
@@ -2778,28 +2179,26 @@ def run_merger(
     elif gap is not None:
         checks.append(gap)
     else:
-        acq_den, _ = acq_bridge.multiple_denominator(acq_fin)
         syn = assumptions.merger.synergies
         pf_earnings = (
             acq_fin.ebitda
             + tgt_fin.ebitda
-            + rent
             + (syn.pretax_cost_synergies + syn.pretax_revenue_synergies)
             * syn.phase_in_year_one
         )
         if pf_earnings > 0:
             line = (
                 f"Pro forma {_net_position(pf_net_debt)} is "
-                f"{pf_net_debt / pf_earnings:,.1f}x pro forma {den_label}"
+                f"{pf_net_debt / pf_earnings:,.1f}x pro forma {EBITDA_BASIS}"
             )
             if standalone < 0:
                 line += f", against {_net_position(standalone)} standalone"
-            elif acq_den > 0:
-                line += f", against {standalone / acq_den:,.1f}x standalone"
+            elif acq_fin.ebitda > 0:
+                line += f", against {standalone / acq_fin.ebitda:,.1f}x standalone"
             checks.append(line + ".")
         else:
             checks.append(
-                f"Pro forma leverage is not shown: combined {den_label} of "
+                f"Pro forma leverage is not shown: combined {EBITDA_BASIS} of "
                 f"{pf_earnings:,.0f}mm is not positive, so a debt multiple of it "
                 "would be a negative number pretending to be a leverage ratio."
             )
@@ -2857,13 +2256,7 @@ def run_merger(
         )
         notes.append(
             "Purchase accounting is on. The opening balance sheet, the intangible "
-            "write-up and the deferred tax on it, "
-            + (
-                "the deferred revenue haircut "
-                if purchase_accounting.opening.deferred_revenue_haircut
-                else ""
-            )
-            + "and a "
+            "write-up and the deferred tax on it, and a "
             f"{assumptions.merger.purchase_accounting.projection_years}-year pro forma "
             "with a debt sweep are in purchase_accounting. The year-one figures above "
             "are unchanged by it and stay on a cash EPS basis, so the difference "

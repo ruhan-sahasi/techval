@@ -234,7 +234,7 @@ def company_section(
     peer_betas = None
     peer_median = None
     if peers:
-        comps_result = run_comps(ticker, a, client, market, valuation_shares=fin.valuation_shares)
+        comps_result = run_comps(ticker, a, client, market)
         median = comps_result.stats.loc["Median"].get("EV/EBITDA")
         if median is not None and pd.notna(median):
             peer_median = float(median)
@@ -774,7 +774,7 @@ def upload_section(fixtures: Path, as_of: date = AS_OF) -> dict:
     for target, peers in (("DDOG", ("CRWD", "MDB", "ZS")), ("CRWD", ("DDOG",))):
         a.comps.peers = list(peers)
         fin = build_financials(target, client=client)
-        result = run_comps(target, a, client, market, valuation_shares=fin.valuation_shares)
+        result = run_comps(target, a, client, market)
         for e in estimate_peer_betas(result.peers, market, a) or []:
             estimates.setdefault(e.ticker, e)
     return {
@@ -819,7 +819,6 @@ def build(fixtures: Path = FIXTURES, *, encoder: bool = True) -> dict:
             "da_pct_revenue": _num(dcf.da_pct_revenue),
             "nwc_pct_revenue": _num(dcf.nwc_pct_revenue),
             "terminal_growth": _num(dcf.terminal_growth),
-            "sbc_treatment": dcf.sbc_treatment,
             "equity_risk_premium": _num(a.market.equity_risk_premium),
         },
         "order": list(COMPANIES),

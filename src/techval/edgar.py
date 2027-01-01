@@ -1721,10 +1721,8 @@ class DimensionedFact:
     """One XBRL fact together with the axes it was reported along.
 
     ``companyfacts`` publishes only undimensioned facts, so everything reported
-    by class, by award type or by exercise-price band is invisible there. Those
-    are exactly the facts a treasury-stock share count needs: option counts and
-    strikes sit under the award-type axis, and a dual-class issuer's shares
-    outstanding sit under the class-of-stock axis.
+    by segment, by product or by share class is invisible there. The segment
+    axis is the one a sum of the parts reads.
     """
 
     tag: str

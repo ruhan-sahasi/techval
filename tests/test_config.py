@@ -24,7 +24,6 @@ from pydantic import BaseModel
 
 from techval.config import (
     Assumptions,
-    NOLAssumptions,
     PurchaseAccountingAssumptions,
     ml_cache_root,
 )
@@ -225,8 +224,8 @@ def test_a_switch_takes_any_word_yaml_has_for_yes_and_no(tmp_path, word, meant):
 
 def test_a_rate_written_as_a_switch_is_refused(tmp_path):
     """``on`` reached the field as True, which it took for a premium of 100%."""
-    path = _write(tmp_path, "market:\n  size_premium: on\n")
-    with pytest.raises(ConfigError, match="market.size_premium: .* valid number"):
+    path = _write(tmp_path, "market:\n  equity_risk_premium: on\n")
+    with pytest.raises(ConfigError, match="equity_risk_premium: .* valid number"):
         Assumptions.load(path)
 
 
@@ -257,38 +256,6 @@ def test_an_impossible_unquoted_date_is_a_refusal(tmp_path):
 # --------------------------------------------------------------------------- #
 
 
-def test_a_section_382_cap_without_a_tracked_carryforward_refuses(tmp_path):
-    """With tracking off there is no balance for the cap to ration."""
-    path = _write(tmp_path, "dcf:\n  nol:\n    section_382_limit: 120\n")
-    with pytest.raises(ConfigError) as exc:
-        Assumptions.load(path)
-    assert "dcf.nol.track is off" in str(exc.value)
-
-    path = _write(tmp_path, "dcf:\n  nol:\n    track: true\n    section_382_limit: 120\n")
-    assert Assumptions.load(path).dcf.nol.section_382_limit == 120.0
-
-
-def test_a_target_carryforward_needs_its_section_382_rate_and_the_rate_its_balance(tmp_path):
-    """The deal is the target's ownership change; its losses come out capped or not at all."""
-    block = "merger:\n  purchase_accounting:\n"
-    path = _write(tmp_path, block + "    target_carryforward: 2000\n")
-    with pytest.raises(ConfigError) as exc:
-        Assumptions.load(path)
-    assert "without long_term_tax_exempt_rate" in str(exc.value)
-
-    path = _write(tmp_path, block + "    long_term_tax_exempt_rate: 0.034\n")
-    with pytest.raises(ConfigError) as exc:
-        Assumptions.load(path)
-    assert "target_carryforward is not set" in str(exc.value)
-
-    path = _write(
-        tmp_path,
-        block + "    target_carryforward: 2000\n    long_term_tax_exempt_rate: 0.034\n",
-    )
-    pa = Assumptions.load(path).merger.purchase_accounting
-    assert (pa.target_carryforward, pa.long_term_tax_exempt_rate) == (2000.0, 0.034)
-
-
 @pytest.mark.parametrize(
     "body, name",
     [
@@ -313,18 +280,6 @@ def test_a_retired_setting_is_refused_as_unknown(body, name, tmp_path):
 def test_the_committed_example_file_loads():
     """It is the first thing a reader copies, so it is the first thing to be right."""
     assert Assumptions.load(EXAMPLE).ticker == "DDOG"
-
-
-def test_the_example_states_the_carryforward_at_its_defaults():
-    """It changes what a valuation counts, so a reader copying the file sees it.
-
-    Stated at its defaults, so copying the example does not switch it on.
-    """
-    text = EXAMPLE.read_text()
-    for key in ("nol:", "track:", "section_382_limit:", "as_of:"):
-        assert key in text, f"{key} is missing from the worked example"
-    a = Assumptions.load(EXAMPLE)
-    assert a.dcf.nol == NOLAssumptions()
 
 
 def test_the_example_states_purchase_accounting_at_its_defaults():

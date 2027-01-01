@@ -35,10 +35,6 @@ window.TECHVAL = {
       0.0
      ],
      [
-      "+ Operating leases",
-      0.0
-     ],
-     [
       "+ Preferred stock",
       0.0
      ],
@@ -164,7 +160,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA is not applied: CRWD's own EBITDA is not reported, so there is nothing to apply the peers' multiple to. No peer produced a meaningful EV/EBITDA either.",
@@ -314,7 +310,7 @@ window.TECHVAL = {
      "Value-driver terminal value of 13,389mm against 16,785mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 37mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 335mm, being 2.50% growth at an 11.25% return on 1,507mm of NOPAT. The value driver reinvests 297mm more, which is 3,396mm off the terminal value.",
      "Gordon as reported is 16,916mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 7.6%. The gap is deliberate or it is an oversight; it is not neutral.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund, and the carryforward is not valued."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -1272,12 +1268,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: interest coverage not meaningful, pinned at Baa2/BBB, 1.83% over the risk-free rate",
       "value": 0.0666
@@ -1327,7 +1317,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.112744
      },
      {
@@ -1371,10 +1361,6 @@ window.TECHVAL = {
      ],
      [
       "+ Finance leases",
-      0.0
-     ],
-     [
-      "+ Operating leases",
       0.0
      ],
      [
@@ -1499,7 +1485,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA, EV/EBIT and P/E are not applied: no peer in the set produced a meaningful figure for any of them, so there is no percentile to apply."
@@ -1646,7 +1632,7 @@ window.TECHVAL = {
      "The value driver runs at ROIC equal to the 12.97% WACC, so its terminal value is NOPAT/WACC, 8,538mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
      "Value-driver terminal value of 8,538mm against 10,313mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 28mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 213mm, being 2.50% growth at a 12.97% return on 1,108mm of NOPAT. The value driver reinvests 186mm more, which is 1,775mm off the terminal value.",
      "Gordon as reported is 10,394mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund, and the carryforward is not valued."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -2637,12 +2623,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: EBIT/interest of 1.4x maps to B3/B-, 6.44% over the risk-free rate",
       "value": 0.1127
@@ -2692,7 +2672,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.130241
      },
      {
@@ -3413,10 +3393,6 @@ window.TECHVAL = {
       26.418
      ],
      [
-      "+ Operating leases",
-      0.0
-     ],
-     [
       "+ Preferred stock",
       0.0
      ],
@@ -3542,7 +3518,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA and P/E are not applied: no peer in the set produced a meaningful figure for either of them, so there is no percentile to apply.",
@@ -3691,7 +3667,7 @@ window.TECHVAL = {
      "Value-driver terminal value of 6,902mm against 8,652mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 19mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 173mm, being 2.50% growth at an 11.26% return on 777mm of NOPAT. The value driver reinvests 153mm more, which is 1,750mm off the terminal value.",
      "Gordon as reported is 8,720mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 0.3%. The gap is deliberate or it is an oversight; it is not neutral.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund, and the carryforward is not valued."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -4674,12 +4650,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: interest coverage not meaningful, pinned at Baa2/BBB, 1.83% over the risk-free rate",
       "value": 0.0666
@@ -4729,7 +4699,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.112617
      },
      {
@@ -4773,10 +4743,6 @@ window.TECHVAL = {
      ],
      [
       "+ Finance leases",
-      0.0
-     ],
-     [
-      "+ Operating leases",
       0.0
      ],
      [
@@ -4901,7 +4867,7 @@ window.TECHVAL = {
     },
     "notes": [
      "Enterprise value follows one lease convention for the target and every peer: operating leases excluded, EBITDA basis (ASC 842).",
-     "Earnings multiples use the figure returned by the EV bridge, so a lease-inclusive enterprise value is never divided by a post-rent EBITDA.",
+     "Earnings multiples divide by EBITDA and EBIT after rent, so the lease liability is left out of the enterprise value above them.",
      "Percentiles use numpy's linear interpolation between order statistics. With a small set they are interpolated values, not observed trades.",
      "Rule of 40 is TTM revenue growth plus TTM EBITDA margin, in points. The free cash flow margin variant is common in growth equity; EBITDA margin is used here because it is available for the whole set from filings alone.",
      "EV/EBITDA is not applied: no peer in the set produced a meaningful EV/EBITDA, so there is no percentile to apply.",
@@ -5051,7 +5017,7 @@ window.TECHVAL = {
      "Value-driver terminal value of 7,286mm against 8,821mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 23mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 182mm, being 2.50% growth at a 12.85% return on 936mm of NOPAT. The value driver reinvests 159mm more, which is 1,535mm off the terminal value.",
      "Gordon as reported is 8,890mm, struck on the final explicit year grown at 2.50% rather than on that steady state. The difference between the two Gordon figures is the shortcut flow, not a difference of method.",
      "Capex is assumed at 3.0% of revenue against a trailing 8.3%. The gap is deliberate or it is an oversight; it is not neutral.",
-     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund. Set dcf.nol.track to carry those losses forward against later profits."
+     "NOPAT is struck at a 24.0% tax rate, with no benefit taken on a loss year, since a loss creates a carryforward rather than a refund, and the carryforward is not valued."
     ],
     "enterprise_value": {
      "exit_multiple": null,
@@ -5875,12 +5841,6 @@ window.TECHVAL = {
      },
      {
       "kind": "rate",
-      "label": "Size premium",
-      "source": "assumption: market.size_premium",
-      "value": 0.0
-     },
-     {
-      "kind": "rate",
       "label": "Pre-tax cost of debt",
       "source": "synthetic: interest coverage not meaningful, pinned at Baa2/BBB, 1.83% over the risk-free rate",
       "value": 0.0666
@@ -5930,7 +5890,7 @@ window.TECHVAL = {
      {
       "kind": "rate",
       "label": "Cost of equity",
-      "source": "CAPM: risk-free + beta x ERP + size premium",
+      "source": "CAPM: risk-free + beta x ERP",
       "value": 0.133439
      },
      {
@@ -5953,7 +5913,6 @@ window.TECHVAL = {
   "projection_years": 5,
   "revenue_growth_start": 0.2,
   "revenue_growth_terminal": 0.05,
-  "sbc_treatment": "expense",
   "terminal_growth": 0.025
  },
  "encoder": {
@@ -19909,10 +19868,6 @@ window.TECHVAL = {
     0.0
    ],
    [
-    "- After-tax intangible amortisation",
-    0.0
-   ],
-   [
     "Pro forma net income",
     -741.242
    ],
@@ -20030,7 +19985,7 @@ window.TECHVAL = {
   "notes": [
    "Standalone EPS of $0.04 is below the $0.10 floor this engine will express a percentage against. Dividing by a base that close to zero produces a figure that moves with the denominator rather than with the deal. Read the cents per share instead.",
    "No deal fees are set; any would be funded in sources and uses but excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
-   "Purchase-accounting step-up amortisation is off, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
+   "The step-up amortisation is left out, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
    "ZS's 1,696mm of convertible notes are carried as debt, because merger.target_conversion_price is not set, and whether the $215.93 offer converts them turns on that strike. Set it from ZS's notes footnote to resolve this.",
    "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",
    "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
@@ -20320,11 +20275,9 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "ae470504117c1134",
+  "engine": "f434c15ab9a2999a",
   "peer_betas": [
    {
-    "adjusted_beta": 1.29711,
-    "adjustment": "raw",
     "cik": 1561550,
     "debt_to_equity": 0.011923,
     "first_week": "2024-09-20",
@@ -20333,16 +20286,12 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.11, s.e. 0.37; unlevered at 0.01x D/E and a 24.0% tax rate",
     "r_squared": 0.106986,
     "raw_beta": 1.29711,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.371058,
     "tax_rate": 0.24,
     "ticker": "DDOG",
     "unlevered_beta": 1.28546
    },
    {
-    "adjusted_beta": 1.62843,
-    "adjustment": "raw",
     "cik": 1535527,
     "debt_to_equity": 0.00351103,
     "first_week": "2024-09-20",
@@ -20351,16 +20300,12 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.24, s.e. 0.28; unlevered at 0.00x D/E and a 24.0% tax rate",
     "r_squared": 0.242984,
     "raw_beta": 1.62843,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.284599,
     "tax_rate": 0.24,
     "ticker": "CRWD",
     "unlevered_beta": 1.6241
    },
    {
-    "adjusted_beta": 1.987,
-    "adjustment": "raw",
     "cik": 1441816,
     "debt_to_equity": 0.000904287,
     "first_week": "2024-09-20",
@@ -20369,16 +20314,12 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.20, s.e. 0.39; unlevered at 0.00x D/E and a 24.0% tax rate",
     "r_squared": 0.200053,
     "raw_beta": 1.987,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.39342,
     "tax_rate": 0.24,
     "ticker": "MDB",
     "unlevered_beta": 1.98564
    },
    {
-    "adjusted_beta": 1.15543,
-    "adjustment": "raw",
     "cik": 1713683,
     "debt_to_equity": 0.0637431,
     "first_week": "2024-09-20",
@@ -20387,8 +20328,6 @@ window.TECHVAL = {
     "note": "raw OLS slope, unadjusted; 104 weekly returns vs SPY, R2 0.13, s.e. 0.29; unlevered at 0.06x D/E and a 24.0% tax rate",
     "r_squared": 0.131301,
     "raw_beta": 1.15543,
-    "shrink_weight": null,
-    "shrunk_beta": null,
     "stderr": 0.294269,
     "tax_rate": 0.24,
     "ticker": "ZS",

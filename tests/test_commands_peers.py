@@ -21,15 +21,13 @@ Nothing here touches the network.
 
 from __future__ import annotations
 
-import inspect
 import json
 import re
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from types import SimpleNamespace
 
 import numpy as np
-import pandas as pd
 import pytest
 import yaml
 from typer.testing import CliRunner
@@ -37,15 +35,9 @@ from typer.testing import CliRunner
 from techval.commands_peers import (
     _label_sources,
     _read_json,
-    _render_ablation,
-    _render_thin_evidence,
-    _tower_ablation,
 )
 from techval.cli import app
-from techval.config import Assumptions
 from techval.errors import ConfigError
-from techval.ml.encoder import EMBARGO_DAYS, MIN_TRAIN_PAIRS, ablation_folds
-from techval.ml.evaluation import walk_forward_folds
 from techval.ml.features import FEATURE_NAMES
 from techval.ml.peer_labels import PeerGroup
 
@@ -438,8 +430,8 @@ def test_the_verdict_names_the_popularity_prior_with_its_article(warm_run):
 def test_the_echo_says_where_the_evaluation_came_from(warm_run):
     """The assumptions echo said the evaluation was "run on this run". Which
     of the two this run is depends on whether an earlier test filled the
-    cache, so either is accepted; the ablation test pins the first."""
-    assert re.search(r" evaluation (computed on this run|read from cache) ", warm_run)
+    cache, so either is accepted."""
+    assert re.search(r" evaluation (computed on this run|read from cache)$", warm_run)
     assert "run on this run" not in warm_run
 
 
@@ -506,53 +498,12 @@ def test_label_sources_honours_the_training_cut_and_the_usable_flag():
     assert _label_sources(dataset, date(2023, 1, 1))["PG"] == {"MSFT"}
 
 
-def test_a_single_source_candidate_is_named_loudly_and_kept_at_its_rank(capsys):
-    """The row stays where the model put it and carries the reason it is suspect.
-
-    Dropping it would be the worse answer: a reader who cannot see that the model
-    puts a consumer staples company in a media conglomerate's top ten has been
-    given a comp set with its most informative fact removed.
-    """
-    ranked = [("CMCSA", 0.9361), ("PG", 0.9161), ("NFLX", 0.9076)]
-    sources = {"CMCSA": {"DIS", "NFLX"}, "PG": {"MSFT"}, "NFLX": {"DIS", "CMCSA", "MSFT"}}
-    _render_thin_evidence(
-        "DIS", ranked, sources, ["CMCSA", "PG", "NFLX", "T"], {"PG": "PROCTER & GAMBLE Co"}
-    )
-    out = flat(capsys.readouterr().out)
-    assert "OUT OF ITS DEPTH. PG (PROCTER & GAMBLE Co) is ranked 2 of 3 for DIS" in out
-    assert "comes from one filer's proxy (MSFT)" in out
-    assert "printed at its rank rather than dropped" in out
-    # T is in the universe and in no group at all, so two of the four are thin.
-    assert "2 of the 4 companies in the candidate universe" in out
-
-
 def test_an_artifact_that_is_not_utf8_text_is_refused_by_name(tmp_path):
     """Its UnicodeDecodeError was not among the errors read as a refusal."""
     path = tmp_path / "peer_groups.json"
     path.write_bytes(b"\xff\xfe\x00")
     with pytest.raises(ConfigError, match="could not be read as peer groups"):
         _read_json(path, what="peer groups")
-
-
-def test_a_candidate_no_disclosed_group_mentions_at_all_says_so(capsys):
-    ranked = [("XXXX", 0.5)]
-    _render_thin_evidence("DIS", ranked, {}, ["XXXX"], {})
-    out = flat(capsys.readouterr().out)
-    assert "XXXX (name unknown) is ranked 1 of 1 for DIS at 0.5000" in out
-    assert "no disclosed group in the training window mentions it at all" in out
-    assert "one filer's proxy" not in out
-    assert "1 of the 1 companies in the candidate universe" in out
-
-
-def test_a_ranking_every_name_of_which_is_supported_prints_no_banner(capsys):
-    _render_thin_evidence(
-        "DIS",
-        [("CMCSA", 0.9)],
-        {"CMCSA": {"DIS", "NFLX"}},
-        ["CMCSA"],
-        {},
-    )
-    assert capsys.readouterr().out == ""
 
 
 def test_the_ranking_carries_a_label_source_count_for_every_name(warm_run):
@@ -603,8 +554,8 @@ def test_procter_and_gamble_in_disneys_comp_set_is_flagged(disney_run):
     proxy, NETFLIX sixth among them at 0.8978. That is a real output of a model
     fitted on 218 compensation peer groups, and it discredits the rows around it
     unless the reader is told something about it. What the reader is told is
-    the measurement: every labelled appearance P&G has in this fit comes from
-    Microsoft's proxy.
+    the measurement, a 1 in the label sources column: every labelled appearance
+    P&G has in this fit comes from Microsoft's proxy.
 
     The ranking is not touched: the row stays ninth at 0.8764, because the
     argument for capping or filtering it is an argument for hiding the single
@@ -614,12 +565,6 @@ def test_procter_and_gamble_in_disneys_comp_set_is_flagged(disney_run):
     """
     assert "Procter & Gamble Co 0.8764 1" in disney_run
     assert "Netflix Inc 0.8978 13" in disney_run
-    assert (
-        "OUT OF ITS DEPTH. PG (Procter & Gamble Co) is ranked 9 of 10 for DIS"
-        in disney_run
-    )
-    assert "comes from one filer's proxy (MSFT)" in disney_run
-    assert "33 of the 171 companies in the candidate universe" in disney_run
 
 
 def test_disney_is_warm_so_the_cold_start_flag_is_not_the_one_that_catches_this(disney_run):
@@ -653,31 +598,7 @@ def test_the_target_gets_its_own_source_count_beside_warm_or_cold(cold_run):
 
 
 def test_the_hand_written_set_is_shown_with_where_the_model_put_each_name(warm_run):
-    """The disagreement is the output worth reading, so it is printed both ways."""
     assert "The hand-written comp set, and where the model put it" in warm_run
-    assert "The model adds" in warm_run
-    assert "The model drops" in warm_run
-
-
-def test_a_name_outside_the_universe_is_not_counted_as_dropped(synthetic, warm_run):
-    """The disagreement read "The model drops S3C0, ZZZZ", though the table above
-    it says ZZZZ is not in the fitted universe: the model never had it to drop."""
-    assert re.search(r"The model drops (\S+, )*ZZZZ", warm_run) is None
-    assert (
-        " The model drops S3C0 The model cannot place ZZZZ, which is not in the "
-        "fitted universe "
-    ) in warm_run
-
-    config = _config(
-        synthetic["root"], "two_unseen.yaml", comps={"peers": ["S1C2", "ZZZZ", "QQQQ"]}
-    )
-    result = _peers({**synthetic, "config": config}, "S1C1", "--n", "6")
-    assert result.exit_code == 0, result.output
-    text = flat(result.output)
-    assert (
-        " The model drops nothing The model cannot place ZZZZ and QQQQ, which are "
-        "not in the fitted universe "
-    ) in text
 
 
 def test_a_hand_written_peer_the_model_never_saw_is_named_rather_than_dropped(warm_run):
@@ -757,148 +678,6 @@ def test_the_fit_is_cached_and_the_second_run_reads_it(synthetic):
     second = _peers(synthetic, "S1C1", "--no-evaluate")
     assert "fit fitted on this run" in flat(first.output)
     assert "fit read from cache" in flat(second.output)
-
-
-# --------------------------------------------------------------------------- #
-# The tower ablation
-# --------------------------------------------------------------------------- #
-
-
-def test_the_ablation_refits_without_each_tower_and_reports_all_three(synthetic):
-    """The full model and one row per tower, with the fold spread beside each.
-
-    What the numbers say on an invented universe is not evidence about anything,
-    so this asserts the shape rather than the answer. The verdict rule that reads
-    those numbers is tested on its own below, where the inputs can be stated.
-    """
-    # Two folds rather than the default five: three configurations refitted on
-    # every fold is the most expensive thing in this file, and the shape under
-    # test does not change with the number of splits.
-    config = _config(
-        synthetic["root"], name="two_folds.yaml", ml={"walk_forward_folds": 2}
-    )
-    result = runner.invoke(
-        app,
-        [
-            "peers",
-            "S1C1",
-            "-c",
-            str(config),
-            "--groups",
-            str(synthetic["groups"]),
-            "--panel",
-            str(synthetic["panel"]),
-            "--text",
-            str(synthetic["text"]),
-            "--ablate",
-            "--no-evaluate",
-            "--no-cache",
-        ],
-    )
-    assert result.exit_code == 0, result.output
-    text = flat(result.output)
-    assert "What each tower is worth, refitted without it" in text
-    assert " tower ablation computed on this run" in text
-    for row in ("all features", "without text", "without fundamentals"):
-        assert row in text
-    assert "Fold sd" in text
-
-
-def test_a_tower_is_only_shown_to_help_when_it_clears_the_fold_noise(capsys):
-    """Damage is judged against the fold standard deviation, not against zero.
-
-    A tower whose absence costs less than the run-to-run spread has not been
-    shown to help, and a ratio is printed rather than a yes so that 1.01 is
-    distinguishable from 3.0. All three cases are here because all three happen:
-    on the committed TMT universe the text tower clears the noise by a hair on
-    one cut of the folds and misses it by a hair on the other, and the
-    fundamentals tower does not clear it on either.
-    """
-    frame = pd.DataFrame(
-        [
-            {"group": "all features", "n_columns": 118, "score": 0.42, "damage": 0.0,
-             "fold_sd": 0.08, "n_test": 100},
-            {"group": "without text", "n_columns": 116, "score": 0.36, "damage": 0.064,
-             "fold_sd": 0.064 / 1.01, "n_test": 100},
-            {"group": "without fundamentals", "n_columns": 2, "score": 0.39,
-             "damage": 0.039, "fold_sd": 0.069, "n_test": 100},
-        ]
-    )
-    _render_ablation(frame)
-    text = flat(capsys.readouterr().out)
-    assert "without text 116 0.3600 0.0640" in text
-    assert "1.01x the fold noise: shown to help" in text
-    assert "0.57x the fold noise: NOT shown to help" in text
-
-    _render_ablation(
-        pd.DataFrame(
-            [
-                {"group": "all features", "n_columns": 4, "score": 0.3, "damage": 0.0,
-                 "fold_sd": 0.05, "n_test": 10},
-                {"group": "without text", "n_columns": 2, "score": 0.36,
-                 "damage": -0.06, "fold_sd": 0.05, "n_test": 10},
-            ]
-        )
-    )
-    assert "removing it did not hurt: this tower is not helping" in flat(
-        capsys.readouterr().out
-    )
-
-
-def test_a_run_without_the_ablation_says_the_tower_question_is_unanswered(warm_run):
-    """The baseline table is about raw input spaces and is not a tower ablation.
-
-    They are different questions and on the real universe they give different
-    answers, so a run that answered only the first must not read as though it
-    answered both.
-    """
-    assert "The tower ablation was not run" in warm_run
-    assert "does not say which trained tower" in warm_run
-    # It said the refit "answers that, at about a minute", a cost given as a place.
-    assert "--ablate refits without each one and answers that in about a minute." in (
-        warm_run
-    )
-
-
-def test_the_ablations_default_folds_now_clear_the_training_floor(real_dataset):
-    """The defect this test used to pin is fixed in the module it belonged to.
-
-    Cut into equal blocks of dates with no floor on the training window, the
-    earliest walk-forward fold over the committed proxies held nine disclosed
-    pairs, because the first filing season in the window is one filer.
-    ``_train_encoder`` refused to fit a contrastive model on nine relationships,
-    which was correct, and the refusal took the whole ablation with it rather
-    than costing one fold. ``ablate_towers`` now asks for the same floor
-    ``_tower_ablation`` below asks for, so the default path and the command's
-    path cut the same folds. The fold shape is asserted rather than the
-    ablation run, because the run is exercised in tests/ml/test_encoder.py and
-    costs half a minute.
-    """
-    folds = ablation_folds(real_dataset, Assumptions())
-    assert len(folds) >= 2
-    pairs = [e.filed for e in real_dataset.examples]
-    for fold in folds:
-        cut = fold.test_start - timedelta(days=fold.embargo_days)
-        assert sum(1 for d in pairs if d < cut) >= MIN_TRAIN_PAIRS
-
-
-def test_the_folds_this_command_supplies_clear_the_training_floor(real_dataset):
-    """The fix, which is the floor ``walk_forward_folds`` already takes.
-
-    Asserted on the folds rather than by running the ablation, because running it
-    on the real universe costs a minute and the property under test is the
-    training window rather than the result.
-    """
-    source = inspect.getsource(_tower_ablation)
-    assert "min_train=MIN_TRAIN_PAIRS" in source
-
-    folds = walk_forward_folds(
-        [e.filed for e in real_dataset.examples],
-        Assumptions().ml.walk_forward_folds,
-        min_train=MIN_TRAIN_PAIRS,
-        embargo_days=EMBARGO_DAYS,
-    )
-    assert min(f.n_train for f in folds) >= MIN_TRAIN_PAIRS
 
 
 # --------------------------------------------------------------------------- #

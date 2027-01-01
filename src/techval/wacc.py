@@ -3,10 +3,10 @@
     WACC = E/(D+E) * Ke + D/(D+E) * Kd * (1 - t)
 
 Ke is CAPM: the ten-year Treasury yield, plus beta times the equity risk
-premium, plus a size premium where one is configured. Weights are market on the
-equity side and book on the debt side. That asymmetry is deliberate and standard:
-a share price is observable every second, and the market value of a private term
-loan or a revolver is not, so book value is the only honest stand-in.
+premium. Weights are market on the equity side and book on the debt side. That
+asymmetry is deliberate and standard: a share price is observable every second,
+and the market value of a private term loan or a revolver is not, so book value
+is the only honest stand-in.
 
 Four things decide whether a technology WACC is credible, and each of them is a
 place where the arithmetic keeps working long after the economics have stopped.
@@ -31,28 +31,6 @@ value command sets to the marginal rate for every peer; the median of those
 unlevered betas is taken, and the result is relevered at the target's ratio. The median
 rather than the mean, because one peer with a broken regression, a recent IPO or
 a takeover rumour in the window should not be able to move the answer.
-
-**Blume.** Betas mean-revert toward one. A firm's beta this decade is a poor
-predictor of its beta next decade, and the estimate itself carries sampling error
-that pulls extreme readings further from the truth than moderate ones. The
-Bloomberg convention shrinks the estimate two-thirds of the way from 1.0 toward
-the regression result. It is applied after the OLS and before unlevering, so the
-leverage adjustment operates on the beta actually used in the cost of equity.
-
-**Vasicek.** The median and Blume share a blind spot: neither looks at how well
-each beta was measured. The median treats a slope estimated on an R-squared of
-0.05 exactly like one estimated on 0.40, and Blume shrinks every slope by the
-same 33% whether it came from a tight regression or a scatter. Vasicek (1973) is
-the Bayesian answer, and it lets the data decide the shrinkage: each peer's asset
-beta is pulled toward the cross-sectional mean of the peer set by a weight that
-is the ratio of the dispersion across peers to that dispersion plus the peer's
-own sampling variance. A precisely measured beta keeps nearly all of its own
-value, a noisy one is pulled hard toward the group, and the pooled figure is the
-precision-weighted mean of what comes out. That buys information the median
-throws away, at the cost of the median's robustness: one broken regression, a
-peer in a takeover or three weeks of a short squeeze, can move a mean and cannot
-move a median. Which is why the median remains the default and Vasicek is opt-in
-through market.peer_beta_method.
 
 **Net cash.** A company holding more cash than debt still has a debt weight of
 D/(D+E) using gross debt, not net. The interest tax shield attaches to the debt
@@ -80,7 +58,7 @@ import numpy as np
 
 from .config import Assumptions, CostOfDebtAssumptions, MarketAssumptions
 from .errors import ConfigError, MissingDataError, NotMeaningfulError, TechvalError
-from .ev_bridge import EVBridge
+from .ev_bridge import LEASE_CONVENTION, EVBridge
 from .financials import Financials
 from .market import MarketData, PriceSeries
 from .prose import dollars, with_article
@@ -95,17 +73,6 @@ MIN_OBSERVATIONS = 30
 # closes held move the first paired week by a few days, and two weeks is one
 # weekly return either way.
 _LOOKBACK_SLACK_YEARS = 14 / 365.25
-
-# The Bloomberg weight on the regression slope, with 1 - this on the market beta
-# of 1.0. Named because the Vasicek path has to rescale the standard error by the
-# same number when the two adjustments are combined.
-_BLUME_SLOPE = 0.67
-
-# Vasicek needs a cross-sectional variance, and a variance of two points is a
-# statement about two points. With fewer names than this the prior is the peer
-# set's own noise, so the engine falls back to the median rather than pretending
-# to have measured a dispersion.
-MIN_PEERS_FOR_SHRINKAGE = 3
 
 # Damodaran's synthetic rating table for large-cap issuers, keyed on the floor of
 # each interest coverage band, with the spread over the risk-free rate that goes
@@ -142,7 +109,6 @@ _UNDEFINED_COVERAGE_RATING = "Baa2/BBB"
 _INPUT_KIND: dict[str, str] = {
     "Risk-free rate": "rate",
     "Equity risk premium": "rate",
-    "Size premium": "rate",
     "Levered beta": "beta",
     "Unlevered beta": "beta",
     "Regression R-squared": "ratio",
@@ -164,22 +130,13 @@ _INPUT_KIND: dict[str, str] = {
 class BetaEstimate:
     """One regression, with enough diagnostics to judge whether to believe it.
 
-    ``raw_beta`` is the OLS slope. ``adjusted_beta`` is what the cost of equity
-    actually uses, which differs from raw only under the Blume convention.
-    ``unlevered_beta`` is the adjusted beta stripped of this issuer's own
-    leverage, and is the figure that may legitimately be averaged across a peer
-    set.
-
-    ``shrunk_beta`` and ``shrink_weight`` are filled in only where this estimate
-    was pooled under Vasicek, and record what the shrinkage did to it: the asset
-    beta after it was pulled toward the peer mean, and the weight it kept on its
-    own regression. Both stay None under the median, which shrinks nothing, so a
-    populated pair is proof that shrinkage was applied rather than requested.
+    ``raw_beta`` is the OLS slope. ``unlevered_beta`` is that slope stripped of
+    this issuer's own leverage, and is the figure that may legitimately be
+    averaged across a peer set.
     """
 
     ticker: str
     raw_beta: float
-    adjusted_beta: float
     r_squared: float
     n_observations: int
     stderr: float
@@ -187,9 +144,6 @@ class BetaEstimate:
     debt_to_equity: float
     tax_rate: float
     note: str
-    adjustment: str = "raw"
-    shrunk_beta: float | None = None
-    shrink_weight: float | None = None
     first_week: date | None = None
     last_week: date | None = None
 
@@ -204,10 +158,7 @@ class BetaEstimate:
         return {
             "ticker": self.ticker,
             "raw_beta": self.raw_beta,
-            "adjusted_beta": self.adjusted_beta,
             "unlevered_beta": self.unlevered_beta,
-            "shrunk_beta": self.shrunk_beta,
-            "shrink_weight": self.shrink_weight,
             "debt_to_equity": self.debt_to_equity,
             "tax_rate": self.tax_rate,
             "r_squared": self.r_squared,
@@ -256,7 +207,7 @@ class WACCResult:
             {
                 "label": "Cost of equity",
                 "value": self.cost_of_equity,
-                "source": "CAPM: risk-free + beta x ERP + size premium",
+                "source": "CAPM: risk-free + beta x ERP",
                 "kind": "rate",
             }
         )
@@ -357,7 +308,6 @@ def estimate_beta(
     stock: PriceSeries,
     market: PriceSeries,
     *,
-    adjustment: str = "raw",
     debt_to_equity: float = 0.0,
     tax_rate: float = 0.0,
     lookback_years: float | None = None,
@@ -375,11 +325,6 @@ def estimate_beta(
     which is correct for a debt-free filer and honest for a caller that has not
     supplied a capital structure.
     """
-    if adjustment not in ("raw", "blume"):
-        raise ConfigError(
-            f"unknown beta adjustment {adjustment!r}; expected 'raw' or 'blume'"
-        )
-
     x, y, weeks = _aligned_weekly_returns(stock, market, lookback_years)
     n = int(x.size)
     if n < min_observations:
@@ -416,16 +361,10 @@ def estimate_beta(
     stderr = math.sqrt(sse / (n - 2) / sxx)
     r_squared = 0.0 if syy <= 0.0 else 1.0 - sse / syy
 
-    if adjustment == "blume":
-        adjusted = _BLUME_SLOPE * raw_beta + (1.0 - _BLUME_SLOPE) * 1.0
-        note = f"Blume-adjusted from a raw slope of {raw_beta:,.2f}"
-    else:
-        adjusted = raw_beta
-        note = "raw OLS slope, unadjusted"
-
-    unlevered = unlever(adjusted, debt_to_equity, tax_rate)
-    note += (
-        f"; {n:,} weekly returns vs {market.symbol}, R2 {r_squared:,.2f}, "
+    unlevered = unlever(raw_beta, debt_to_equity, tax_rate)
+    note = (
+        f"raw OLS slope, unadjusted; {n:,} weekly returns vs {market.symbol}, "
+        f"R2 {r_squared:,.2f}, "
         f"s.e. {stderr:,.2f}; unlevered at {debt_to_equity:,.2f}x D/E and a "
         f"{tax_rate:.1%} tax rate"
     )
@@ -433,7 +372,6 @@ def estimate_beta(
     return BetaEstimate(
         ticker=stock.symbol,
         raw_beta=raw_beta,
-        adjusted_beta=adjusted,
         r_squared=r_squared,
         n_observations=n,
         stderr=stderr,
@@ -441,7 +379,6 @@ def estimate_beta(
         debt_to_equity=debt_to_equity,
         tax_rate=tax_rate,
         note=note,
-        adjustment=adjustment,
         first_week=weeks[0],
         last_week=weeks[-1],
     )
@@ -471,7 +408,6 @@ def estimate_peer_betas(
                 estimate_beta(
                     market_data.prices(p.ticker),
                     market_data.prices(config.market_index),
-                    adjustment=config.beta_adjustment,
                     debt_to_equity=max(leverage, 0.0),
                     tax_rate=assumptions.tax.marginal_tax_rate,
                     lookback_years=config.beta_lookback_years,
@@ -489,184 +425,6 @@ def _median_unlevered(estimates: Sequence[BetaEstimate]) -> float:
             hint="no peer beta estimates were supplied to take a median of",
         )
     return float(np.median([e.unlevered_beta for e in estimates]))
-
-
-# -- Vasicek shrinkage ------------------------------------------------------ #
-
-
-def vasicek_adjust(
-    betas: Sequence[float], stderrs: Sequence[float]
-) -> tuple[list[float], list[float]]:
-    """Shrink each beta toward the cross-sectional mean by its own precision.
-
-        w_i     = sigma_cross^2 / (sigma_cross^2 + se_i^2)
-        beta_i* = w_i * beta_i + (1 - w_i) * beta_cross_mean
-
-    Vasicek (1973). The peer set is treated as a prior: betas are drawn from a
-    distribution centred on ``beta_cross_mean`` with variance ``sigma_cross^2``,
-    and each regression is a noisy reading of one draw with variance ``se_i^2``.
-    The posterior mean is the precision-weighted blend above. Read the weight
-    directly: a peer whose standard error is small against the spread of the
-    group keeps its own number, and a peer whose standard error is as wide as the
-    spread of the group is told that half of what it thinks it knows is noise.
-
-    This is what Blume does not do. Blume moves every estimate 33% toward 1.0
-    whether it was measured on an R-squared of 0.05 or 0.40, so the beta the
-    market told you least about is corrected by exactly as much as the one it
-    told you most about.
-
-    ``sigma_cross^2`` is the sample variance of the betas passed in, on n-1
-    degrees of freedom, because the mean was estimated from the same points. The
-    betas and the standard errors must be in the same units: if the betas are
-    unlevered then the standard errors must be unlevered too, or the weights are
-    a ratio of two different things.
-
-    Raises NotMeaningfulError in the three degenerate cases, so the caller can
-    fall back to the median and say it did: fewer than three peers, a peer set
-    with no dispersion at all, and a standard error that is zero, negative or not
-    finite. None of the three is a division that should be attempted.
-    """
-    b = np.asarray(list(betas), dtype=float)
-    s = np.asarray(list(stderrs), dtype=float)
-    if b.size != s.size:
-        raise ConfigError(
-            f"vasicek_adjust got {b.size:,} betas and {s.size:,} standard errors; each "
-            "beta must carry the standard error of its own regression"
-        )
-    if b.size < MIN_PEERS_FOR_SHRINKAGE:
-        raise NotMeaningfulError(
-            f"Vasicek shrinkage needs at least {MIN_PEERS_FOR_SHRINKAGE} peers to "
-            f"measure a cross-sectional variance and {b.size:,} were supplied"
-        )
-    if not np.all(np.isfinite(s)) or np.any(s <= 0.0):
-        raise NotMeaningfulError(
-            "Vasicek shrinkage needs a positive standard error on every peer "
-            "regression, and at least one is zero, negative or missing"
-        )
-
-    mean = float(b.mean())
-    sigma2 = float(b.var(ddof=1))
-    if sigma2 <= 0.0:
-        raise NotMeaningfulError(
-            "the peer asset betas have no cross-sectional variance, so the prior "
-            "is a point and shrinkage toward it has no weight to compute"
-        )
-
-    weights = [sigma2 / (sigma2 + float(se) ** 2) for se in s]
-    adjusted = [w * float(beta) + (1.0 - w) * mean for w, beta in zip(weights, b)]
-    return adjusted, weights
-
-
-def _unlevered_stderr(est: BetaEstimate) -> float:
-    """Standard error of the peer's asset beta, not of its levered slope.
-
-    This is the subtle part of applying Vasicek at the unlevered level. Both
-    steps between the OLS slope and the number being pooled are multiplications
-    by constants, not new estimates: Blume multiplies the slope by 0.67 and adds
-    a constant, and unlevering divides by 1 + (1-t)D/E, which comes off the
-    balance sheet. So the standard error rides through both on exactly the same
-    scale: se divided by the leverage factor, and by a further 0.67 where the
-    slope was Blume-adjusted on the way.
-
-    Skip the division and the weights are computed on mismatched units: a levered
-    peer's asset beta would be paired with the standard error of its equity beta,
-    which is larger by the leverage factor. Its weight would come out too low and
-    it would be dragged toward the peer mean for no reason except that it carries
-    debt. The shrinkage would then be reading capital structure, which is the one
-    thing unlevering exists to remove.
-    """
-    scale = _BLUME_SLOPE if est.adjustment == "blume" else 1.0
-    return est.stderr * scale / _leverage_factor(est.debt_to_equity, est.tax_rate)
-
-
-def pool_unlevered_betas(
-    estimates: Sequence[BetaEstimate], method: str = "median"
-) -> tuple[float, str, list[str]]:
-    """Pool peer asset betas into the one figure the target is relevered at.
-
-    Returns the pooled asset beta, the method that was actually used, and the
-    notes a reader needs. The method returned is not always the method asked
-    for: a Vasicek request over a degenerate peer set falls back to the median
-    and says so in the notes rather than dividing by zero.
-
-    Under 'median' the answer is the middle asset beta, which is the sell-side
-    default because one peer with a broken regression cannot move it. Under
-    'vasicek' each asset beta is first shrunk toward the cross-sectional mean by
-    its own precision, then pooled as a precision-weighted mean with weights
-    1/se^2 on the unlevered standard errors.
-
-    The mean is the deliberate part. Having spent the effort to work out which
-    estimates are well measured, taking a median of them throws that ordering
-    away again: the median reads only the middle of the sorted list and cannot
-    tell whether the estimate sitting there was the tightest regression in the
-    set or the loosest. The mean uses all of it, and gives up the robustness in
-    exchange. With a peer set that contains one genuinely broken regression, a
-    peer in a takeover or one that listed nine weeks ago, the median is still the
-    safer pool, because shrinkage narrows a bad estimate's influence without ever
-    removing it. That trade is why 'median' is the default.
-
-    Precision here is sampling precision, 1/se^2, rather than the posterior
-    precision that would add 1/sigma_cross^2 to every peer. The posterior version
-    compresses the weights toward equal and is harder to defend at a desk: the
-    number quoted is the one that comes off each regression's own output.
-
-    The estimates are updated in place with the shrunk beta and the weight, so
-    a caller holding them can show what the prior did to each peer. Pooling under
-    the median clears both fields, because nothing was shrunk.
-    """
-    if method not in ("median", "vasicek"):
-        raise ConfigError(
-            f"unknown peer beta method {method!r}; expected 'median' or 'vasicek'"
-        )
-    median = _median_unlevered(estimates)
-    for e in estimates:
-        e.shrunk_beta = None
-        e.shrink_weight = None
-    if method == "median":
-        return median, "median", []
-
-    betas = [e.unlevered_beta for e in estimates]
-    stderrs = [_unlevered_stderr(e) for e in estimates]
-    try:
-        shrunk, weights = vasicek_adjust(betas, stderrs)
-    except NotMeaningfulError as exc:
-        return (
-            median,
-            "median",
-            [
-                "market.peer_beta_method is 'vasicek', but it could not be applied: "
-                f"{exc}. The median asset beta of {median:,.3f} was used instead, "
-                "and the peer betas reaching the cost of equity are unshrunk."
-            ],
-        )
-
-    precision = [1.0 / se**2 for se in stderrs]
-    pooled = sum(p * b for p, b in zip(precision, shrunk)) / sum(precision)
-
-    for e, b, w in zip(estimates, shrunk, weights):
-        e.shrunk_beta = b
-        e.shrink_weight = w
-
-    mean = float(np.mean(betas))
-    sd = float(np.std(betas, ddof=1))
-    notes = [
-        f"Vasicek shrinkage pooled {len(estimates):,} peer asset betas toward a "
-        f"cross-sectional mean of {mean:,.3f} with a standard deviation of "
-        f"{sd:,.3f}. The weight each peer kept on its own regression runs "
-        f"{min(weights):.2f} to {max(weights):.2f}, the remainder going to that "
-        f"mean. The precision-weighted pool is {pooled:,.3f}, against a median of "
-        f"{median:,.3f} on the same unshrunk betas."
-    ]
-    if any(e.adjustment == "blume" for e in estimates):
-        notes.append(
-            "Peer regressions arrived here Blume-adjusted, so those estimates are "
-            "shrunk twice: two thirds of the way toward 1.0 by a fixed rule, then "
-            "toward the peer mean by its own precision. The two corrections are "
-            "answers to the same question and stacking them pulls dispersion out of "
-            "the peer set beyond what either intends. Set market.beta_adjustment to "
-            "'raw' to let the data do the shrinking on its own."
-        )
-    return pooled, "vasicek", notes
 
 
 # -- cost of debt ---------------------------------------------------------- #
@@ -791,27 +549,17 @@ def _beta_from_peers(
     peer_betas: Sequence[BetaEstimate],
     debt_to_equity: float,
     tax_rate: float,
-    config: MarketAssumptions,
 ) -> _Beta:
-    """The peers' pooled asset beta, relevered at the target's capital structure."""
-    unlevered, pool_method, pool_notes = pool_unlevered_betas(
-        peer_betas, config.peer_beta_method
-    )
+    """The peers' median asset beta, relevered at the target's capital structure."""
+    unlevered = _median_unlevered(peer_betas)
     notes: list[str] = []
     tickers = ", ".join(e.ticker for e in peer_betas)
-    pool_label = (
-        "Vasicek-shrunk precision-weighted mean"
-        if pool_method == "vasicek"
-        else "median"
-    )
-    # A peer set of one pools nothing: the median of one estimate is that
-    # estimate, and a Vasicek request falls back to it. It read "median of
-    # 1 peer unlevered betas" and "R-squared runs 0.40 to 0.40".
+    # A peer set of one pools nothing: the median of one estimate is that estimate.
     single = len(peer_betas) == 1
     pooled_from = (
         f"the one peer's unlevered beta ({tickers})"
         if single
-        else f"{pool_label} of {len(peer_betas):,} peer unlevered betas ({tickers})"
+        else f"median of {len(peer_betas):,} peer unlevered betas ({tickers})"
     )
     beta_source = (
         f"{pooled_from}, relevered at {debt_to_equity:,.2f}x D/E and "
@@ -819,17 +567,9 @@ def _beta_from_peers(
     )
     # The regression quality has to reach the reader on this path too, or
     # the pooling laundered the uncertainty out of sight. A median of six
-    # slopes whose R-squareds run 0.05 to 0.30 is a judgment, not a datum,
-    # and a shrunk mean of the same six is a different judgment.
+    # slopes whose R-squareds run 0.05 to 0.30 is a judgment, not a datum.
     r2s = sorted(e.r_squared for e in peer_betas)
     ses = sorted(e.stderr for e in peer_betas)
-    pooling_sentence = (
-        "Vasicek shrinkage pools these estimates by weighting each against how "
-        "well it was measured; it does not sharpen any one of them."
-        if pool_method == "vasicek"
-        else "The median asset beta pools these estimates; it does not sharpen "
-        "any one of them."
-    )
     if single:
         notes.append(
             f"Peer regression: one name, {tickers}, with an R-squared of "
@@ -844,9 +584,9 @@ def _beta_from_peers(
             f"and the slope standard error {ses[0]:.2f} to {ses[-1]:.2f} across "
             f"{len(peer_betas):,} names, each on at least "
             f"{min(e.n_observations for e in peer_betas)} weekly observations. "
-            + pooling_sentence
+            "The median asset beta pools these estimates; it does not sharpen any "
+            "one of them."
         )
-    notes.extend(pool_notes)
     # Each estimate records the rate it was unlevered at, so the line says
     # which: one rate shared by every peer, or each peer's own.
     rates = {round(e.tax_rate, 6) for e in peer_betas}
@@ -855,17 +595,11 @@ def _beta_from_peers(
         if len(rates) == 1
         else "its own tax rate"
     )
-    # Each peer's slope is adjusted, or left raw, before it is unlevered.
-    slope = (
-        "Blume-adjusted slope"
-        if config.beta_adjustment == "blume"
-        else "raw OLS slope"
-    )
     unlevered_source = (
-        f"Hamada on the peer's {slope} at its own D/E and {at_tax}"
+        f"Hamada on the peer's raw OLS slope at its own D/E and {at_tax}"
         if single
-        else f"Hamada on each peer's {slope} at its own D/E and {at_tax}, "
-        f"then the {pool_label}"
+        else f"Hamada on each peer's raw OLS slope at its own D/E and {at_tax}, "
+        "then the median"
     )
     return _Beta(
         levered=relever(unlevered, debt_to_equity, tax_rate),
@@ -887,7 +621,6 @@ def _beta_from_regression(
     regression = estimate_beta(
         market_data.prices(ticker),
         market_data.prices(config.market_index),
-        adjustment=config.beta_adjustment,
         debt_to_equity=debt_to_equity,
         tax_rate=tax_rate,
         lookback_years=config.beta_lookback_years,
@@ -902,8 +635,7 @@ def _beta_from_regression(
     beta_source = (
         f"OLS of {regression.n_observations:,} weekly returns on "
         f"{config.market_index} over {window}, "
-        f"s.e. {regression.stderr:,.2f}, "
-        + ("Blume-adjusted" if config.beta_adjustment == "blume" else "unadjusted")
+        f"s.e. {regression.stderr:,.2f}, unadjusted"
     )
     if short:
         stock_start = market_data.prices(ticker).dates[0]
@@ -927,12 +659,12 @@ def _beta_from_regression(
             f"The beta regression explains {regression.r_squared:.0%} of "
             f"{ticker}'s weekly variance, with a standard error of "
             f"{regression.stderr:,.2f} on a slope of "
-            f"{regression.adjusted_beta:,.2f}. The market is barely driving this "
+            f"{regression.raw_beta:,.2f}. The market is barely driving this "
             "stock over the window, so the point estimate is weak and a peer beta "
             "is the better anchor."
         )
     return _Beta(
-        levered=regression.adjusted_beta,
+        levered=regression.raw_beta,
         unlevered=regression.unlevered_beta,
         source=beta_source,
         unlevered_source=unlevered_source,
@@ -1030,41 +762,22 @@ def compute_wacc(
 
     ``peer_betas`` are ``estimate_beta`` results for each peer, unlevered at that
     peer's own capital structure, as ``estimate_peer_betas`` builds them. When
-    supplied, their pooled unlevered beta is relevered at the target's own
+    supplied, their median unlevered beta is relevered at the target's own
     capital structure and the target's own regression is not run at all, which is
     the right call whenever the target's R-squared is poor or its listing history
-    is short. The pooling is the median by default, or the Vasicek shrunk mean
-    where market.peer_beta_method asks for it, and the notes say which was used.
+    is short.
     """
     notes: list[str] = []
     inputs: list[tuple[str, float, str]] = []
     mkt_cfg = assumptions.market
 
-    if mkt_cfg.beta_frequency != "weekly":
-        raise ConfigError(
-            f"market.beta_frequency is {mkt_cfg.beta_frequency!r}, but the price "
-            "layer publishes weekly returns only. Regressing weekly data and "
-            "labelling it monthly would misstate the estimate's precision."
-        )
-
     # -- tax rate ---------------------------------------------------------- #
-    if assumptions.tax.use_effective_rate and fin.effective_tax_rate is not None:
-        tax_rate = fin.effective_tax_rate
-        tax_source = f"filed effective rate, TTM to {fin.as_of}"
-    else:
-        tax_rate = assumptions.tax.marginal_tax_rate
-        tax_source = "assumption: tax.marginal_tax_rate"
-        if assumptions.tax.use_effective_rate:
-            notes.append(
-                "The effective tax rate was requested but the filed rate is not "
-                "economically meaningful, so the marginal rate is used for the debt "
-                "shield. See Financials.effective_tax_rate for the test applied."
-            )
+    tax_rate = assumptions.tax.marginal_tax_rate
+    tax_source = "assumption: tax.marginal_tax_rate"
 
     # -- risk free and premia ---------------------------------------------- #
     risk_free_rate, rf_source = market_data.risk_free_rate(mkt_cfg.risk_free_rate)
     erp = mkt_cfg.equity_risk_premium
-    size_premium = mkt_cfg.size_premium
 
     # -- capital structure -------------------------------------------------- #
     equity = bridge.equity_value
@@ -1081,14 +794,14 @@ def compute_wacc(
 
     # -- beta --------------------------------------------------------------- #
     if peer_betas:
-        beta = _beta_from_peers(peer_betas, debt_to_equity, tax_rate, mkt_cfg)
+        beta = _beta_from_peers(peer_betas, debt_to_equity, tax_rate)
     else:
         beta = _beta_from_regression(
             fin.ticker, market_data, debt_to_equity, tax_rate, mkt_cfg
         )
     notes.extend(beta.notes)
 
-    cost_of_equity = risk_free_rate + beta.levered * erp + size_premium
+    cost_of_equity = risk_free_rate + beta.levered * erp
 
     # -- cost of debt -------------------------------------------------------- #
     pretax_cost_of_debt, cod_source, cod_notes = _pretax_cost_of_debt(
@@ -1170,7 +883,6 @@ def compute_wacc(
         )
     inputs.extend(
         [
-            ("Size premium", size_premium, "assumption: market.size_premium"),
             ("Pre-tax cost of debt", pretax_cost_of_debt, cod_source),
             ("Tax rate", tax_rate, tax_source),
             (
@@ -1187,7 +899,7 @@ def compute_wacc(
             (
                 "Total debt (book)",
                 debt,
-                f"EV bridge at book value, {bridge.lease_convention}",
+                f"EV bridge at book value, {LEASE_CONVENTION}",
             ),
             ("Debt / equity", debt_to_equity, "book debt over market equity"),
             ("Weight of equity", weight_equity, f"E / (D + E) on {capital:,.0f}mm"),

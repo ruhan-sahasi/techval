@@ -27,30 +27,12 @@ market:
 
   market_index: SPY         # beta regression benchmark
   beta_lookback_years: 2.0
-  beta_frequency: weekly    # weekly | monthly
-  beta_adjustment: raw      # raw | blume (0.67*raw + 0.33*1.0)
-  # How the peers' asset betas are pooled.
-  # median   the sell-side default; a beta measured on an R-squared of 0.05
-  #          counts exactly as much as one measured on 0.40
-  # vasicek  shrink each toward the cross-sectional mean by its own standard
-  #          error first, so the noisy ones count for less
-  peer_beta_method: median
-  size_premium: 0.0
 
 tax:
   # Marginal, not effective. 21% federal plus a blended state burden. The GAAP
   # effective rate of a company carrying NOLs or large SBC windfalls describes
   # discrete items, not the burden on an incremental dollar of operating profit.
   marginal_tax_rate: 0.24
-  use_effective_rate: false
-
-leases:
-  # false: operating lease liabilities stay out of debt, and every multiple is
-  #        quoted on EBITDA, which under ASC 842 is already after rent.
-  # true:  liabilities count as debt, and every multiple switches to EBITDAR.
-  # The engine will not let you mix the two. See methodology.md.
-  capitalize_operating_leases: false
-  include_finance_leases_in_debt: true
 
 convertibles:
   # This applies to the TARGET only. A conversion price comes from one company's
@@ -103,18 +85,6 @@ dcf:
   # -20%; the DCF notes print the reported figure beside this one.
   nwc_pct_revenue: -0.06
 
-  # expense  leave SBC inside EBIT, charged against free cash flow (default)
-  # addback  restore it as a non-cash charge
-  # GAAP EBIT is already net of SBC, so 'expense' adds nothing back. See
-  # methodology.md for why adding it back without modelling dilution overstates value.
-  sbc_treatment: expense
-  # Only bites under addback: grow the share count each year by the stock
-  # compensation issued at the share price, the cost that goes with adding the
-  # cash back. It closes only about an eighth of the gap between the two
-  # camps, because the addback lands mostly in the terminal value; the DCF
-  # checks say how much.
-  sbc_dilution: true
-
   mid_year_convention: true
   terminal_growth: 0.025
 
@@ -124,21 +94,6 @@ dcf:
 
   sensitivity_wacc_step: 0.015
   sensitivity_growth_step: 0.010
-
-  nol:
-    # Off keeps the base case simple. On, a projected loss builds a carryforward
-    # that shelters later taxable income. Whatever is left unused at year N is
-    # valued on its own and added beside the terminal value, which is taxed at
-    # the full rate. Null reads the opening federal balance from the filings.
-    track: false
-    opening_balance: null
-    # Post-2017 federal losses offset at most 80% of a year's taxable income.
-    annual_limitation_pct: 0.80
-    # After an ownership change the balance at the change is used no faster than
-    # this many USD millions a year: the equity value just before the change
-    # times the IRS long-term tax-exempt rate. Any unused cap carries forward,
-    # and later losses are not capped. Null means no change; a deal case needs it.
-    section_382_limit: null
 
   terminal:
     # Which terminal value is the headline; both are always reported.
@@ -185,13 +140,6 @@ merger:
   cost_of_new_debt: 0.055
   foregone_cash_yield: 0.040
   balance_sheet_cash_used: 2000.0
-  # Off, the target's borrowings stay in place on unchanged terms. On, a change
-  # of control clause forces their repayment at close: they are funded like the
-  # cash consideration and the target's interest on them stops. Leases stay.
-  refinance_target_debt: false
-  # Prepayment premium on the borrowings repaid, as a share of them: a make-whole
-  # or call premium. Paid at close and kept out of run-rate EPS like the deal fees.
-  refinancing_premium: 0.0
 
   # Each side's convertible notes are priced on a strike from its own notes
   # footnote, never on convertibles.conversion_price above. The target's decides
@@ -209,21 +157,10 @@ merger:
   financing_fees: 90.0
   financing_fee_amort_years: 7
 
-  # Purchase-accounting step-up amortisation is off by default: it is a non-cash
-  # artefact of the transaction and the street quotes cash EPS.
-  include_intangible_amortization: false
-  intangible_step_up: 0.0
-  intangible_life_years: 10
-
   synergies:
     pretax_cost_synergies: 400.0
     pretax_revenue_synergies: 0.0
     phase_in_year_one: 0.60
-    # One-time pre-tax cost of reaching them, USD millions in total, spread
-    # evenly from year one. The purchase accounting roll-forward charges it as an
-    # operating expense; the year-one screen quotes run-rate EPS and leaves it out.
-    cost_to_achieve: 0.0
-    cost_to_achieve_years: 2
 
   # The opening balance sheet a merger model builds. Off, the module stays the
   # year-one screen it is documented as. On, it books goodwill, writes up
@@ -233,43 +170,11 @@ merger:
     enabled: false
     # Share of the price above book equity that goes to identifiable
     # intangibles. Software deals commonly land at 30% to 50%; the rest is
-    # goodwill, which is not amortised. The life is this block's own, not the
-    # screen's intangible_life_years above.
+    # goodwill, which is not amortised.
     intangible_pct_of_excess: 0.40
     intangible_life_years: 7
-    # Share of the target's deferred revenue written off at close, and so out of
-    # year-one revenue. None since ASU 2021-08, for fiscal years beginning after
-    # 15 December 2022. A deal from before then wrote it down to the cost of
-    # delivering it plus a margin.
-    deferred_revenue_haircut: 0.0
     projection_years: 3
     debt_repayment_pct_of_fcf: 0.50   # free cash flow swept to the new debt
-    # Federal NOL carryforwards at close, USD millions, from the tax footnotes,
-    # which shelter the sweep's cash taxes. The acquirer's is uncapped. The deal
-    # is the target's ownership change, so section 382 caps its use each year at
-    # the equity purchase price times the IRS long-term tax-exempt rate, which has
-    # to be set with it, and the target's is booked at close as a deferred tax
-    # asset that takes goodwill down. Null carries none.
-    acquirer_carryforward: null
-    target_carryforward: null
-    long_term_tax_exempt_rate: null
-
-# The share count equity value is divided by.
-# waso            trailing diluted weighted-average shares as filed. An average
-#                 over the past year, so it sits below today's count at a
-#                 company issuing steadily.
-# treasury_stock  shares outstanding plus the net new shares in-the-money awards
-#                 would create at today's price, read from the latest instance
-#                 document. Where the awards are not tagged usably it falls back
-#                 to waso and says what was missing.
-dilution:
-  method: waso
-  # These two apply under treasury_stock. Unvested RSUs have no strike, so each
-  # adds a full share, and leaving them out understates dilution.
-  include_rsus: true
-  # Zero, as ASC 260 has it: the treasury stock method does not haircut for
-  # forfeitures, and guessing a rate is a thumb on the scale.
-  assumed_forfeiture_rate: 0.0
 
 # Point in time. Value the company as it was knowable on this date: every fact
 # filed after it is discarded and the price series stops there, so a dated run

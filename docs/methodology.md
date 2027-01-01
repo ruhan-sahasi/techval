@@ -561,23 +561,15 @@ an axis, by share class, by award type, by exercise-price band, by plan, is not
 in that payload. It is not marked as missing either. The concept simply looks as
 though the company does not report it.
 
-A dual-class issuer tags shares outstanding by class, so
-`dei:EntityCommonStockSharesOutstanding` does not exist for it undimensioned.
-Datadog is one. Its cover page carries 334,904,614 Class A shares and 24,170,410
-Class B shares at 31 July 2026, and no total anywhere. Read one class alone and
-the company is 24.2mm shares short or 334.9mm short; read `companyfacts` and the
-concept is absent.
-
-Option counts and exercise prices sit under the award-type and
-exercise-price-range axes, so a treasury-stock share count cannot be built
-from `companyfacts` at all: the facts it needs were never published there.
-Between them, those two absences decide a share count.
+Segment revenue and segment profit sit on the segment axis, so a sum of the parts
+cannot be built from `companyfacts` at all: the facts it needs were never published
+there.
 
 **Treatment.** The XBRL instance document of the latest periodic filing is
 fetched and parsed into facts that carry their axes: tag, value, unit, period,
 and the member reported along each dimension. The knowledge date is honoured, so
 a point-in-time run reaches the filing that was current then rather than the
-newest one on file. Four handling rules, each of them a real failure in the
+newest one on file. Two handling rules, each of them a real failure in the
 committed fixtures:
 
 1. **Matching is on local names, not namespace prefixes.** Instance documents
@@ -586,22 +578,6 @@ committed fixtures:
 2. **Inline XBRL repeats a fact once for every place it is rendered.** Facts are
    deduplicated on period and dimensions before anything is summed, or a figure
    that appears twice in the rendered document is counted twice.
-3. **A roll-forward tags its opening balance with the same tag as its closing
-   balance.** Datadog's option table carries 3,474,619 options at a $7.26
-   weighted-average strike and 1,610,360 at $7.83 under one tag, the first being
-   the opening balance six months stale. Only the context date separates them,
-   so the latest instant wins and everything earlier is ignored.
-4. **Tag matching is exact, never a substring.** Zscaler tags its entire
-   antidilutive securities table under `...OptionsOutstandingNumber`, dimensioned
-   by award type, so 8,879,000 restricted stock units, 1,757,000 employee stock
-   purchase plan shares and 997,000 performance shares sit under an options tag
-   beside the 150,000 that are actually options. Option counts are taken
-   undimensioned or by exercise-price band and from nowhere else.
-
-Period-end share counts are therefore available, and §4.3 is written around them.
-Trailing diluted weighted-average shares remain the documented fallback, used
-whenever the instance document cannot be read or the award tags cannot be
-trusted.
 
 ### 2.7 Provenance
 
@@ -647,7 +623,6 @@ shifts the regression **intercept**, not its slope. It moves alpha, not beta.
 ```
 EV = equity value
    + straight debt + convertibles (see 4.2) + finance leases
-   + operating leases (see 4.1)
    + preferred stock + non-controlling interest (see 4.4)
    - cash and equivalents - short-term investments
    - long-term investments (see 4.5)
@@ -814,28 +789,13 @@ twice, once in the numerator as a claim on the enterprise and again in the
 denominator as a charge that suppressed earnings. The multiple comes out too
 high, and the error scales with how lease-heavy the company is.
 
-Either convention is defensible so long as it is applied consistently:
+So operating leases stay out of debt, and multiples are quoted on EBITDA and EBIT
+after rent. That is how a US software comp set is normally quoted, and it avoids
+inventing an interest rate to unwind the rent charge. The report prints what the
+enterprise value would be with the liability in it, beside the one it uses.
 
-| Enterprise value | pairs with | Earnings metric |
-|---|---|---|
-| Excluding lease liabilities | → | EBITDA and EBIT (after rent) |
-| Including lease liabilities | → | EBITDAR and EBIT before rent |
-
-**Default: operating leases excluded, EBITDA basis.** That is how a US software
-comp set is normally quoted, and it avoids inventing an interest rate to unwind
-the rent charge.
-
-The engine reports both enterprise values regardless of the setting, and the
-earnings figures that pair with the chosen one are only reachable through
-`EVBridge.multiple_denominator()` for EBITDA and `EVBridge.ebit_denominator()`
-for EBIT. A mismatch cannot happen by accident. If
-leases are capitalised and the filer does not disclose operating lease cost,
-under any of five names,
-EBITDAR cannot be formed and the affected multiples are suppressed rather than
-shown on an inconsistent basis.
-
-Finance leases are debt under either convention: their interest and amortisation
-already sit outside EBITDA.
+Finance leases are debt: their interest and amortisation already sit outside
+EBITDA.
 
 ### 4.2 Convertible notes
 
@@ -867,16 +827,11 @@ strike from its own setting (§8).
 
 ### 4.3 Share count
 
-A share count answers one of two different questions: what denominator the
-reported earnings were actually struck on, or how many shares would hold a
-claim on the equity if every award worth exercising were exercised today. The
-engine carries a count for each.
-
-**TTM weighted-average diluted shares** answers the first. It is the default,
-and it is consistent with the earnings figures in every multiple built on it.
-It is also an average over a past window, so a company issuing steadily ends
-that window above its own average, and it reflects the awards outstanding
-across the window rather than the ones outstanding now.
+Equity value and every per-share figure divide by the trailing-twelve-month
+weighted-average diluted count, which is consistent with the earnings figures in
+every multiple built on it. It is also an average over a past window, so a company
+issuing steadily ends that window above its own average, and it reflects the awards
+outstanding across the window rather than the ones outstanding now.
 
 The balance sheet is not an average. Salesforce borrowed to buy its own shares in early
 2026. At July its bridge held the debt, and 8% of its 896.0mm shares were ones it no
@@ -888,123 +843,6 @@ Tried at six dates, the number of shares on the filing's cover was on the side o
 average this says in 677 of 725 trailing years, and in 73 of the 75 that are 3% or more
 apart. A merger says it of its target at any distance, and calls the price a floor only
 where the count has not been falling. The cover's was below the average at 279 of 754.
-
-**A treasury-stock count at today's price** answers the second, and is what a
-live model uses for a point-in-time equity value. `dilution.method:
-treasury_stock` builds it from the filing's own instance document (§2.6). Both
-counts are reported either way, with the difference in shares and in percent,
-because the size of that difference is the point.
-
-The count itself is built the way ASC 260 prescribes:
-
-```
-  shares outstanding, summed across classes
-+ net new shares from in-the-money options
-+ unvested RSUs at their full count
-= fully diluted shares
-```
-
-ASC 260 assumes an in-the-money option is exercised: the company issues the
-full option count, spends the exercise proceeds buying its own shares back in
-the market, and only the difference is genuinely new:
-
-```
-net new shares = count x (1 - strike / price),   when price > strike
-```
-
-An out-of-the-money option contributes exactly zero, and it is dropped rather
-than netted: past the strike the formula turns negative, and worthless options
-would shrink the share count and lift per-share value. Zscaler's 150,000
-options struck at $232.89 against a $166.10 close would otherwise subtract
-60,316 shares. An RSU has no strike, so there are no proceeds and no buyback,
-and each unvested unit adds a full share.
-
-ASC 260 itself runs the in-the-money test on the average market price over the
-reporting period, because the diluted EPS denominator is a period average and
-the numerator and denominator have to describe the same window. This is not an
-EPS calculation, though. The count is struck at an instant and then multiplied
-by today's price to reach equity value, so today's price is what decides which
-options are in the money. Testing on a trailing average and valuing at spot
-mixes two dates, and in a stock that has run it drops options that are in the
-money right now.
-
-Walked for Datadog at the 9 September 2026 close of $225.27, the count comes
-out as:
-
-| | mm shares |
-|---|---:|
-| Shares outstanding, Class A and Class B | 359.08 |
-| + net new from 1.61mm options at a $7.83 strike | 1.55 |
-| + unvested units | 17.10 |
-| **Fully diluted** | **377.73** |
-| Memo: TTM diluted weighted average | 366.93 |
-| Memo: difference | +10.79, +2.9% |
-
-Equity value moves from $82.7bn to $85.1bn. The two counts sit apart for two
-reasons pulling opposite ways: the weighted average is struck over a past
-window, so its basic count of 352.33mm falls below the 359.08mm outstanding
-today, while it already carries a share of the award overhang that the walk
-above adds back in full.
-
-Where the filer tags options by exercise-price range, each band is valued on
-its own terms rather than through one average strike, because a band is either
-in the money or it is not and averaging across bands loses that. The error from
-averaging runs one way. A single average strike below today's price implies the
-whole grant is in the money; it credits the company with exercise proceeds from
-options nobody would exercise, and those proceeds buy back shares that would
-never be bought. Four million options at $10 and six million at $150 average to
-$94.00, which is in the money against a $100 price: the average nets 0.6mm new
-shares and the bands net 3.6mm, six times as much. A single average strike
-therefore understates dilution whenever any band is out of the money. Datadog
-tags no bands, so its own count uses the single average and the notes say which
-happened.
-
-The treasury-stock path degrades to the weighted average rather than guessing,
-and every degradation is labelled. An instance document that cannot be
-read, no share count tagged, an option count with no strike beside it, an award
-tag that cannot be trusted: each returns the weighted average with a flag naming
-what was missing. A weighted average known to be a weighted average is worth more
-than a treasury-stock count built on an invented strike.
-
-**What the treasury-stock method still cannot see.** The limitation moved, it did
-not disappear.
-
-- *Awards tagged only by award type.* Datadog reports 17,099,356 unvested units
-  under one member covering restricted stock units, restricted stock and
-  performance stock units together. Whatever performance condition sits inside
-  that number enters at the count the filer tagged, and the instance document
-  offers no way to separate the three. Where a filer tags several award-type
-  members and no combined total they are summed, which is right where the members
-  are distinct populations and double counts where one member's label spans
-  another's. The members are named in the notes so the footnote can be checked
-  rather than taken on trust.
-- *Employee stock purchase plans.* ESPP shares are not counted. Zscaler's
-  1,757,000 of them are tagged only inside the antidilutive table under an
-  options tag, which is refused for the reason in §2.6, and Datadog's sit in a
-  context combining a share class with a plan, which is dropped from shares
-  outstanding because they are not outstanding shares. Both exclusions understate
-  dilution.
-- *The convertible interaction.* Conversion shares are deliberately absent from
-  the count: the EV bridge decides whether an instrument is a debt claim or
-  converted equity (§4.2), and counting its shares here as well would count the
-  same claim twice. Note which way the two conventions cut, though. Diluted WASO
-  already contains the conversion shares of an in-the-money convertible under
-  ASU 2020-06, and this count does not. So where the bridge carries the notes as
-  equity, it adds their conversion shares to a treasury-stock count itself:
-  at the example file's $148.15 conversion price, Datadog's notes add 6.65mm
-  and take the count to 384.4mm. `if_converted` without a `conversion_price` is
-  refused, since the shares cannot be counted, and a count that fell back to
-  diluted WASO has none added, since it already holds them.
-- *Forfeitures.* `dilution.assumed_forfeiture_rate` is zero by default, because
-  ASC 260 does not haircut for forfeitures and guessing a rate is a thumb on the
-  scale. Set it and the haircut reaches unvested awards only: options outstanding
-  include vested ones that can no longer be forfeited, and the filing does not
-  always separate them.
-- *Two dates in one number.* Shares outstanding come from the cover page, struck
-  weeks after the balance-sheet date, Datadog's on 31 July against a 30 June
-  balance sheet. Awards come from the footnote at the balance-sheet date. Both
-  are then valued at today's price, and anything issued since the filing is in
-  neither.
 
 ### 4.4 Minority interest and preferred stock
 
@@ -1080,7 +918,7 @@ and it is not read, so enterprise value is too low at a filer with an old plan.
 
 ```
 WACC = We * Ke + Wd * Kd * (1 - t)
-Ke   = rf + beta_levered * ERP + size premium
+Ke   = rf + beta_levered * ERP
 ```
 
 ### 5.1 Beta
@@ -1107,13 +945,6 @@ number the market told you with any confidence. Datadog's own two-year
 regression against SPY produces exactly that. The analyst needs to see it
 before deciding whether to lean on the peer beta instead.
 
-**Blume adjustment** (`beta_adjustment: blume`) applies `0.67 * raw + 0.33 * 1.0`,
-the Bloomberg convention. The justification is that betas mean-revert toward one
-as companies mature and diversify. Off by default, because the shrinkage is a
-prior rather than a measurement and the raw estimate is the thing actually
-observed. Applied after the OLS and before unlevering, so the leverage adjustment
-operates on the beta the cost of equity will actually use.
-
 ### 5.2 Unlevering and relevering
 
 ```
@@ -1133,94 +964,12 @@ business risk rather than financing policy. How the pooling is done is §5.3.
 
 D/E uses market equity against book debt, matching the WACC weights.
 
-### 5.3 Pooling the peer betas: median or Vasicek
+### 5.3 Pooling the peer betas
 
-**Default: the median**, because one peer with a broken regression, a recent IPO
-or a takeover rumour in the window should not be able to move the answer.
-
-The median and the Blume adjustment share a blind spot, though. Neither looks at
-how well each beta was measured. The median treats a slope estimated on an
-R-squared of 0.11 exactly like one estimated on 0.24, and Blume shrinks every
-slope by the same third whether it came from a tight regression or from a
-scatter.
-
-**Vasicek (1973)** lets the data decide the shrinkage. Each peer's asset beta is
-pulled toward the cross-sectional mean of the set by a weight that is the ratio
-of the dispersion across peers to that dispersion plus the peer's own sampling
-variance:
-
-```
-w_i      = sigma_cross^2 / (sigma_cross^2 + se_i^2)
-beta_i*  = w_i * beta_i + (1 - w_i) * beta_cross_mean
-```
-
-Read the weight directly. A peer whose standard error is small against the spread
-of the group keeps its own number. A peer whose standard error is as wide as the
-spread of the group is told that half of what it thinks it knows is noise. The
-pooled figure is then the precision-weighted mean of what comes out, on sampling
-precision, `1 / se^2`. The posterior version, which would add `1 / sigma_cross^2`
-to every peer, compresses the weights toward equal and is harder to defend at a
-desk: the number quoted is the one that comes off each regression's own output.
-
-**Applied at the asset beta, with the standard error unlevered alongside it.**
-This is the step that is easy to get wrong. Both operations between the OLS slope
-and the number being pooled are multiplications by constants rather than new
-estimates: Blume multiplies the slope by 0.67, and unlevering divides by
-`1 + (1-t) D/E`, which comes off the balance sheet. The standard error rides
-through both on exactly the same scale. Skip the division and a levered peer's
-asset beta is paired with the standard error of its equity beta, which is larger
-by the leverage factor, so its weight comes out too low and it is dragged toward
-the peer mean for no reason except that it carries debt. The shrinkage would then
-be reading capital structure, which is the one thing unlevering exists to remove.
-
-The worked example runs **six software peers against SPY**, weekly returns over
-two years, each unlevered at 0.05x D/E and a 24% tax rate, with Datadog
-relevered at its own 0.01x:
-
-| peer | raw beta | s.e. | R2 | asset beta | weight kept | shrunk |
-|---|---:|---:|---:|---:|---:|---:|
-| CRWD | 1.628 | 0.285 | 0.24 | 1.569 | 0.52 | 1.500 |
-| MDB | 1.987 | 0.393 | 0.20 | 1.914 | 0.36 | 1.602 |
-| ZS | 1.155 | 0.294 | 0.13 | 1.113 | 0.50 | 1.269 |
-| NET | 1.407 | 0.332 | 0.15 | 1.356 | 0.44 | 1.395 |
-| SNOW | 1.435 | 0.373 | 0.13 | 1.382 | 0.39 | 1.409 |
-| HUBS | 1.270 | 0.352 | 0.11 | 1.224 | 0.41 | 1.342 |
-
-Cross-sectional mean 1.426, standard deviation 0.284.
-
-| | median | Vasicek |
-|---|---:|---:|
-| pooled asset beta | 1.369 | 1.411 |
-| relevered | 1.381 | 1.424 |
-| cost of equity | 11.74% | 11.95% |
-| WACC | 11.70% | 11.91% |
-
-The two pooling rules land twenty-one basis points of cost of equity apart, and
-the reason is MongoDB. It carries the widest standard error in the set, keeps
-the least of its own estimate at 0.36, and comes back from 1.914 to 1.602. The median cannot see that, because the
-median reads only the middle of the sorted list and cannot tell whether the
-estimate sitting there was the tightest regression in the set or the loosest.
-Note also the direction. Shrinkage pulled the highest beta down hard and the
-pooled figure still came out **above** the median, because the mean of this set
-sits above its middle and the median was ignoring three quarters of the evidence
-about where the centre is.
-
-Vasicek buys information the median throws away, and it pays for that with the
-one thing a median is good at. The pooled mean uses every estimate, so
-one genuinely broken regression moves it, and shrinkage narrows a bad estimate's
-influence without ever removing it, where a median ignores it outright. On a set
-of six that is why the median stays the default. Switch with
-`market.peer_beta_method: vasicek`. A Vasicek request over a degenerate set,
-fewer than three peers, no cross-sectional dispersion, or a standard error that
-is zero or missing, falls back to the median and says so in the notes rather than
-dividing by zero.
-
-**Do not stack Blume on top of it.** The two are answers to the same question.
-Running Blume-adjusted estimates into Vasicek shrinks each peer twice, two thirds
-of the way toward 1.0 by a fixed rule and then toward the peer mean by its own
-precision, which pulls dispersion out of the set beyond what either correction
-intends. The engine says so in the notes whenever it sees both.
-`market.beta_adjustment: raw` lets the data do the shrinking on its own.
+The median, because one peer with a broken regression, a recent IPO or a takeover
+rumour in the window should not be able to move the answer. It does not look at how
+well each beta was measured, so the notes give the range of R-squared and standard
+error across the peers.
 
 ### 5.4 Cost of debt
 
@@ -1311,78 +1060,12 @@ compensation, because it is an operating expense on the income statement.
 Subtracting it again charges the same compensation twice. That formula is not
 implemented.
 
-What is implemented is a switch:
-
-- **`expense` (default).** Leave SBC inside EBIT. Free cash flow is struck after
-  the full cost of compensating employees. The case for this is simply that
-  stock compensation is compensation: the company would have to pay cash to
-  replace it, and calling it non-cash confuses the *form* of the payment with
-  whether it is a cost.
-- **`addback`.** Restore SBC as a non-cash charge. The case for this is that no
-  cash leaves the business, so a cash-flow statement should not show it going
-  out. The case *against* is that adding it back without separately modelling
-  the shares it creates counts the benefit and ignores the cost. Anyone using
-  this setting should also be growing the share count.
-
-For Datadog the switch is worth roughly $823mm a year, about 21% of revenue, and
-it moves the valuation by more than any other assumption in the file. That is why
-it is a switch with both arguments written down rather than a default with none.
-
-`dcf.sbc_dilution` closes that loop, and it is on by default: every projected
-year issues `SBC dollars / share price` new shares, and the count carried
-forward grows by them. The addback argument only works if the shares the
-compensation creates are modelled alongside it. Under expensing the switch does
-nothing, because no benefit was taken and so there is no cost to charge.
-
-The price in that line is held at today's level for the whole forecast, which
-is a choice rather than a neutral assumption: a rising share price would issue
-fewer shares for the same dollars. Growing the price at the cost of equity would
-make the share count depend on the answer the model is trying to produce, and the
-exercise is to hold an intrinsic value up against the price quoted today. Where
-the model's own value per share is far below that price, as it is across this
-cohort, shares are being issued at a valuation the model does not believe, so the
-dilution charged here is the smallest defensible one.
-
-The per-share value divides by the share count at the **end** of the explicit
-period, not by the opening count and not by the average. Every share the addback
-pays for has been issued by then, and the terminal value belongs to the register
-as it stands at that date. Against the year-one flows that is too many shares.
-Against the terminal value it is far too few, for the reason below, and the
-second error is much the larger of the two.
-
-**The two camps do not converge**, and the natural expectation that modelling
-the shares would close the argument turns out to be wrong. Datadog at a pinned
-10.5% discount rate on the example assumptions:
-
-| SBC treatment | value per share |
-|---|---:|
-| `expense` | $39.55 |
-| `addback`, no dilution | $85.67 |
-| `addback`, with dilution | $79.60 |
-
-Modelling the shares closes 13% of the gap. The two camps are still a factor of
-two apart.
-
-Five years of issuance takes the count from 366.9mm to 394.9mm, cumulative
-dilution of 7.6%, and the reason that cannot close the gap is structural rather
-than a matter of calibration: 71% of the addback's uplift in enterprise value
-sits in the **terminal value**, which capitalises the addback in perpetuity,
-and no modelled issuance funds any of it. The register stops growing at year
-five while the flow it is divided into is grossed up forever. A denominator
-7.6% larger cannot pay for a perpetuity.
-
-Datadog adds two pressures of its own, both pushing the same way. Its SBC runs
-at a fifth of revenue against a GAAP EBIT margin under one percent, so the
-addback is enormous relative to the earnings it is added to. And the shares are
-issued at $225.27 while the model says the equity is worth $39.55, so each
-dollar of compensation buys very few shares. Issuing at the model's own value
-would dilute far harder.
-
-The checks report the cumulative dilution and the terminal year's issuance rate
-beside the terminal growth rate, because that pairing is what the addback camp
-actually has to defend. Datadog's terminal year issues 1.66% of the share count
-in stock compensation, so against 2.50% terminal growth, cash flow per share
-compounds at 0.83% and not at 2.50%.
+SBC stays inside EBIT, and free cash flow is struck after the full cost of
+compensating employees. Stock compensation is compensation: the company would have
+to pay cash to replace it, and calling it non-cash confuses the *form* of the
+payment with whether it is a cost. Adding it back counts the benefit of paying in
+shares and ignores the shares. For Datadog it would be worth roughly $823mm a year,
+about 21% of revenue.
 
 **Working capital.** NWC is taken as a percentage of revenue, and the year-one
 change is measured against that same percentage applied to TTM revenue, rather
@@ -1402,10 +1085,9 @@ resolves only as a total its current leg cannot be told apart, and the balance
 is not printed. Setting `dcf.nwc_pct_revenue` to that balance over TTM revenue
 starts the path where the balance sheet does and still takes no step.
 
-**Taxes** are `rate * max(EBIT, 0)` by default. A loss year creates a
-carryforward, not a refund, and with the carryforward untracked no cash benefit
-is booked in the loss year and none is taken later. For a company with large
-accumulated losses that understates value, which is what §6.2 is for.
+**Taxes** are `rate * max(EBIT, 0)`. A loss year creates a carryforward, not a
+refund, so no cash benefit is booked in it, and none is taken later. For a company
+with large accumulated losses that understates value.
 
 **Revenue growth fades on a straight line from `dcf.revenue_growth_start` to
 `dcf.revenue_growth_terminal`, and nothing about that line is measured.** It is a
@@ -1413,79 +1095,13 @@ typed schedule, and it moves the answer more than the discount rate, the margin
 path and the terminal multiple put together, which is why the sensitivity grids
 print beside every DCF and why the schedule is the first thing to argue with.
 
-### 6.2 Net operating losses
-
-Off by default, on with `dcf.nol.track`. On, the tax line becomes a cash tax
-rather than a statutory charge on positive EBIT.
-
-A projected loss adds to the carryforward balance and pays nothing. A profitable
-year shelters the lesser of the balance and `nol.annual_limitation_pct` of
-taxable income, and pays tax on the rest. NOPAT is struck on that cash tax, so
-the shield reaches free cash flow in the year it is used rather than being
-asserted in a footnote.
-
-Post-2017 federal losses carry forward indefinitely but offset only 80% of
-taxable income in any one year, and **that limitation is the part people
-forget**. A company sitting on a decade of accumulated losses still writes a cheque the
-moment it turns profitable, however large the balance. A model that shelters the
-whole of taxable income overstates free cash flow by a fifth of the tax bill for
-as long as the balance lasts. Datadog with a $3,000mm opening balance shelters
-$2,714mm across the explicit period, worth $651mm of cash tax not paid and $460mm
-discounted, and still pays cash tax in every one of the five years including the
-first.
-
-**The opening balance.** It comes from the assumptions file where the analyst
-supplies one, and otherwise from `OperatingLossCarryforwards` where the filer
-tags it undimensioned. An analyst reading the tax footnote knows more than the
-tag does, so the assumption wins where both exist. Where neither exists the
-engine raises rather than assuming zero, because the carryforward is commonly
-reported only by jurisdiction and a dimensioned fact does not reach
-`companyfacts` (§2.6).
-
-**The balance left at year N.** The perpetuity is taxed at the full rate,
-because a carryforward is finite: growing a sheltered year N for ever would
-capitalise a shield the balance cannot pay for. What survives the projection is
-valued on its own instead. From year N+1 it shelters the limitation's share of
-EBIT at the terminal margin, growing at g, no faster than any section 382 cap
-allows, until it is gone, and that tax, discounted on the projection's clock, is
-added once to each terminal method's enterprise value and to the sensitivity
-grids. Datadog leaves $286mm unused at year five in the example above, worth
-$40mm discounted, and `techval value` prints it above the enterprise values.
-
-**Section 382.** After an ownership change, the balance at the change can be used
-no faster than an annual cap: the equity value just before the change times the
-IRS long-term tax-exempt rate. `nol.section_382_limit` sets it, and null means no
-change. Any of the cap a year leaves unused carries forward to the next, and
-losses made after the change are not capped, so the balance is held in two pools
-and the older, capped one is used first. Together they still shelter no more than
-the 80% limitation allows. Datadog with a $50,000mm balance shelters $2,714mm
-across the explicit period uncapped, worth $460mm discounted. Capped at $300mm a
-year it shelters $1,500mm, worth $268mm. The first three years earn less than the
-cap and carry the rest forward, so year three shelters $508mm; from year four the
-cap binds, and year five pays $269mm of cash tax against $68mm uncapped. The
-balance left at year five is worth $438mm discounted rather than $1,966mm, because
-at $300mm a year it lasts a century and a half. The projection prints the capped
-balance and the unused cap as rows of their own, and the checks run the cap
-backwards against today's equity value: $300mm is 0.36% of Datadog's, far below
-the rates the IRS has published in recent years, which is how a mistyped cap
-shows itself. A cap with `nol.track` off is refused, since there would be no
-balance for it to ration. The merger roll-forward runs the same rule on a
-target's carryforward, where the deal itself is the ownership change and the
-price paid sets the cap (§8.2).
-
-**What the carryforward model does not do.** The parts of section 382 beyond the
-annual cap are not modelled, such as the built-in gains that raise it. State
-carryforwards, with their own expiry and apportionment rules, are not tracked. No
-valuation allowance is applied, so the balance used is the gross federal
-carryforward and not the deferred tax asset the filer believes it will realise.
-
-### 6.3 Discounting
+### 6.2 Discounting
 
 Mid-year convention by default: explicit-period flows are discounted at
 `(1 + w)^-(t - 0.5)`, on the reasoning that revenue arrives through the year
 rather than in a lump on 31 December.
 
-### 6.4 Terminal value, and the timing distinction
+### 6.3 Terminal value, and the timing distinction
 
 All three methods are computed and all three are shown, because agreement between
 them is information and disagreement is more. `dcf.terminal.method` picks which
@@ -1531,7 +1147,7 @@ TV_N = NOPAT_{N+1} * (1 - g / ROIC) / (w - g)
 `g / ROIC` is the reinvestment that growth of `g` requires at a return of `ROIC`,
 so `(1 - g / ROIC)` is the share of NOPAT that reaches investors. The Gordon path
 assumes capex and working capital in the terminal year and leaves the implied
-return on capital to be checked afterwards (§6.5). This inverts the two: the
+return on capital to be checked afterwards (§6.4). This inverts the two: the
 analyst states the return they will defend, and the reinvestment is derived from
 it, so the terminal value cannot embed a return nobody signed up for.
 
@@ -1564,17 +1180,16 @@ on the steady state, which is a difference of input and not of method.
 
 Read the other way round, those same Gordon assumptions imply a terminal return
 on capital of 100.5%, a perpetual return that assumes no competitor ever arrives.
-That is the check in §6.5 item 4 used as an input rather than as a warning.
+That is the check in §6.4 item 4 used as an input rather than as a warning.
 
-**The walk back to equity never subtracts operating leases**, whichever bridge
-convention is configured. The projected cash flows pay rent in every explicit
-year and in the terminal perpetuity, so the lease obligation is serviced inside
-the DCF; subtracting the liability as well would charge the same lease twice,
-the DCF-side twin of the EV/EBITDA pairing trap. Finance leases stay in the
-walk, because unlevered FCFF excludes their interest and principal and the
-claim is therefore still outstanding.
+**The walk back to equity never subtracts operating leases.** The projected cash
+flows pay rent in every explicit year and in the terminal perpetuity, so the lease
+obligation is serviced inside the DCF; subtracting the liability as well would
+charge the same lease twice, the DCF-side twin of the EV/EBITDA pairing trap.
+Finance leases stay in the walk, because unlevered FCFF excludes their interest
+and principal and the claim is therefore still outstanding.
 
-### 6.5 Cross-checks
+### 6.4 Cross-checks
 
 These are where a DCF is either coherent or is not, and the engine prints them
 rather than leaving them to be noticed.
@@ -1773,8 +1388,6 @@ pro forma NI = acquirer NI
              - after-tax interest on new debt
              - after-tax interest foregone on balance sheet cash used
              - after-tax financing fee amortisation
-             - after-tax intangible amortisation   (off by default)
-             + after-tax target interest no longer paid   (when refinanced)
              + after-tax target interest on converted notes   (when converted)
 
 pro forma shares = acquirer diluted shares + shares issued as consideration
@@ -1787,24 +1400,8 @@ one for a reason unrelated to whether the businesses fit. Financing fees go the
 other way: they are capitalised and amortised over the life of the facility, so
 their annual charge does belong in the walk.
 
-**The target's borrowings stay in place unless a change of control forces them
-out.** By default they are assumed at close on unchanged terms and their interest
-stays inside the target's net income. `merger.refinance_target_debt` repays them
-instead: the borrowings the EV bridge counts as debt, leases aside, are funded
-like the cash consideration, so the facility and its interest grow, and the
-target's after-tax interest on them is added back, pro rata from its filed
-interest expense. An expense filed with a minus sign, as Disney's is, is read by
-its size; a target that files only net interest is refused, since that figure is
-its coupon less what its cash earns. The checks price the move from the target's
-rate to the facility's, and leverage counts the repaid debt once, in the
-facility, rather than again in the target's net debt. The rule of thumb in §8.1
-prices the cash leg of the consideration only, so the repayment comes out of its
-funding mix first. `merger.refinancing_premium` adds a make-whole or call premium
-as a share of what is repaid: funded at close with the repayment, kept out of the
-run-rate walk with the deal fees because it is a loss on extinguishment booked
-once, and expensed rather than allocated, so goodwill does not move. Where the
-facility is cheaper than the debt it replaces, the check says how many years the
-saving takes to earn the premium back.
+**The target's borrowings stay in place.** They are assumed at close on unchanged
+terms, and their interest stays inside the target's net income.
 
 **Each side's convertible notes are priced on a strike read for that side.** A
 conversion price comes from one company's notes footnote, and
@@ -1825,17 +1422,14 @@ interest on notes that no longer exist.
 
 `merger.target_convertible_interest_rate` sets the amount: the notes' effective
 rate from their footnote, the coupon plus the issuance costs amortised through
-interest expense. It is capped at the interest expense the target filed, since
-the walk starts from filed earnings that never paid more. Unset, the amount is
-the notes' part of the filed interest expense, pro rata to the target's
-borrowings, as for borrowings repaid at close. That is all of it where the
-notes are the only borrowings, as Zscaler's are, and too much where they sit
-beside dearer debt, because a convertible's coupon is usually the lowest rate
-its issuer pays. With the rate set and borrowings repaid as well, the repaid
-borrowings carry their pro rata share of what the notes leave, so the two
-add-backs never pass what the target filed. A target that files no interest
-expense, or only net interest, has no part to take, and without the rate a note
-says none comes back.
+interest expense. It is capped at the interest expense the target filed, since the
+walk starts from filed earnings that never paid more. Unset, the amount is the
+notes' part of the filed interest expense, pro rata to the target's borrowings.
+That is all of it where the notes are the only borrowings, as Zscaler's are, and
+too much where they sit beside dearer debt, because a convertible's coupon is
+usually the lowest rate its issuer pays. A target that files no interest expense,
+or only net interest, has no part to take, and without the rate a note says none
+comes back.
 
 **Percentage accretion is withheld when the base will not support it.** The
 convention is to quote accretion as a percentage of standalone EPS, and that
@@ -1892,14 +1486,11 @@ earnings yield.
 
 ### 8.2 Purchase accounting
 
-Purchase accounting enters through two switches, and the two are not the same
-thing. `merger.include_intangible_amortization` adds a step-up amortisation charge to
-the year-one walk and does nothing else: no goodwill, no deferred tax, no balance
-sheet. It is off by default, on the reasoning that the charge is a non-cash
-artefact of the transaction and the street quotes cash EPS.
-`merger.purchase_accounting.enabled` is the full exercise, and is also off by
-default. Switched on it builds the opening balance sheet and rolls the combined
-company forward, adding a result rather than restating the year-one screen.
+Purchase accounting is off by default. The year-one walk carries no amortisation of
+the step-up, a non-cash artefact of the transaction, because the street quotes cash
+EPS. `merger.purchase_accounting.enabled` builds the opening balance sheet and rolls
+the combined company forward, adding a result rather than restating the year-one
+screen.
 
 A reviewer should start with the pieces most often got wrong, the goodwill plug, the
 amortisation split, the missing tax basis and what becomes of deferred revenue, and
@@ -1942,19 +1533,11 @@ amortisation overstates cash generation by the tax on it, and with it how fast
 the acquisition debt is repaid.
 
 **Deferred revenue comes over whole.** An acquirer used to remeasure it at fair
-value, the cost of delivering the service plus a normal margin rather than the amount
-billed, and the difference was revenue the target would have recognised and the
-combined company never did. For a subscription business carrying a year of billings
-in it that was a visible hole in year one, and the reason software deals looked worse
-in the first year than the run rate said they should. ASU 2021-08 ended it for
-fiscal years beginning after 15 December 2022. The acquirer now measures contract
-liabilities under ASC 606, as if it had signed the contracts itself, which as a rule
-leaves the target's balance where it was. Nothing is written down by default. For a
-deal from before then, `merger.purchase_accounting.deferred_revenue_haircut` is the
-share of the balance lost, and it is charged against year-one revenue. It is shown as
-a memo rather than inside the allocation, because a full fair value exercise would add
-it to identifiable net assets and take the same amount back out of goodwill, which
-nets to nothing for EPS.
+value, and the difference was revenue the target would have recognised and the
+combined company never did. ASU 2021-08 ended that for fiscal years beginning after
+15 December 2022: the acquirer now measures contract liabilities under ASC 606, as
+if it had signed the contracts itself, which as a rule leaves the target's balance
+where it was. Nothing is written down.
 
 The balance is the current and the non-current part, or the one total a filer gives
 in place of both, as Meta does with 1,160mm at 30 June 2026. A part comes first where
@@ -1973,62 +1556,23 @@ deal with a repayment before the money arrives.
 
 Free cash flow is struck on the tax actually paid, not on the book charge EPS
 carries. Taxable income adds back the step-up amortisation, which a stock deal
-never deducts, and a pro forma loss pays nothing and is carried forward to
-shelter later years up to `dcf.nol.annual_limitation_pct`, by the DCF's own rule
-(§6.2). EPS keeps the book charge, which books a benefit on the loss as GAAP does
-where the deferred tax asset is expected to be realised, and the checks say that
-none of it is cash. Datadog buying MongoDB on the fixtures books $671mm of that
-benefit a year against a $2,796mm pre-tax loss and pays no tax at all. Working
-capital is held at the share of revenue the two balance sheets carry together,
-with current debt and leases taken out, and its change comes out of the cash
-flow: minus 10.7% for that pair, so year two's growth releases about $144mm.
-Where either balance cannot be read, working capital does not move, and the
-note names the company.
-
-**The companies' own carryforwards.** `purchase_accounting.acquirer_carryforward`
-and `target_carryforward` seed the sweep's carryforward with the federal balances
-at close, which the tax footnotes carry as prose more often than as a usable tag
-(§6.2). The acquirer has no ownership change, so its balance shelters the combined
-company's taxable income uncapped, up to the annual limitation. The deal is the
-target's change, so its balance goes into the capped pool of the DCF's section 382
-rule (§6.2): used first, being the older loss, and no faster than the equity
-purchase price times `long_term_tax_exempt_rate`, with any cap a year leaves
-unused carried to the next. A target balance without the rate is refused, since
-it would come out uncapped. In the opening balance sheet the target's balance is
-an identifiable asset acquired, booked as a deferred tax asset at the rate on the
-whole balance, because section 382 slows its use without shrinking it, and
-goodwill falls by as much; under a zero cap it is never used and nothing is
-booked. On the hand-computed deal a $2,000mm target balance at a 3.4% rate
-releases $110.5mm a year against the $3,250mm price, and books a $480mm asset that
-comes out of goodwill. Year one's EPS does not move, since using a balance already
-on the books changes the tax paid and not the tax charged; later years' rises as
-the cash saved repays the facility sooner.
-
-**The cost to achieve.** Synergies are not free. `synergies.cost_to_achieve` is
-the one-time pre-tax cost of reaching them, severance, systems, facilities and
-retention, spread evenly over `cost_to_achieve_years` from year one. In the
-roll-forward it is an operating expense: it comes out of EBITDA and pre-tax
-income, is deducted for cash tax, and comes out of the sweep after the tax it
-saves. The year-one screen leaves it out, as it leaves out the deal fees, because
-the screen quotes run-rate EPS and a cost spent once would understate what the
-deal leaves behind; a note says so. The checks state it as a multiple of a year
-of run-rate synergies and the year the synergies credited have paid it back, or
-how much is still ahead of them at the horizon. Leverage is quoted on EBITDA
-before it, as a credit agreement adds back one-time integration cost. On
-the hand-computed deal, which is accretive from year one, a $1,000mm year-one
-cost turns year one dilutive and accretion returns in year two. A cost spread
-past the horizon is only partly charged, and the note gives the rest.
+never deducts, and a pro forma loss pays nothing and is carried forward to shelter
+later years, up to the 80% of a year's taxable income a federal loss may offset.
+EPS keeps the book charge, which books a benefit on the loss as GAAP does where
+the deferred tax asset is expected to be realised, and the checks say that none of
+it is cash. Datadog buying MongoDB on the fixtures books $671mm of that benefit a
+year against a $2,796mm pre-tax loss and pays no tax at all. Working capital is
+held at the share of revenue the two balance sheets carry together, with current
+debt and leases taken out, and its change comes out of the cash flow: minus 10.7%
+for that pair, so year two's growth releases about $144mm. Where either balance
+cannot be read, working capital does not move, and the note names the company.
 
 What either company's net income owes ahead of its common holders is held flat and
 taken out of EPS in every year, for the combined company and for the acquirer alone.
 It stays in the cash flow, which is struck before dividends of any kind.
 
-A deal that crosses from dilution to accretion has the move broken into its
-parts, per share after tax: the charges that ended, the synergies that reached
-their run rate, the interest the sweep saved, and what growth is worth to the
-combined company beyond what it is worth to the acquirer alone. A deal still
-dilutive at the horizon is quoted with and without the intangible amortisation,
-and a crossover any later is left as an assumption.
+A deal still dilutive at the horizon is quoted with and without the intangible
+amortisation, and a crossover any later is left as an assumption.
 
 Book equity acquired is the common equity on the target's balance sheet less the
 goodwill in it. That goodwill is what was left over in deals of the target's own,
@@ -2047,17 +1591,12 @@ and kept out of the pro forma rather than carried as negative goodwill.
 
 No revenue build and no margin path: the top line compounds at one rate and every
 margin is held at its trailing twelve month level, which is generous to an
-acquirer buying a faster-growing, lower-margin target. The companies' opening
-carryforwards come from the assumptions file rather than the filings, and nothing
-tests the deferred tax asset on the target's for a valuation allowance, nor the
-benefit EPS books on a pro forma loss; the sweep counts none of that benefit. The
-parts of section 382 beyond the annual cap, such as the built-in gains that raise
-it, are not modelled here either. The cost to achieve the synergies is one
-number spread evenly, not a schedule of severance, systems and retention, and
-nothing ties its size to the synergies it buys. Refinancing the target's
-borrowings is all or nothing, at one premium: a covenant that forces out one
-tranche and not another, or a make-whole that differs by note, is not read from
-the filings. No share buyback. No second bid.
+acquirer buying a faster-growing, lower-margin target. Neither company's own loss
+carryforward at close is read or valued, and nothing tests the benefit EPS books
+on a pro forma loss for a valuation allowance; the sweep counts none of it. The
+one-time cost of reaching the synergies is left out. A covenant that forces the
+target's borrowings out at close is not read from the filings. No share buyback.
+No second bid.
 
 Left at its default the module stops before all of this, and the year-one screen
 is exactly what it says it is: two sets of trailing twelve month figures, telling
@@ -2225,10 +1764,6 @@ not actually close the footnote reconciliation is accepted as given. Nothing
 checks that the segment period matches the consolidated period. There is no tax
 leakage on a break-up, which is often what kills the pitch. And segment values
 are struck after rent, because no segment carries an allocated lease liability.
-Under the lease-inclusive bridge convention (§4.1) the parts are therefore set
-against the enterprise value before leases and walked to equity without the
-lease liability, as the DCF is, rather than charging the rent twice, and a note
-says so.
 
 ## 11. What the peer encoder is allowed to learn from
 
@@ -2447,10 +1982,9 @@ the headline moves across training seeds.
 ### 11.2 The feature panel, and the three ways point in time is enforced
 
 Fifty features per company per date, all of them ratios, growth rates or explicit
-log-scale size terms, grouped so that an ablation can report by block: scale,
-growth, margin, efficiency, capital, returns, market and quality. **A model given
-raw revenue learns that large companies are large**, which is why nothing enters
-in levels except a log.
+log-scale size terms, grouped by block: scale, growth, margin, efficiency,
+capital, returns, market and quality. **A model given raw revenue learns that
+large companies are large**, which is why nothing enters in levels except a log.
 
 The column list is a contract between the arithmetic and the declaration: what
 was computed is compared against it, and the builder raises rather than
@@ -2825,56 +2359,24 @@ three training pairs away and changed the labels of four scored proxies, and the
 published headline went from 0.5409 to 0.5245 with it. Read the headline as about
 0.53, and the lift over the prior, 0.30 to 0.32 on every seed, as the result.
 
-The ablation asks which tower carries the signal, refitting the encoder with
-each tower removed in turn over 12,618 pair observations and scoring the rank
-correlation of pair similarity against a 0/1 relevance:
-
-| Configuration | Score | Damage | Fold sd |
-|---|---:|---:|---:|
-| Both towers | 0.4201 | 0.0000 | 0.0819 |
-| Without text, fundamentals only | 0.3493 | **+0.0709** | 0.0660 |
-| Without fundamentals, text only | 0.3909 | **+0.0293** | 0.0830 |
-
-Removing the text tower costs 0.0709 against a fold standard deviation of
-0.0660, so **the text tower clears its own noise bar, by 0.0049**. Removing the
-fundamentals tower costs 0.0293 against 0.0830, inside
-the noise, so **the fundamentals tower is not shown to help**: its point
-estimate is positive and nothing more can be claimed for it. The bar itself is
-the weaker of the two available: each damage is set against the fold standard
-deviation of the ablated configuration's own score, which includes the
-fold-to-fold variation the full model shares, and the damage taken fold by fold
-on paired scores would be the stronger test. `evaluation.ablation` does not
-return per-fold scores, so that test is not run here. The fold cut
-matters enough to state: this table cuts folds on disclosed pairs, the
-ablation's default. On the headline evaluation's own folds the damages come
-out 0.0623 and 0.0391 instead, and there the text tower falls short of its fold
-standard deviation, 0.0645, by 0.0022. Removing text costs more than removing
-fundamentals on both cuts, so the text tower carries more of the ranking either
-way; whether it clears its own noise bar depends on the cut, and that is the
-honest size of the claim.
-
-A compensation peer group is chosen for what a company does and for the
-executive labour market it competes in, not for its financial profile, and that
-is one reason the fundamentals tower underperforms. The other is the panel
-itself, which is built with **no market feed at all**, so 14 of the 50 features
-are missing everywhere. Twelve of the fourteen are market-named: market
-capitalisation and enterprise value, the net debt and cash ratios struck
-against market values, four momentum features, beta, realised volatility and
-the 52-week range position. The other two go missing by construction rather
-than by name: `capital_debt_to_capital`, whose denominator is total debt plus
-market capitalisation, and `capital_net_debt_to_ebitda`, whose net debt comes
-off the EV bridge and the bridge is only built once a price exists. The committed panel
-was recorded without a market source at all. The rationale it was recorded
-under, that the keyless quote endpoint only reaches back three years, turned
-out to be wrong when it was finally measured: the endpoint serves ten years for
-every symbol tested, so the 2021 panel dates could have carried prices.
-As committed, they do not. **This is the largest single limitation in the
-model** and it is very likely part of why the fundamentals tower is not shown
-to help; re-recording the panel with the feed and re-running the ablation is
-the obvious next experiment, and until someone does, the tower is being judged
-on a degraded input. The size gate and the size-and-growth
-baseline fall back to log total assets, which is a different quantity, and the
-code says so.
+A compensation peer group is chosen for what a company does and for the executive
+labour market it competes in, not for its financial profile. And the panel is
+built with **no market feed at all**, so 14 of the 50 features are missing
+everywhere. Twelve of the fourteen are market-named: market capitalisation and
+enterprise value, the net debt and cash ratios struck against market values, four
+momentum features, beta, realised volatility and the 52-week range position. The
+other two go missing by construction rather than by name:
+`capital_debt_to_capital`, whose denominator is total debt plus market
+capitalisation, and `capital_net_debt_to_ebitda`, whose net debt comes off the EV
+bridge and the bridge is only built once a price exists. The committed panel was
+recorded without a market source at all. The rationale it was recorded under, that
+the keyless quote endpoint only reaches back three years, turned out to be wrong
+when it was finally measured: the endpoint serves ten years for every symbol
+tested, so the 2021 panel dates could have carried prices. As committed, they do
+not. **This is the largest single limitation in the model**: the fundamentals
+tower works from a degraded input, and re-recording the panel with the feed is the
+obvious next experiment. The size gate and the size-and-growth baseline fall back
+to log total assets, which is a different quantity, and the code says so.
 
 A few calls could have gone the other way, and the losing side of each is
 stated.
@@ -2898,23 +2400,17 @@ pair per disclosed group and uses any company as a positive at most once. That i
 also a thumb on the scale against the popularity solution, and it is declared in
 the sampler rather than discovered later.
 
-**What could not be made to work.** The size gate turned out to be worth almost
-nothing: gating the candidate list on minimum market capitalisation and maximum
-size ratio moves NDCG@10 from 0.5245 to 0.5377, a lift of 0.013 where a large free
-lift was expected, since a compensation committee selects inside a size band to
-begin with. The evaluation therefore runs ungated and the neighbour lookup applies
-the gate, with the gap on the record rather than assumed away. Two of the
-most-named peers cannot be represented at all, because Intel (61 namings) and
-Alphabet (26) answer Item 1 by cross reference to page numbers rather than inline,
-so there is no Item 1 to extract; the splitter flags it and declines rather than
-returning the wrong span. HubSpot (54) is also absent from the text corpus at
-every panel date, no Item 1 ever reaching it, even though its feature rows are
-clean; MongoDB (47) is lost the other way round, to a tag-resolution failure
-that leaves it no feature row at any panel date. The universe had to be widened
-by hand from the seed to reach 94% of namings, and after encodability the
-measured coverage is **86.0%**, which caps recall at any k for every ranker at
-once. And the saved model is 74MB, almost entirely the SVD basis over a
-50,000-term vocabulary.
+**What could not be made to work.** Two of the most-named peers cannot be
+represented at all, because Intel (61 namings) and Alphabet (26) answer Item 1 by
+cross reference to page numbers rather than inline, so there is no Item 1 to
+extract; the splitter flags it and declines rather than returning the wrong span.
+HubSpot (54) is also absent from the text corpus at every panel date, no Item 1
+ever reaching it, even though its feature rows are clean; MongoDB (47) is lost the
+other way round, to a tag-resolution failure that leaves it no feature row at any
+panel date. The universe had to be widened by hand from the seed to reach 94% of
+namings, and after encodability the measured coverage is **86.0%**, which caps
+recall at any k for every ranker at once. And the saved model is 74MB, almost
+entirely the SVD basis over a 50,000-term vocabulary.
 
 
 ## 14. Valuing an uploaded company

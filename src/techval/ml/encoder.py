@@ -92,12 +92,8 @@ refusal to fit a corpus containing a late document.
 are dated and safe. The universe is not: a candidate list built from companies
 listed today silently drops every company acquired mid-sample, and being
 acquired is correlated with being a good peer, because a company gets bought
-for looking like the companies around it. ``survivorship_report`` counts the
-named peers that never enter the universe and, given the merger agreements
-behind them as ``deal_events``, separates the ones that left through an
-acquisition from the ones that were never in scope. ``python -m techval.ml.peer_labels`` writes that census beside
-the artifacts as ``peer_survivorship.csv``. The measured cost is in the pull
-request and it is larger than it looks, because it lands entirely in recall.
+for looking like the companies around it. The cost lands entirely in recall, and
+the evaluation says what share of the named peers the universe holds.
 
 ---
 
@@ -143,7 +139,6 @@ from ..errors import ConfigError, MissingDataError, NotMeaningfulError
 from ..prose import counted
 from .evaluation import (
     Fold,
-    ablation,
     evaluate_ranking,
     walk_forward_folds,
 )
@@ -174,12 +169,9 @@ __all__ = [
     "build_dataset",
     "fit_peer_encoder",
     "evaluate_peer_encoder",
-    "ablate_towers",
-    "ablation_folds",
     "popularity_ranking",
     "popularity_collapse",
     "paired_lift",
-    "survivorship_report",
     "load_peer_encoder",
 ]
 
@@ -202,10 +194,9 @@ MIN_TRAIN_PAIRS = 200
 # almost nothing to discriminate against, and the loss carries little gradient.
 MIN_BATCH = 8
 
-# The architecture and training settings fit_peer_encoder, evaluate_peer_encoder
-# and ablate_towers all default to. Written once, so the model a walk-forward
-# evaluation scores and the model an ablation takes apart are the model
-# fit_peer_encoder fits, unless a caller sets one of them on purpose.
+# The architecture and training settings fit_peer_encoder and evaluate_peer_encoder
+# both default to. Written once, so the model a walk-forward evaluation scores is the
+# model fit_peer_encoder fits, unless a caller sets one of them on purpose.
 DIM = 64
 HIDDEN: tuple[int, ...] = (128,)
 TEXT_DIM = 128
@@ -404,11 +395,7 @@ def build_dataset(
             f"Disclosed groups named {counted(outside, 'peer')} outside the "
             "candidate universe, a company counted once for each group that named "
             "it. They stay in the relevance set, so the loss lands in recall where "
-            "it belongs. The census of the companies themselves, one row each, is "
-            "peer_survivorship.csv, written beside the artifacts by "
-            "`python -m techval.ml.peer_labels`; which of them left through an "
-            "acquisition needs deal_events over the same names, which is a live "
-            "run."
+            "it belongs."
         )
 
     return PeerDataset(
@@ -1313,8 +1300,7 @@ def fit_peer_encoder(
     started memorising them.
 
     ``text_weight`` defaults to ``assumptions.ml.peers.text_weight``. Zero fits
-    the fundamentals tower alone and one fits the text tower alone, which is
-    what ``ablate_towers`` uses to say which tower carries the signal.
+    the fundamentals tower alone and one fits the text tower alone.
 
     ``evaluation`` takes either the headline ``EvalResult`` or the whole
     ``PeerEvaluation``. Hand it the whole thing: the warm and cold halves are
@@ -1416,9 +1402,7 @@ def fit_peer_encoder(
             "training-window mean of zero. The missing-share indicators travel "
             "beside them but an imputed average is not a measurement.",
             "The candidate universe is the seed universe, so a company acquired "
-            "mid-sample is absent from it. peer_survivorship.csv, written by "
-            "`python -m techval.ml.peer_labels` beside the artifacts this was "
-            "fitted on, is the size of that hole; it lands entirely in recall.",
+            "mid-sample is absent from it. The loss lands entirely in recall.",
             f"{len(trained_filers):,} of the {len(present_tickers):,} companies in "
             f"the fitted universe were a query in the training window, which "
             f"closed {cut}. The rest are cold starts, and the model is "
@@ -1776,47 +1760,6 @@ def _skipped_note(fold: Fold, n_folds: int, n_train: int, n_queries: int) -> str
     )
 
 
-def _gate_note(
-    relevance: dict[tuple[str, int], dict[str, float]],
-    gated: dict[tuple[str, int], list[str]],
-    k: int,
-    headline: EvalResult,
-) -> str:
-    """What the product's size gate does to the encoder's score.
-
-    NDCG is defined only where a ranked candidate is relevant, so the gated mean is
-    taken over the queries the gate left a disclosed peer to rank, and the note says
-    how many those are when it is not all of them.
-    """
-    opening = (
-        "With the size gate from assumptions.ml.peers applied to the encoder's "
-        "candidate list, "
-    )
-    kept = sum(
-        1
-        for key, ranking in gated.items()
-        if any(relevance[key].get(t, 0.0) > 0 for t in ranking)
-    )
-    if not kept:
-        return (
-            f"{opening}no query kept a disclosed peer inside the gate, so "
-            f"there is no gated NDCG@{k} to set against the {headline.score:.4f} "
-            "ungated. The gate is in the product and not in the measurement."
-        )
-    return (
-        f"{opening}NDCG@{k} is {_mean_ndcg(relevance, gated, k):.4f} against "
-        f"{headline.score:.4f} ungated"
-        + (
-            ""
-            if kept >= headline.n_observations
-            else f", over the {kept:,} of {headline.n_observations:,} queries "
-            "that kept a disclosed peer inside the gate"
-        )
-        + ". The gate is in the product and not in the measurement, and this "
-        "is the size of the difference."
-    )
-
-
 def evaluate_peer_encoder(
     dataset: PeerDataset,
     assumptions: Assumptions,
@@ -1854,9 +1797,7 @@ def evaluate_peer_encoder(
     and market capitalisation band to begin with, so gating the candidate list
     on size hands every method a large part of the answer and measures the band
     rather than the ranker. ``PeerEncoder.neighbours`` applies the gate because
-    a comp set on a banker's screen should have it; the measurement does not,
-    and the gated score is reported separately in the notes so the size of that
-    free lift is on the record.
+    a comp set on a banker's screen should have it; the measurement does not.
 
     Raises ``NotMeaningfulError`` below the floors ``evaluation.py`` sets, which
     is the right behaviour: a mean NDCG over four targets is an anecdote.
@@ -1883,10 +1824,6 @@ def evaluate_peer_encoder(
 
     relevance: dict[tuple[str, int], dict[str, float]] = {}
     rankings: dict[str, dict[tuple[str, int], list[str]]] = {m: {} for m in METHOD_NAMES}
-    gated: dict[tuple[str, int], list[str]] = {}
-    floor = float(assumptions.ml.peers.min_market_cap)
-    ratio = float(assumptions.ml.peers.max_size_ratio)
-    sizes_by_date = {d: _log_sizes(dataset.panel, d) for d in dataset.panel_dates}
     warm_keys: set[tuple[str, int]] = set()
     notes: list[str] = []
 
@@ -1966,11 +1903,6 @@ def evaluate_peer_encoder(
             )
             for method, ranking in ranked.items():
                 rankings[method][key] = ranking
-            gated[key] = [
-                t
-                for t in ranked["encoder"]
-                if _within_band(sizes_by_date[as_of], target, t, floor=floor, ratio=ratio)
-            ]
 
     if not relevance:
         raise NotMeaningfulError(
@@ -2024,7 +1956,6 @@ def evaluate_peer_encoder(
         "k is capped by that share, and the shortfall is a property of the "
         "universe rather than of any ranker."
     )
-    notes.append(_gate_note(relevance, gated, k, headline))
     notes.append(
         "The correlation between the encoder's orderings and the popularity order "
         f"is {collapse:.3f}. At 1.0 the model returns the same list for every query "
@@ -2086,22 +2017,6 @@ def _within_band(
     if ratio > 0.0 and abs(here - there) > np.log(ratio):
         return False
     return True
-
-
-def _mean_ndcg(
-    relevance: Mapping[Any, Mapping[str, float]],
-    rankings: Mapping[Any, Sequence[str]],
-    k: int,
-) -> float:
-    from .evaluation import ndcg_at_k
-
-    values = []
-    for key, ranking in rankings.items():
-        grades = relevance.get(key, {})
-        if not ranking or not any(grades.get(t, 0.0) > 0 for t in ranking):
-            continue
-        values.append(ndcg_at_k(grades, list(ranking), k))
-    return float(np.mean(values)) if values else float("nan")
 
 
 def paired_lift(
@@ -2242,347 +2157,3 @@ def _subset_result(
         )
     except NotMeaningfulError:
         return None
-
-
-# --------------------------------------------------------------------------- #
-# Ablation: which tower carries the signal
-# --------------------------------------------------------------------------- #
-
-
-def ablation_folds(
-    dataset: PeerDataset,
-    assumptions: Assumptions,
-    *,
-    n_folds: int | None = None,
-    embargo_days: int = EMBARGO_DAYS,
-) -> list[Fold]:
-    """The walk-forward cut ``ablate_towers`` uses when it is not given one.
-
-    The floor that matters is disclosed pairs, and the rows of the ablation's
-    own frame are not disclosed pairs: five sampled negatives ride along with
-    every one of them, so thirty rows, the generic floor in ``evaluation.py``,
-    is five real relationships. Cutting on those rows gave fold 0 a training
-    window of 46 rows holding 9 disclosed pairs on the committed proxies.
-    ``_train_encoder`` refused it, correctly, as too narrow for in-batch
-    negatives, and because ``ablation`` refits inside every fold a refusal in
-    one fold ends the whole ablation rather than costing that fold. It
-    reproduced at two, three and five folds, and it was not bad luck: proxies
-    arrive in a season, so the earliest stretch of any timeline built from them
-    is one filer's table.
-
-    Cutting on the positive pairs with ``MIN_TRAIN_PAIRS`` makes the request
-    mean what the model needs it to mean, which is that the first test block
-    begins once two hundred disclosed pairs sit behind it. The block boundaries
-    themselves do not move: ``walk_forward_folds`` splits the distinct dates
-    rather than the observations, and the two vectors carry the same set of
-    dates.
-    """
-    return walk_forward_folds(
-        [e.filed for e in dataset.examples],
-        int(assumptions.ml.walk_forward_folds if n_folds is None else n_folds),
-        min_train=MIN_TRAIN_PAIRS,
-        embargo_days=embargo_days,
-    )
-
-
-def ablate_towers(
-    dataset: PeerDataset,
-    assumptions: Assumptions,
-    *,
-    folds: Sequence[Fold] | None = None,
-    n_folds: int | None = None,
-    embargo_days: int = EMBARGO_DAYS,
-    negatives_per_pair: int = 5,
-    dim: int = DIM,
-    hidden: Sequence[int] = HIDDEN,
-    text_dim: int = TEXT_DIM,
-    dropout: float = DROPOUT,
-    temperature: float = TEMPERATURE,
-    batch_size: int = BATCH_SIZE,
-    epochs: int = EPOCHS,
-    patience: int = PATIENCE,
-    learning_rate: float = LEARNING_RATE,
-    weight_decay: float = WEIGHT_DECAY,
-    min_df: int = MIN_DF,
-    max_df: float = MAX_DF,
-) -> pd.DataFrame:
-    """Refit with each tower removed in turn and report what its absence costs.
-
-    Two feature groups, so ``evaluation.ablation`` produces exactly the three
-    configurations the question needs: the full model, the model without the
-    text group, which is fundamentals alone, and the model without the
-    fundamentals group, which is text alone. ``damage`` is signed so positive
-    means the tower was doing work, and a tower whose damage is smaller than the
-    fold standard deviation beside it has not been shown to help.
-
-    **The observation is a pair, and the score is a rank correlation.**
-    ``ablation`` is written for a per-row regression and a peer encoder is not
-    one, so the adaptation is stated here rather than left to be discovered. A
-    row is a (target, candidate, date) pair, the outcome is 1 for a candidate
-    the target's proxy named and 0 for one it did not, and the prediction is the
-    cosine the model gives that pair. Spearman between the two is a rank measure
-    of exactly the thing the ranking metrics measure, one monotone transform
-    away from the area under the ROC curve, and unlike NDCG it is defined per
-    row, which is what the ablation machinery needs.
-
-    **What the columns are, precisely.** The frame's index carries the pair and
-    its date and its columns carry the raw point-in-time feature values of both
-    legs, so it is a real design matrix a reader can inspect. The encoder does
-    not read its inputs from it. It refits the standardisation, the TF-IDF
-    vocabulary and the SVD basis inside the fold through ``_fit_space``, because
-    a projected text vector cannot be put in a column without having fitted the
-    projection on the whole sample first, which is exactly the leak trap three
-    is about. What the ablation therefore varies is which towers exist, which is
-    the question being asked, and the two ``doc`` columns are the pointer the
-    text group is named by.
-
-    ``negatives_per_pair`` non-peers are drawn per disclosed pair from the same
-    date's universe, seeded from ``assumptions.ml.random_seed``. Five rather
-    than the whole universe because a rank correlation over a 1-in-100 positive
-    rate is dominated by the ordering among the negatives, which is not the
-    question.
-
-    **The folds are cut on disclosed pairs.** Passing ``folds`` uses them as
-    given, which is how a caller runs the ablation on the same cut the headline
-    evaluation used. Left to itself it takes ``ablation_folds``, whose docstring
-    carries why the generic floor was the wrong one and what it cost.
-    """
-    seed = int(assumptions.ml.random_seed)
-    rng = np.random.default_rng(seed)
-    weight = float(assumptions.ml.peers.text_weight)
-
-    peers_by_key: dict[tuple[str, int], set[str]] = {}
-    for e in dataset.examples:
-        peers_by_key.setdefault(e.group_key, set()).add(e.b)
-
-    by_date_universe: dict[date, list[str]] = {}
-    ok_keys = {(r.ticker, r.as_of) for r in dataset.panel.rows if r.ok}
-    for d in dataset.panel_dates:
-        available = set(dataset.corpora[d].tickers)
-        by_date_universe[d] = [
-            t for t in dataset.universe if t in available and (t, d) in ok_keys
-        ]
-
-    index_rows: list[tuple[str, str, date, int]] = []
-    outcomes: list[float] = []
-    dates: list[date] = []
-    for e in dataset.examples:
-        index_rows.append((e.a, e.b, e.as_of, e.fiscal_year))
-        outcomes.append(1.0)
-        dates.append(e.filed)
-        pool = [
-            t
-            for t in by_date_universe[e.as_of]
-            if t != e.a and t not in peers_by_key[e.group_key]
-        ]
-        if not pool:
-            continue
-        draw = rng.choice(len(pool), size=min(negatives_per_pair, len(pool)), replace=False)
-        for j in draw:
-            index_rows.append((e.a, pool[int(j)], e.as_of, e.fiscal_year))
-            outcomes.append(0.0)
-            dates.append(e.filed)
-
-    frame = _pair_frame(dataset, index_rows)
-    if folds is None:
-        folds = ablation_folds(
-            dataset, assumptions, n_folds=n_folds, embargo_days=embargo_days
-        )
-
-    settings = dict(
-        dim=dim,
-        hidden=hidden,
-        text_dim=text_dim,
-        dropout=dropout,
-        temperature=temperature,
-        batch_size=batch_size,
-        epochs=epochs,
-        patience=patience,
-        learning_rate=learning_rate,
-        weight_decay=weight_decay,
-        min_df=min_df,
-        max_df=max_df,
-    )
-
-    def fit_predict(
-        X_train: pd.DataFrame, y_train: np.ndarray, X_test: pd.DataFrame
-    ) -> np.ndarray:
-        columns = set(X_train.columns)
-        use_text = "a_doc" in columns
-        use_fund = any(c.startswith("a_feat_") for c in columns)
-        if use_fund and use_text:
-            this_weight = weight
-        elif use_fund:
-            this_weight = 0.0
-        else:
-            this_weight = 1.0
-
-        train_through = max(d for _a, _b, d, _y in X_train.index)
-        space = _fit_space(
-            dataset,
-            train_through,
-            assumptions,
-            text_dim=settings["text_dim"],
-            min_df=settings["min_df"],
-            max_df=settings["max_df"],
-        )
-        positives = [
-            PeerExample(a=a, b=b, fiscal_year=fy, filed=train_through, as_of=d, group_key=(a, fy))
-            for (a, b, d, fy), y in zip(X_train.index, y_train)
-            if y > 0 and space.has(a, d) and space.has(b, d)
-        ]
-        encoder, X, _history, _pairs = _train_encoder(
-            space,
-            positives,
-            text_weight=this_weight,
-            dim=settings["dim"],
-            hidden=settings["hidden"],
-            dropout=settings["dropout"],
-            temperature=settings["temperature"],
-            batch_size=settings["batch_size"],
-            epochs=settings["epochs"],
-            patience=settings["patience"],
-            learning_rate=settings["learning_rate"],
-            weight_decay=settings["weight_decay"],
-            validation_share=0.15,
-            seed=seed,
-            rng=np.random.default_rng(seed),
-        )
-        out = np.zeros(len(X_test), dtype=float)
-        wanted = [
-            (a, b, d)
-            for (a, b, d, _fy) in X_test.index
-        ]
-        encodable = [
-            i
-            for i, (a, b, d) in enumerate(wanted)
-            if space.has(a, d) and space.has(b, d)
-        ]
-        if encodable:
-            left = encoder.forward(
-                space.rows_of(X, [(wanted[i][0], wanted[i][2]) for i in encodable])
-            )
-            right = encoder.forward(
-                space.rows_of(X, [(wanted[i][1], wanted[i][2]) for i in encodable])
-            )
-            out[encodable] = np.sum(left * right, axis=1)
-        return out
-
-    groups = {
-        "fundamentals": [c for c in frame.columns if "_feat_" in c],
-        "text": ["a_doc", "b_doc"],
-    }
-    return ablation(
-        fit_predict,
-        groups,
-        frame,
-        np.asarray(outcomes, dtype=float),
-        dates,
-        folds=folds,
-        metric="spearman",
-    )
-
-
-def _pair_frame(
-    dataset: PeerDataset, index_rows: Sequence[tuple[str, str, date, int]]
-) -> pd.DataFrame:
-    """A real design matrix over pairs: both legs' raw features and their documents.
-
-    The values are the point-in-time feature row of each leg as the panel built
-    it, before standardisation, so a reader can read a row of this frame and see
-    the two companies being compared. The ``doc`` columns hold each leg's
-    position in its own date's corpus, which is what the text group is named by;
-    see ``ablate_towers`` for why the projected text vector cannot be a column.
-    """
-    value_by_key = {
-        (r.ticker, r.as_of): r for r in dataset.panel.rows if r.ok
-    }
-    doc_index = {
-        (t, d): i
-        for d in dataset.panel_dates
-        for i, t in enumerate(dataset.corpora[d].tickers)
-    }
-    names = list(MATRIX_COLUMNS)
-    records: list[dict[str, float]] = []
-    for a, b, d, _fy in index_rows:
-        record: dict[str, float] = {}
-        for side, ticker in (("a", a), ("b", b)):
-            row = value_by_key.get((ticker, d))
-            for name in names:
-                value = None if row is None else row.values.get(name)
-                record[f"{side}_feat_{name}"] = (
-                    np.nan if value is None else float(value)
-                )
-            record[f"{side}_doc"] = float(doc_index.get((ticker, d), -1))
-        records.append(record)
-    index = pd.MultiIndex.from_tuples(
-        [tuple(r) for r in index_rows], names=["a", "b", "as_of", "fiscal_year"]
-    )
-    return pd.DataFrame.from_records(records, index=index)
-
-
-# --------------------------------------------------------------------------- #
-# Survivorship
-# --------------------------------------------------------------------------- #
-
-
-def survivorship_report(
-    groups: Sequence[PeerGroup],
-    universe: Sequence[str],
-    deal_events: Sequence[tuple[str, date, bool]] = (),
-) -> pd.DataFrame:
-    """Which named peers never entered the universe, and which of them were acquired.
-
-    The labels are dated and safe. The universe is where survivorship lives: a
-    candidate list assembled from companies listed today has already lost every
-    company that was acquired during the sample, and the loss is not random.
-    A company gets bought partly for resembling the companies around it, so the
-    names that vanish are disproportionately the good peers, and their absence
-    shows up as a recall shortfall that looks like a weakness of the ranker.
-
-    One row per named peer that is absent from the universe, with the count of
-    groups that named it, the last year it was named, and the announcement date
-    of a merger agreement where ``deal_events`` carries one.
-
-    ``peer_labels.build_peer_artifacts`` calls this with no deal events and
-    writes the result as ``peer_survivorship.csv``, which is the absence census
-    and is already the number that bounds recall. Filling the merger columns
-    means passing each absent name's merger announcement as ``deal_events``, and
-    that is a live run over companies that have been acquired: precisely the lookup
-    that used to be impossible, because a delisted ticker is not in the SEC's
-    current ticker file. ``techval.former_tickers`` is what makes it possible
-    now, and where a name is outside that table its CIK can be passed instead.
-    """
-    pool = {str(t).upper() for t in universe}
-    deal_by_ticker = {t: (when, done) for t, when, done in deal_events}
-
-    counts: dict[str, int] = {}
-    last_year: dict[str, int] = {}
-    for g in groups:
-        if not g.usable or g.fiscal_year is None:
-            continue
-        for peer in set(g.peers):
-            counts[peer] = counts.get(peer, 0) + 1
-            last_year[peer] = max(last_year.get(peer, 0), g.fiscal_year)
-
-    records = []
-    for peer, count in counts.items():
-        deal = deal_by_ticker.get(peer)
-        records.append(
-            {
-                "peer": peer,
-                "times_named": count,
-                "last_named_fiscal_year": last_year[peer],
-                "in_universe": peer in pool,
-                "merger_announced": None if deal is None else deal[0],
-                "merger_completed": None if deal is None else deal[1],
-            }
-        )
-    frame = pd.DataFrame.from_records(records)
-    if frame.empty:
-        return frame
-    return frame.sort_values(
-        ["in_universe", "times_named", "peer"],
-        ascending=[True, False, True],
-        ignore_index=True,
-    )

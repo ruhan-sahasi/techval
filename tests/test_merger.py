@@ -9,7 +9,6 @@ from datetime import date
 import pandas as pd
 import pytest
 
-from techval.config import Assumptions, PurchaseAccountingAssumptions
 from techval.edgar import Provenance
 from techval.errors import ConfigError, MissingDataError, NotMeaningfulError
 from techval.ev_bridge import build_ev_bridge
@@ -310,9 +309,6 @@ def test_every_merger_note_reads_as_a_sentence(hand_case):
     _, a, acq, tgt = hand_case
     runs = [_rerun(replace(acq, net_income=20.0), tgt, a)]
     a.merger.synergies.phase_in_year_one = 0.5
-    a.merger.synergies.cost_to_achieve = 300.0
-    a.merger.include_intangible_amortization = True
-    a.merger.intangible_step_up = 400.0
     runs.append(_rerun(acq, tgt, a))
     runs.append(_rerun(replace(acq, ebit=-400.0, net_income=-300.0), tgt, a))
     a.convertibles.conversion_price = 20.0
@@ -572,7 +568,6 @@ def pa_case(hand_case):
     pa.enabled = True
     pa.intangible_pct_of_excess = 0.40
     pa.intangible_life_years = 7
-    pa.deferred_revenue_haircut = 0.40
     pa.projection_years = 3
     pa.debt_repayment_pct_of_fcf = 0.50
     result = _rerun(acq, tgt, a)
@@ -673,7 +668,7 @@ def test_amortisation_stops_when_the_asset_is_written_off(pa_case):
 def test_year_one_is_the_headline_less_the_after_tax_amortisation(pa_case):
     """The pro forma and the screen differ by exactly the purchase accounting.
 
-    With no deferred revenue to haircut, the only thing the opening balance sheet
+    The only thing the opening balance sheet
     adds to year one is the amortisation, and it is a book charge carrying a full
     deferred tax benefit as the liability unwinds. So it costs ``amortisation x
     (1 - t)`` of net income and nothing more.
@@ -744,79 +739,18 @@ def test_free_cash_flow_adds_back_only_the_after_tax_amortisation(pa_case):
     assert first.cash_flow < full_addback
 
 
-def test_deferred_revenue_haircut_destroys_year_one_revenue(pa_case):
-    """Written down to fair value, and the difference is never recognised.
+def test_deferred_revenue_comes_over_whole(pa_case):
+    """ASU 2021-08 has an acquirer carry the target's balance over under ASC 606."""
+    r, a, acq, tgt = pa_case
+    assert not [n for n in r.purchase_accounting.notes if "deferred revenue" in n]
 
-    500mm of acquired deferred revenue at a 40% haircut removes 200mm from the
-    first year and its margin with it. Year two is clean: the balance is written
-    down once, at close.
-    """
-    _, a, acq, tgt = pa_case
-    working = {"current_assets": 1_000.0, "current_liabilities": 900.0}
-    acq = replace(acq, current_financing=0.0, **working)
-    billed = replace(tgt, deferred_revenue=500.0, current_financing=0.0, **working)
-
-    a.merger.purchase_accounting.deferred_revenue_haircut = 0.0
-    clean = _rerun(acq, billed, a).purchase_accounting
-    a.merger.purchase_accounting.deferred_revenue_haircut = 0.40
-    cut = _rerun(acq, billed, a).purchase_accounting
-
-    assert cut.opening.deferred_revenue_haircut == pytest.approx(200.0)
-    assert cut.years[0].revenue == pytest.approx(clean.years[0].revenue - 200.0)
-    assert cut.years[1].revenue == pytest.approx(clean.years[1].revenue)
-
-    margin = 1940.0 / 9500.0
-    assert cut.years[0].ebitda == pytest.approx(
-        clean.years[0].ebitda - 200.0 * margin
-    )
-    assert cut.years[0].eps < clean.years[0].eps
-
-    assert ("Memo: deferred revenue written down", 200.0) in cut.opening.rows()
-    said = " ".join(cut.notes)
-    assert (
-        "TGT's deferred revenue of 500mm is written down by 40%, or 200mm, as an "
-        "acquirer did before ASU 2021-08"
-    ) in said
-    assert "revenue before the deferred revenue haircut, which moves no cash" in said
-
-
-def test_deferred_revenue_comes_over_whole_unless_a_write_down_is_set(pa_case):
-    """ASU 2021-08 has an acquirer carry the target's balance over under ASC 606.
-
-    A write-down of 40% was the default, which took 200mm of this target's 500mm out
-    of year one in a deal of 2026.
-    """
-    _, a, acq, tgt = pa_case
-    default = PurchaseAccountingAssumptions().deferred_revenue_haircut
-    a.merger.purchase_accounting.deferred_revenue_haircut = default
-    r = _rerun(acq, replace(tgt, deferred_revenue=500.0), a)
-    built = r.purchase_accounting
+    built = _rerun(acq, replace(tgt, deferred_revenue=500.0), a).purchase_accounting
     assert built.years[0].revenue == pytest.approx(9_500.0)
-    assert not [label for label, _ in built.opening.rows() if "revenue" in label]
     assert (
         "TGT's deferred revenue of 500mm carries over whole, so none of it is lost to "
         "year one. ASU 2021-08 has an acquirer measure it under ASC 606, as if it had "
-        "signed the contracts itself, in fiscal years beginning after 15 December "
-        "2022. For a deal from before then, set "
-        "merger.purchase_accounting.deferred_revenue_haircut."
+        "signed the contracts itself, in fiscal years beginning after 15 December 2022."
     ) in built.notes
-    said = " ".join([*r.notes, *r.checks, *built.notes, *built.checks])
-    assert "revenue haircut" not in said
-
-
-def test_deferred_revenue_the_target_does_not_have_is_not_written_down(pa_case):
-    """Texas Instruments' was "0mm written down by 40% to 0mm"."""
-    r, a, acq, tgt = pa_case
-    assert a.merger.purchase_accounting.deferred_revenue_haircut == 0.40
-    built = r.purchase_accounting
-    assert "TGT's filings give no deferred revenue to write down." in built.notes
-    assert not [label for label, _ in built.opening.rows() if "revenue" in label]
-    said = " ".join([*r.notes, *r.checks, *built.notes, *built.checks])
-    assert "revenue haircut" not in said
-
-    a.merger.purchase_accounting.deferred_revenue_haircut = 0.0
-    quiet = _rerun(acq, tgt, a).purchase_accounting
-    assert not [note for note in quiet.notes if "deferred revenue" in note]
 
 
 def test_the_sweep_pays_down_debt_and_interest_falls_with_it(pa_case):
@@ -910,23 +844,8 @@ def test_the_goodwill_check_accounts_for_the_whole_price(pa_case):
         "8% for the deferred tax liability on the intangibles."
     )
 
-    # A carryforward the target brings is an asset acquired, so it takes its
-    # share out of goodwill: 500mm at 24% is 120mm, 4% of the price.
-    a.merger.purchase_accounting.target_carryforward = 500.0
-    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert pa.opening.deferred_tax_asset == pytest.approx(120.0)
-    line = next(c for c in pa.checks if c.startswith("Goodwill of"))
-    assert line.startswith(
-        "Goodwill of 1,724mm is 53% of the equity purchase price, with 1,060mm "
-        "(33%) in identifiable intangibles, 18% in book equity acquired and 4% in a "
-        "deferred tax asset on the target's carryforward, less 8% for the deferred "
-        "tax liability on the intangibles."
-    )
-
     # A negative balance is one of the deductions, where it read "-22% in book
     # equity acquired". Here 1,250mm of losses leave the goodwill and no more.
-    a.merger.purchase_accounting.target_carryforward = None
     pa = _rerun(acq, replace(tgt, common_equity=-1_250.0), a).purchase_accounting
     assert pa.opening.target_book_equity == pytest.approx(-1400.0)
     line = next(c for c in pa.checks if c.startswith("Goodwill of"))
@@ -1020,26 +939,6 @@ def test_leverage_that_cannot_be_formed_says_what_is_missing(hand_case):
     ) in r.checks
 
 
-def test_only_the_side_whose_leases_are_debt_needs_its_rent(pa_case):
-    """With leases counted as debt, earnings are taken before rent. The headline
-    asked that of the side that has leases and the roll-forward of both, so one
-    quoted a multiple the other said could not be formed.
-    """
-    _, a, acq, tgt = pa_case
-    a.leases.capitalize_operating_leases = True
-    leased = replace(acq, cash=0.0, operating_lease_liability=700.0)
-    unread = "the filings give no ACQ operating lease cost."
-    for lessee, starts, ends in (
-        (replace(leased, operating_lease_cost=90.0), "Pro forma net debt of ", ""),
-        (replace(leased, operating_lease_cost=None), "Pro forma leverage is ", unread),
-    ):
-        r = _rerun(lessee, replace(tgt, operating_lease_cost=None), a)
-        for checks in (r.checks, r.purchase_accounting.checks):
-            (line,) = (c for c in checks if re.match("Pro forma (net|leverage)", c))
-            assert line.startswith(starts) and line.endswith(ends)
-            assert "EBITDAR" in line or ends
-
-
 def test_the_consideration_calls_net_cash_net_cash(hand_case):
     """Zscaler's was printed as "+ Target net debt assumed (1,778)"."""
     _, a, acq, tgt = hand_case
@@ -1128,15 +1027,6 @@ def test_a_price_below_book_is_a_bargain_purchase_not_negative_amortisation(pa_c
     assert all(y.intangible_amortisation == 0.0 for y in pa.years)
     assert any("805" in n for n in pa.notes)
 
-    # A deferred tax asset on the target's own losses is an asset acquired too,
-    # so the gain the note quotes grows by it.
-    a.merger.purchase_accounting.target_carryforward = 1_000.0
-    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
-    with_dta = _rerun(acq, rich, a).purchase_accounting
-    gain = -with_dta.opening.goodwill_created
-    assert gain == pytest.approx(6350.0 + a.tax.marginal_tax_rate * 1_000.0)
-    assert any(f"difference of {gain:,.0f}mm, the deferred tax asset" in n for n in with_dta.notes)
-
 
 def test_negative_goodwill_is_never_called_a_residual_awaiting_impairment(pa_case):
     """The note on the intangibles ran unconditionally. Below book it read
@@ -1148,39 +1038,6 @@ def test_negative_goodwill_is_never_called_a_residual_awaiting_impairment(pa_cas
     pa = _rerun(acq, rich, a).purchase_accounting
     assert pa.opening.goodwill_created < 0
     assert not [n for n in pa.notes if "Intangibles of" in n or "impairment" in n]
-
-
-def test_a_carryforward_worth_more_than_the_premium_is_a_bargain_too(pa_case):
-    """Above book, the target's carryforward can still take goodwill below zero.
-
-    A 10,000mm carryforward at 24% books a 2,400mm deferred tax asset, more
-    than the 1,844mm of the price left after book equity and the intangibles
-    net of their deferred tax. Goodwill came out at -556mm with no word of a
-    bargain purchase, and the intangibles note called it a residual awaiting
-    impairment.
-    """
-    _, a, acq, tgt = pa_case
-    a.merger.purchase_accounting.target_carryforward = 10_000.0
-    a.merger.purchase_accounting.long_term_tax_exempt_rate = 0.034
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert pa.opening.goodwill_created == pytest.approx(1844.4 - 2400.0)
-    assert (
-        "The target's 10,000mm carryforward is booked as a deferred tax asset of "
-        "2,400mm at 24%, which takes goodwill down by as much. Section 382 slows its "
-        "use but does not shrink it: post-2017 losses do not expire, and deferred "
-        "tax is not discounted. The asset is 556mm more than the 1,844mm of the "
-        "price left after book equity and the intangibles net of their deferred "
-        "tax. Under ASC 805 the 556mm is a bargain purchase gain taken to earnings "
-        "at close once fair values have been reassessed. It is shown here as "
-        "negative goodwill and is deliberately kept out of the pro forma income "
-        "statement, because a one-time gain is not run-rate earnings."
-    ) in pa.notes
-    assert (
-        "Intangibles of 1,060mm are written up against a deferred tax liability of "
-        "254mm at 24%, because a stock deal carries over the seller's tax basis. "
-        "They are amortised over 7 years and touch EPS every quarter."
-    ) in pa.notes
-    assert not [n for n in pa.notes + pa.checks if "impairment" in n]
 
 
 def test_purchase_accounting_off_changes_nothing(hand_case):
@@ -1262,8 +1119,7 @@ def test_book_equity_is_the_targets_own_less_its_goodwill():
 
 def test_the_debt_assumed_at_close_is_named_for_what_it_is(pa_case):
     """MongoDB's 26mm of debt is a finance lease. The note called it target
-    borrowings and said merger.refinance_target_debt would repay it, though that
-    repays borrowings only. A target with no debt read "0mm of target borrowings
+    borrowings. A target with no debt read "0mm of target borrowings
     are assumed at close"."""
     _, a, acq, tgt = pa_case
 
@@ -1275,15 +1131,11 @@ def test_the_debt_assumed_at_close_is_named_for_what_it_is(pa_case):
     assert leased.startswith(
         "The target's 26mm of debt is all leases, assumed at close on their own terms"
     )
-    assert leased.endswith(
-        "merger.refinance_target_debt repays borrowings only, so it would leave "
-        "them in place."
-    )
 
     (both,) = assumed(replace(tgt, straight_debt=300.0, finance_lease_liability=26.0))
     assert both.startswith("300mm of target borrowings are assumed at close")
     assert both.endswith(
-        "The 26mm of leases counted as debt stay in place either way."
+        "The 26mm of leases counted as debt stay in place too."
     )
 
     assert assumed(tgt) == []
@@ -1321,7 +1173,7 @@ def test_the_sweep_runs_on_the_tax_actually_paid_and_carries_a_loss_forward(hand
     a.merger.synergies.phase_in_year_one = 0.1
     a.dcf.revenue_growth_start = 0.0
     years = _rerun(acq, tgt, a).purchase_accounting.years
-    rate, limit = a.tax.marginal_tax_rate, a.dcf.nol.annual_limitation_pct
+    rate, limit = a.tax.marginal_tax_rate, 0.80
 
     balance = 0.0
     for y in years:
@@ -1407,174 +1259,6 @@ def test_a_book_loss_smaller_than_the_amortisation_still_pays_tax(hand_case):
     assert "sheltered" not in line
 
 
-def test_the_companies_own_carryforwards_shelter_the_sweep_the_target_under_its_cap(pa_case):
-    """The acquirer keeps its losses whole; the target's come out no faster than section 382 allows.
-
-    The cap is the 3,250mm price times a 3.4% rate, 110.5mm a year. The target's
-    balance is the older loss, so it is used first, and the acquirer's shelters
-    what is left of 80% of taxable income. Year one's EPS does not move: using a
-    balance already on the books changes the tax paid, not the tax charged. Year
-    two's rises, because the cash saved repays debt sooner.
-    """
-    r, a, acq, tgt = pa_case
-    pa = a.merger.purchase_accounting
-    pa.acquirer_carryforward = 1_000.0
-    pa.target_carryforward = 2_000.0
-    pa.long_term_tax_exempt_rate = 0.034
-    years = _rerun(acq, tgt, a).purchase_accounting.years
-    rate, limit, cap = a.tax.marginal_tax_rate, a.dcf.nol.annual_limitation_pct, 3_250.0 * 0.034
-
-    free, capped, unused = 1_000.0, 2_000.0, 0.0
-    for y in years:
-        taxable = y.pretax_income + y.intangible_amortisation
-        unused += cap
-        from_capped = min(capped, unused, limit * taxable)
-        from_free = min(free, limit * taxable - from_capped)
-        capped, free, unused = capped - from_capped, free - from_free, unused - from_capped
-        assert y.cash_taxes == pytest.approx(rate * (taxable - from_capped - from_free))
-        assert y.capped_carryforward == pytest.approx(capped)
-        assert y.carryforward == pytest.approx(free + capped)
-    first, before = years[0], r.purchase_accounting.years[0]
-    assert first.cash_taxes < before.cash_taxes and first.eps == pytest.approx(before.eps)
-    assert first.cash_flow == pytest.approx(before.cash_flow + before.cash_taxes - first.cash_taxes)
-    # Year two pays less interest; by year three both runs have repaid the facility.
-    assert years[1].eps > r.purchase_accounting.years[1].eps
-    assert years[2].eps == pytest.approx(r.purchase_accounting.years[2].eps)
-    assert free == 0.0 and capped == pytest.approx(2_000.0 - 3 * cap)
-
-
-def test_the_checks_name_each_carryforward_and_the_targets_cap(pa_case):
-    r, a, acq, tgt = pa_case
-    assert not any(c.startswith("Carryforwards at close") for c in r.purchase_accounting.checks)
-
-    pa = a.merger.purchase_accounting
-    pa.acquirer_carryforward = 1_000.0
-    pa.target_carryforward = 2_000.0
-    pa.long_term_tax_exempt_rate = 0.034
-    result = _rerun(acq, tgt, a).purchase_accounting
-    line = next(c for c in result.checks if c.startswith("Carryforwards at close"))
-    left = result.years[-1].capped_carryforward
-    cap = 3_250.0 * 0.034
-    assert "the acquirer's 1,000mm, uncapped, and the target's 2,000mm" in line
-    assert f"no faster than {cap:,.0f}mm a year under section 382" in line
-    assert "the price paid times 3.40%" in line
-    assert f"{left:,.0f}mm of the target's is still under the cap at the end of year 3" in line
-    assert f"about {left / cap:,.0f} more years" in line
-    # The target's balance is an identifiable asset acquired, and goodwill falls by it.
-    opening, before = result.opening, r.purchase_accounting.opening
-    assert opening.deferred_tax_asset == pytest.approx(a.tax.marginal_tax_rate * 2_000.0)
-    assert opening.goodwill_created == pytest.approx(
-        before.goodwill_created - opening.deferred_tax_asset
-    )
-    assert f"booked as a {opening.deferred_tax_asset:,.0f}mm deferred tax asset" in line
-    rows = dict(opening.rows())
-    assert rows["- Deferred tax asset on the target's carryforward"] == pytest.approx(
-        -opening.deferred_tax_asset
-    )
-    assert "- Deferred tax asset on the target's carryforward" not in dict(before.rows())
-
-
-def test_a_loss_year_carries_its_unused_cap_and_a_zero_cap_releases_nothing(hand_case):
-    """Two edges of the target's cap that a profitable year never reaches.
-
-    Year one here is a tax loss, so none of the target's balance is used and the
-    year's cap carries into year two, which can use two years of it. A zero rate,
-    which is what failing the continuity-of-business test comes to, never
-    releases the balance at all.
-    """
-    _, a, _, tgt = hand_case
-    acq = _company("ACQ", revenue=8000, ebit=-600, da=200, net_income=-500, shares=500, cash=3000)
-    tgt = replace(tgt, common_equity=600.0)
-    pa = a.merger.purchase_accounting
-    pa.enabled = True
-    a.merger.synergies.pretax_cost_synergies = 900.0
-    a.merger.synergies.phase_in_year_one = 0.1
-    a.dcf.revenue_growth_start = 0.0
-    pa.target_carryforward = 5_000.0
-    pa.long_term_tax_exempt_rate = 0.034
-    result = _rerun(acq, tgt, a).purchase_accounting
-    first, second, _ = result.years
-    cap = result.opening.equity_purchase_price * 0.034
-    assert first.capped_carryforward == 5_000.0
-    assert second.capped_carryforward == pytest.approx(5_000.0 - 2 * cap)
-
-    pa.long_term_tax_exempt_rate = 0.0
-    zero = _rerun(acq, tgt, a).purchase_accounting
-    assert all(y.capped_carryforward == 5_000.0 for y in zero.years)
-    line = next(c for c in zero.checks if c.startswith("Carryforwards at close"))
-    assert "a zero cap never releases it" in line
-    assert "no deferred tax asset is booked for it" in line
-    assert zero.opening.deferred_tax_asset == 0.0
-
-
-def test_the_cost_to_achieve_is_an_operating_charge_spread_from_year_one(pa_case):
-    """Charged to EBITDA, deducted for tax, paid in cash, and gone after its years.
-
-    300mm over two years is 150mm a year in years one and two. It comes off
-    EBITDA and pre-tax income one for one, off net income after tax, and off the
-    sweep's cash flow after the tax it saves; year three is untouched.
-    """
-    r, a, acq, tgt = pa_case
-    a.merger.synergies.cost_to_achieve = 300.0
-    a.merger.synergies.cost_to_achieve_years = 2
-    years = _rerun(acq, tgt, a).purchase_accounting.years
-    before = r.purchase_accounting.years
-    rate = a.tax.marginal_tax_rate
-
-    assert [y.cost_to_achieve for y in years] == [150.0, 150.0, 0.0]
-    first, base = years[0], before[0]
-    assert first.ebitda == pytest.approx(base.ebitda - 150.0)
-    assert first.pretax_income == pytest.approx(base.pretax_income - 150.0)
-    assert first.net_income == pytest.approx(base.net_income - 150.0 * (1 - rate))
-    assert first.cash_taxes == pytest.approx(base.cash_taxes - 150.0 * rate)
-    assert first.cash_flow == pytest.approx(base.cash_flow - 150.0 * (1 - rate))
-    assert years[2].ebitda == pytest.approx(before[2].ebitda)
-
-
-def test_the_screen_keeps_the_cost_to_achieve_out_of_run_rate_eps(hand_case):
-    """A one-time cost, like the deal fees, so the headline walk does not move."""
-    r, a, acq, tgt = hand_case
-    a.merger.synergies.cost_to_achieve = 300.0
-    screened = _rerun(acq, tgt, a).accretion
-    assert screened.pro_forma_eps == pytest.approx(r.accretion.pro_forma_eps)
-    note = next(n for n in screened.notes if "300mm cost to achieve" in n)
-    assert "kept out of this walk" in note and "With merger.purchase_accounting on" in note
-
-    a.merger.purchase_accounting.enabled = True
-    tgt = replace(tgt, common_equity=600.0)
-    note = next(n for n in _rerun(acq, tgt, a).accretion.notes if "300mm cost to achieve" in n)
-    assert "charges it over 2 years as an operating expense" in note
-
-
-def test_the_checks_say_when_the_synergies_pay_back_their_cost(pa_case):
-    """150mm a year of synergies against a cost, both pre-tax and deducted alike."""
-    r, a, acq, tgt = pa_case
-    assert not any("cost to achieve" in c for c in r.purchase_accounting.checks)
-
-    def payback(pa):
-        return next(c for c in pa.checks if c.startswith(f"The {syn.cost_to_achieve:,.0f}mm cost"))
-
-    syn = a.merger.synergies
-
-    syn.cost_to_achieve, syn.cost_to_achieve_years = 225.0, 1
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "is 1.5 times a year of run-rate synergies, spent over 1 year." in line
-    assert "paid it back by year 2" in line
-
-    syn.cost_to_achieve, syn.cost_to_achieve_years = 600.0, 3
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "have not paid it back inside the 3-year horizon: 150mm of it" in line
-
-    # Spread past the horizon, it is not paid back until the whole of it is.
-    syn.cost_to_achieve, syn.cost_to_achieve_years = 500.0, 5
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "have not paid it back inside the 3-year horizon: 50mm of it" in line
-
-    syn.pretax_cost_synergies = 0.0
-    line = payback(_rerun(acq, tgt, a).purchase_accounting)
-    assert "spent with no synergies configured to pay it back" in line
-
-
 @pytest.mark.parametrize(
     ("setting", "said"),
     [
@@ -1627,85 +1311,6 @@ def test_a_year_with_no_percentage_is_named_in_the_note(pa_case):
         "standalone EPS, except in year 5, where standalone EPS is below the $0.10 a "
         "percentage needs."
     )
-
-
-def test_a_cost_spread_past_the_horizon_says_how_much_is_not_charged(pa_case):
-    _, a, acq, tgt = pa_case
-    a.merger.synergies.cost_to_achieve = 500.0
-    a.merger.synergies.cost_to_achieve_years = 5
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert sum(y.cost_to_achieve for y in pa.years) == pytest.approx(300.0)
-    assert any("200mm of it falls after the horizon" in n for n in pa.notes)
-
-    a.merger.synergies.cost_to_achieve_years = 3
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert not any("falls after the horizon" in n for n in pa.notes)
-
-
-_GROWTH = (
-    "from revenue growth of 20.0% a year, which is worth {} to the combined company "
-    "than to the acquirer alone"
-)
-
-
-@pytest.mark.parametrize(
-    ("merger", "accounting", "synergies", "move"),
-    [
-        # 2,650 x 0.76 / 527.0833 of charge; 97.5 less 875.05 x 6% of interest.
-        (
-            {},
-            {"intangible_pct_of_excess": 1.0, "intangible_life_years": 1},
-            {},
-            "$3.821 per share from the intangible amortisation, written off after "
-            f"year 1; $0.065 from the interest the sweep saves; $0.059 "
-            f"{_GROWTH.format('more')}.",
-        ),
-        # 1,000 x 0.76 / 527.0833, and a sweep of the 739.9 of cash flow it leaves.
-        (
-            {},
-            {},
-            {"cost_to_achieve": 1_000.0, "cost_to_achieve_years": 1},
-            "$1.442 per share from the cost to achieve the synergies running off; "
-            f"$0.059 {_GROWTH.format('more')}; "
-            "$0.032 from the interest the sweep saves.",
-        ),
-        # All stock and no synergies, on 554.1667 shares: nothing is swept.
-        (
-            {"pct_cash": 0.0},
-            {"intangible_pct_of_excess": 1.0, "intangible_life_years": 1},
-            {"pretax_cost_synergies": 0.0},
-            "$3.634 per share from the intangible amortisation, written off after "
-            f"year 1; $0.035 {_GROWTH.format('more')}.",
-        ),
-        # 900 x 0.76 / 608.3333, and a target too dear for growth to help.
-        (
-            {"pct_cash": 0.0, "offer_premium": 1.6},
-            {"intangible_pct_of_excess": 0.0},
-            {"pretax_cost_synergies": 900.0, "phase_in_year_one": 0.0},
-            "$1.124 per share from synergies reaching their run rate; less $0.006 "
-            f"{_GROWTH.format('less')}.",
-        ),
-    ],
-)
-def test_a_crossover_is_broken_into_what_moved_it(
-    pa_case, merger, accounting, synergies, move
-):
-    """Every crossover was "driven by the debt sweep taking interest down and by
-    synergies reaching their run rate, not by the amortisation". The first deal
-    here crosses because its amortisation ends, and the third has no debt to
-    sweep and no synergies."""
-    r, a, acq, tgt = pa_case
-    for section, values in (
-        (a.merger, merger),
-        (a.merger.purchase_accounting, accounting),
-        (a.merger.synergies, synergies),
-    ):
-        for name, value in values.items():
-            setattr(section, name, value)
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert pa.accretion_by_year[0][1] < 0 < pa.accretion_by_year[1][1]
-    line = next(c for c in pa.checks if "crossing into accretion in year 2" in c)
-    assert line.partition(" The move, after tax: ")[2] == move, line
 
 
 @pytest.mark.parametrize(
@@ -1772,9 +1377,8 @@ def test_an_acquirer_with_net_cash_is_not_quoted_a_negative_multiple(
 
 
 def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
-    """"Year-one dilution of -5.124 per share" and "still -1.709 per share
-    dilutive" (DDOG for MDB) each put a minus sign on an amount the words
-    already call dilution."""
+    """"Still -1.709 per share dilutive" (DDOG for MDB) put a minus sign on an
+    amount the word already calls dilution."""
     _, a, acq, tgt = pa_case
     a.merger.offer_premium = 2.0
     a.merger.synergies.pretax_cost_synergies = 0.0
@@ -1784,19 +1388,11 @@ def test_dilution_is_an_amount_without_a_minus_sign(pa_case):
     assert horizon.startswith(
         "The deal does not turn accretive inside the 3-year horizon"
     )
-    year_one = next(c for c in pa.checks if c.startswith("Year-one dilution"))
     assert (
         f"year 3 is still ${-pa.accretion_by_year[-1][1]:,.3f} per share dilutive,"
         in horizon
     )
-    assert year_one.startswith(
-        f"Year-one dilution of ${-pa.accretion_by_year[0][1]:,.3f} per share is not "
-        "explained by the intangible amortisation."
-    )
-    assert re.search(
-        r"the deal is still \$\d[\d,]*\.\d{3} per share dilutive,", year_one
-    )
-    assert not re.search(r"-\d", horizon + year_one)
+    assert not re.search(r"-\d", horizon.replace("3-year", ""))
 
 
 @pytest.mark.parametrize(
@@ -1844,8 +1440,8 @@ def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
         f"Accretive from year one, at ${first:,.3f} per share after the intangible "
         "amortisation"
     )
-    a.merger.synergies.cost_to_achieve = 1_000.0
-    a.merger.synergies.cost_to_achieve_years = 1
+    accounting = a.merger.purchase_accounting
+    accounting.intangible_pct_of_excess, accounting.intangible_life_years = 1.0, 1
     pa = _rerun(acq, tgt, a).purchase_accounting
     path = pa.accretion_by_year
     line = next(c for c in pa.checks if c.startswith("Dilutive in year one"))
@@ -1855,26 +1451,9 @@ def test_the_path_to_accretion_is_quoted_in_amounts(pa_case):
     )
 
 
-def test_cash_accretion_is_quoted_per_share(pa_case):
-    """The case for cash EPS ended "the deal is +0.005 accretive", with a sign
-    the word already carries and no unit."""
-    _, a, acq, tgt = pa_case
-    a.merger.offer_premium = 1.0
-    a.merger.synergies.pretax_cost_synergies = 0.0
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    line = next(c for c in pa.checks if c.startswith("The whole of the"))
-    assert re.search(
-        r"Excluding it, \d[\d,]*mm pre-tax and \$\d[\d,]*\.\d{3} per share after tax, "
-        r"the deal is \$\d[\d,]*\.\d{3} per share accretive\. That",
-        line,
-    )
-
-
 def test_leverage_at_close_names_the_year_its_ebitda_is_from(pa_case):
-    """DDOG for MDB put net debt of 12,604mm at close at "145.4x pro forma
-    EBITDA" in the headline checks and "149.3x EBITDA" in the purchase
-    accounting. The second divides by year one, after the deferred revenue
-    haircut, and now names it."""
+    """The headline check divides by trailing pro forma EBITDA and this one by
+    year one's, so each says which it is."""
     _, a, acq, tgt = pa_case
     r = _rerun(replace(acq, cash=0.0), replace(tgt, deferred_revenue=4000.0), a)
     headline = next(c for c in r.checks if c.startswith("Pro forma net"))
@@ -1882,61 +1461,6 @@ def test_leverage_at_close_names_the_year_its_ebitda_is_from(pa_case):
     first = r.purchase_accounting.years[0]
     assert f"at close is {1625.0 / first.ebitda:,.1f}x year-one EBITDA, " in leverage
     assert "x pro forma EBITDA" in headline
-    # The two figures differ, which is why each names its denominator.
-    assert headline.split(" is ")[1].split("x ")[0] != (
-        leverage.split(" at close is ")[1].split("x ")[0]
-    )
-
-
-def test_leverage_is_quoted_on_ebitda_before_the_cost_to_achieve(pa_case):
-    """A year depressed by a one-time charge is not what the debt is serviced from."""
-    r, a, acq, tgt = pa_case
-    a.merger.synergies.cost_to_achieve = 900.0
-    a.merger.synergies.cost_to_achieve_years = 3
-    acq = replace(acq, cash=0.0, straight_debt=9000.0)
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    leverage = next(c for c in pa.checks if "Pro forma net" in c)
-    first, horizon = pa.years[0], pa.years[-1]
-    at_close = 10_625.0 / (first.ebitda + 300.0)
-    assert (
-        f"at close is {at_close:,.1f}x year-one EBITDA before the cost to achieve"
-    ) in leverage
-    at_horizon = 10_625.0 - sum(y.cash_flow for y in pa.years)
-    assert f"{at_horizon / (horizon.ebitda + 300.0):,.1f}x by year 3" in leverage
-    assert "before the cost to achieve" not in next(
-        c for c in r.purchase_accounting.checks if "Pro forma net" in c
-    )
-
-
-def test_refinancing_the_target_funds_its_borrowings_and_stops_their_interest(hand_case):
-    """A change of control clause forces 500mm out; the facility takes it on.
-
-    The target pays 25mm a year on it, 5%, and the facility charges 6%, so the
-    walk carries 30mm more interest and 25mm less, both after tax.
-    """
-    r, a, acq, tgt = hand_case
-    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
-    a.merger.refinance_target_debt = True
-    after = _rerun(acq, tgt, a)
-    rate = a.tax.marginal_tax_rate
-
-    assert after.consideration.target_debt_repaid == 500.0
-    assert after.consideration.new_debt == pytest.approx(r.consideration.new_debt + 500.0)
-    uses = {label: v for kind, label, v in after.sources_uses if kind == "Use"}
-    assert uses["Repayment of target borrowings"] == 500.0
-    components = dict(after.accretion.components)
-    assert components["+ After-tax TGT interest no longer paid"] == pytest.approx(25.0 * (1 - rate))
-    assert after.accretion.pro_forma_net_income == pytest.approx(
-        r.accretion.pro_forma_net_income - 500.0 * 0.06 * (1 - rate) + 25.0 * (1 - rate)
-    )
-    assert "Repayment of target borrowings" not in {l for _, l, _ in r.sources_uses}
-
-
-def test_refinancing_needs_the_targets_interest_expense(hand_case):
-    _, a, acq, tgt = hand_case
-    a.merger.refinance_target_debt = True
-    with pytest.raises(MissingDataError, match="target interest expense"):
-        _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=None), a)
 
 
 def test_the_sweep_does_not_pay_the_financing_fees_a_second_time(pa_case):
@@ -1956,20 +1480,6 @@ def test_the_sweep_does_not_pay_the_financing_fees_a_second_time(pa_case):
     rate = a.tax.marginal_tax_rate
     interest = 70.0 * a.merger.cost_of_new_debt
     assert with_fees - without == pytest.approx(-interest * (1 - rate) + 10.0 * rate)
-
-
-def test_the_sources_and_uses_sentence_names_every_use(hand_case):
-    """Refinanced, the sentence listed 3,250mm of uses under a 3,760mm total."""
-    _, a, acq, tgt = hand_case
-    a.merger.refinance_target_debt = True
-    a.merger.refinancing_premium = 0.02
-    result = _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=25.0), a)
-    line = next(c for c in result.checks if c.startswith("Sources and uses balance"))
-    assert line.startswith("Sources and uses balance at 3,760mm")
-    assert line.endswith(
-        "3,250mm of equity purchased, 500mm of target borrowings repaid and 10mm "
-        "of prepayment premium."
-    )
 
 
 def test_the_fees_and_sources_left_at_zero_are_not_written_as_amounts(hand_case):
@@ -2083,8 +1593,8 @@ def test_notes_the_offer_converts_leave_pro_forma_net_debt(pa_case):
     assert len(leverage(before)) == 2, leverage(before)
     assert leverage(after) == leverage(before)
     opening = after.purchase_accounting.opening
-    assert opening.target_debt_refinanced == pytest.approx(
-        before.purchase_accounting.opening.target_debt_refinanced
+    assert opening.target_debt_assumed == pytest.approx(
+        before.purchase_accounting.opening.target_debt_assumed
     )
 
 
@@ -2105,7 +1615,7 @@ def test_notes_a_take_under_leaves_unconverted_stay_in_pro_forma_net_debt(pa_cas
         a.merger.target_conversion_price = strike
         result = _rerun(acq, tgt, a)
         said = [*result.checks, *result.purchase_accounting.checks]
-        debt = result.purchase_accounting.opening.target_debt_refinanced
+        debt = result.purchase_accounting.opening.target_debt_assumed
         return [c for c in said if c.startswith("Pro forma net")], debt
 
     in_at_market, owed = leverage(22.0)
@@ -2266,27 +1776,6 @@ def test_the_notes_own_rate_replaces_their_pro_rata_part(hand_case):
     ) in " ".join(own.notes)
 
 
-@pytest.mark.parametrize(("rate", "own"), [(None, "5.50%"), (0.01, "10.00%")])
-def test_repaid_borrowings_and_converted_notes_stop_what_was_filed_once(
-    hand_case, rate, own
-):
-    """Refinanced, the 500mm of straight debt is repaid and the notes convert, so
-    the 55mm the target filed stops, no more and no less. Pro rata each is taken
-    to cost 5.50%. Given the notes' own 1%, the debt carries the other 50mm, and
-    the refinancing check prices the move from the 10% it really cost."""
-    _, a, acq, tgt = hand_case
-    a.merger.target_conversion_price = 30.0
-    a.merger.refinance_target_debt = True
-    a.merger.target_convertible_interest_rate = rate
-    result = _rerun(acq, _notes_beside_debt(tgt), a)
-    components = dict(result.accretion.components)
-    repaid = components["+ After-tax TGT interest no longer paid"]
-    stopped = repaid + components[_CONVERTED]
-    assert stopped == pytest.approx(55.0 * (1 - a.tax.marginal_tax_rate))
-    line = next(c for c in result.checks if c.startswith("Refinancing 500mm"))
-    assert f"from the {own} they cost the target" in line
-
-
 def test_a_rate_takes_back_no_more_interest_than_the_target_filed(hand_case):
     """At 5% the notes would charge 25mm a year, but the target filed 10mm, as it
     would for notes issued late in the year. The walk starts from its filed
@@ -2427,13 +1916,11 @@ def test_a_clause_that_opens_a_sentence_is_set_off(hand_case):
     _, a, acq, tgt = hand_case
     acq = replace(acq, convertible_debt=300.0)
     tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
-    a.merger.refinance_target_debt = True
     r = _rerun(acq, tgt, a)
     said = " ".join([*r.notes, *r.checks])
     for clause in (
         "If they are in the money, their shares are already in diluted WASO, so pro "
         "forma net debt is overstated by up to that amount.",
-        "forces the repayment, that is a cost of the deal;",
         "Where cash funds part of the price, the two diverge,",
     ):
         assert clause in said, clause
@@ -2474,13 +1961,11 @@ def test_a_modifier_of_several_words_is_hyphenated(hand_case):
     writes "trailing-twelve-month", and the merger now does too."""
     _, a, acq, tgt = hand_case
     tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
-    a.merger.refinance_target_debt = True
     r = _rerun(acq, tgt, a)
     said = " ".join([*r.notes, *r.checks])
     for phrase in (
         "Target shares are the trailing-twelve-month diluted weighted average.",
         "after change-of-control vesting of options",
-        "Where a change-of-control clause forces the repayment,",
     ):
         assert phrase in said, phrase
 
@@ -2491,167 +1976,3 @@ def test_a_modifier_of_several_words_is_hyphenated(hand_case):
     a.merger.acquirer_conversion_price = a.merger.target_conversion_price = None
     a.convertibles.treatment = "debt"
     assert not any("conversion_price" in n for n in _rerun(acq, tgt, a).notes)
-
-
-def test_the_headline_leverage_counts_refinanced_debt_once(hand_case):
-    """The check printed by default, which f6ba5a8 left counting the debt twice.
-
-    Refinanced, the target's 500mm left its net debt and joined the facility,
-    and the headline added both: 375mm of net cash where assuming the same
-    borrowings gives 875mm. Net debt at close does not depend on who holds it.
-    """
-    _, a, acq, tgt = hand_case
-    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
-
-    def leverage(result):
-        return next(c for c in result.checks if c.startswith("Pro forma net"))
-
-    assumed = leverage(_rerun(acq, tgt, a))
-    a.merger.refinance_target_debt = True
-    refinanced = leverage(_rerun(acq, tgt, a))
-    assert assumed.startswith("Pro forma net cash of 875mm")
-    assert refinanced == assumed
-
-
-def test_refinancing_moves_the_interest_in_the_roll_forward_and_counts_the_debt_once(pa_case):
-    """The roll-forward agrees with the walk, and leverage does not double the repaid debt."""
-    r, a, acq, tgt = pa_case
-    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
-    plain = _rerun(acq, tgt, a)
-    a.merger.refinance_target_debt = True
-    refinanced = _rerun(acq, tgt, a)
-    rate = a.tax.marginal_tax_rate
-
-    first, before = refinanced.purchase_accounting.years[0], plain.purchase_accounting.years[0]
-    assert first.interest == pytest.approx(before.interest + 500.0 * 0.06)
-    assert first.pretax_income == pytest.approx(before.pretax_income - 500.0 * 0.06 + 25.0)
-    assert first.net_income == pytest.approx(
-        before.net_income - (500.0 * 0.06 - 25.0) * (1 - rate)
-    )
-
-    def at_close(result):
-        line = next(c for c in result.purchase_accounting.checks if "Pro forma net" in c)
-        return line.split(" at close")[0]
-
-    # The 500mm leaves the target's net debt and joins the facility: same total.
-    assert at_close(refinanced) == at_close(plain)
-
-    notes = refinanced.purchase_accounting.notes
-    repaid_note = next(n for n in notes if n.startswith("500mm of target borrowings are repaid"))
-    # Nothing is left behind here, so the note does not say a zero stays in place.
-    assert "stays in place" not in repaid_note
-
-    leased = _rerun(acq, replace(tgt, finance_lease_liability=80.0), a).purchase_accounting
-    repaid_note = next(n for n in leased.notes if "of target borrowings are repaid" in n)
-    assert "The other 80mm of the target's debt" in repaid_note
-    assert any("merger.refinance_target_debt repays them" in n for n in plain.purchase_accounting.notes)
-
-
-def test_the_targets_interest_is_read_by_its_size_and_a_net_figure_refused(hand_case):
-    """Disney files InterestExpense with a minus sign; net interest is not a coupon."""
-    r, a, acq, tgt = hand_case
-    a.merger.refinance_target_debt = True
-    rate = a.tax.marginal_tax_rate
-    signed = replace(tgt, straight_debt=500.0, interest_expense=-25.0)
-    components = dict(_rerun(acq, signed, a).accretion.components)
-    assert components["+ After-tax TGT interest no longer paid"] == pytest.approx(25.0 * (1 - rate))
-
-    net = replace(
-        signed,
-        provenance={"interest expense": Provenance("interest expense", "InterestIncomeExpenseNet", "ttm")},
-    )
-    with pytest.raises(MissingDataError, match="target interest expense"):
-        _rerun(acq, net, a)
-
-
-def test_the_checks_price_the_move_to_the_facilitys_rate(hand_case):
-    _, a, acq, tgt = hand_case
-    a.merger.refinance_target_debt = True
-    result = _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=25.0), a)
-    line = next(c for c in result.checks if c.startswith("Refinancing 500mm of TGT"))
-    assert "from the 5.00% they cost the target to the facility's 6.00%, 5mm a year more" in line
-
-    cheap = _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=40.0), a)
-    line = next(c for c in cheap.checks if c.startswith("Refinancing 500mm of TGT"))
-    assert "from the 8.00% they cost the target" in line and "10mm a year less" in line
-
-
-def test_refinancing_a_target_with_no_borrowings_says_nothing_was_repaid(hand_case):
-    r, a, acq, tgt = hand_case
-    assert tgt.straight_debt == 0.0
-    a.merger.refinance_target_debt = True
-    result = _rerun(acq, tgt, a)
-    assert result.consideration.target_debt_repaid == 0.0
-    assert result.consideration.new_debt == r.consideration.new_debt
-    assert any("has no borrowings the EV bridge counts as debt" in n for n in result.notes)
-
-
-def test_the_rule_of_thumb_prices_the_consideration_not_the_refinancing(hand_case):
-    """1,000mm of cash and 625mm of debt fund the cash leg; a repayment does not change that mix.
-
-    Refinancing 500mm more through the facility used to tilt the blended cost
-    of the cash leg toward the 6% debt; the borrowings buy nothing, so they are
-    taken out of the mix before it is blended.
-    """
-    _, a, acq, tgt = hand_case
-    a.merger.balance_sheet_cash_used = 1_000.0
-    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
-
-    def blended(result):
-        line = next(c for c in result.checks if "blended cost of the consideration" in c)
-        return line.split("blended cost of the consideration is ")[1].split(" ")[0]
-
-    plain = blended(_rerun(acq, tgt, a))
-    a.merger.refinance_target_debt = True
-    assert blended(_rerun(acq, tgt, a)) == plain
-    # The premium on them buys nothing either.
-    a.merger.refinancing_premium = 0.05
-    assert blended(_rerun(acq, tgt, a)) == plain
-
-
-def test_a_prepayment_premium_is_funded_with_the_repayment(hand_case):
-    """2% on 500mm is 10mm more to raise at close, and a line of its own in the uses."""
-    r, a, acq, tgt = hand_case
-    a.merger.refinance_target_debt = True
-    a.merger.refinancing_premium = 0.02
-    result = _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=25.0), a)
-    assert result.consideration.refinancing_premium_paid == pytest.approx(10.0)
-    assert result.consideration.new_debt == pytest.approx(r.consideration.new_debt + 510.0)
-    uses = {label: v for kind, label, v in result.sources_uses if kind == "Use"}
-    assert uses["Prepayment premium on them"] == pytest.approx(10.0)
-
-
-def test_a_prepayment_premium_without_refinancing_is_refused():
-    with pytest.raises(ConfigError, match="refinance_target_debt is off"):
-        Assumptions.model_validate({"merger": {"refinancing_premium": 0.02}})
-
-
-def test_the_premium_stays_out_of_the_walk_and_the_check_prices_it(hand_case):
-    r, a, acq, tgt = hand_case
-    a.merger.refinance_target_debt = True
-    plain = _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=40.0), a)
-    a.merger.refinancing_premium = 0.02
-    result = _rerun(acq, replace(tgt, straight_debt=500.0, interest_expense=40.0), a)
-
-    # The walk moves only by the interest on the 10mm more the facility raised.
-    rate = a.tax.marginal_tax_rate
-    assert result.accretion.pro_forma_net_income == pytest.approx(
-        plain.accretion.pro_forma_net_income - 10.0 * 0.06 * (1 - rate)
-    )
-    assert any("prepayment premium on the target's refinanced" in n for n in result.accretion.notes)
-    # 8% refinanced at 6% saves 10mm a year, so the 10mm premium is a year of it.
-    line = next(c for c in result.checks if c.startswith("Refinancing 500mm of TGT"))
-    assert "on top of a 10mm prepayment premium paid once at close" in line
-    assert "takes 1.0 years to earn back" in line
-
-
-def test_the_premium_is_expensed_at_close_not_allocated(pa_case):
-    r, a, acq, tgt = pa_case
-    tgt = replace(tgt, straight_debt=500.0, interest_expense=25.0)
-    a.merger.refinance_target_debt = True
-    plain = _rerun(acq, tgt, a).purchase_accounting
-    a.merger.refinancing_premium = 0.02
-    pa = _rerun(acq, tgt, a).purchase_accounting
-    assert pa.opening.goodwill_created == pytest.approx(plain.opening.goodwill_created)
-    note = next(n for n in pa.notes if "of target borrowings are repaid" in n)
-    assert "The 10mm prepayment premium on them is a loss on extinguishment" in note

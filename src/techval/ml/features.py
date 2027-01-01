@@ -128,7 +128,7 @@ SNM_EXPENSE = [
 # The contract: names, order, groups
 # --------------------------------------------------------------------------- #
 
-# The ablation study reports by group, so the grouping is part of the contract
+# A row's missing shares are kept by group, so the grouping is part of the contract
 # and not a comment. Insertion order here defines column order everywhere.
 FEATURE_GROUPS: dict[str, tuple[str, ...]] = {
     "scale": (
@@ -1032,14 +1032,13 @@ def _market_figures(
     if price <= 0:
         return _Marked(series)
 
-    # Trailing diluted weighted-average shares unless a treasury-stock count has
-    # been built onto the statements, which is the engine's own convention. A
+    # Trailing diluted weighted-average shares, the engine's own convention. A
     # weighted average lags the count outstanding at the balance-sheet date, so
     # for a company issuing heavily the capitalisation here is a little low. The
     # alternative is a cover-page share count that is dated differently from
     # every other figure on the row, and a feature store gains more from one
     # consistent date than from a closer number.
-    market_cap = price * fin.shares_for_valuation
+    market_cap = price * fin.diluted_shares
     try:
         bridge = build_ev_bridge(fin, price, assumptions)
     except TechvalError as exc:
@@ -1178,15 +1177,6 @@ def _returns_features(
     # effective one, which for a loss-making software filer is a reporting
     # artefact rather than the burden on an incremental dollar.
     tax_rate = assumptions.tax.marginal_tax_rate
-    if assumptions.tax.use_effective_rate:
-        if fin.effective_tax_rate is not None:
-            tax_rate = fin.effective_tax_rate
-        else:
-            notes.append(
-                "returns_roic_proxy: tax.use_effective_rate is set but the filed "
-                "effective rate is not meaningful for this filer, so the "
-                f"configured marginal rate of {tax_rate:.1%} is used"
-            )
     invested = (
         None
         if filed.equity is None
@@ -1251,9 +1241,8 @@ def _market_features(
         out["market_beta"] = estimate_beta(
             series,
             index,
-            adjustment=config.beta_adjustment,
             lookback_years=config.beta_lookback_years,
-        ).adjusted_beta
+        ).raw_beta
     except MissingDataError as exc:
         notes.append(f"market_beta: {exc}")
     return out

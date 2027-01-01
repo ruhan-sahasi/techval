@@ -6,11 +6,9 @@ from dataclasses import replace
 
 import pytest
 
-from techval.errors import ConfigError
 from techval.ev_bridge import (
     build_ev_bridge,
     enterprise_value_from_equity,
-    equity_value_from_dcf_ev,
     equity_value_from_ev,
     shortfall,
 )
@@ -24,7 +22,6 @@ def test_bridge_is_the_stated_identity(ddog_bridge):
         + b.straight_debt
         + b.convertible_in_debt
         + b.finance_lease
-        + b.operating_lease_in_debt
         + b.preferred
         + b.nci
         - b.cash
@@ -53,16 +50,11 @@ def test_long_term_investments_come_off_and_are_not_net_debt(crwd, assumptions, 
     assert b.net_debt == pytest.approx(without.net_debt)
 
 
-@pytest.mark.parametrize("leases", [False, True])
 def test_every_walk_across_the_bridge_carries_the_investments(
-    crwd, assumptions, market, leases
+    crwd, assumptions, market
 ):
-    assumptions.leases.capitalize_operating_leases = leases
     b = build_ev_bridge(crwd, market.spot("CRWD"), assumptions)
     assert equity_value_from_ev(b.enterprise_value, b) == pytest.approx(b.equity_value)
-    assert equity_value_from_dcf_ev(b.ev_excluding_leases, b) == pytest.approx(
-        b.equity_value
-    )
     assert enterprise_value_from_equity(b.equity_value, b) == pytest.approx(
         b.enterprise_value
     )
@@ -79,72 +71,24 @@ def test_walking_back_from_ev_returns_equity_value(ddog_bridge):
 # --------------------------------------------------------------------------- #
 
 
-def test_capitalising_leases_raises_ev_by_the_liability(ddog, assumptions, market):
-    price = market.spot("DDOG")
-    excluded = build_ev_bridge(ddog, price, assumptions)
-
-    assumptions.leases.capitalize_operating_leases = True
-    included = build_ev_bridge(ddog, price, assumptions)
-
-    assert included.enterprise_value == pytest.approx(
-        excluded.enterprise_value + ddog.operating_lease_liability
-    )
-    assert ddog.operating_lease_liability > 0
-
-
-def test_both_enterprise_values_are_reported_under_either_convention(
+def test_operating_leases_stay_out_of_debt_and_are_reported_beside_it(
     ddog, assumptions, market
 ):
-    price = market.spot("DDOG")
-    a = build_ev_bridge(ddog, price, assumptions)
-    assumptions.leases.capitalize_operating_leases = True
-    b = build_ev_bridge(ddog, price, assumptions)
-
-    assert a.ev_excluding_leases == pytest.approx(b.ev_excluding_leases)
-    assert a.ev_including_leases == pytest.approx(b.ev_including_leases)
-    assert a.enterprise_value == a.ev_excluding_leases
-    assert b.enterprise_value == b.ev_including_leases
-
-
-def test_denominator_switches_to_ebitdar_when_leases_are_debt(ddog, assumptions, market):
-    """The guard against dividing a lease-inclusive EV by a post-rent EBITDA.
-
-    Under ASC 842 the rent charge stays inside operating income, so US-GAAP
-    EBITDA is already after rent. Counting the liability as debt and dividing by
-    that same EBITDA charges the lease twice.
-    """
-    price = market.spot("DDOG")
-
-    excluded = build_ev_bridge(ddog, price, assumptions)
-    value, label = excluded.multiple_denominator(ddog)
-    assert value == pytest.approx(ddog.ebitda)
-    assert "after operating lease cost" in label
-
-    assumptions.leases.capitalize_operating_leases = True
-    included = build_ev_bridge(ddog, price, assumptions)
-    value, label = included.multiple_denominator(ddog)
-    assert value == pytest.approx(ddog.ebitdar)
-    assert "EBITDAR" in label
-    assert value > ddog.ebitda
+    """Under ASC 842 the rent charge stays inside operating income, so counting the
+    liability as debt over the same EBITDA would charge the lease twice."""
+    b = build_ev_bridge(ddog, market.spot("DDOG"), assumptions)
+    assert ddog.operating_lease_liability > 0
+    assert b.ev_including_leases == pytest.approx(
+        b.enterprise_value + ddog.operating_lease_liability
+    )
+    assert b.total_debt == pytest.approx(ddog.straight_debt + ddog.convertible_debt)
 
 
-def test_finance_leases_are_debt_under_both_conventions(mdb, assumptions, market):
+def test_finance_leases_are_debt(mdb, assumptions, market):
     """Their interest and amortisation already sit outside EBITDA."""
     assert mdb.finance_lease_liability > 0
-    price = market.spot("MDB")
-
-    a = build_ev_bridge(mdb, price, assumptions)
-    assumptions.leases.capitalize_operating_leases = True
-    b = build_ev_bridge(mdb, price, assumptions)
-
-    assert a.finance_lease == pytest.approx(mdb.finance_lease_liability)
-    assert b.finance_lease == pytest.approx(mdb.finance_lease_liability)
-
-
-def test_finance_leases_can_be_excluded_on_request(mdb, assumptions, market):
-    assumptions.leases.include_finance_leases_in_debt = False
     b = build_ev_bridge(mdb, market.spot("MDB"), assumptions)
-    assert b.finance_lease == 0.0
+    assert b.finance_lease == pytest.approx(mdb.finance_lease_liability)
 
 
 # --------------------------------------------------------------------------- #
@@ -266,91 +210,11 @@ def test_conversion_shares_missing_from_diluted_waso_is_flagged(
     assert any(n.startswith("Warning:") and "understated" in n for n in b.notes)
 
 
-# --------------------------------------------------------------------------- #
-# the treasury stock count and the convertible, which must not fall between them
-# --------------------------------------------------------------------------- #
-
-
-def test_bridge_prices_on_the_valuation_share_count(ddog, assumptions, market):
-    """Equity value divides by whatever count has been settled, not always WASO."""
-    price = market.spot("DDOG")
-    assumptions.convertibles.conversion_price = None
-    assumptions.convertibles.treatment = "debt"
-
-    waso = build_ev_bridge(ddog, price, assumptions)
-    assert waso.equity_value == pytest.approx(price * ddog.diluted_shares)
-
-    ddog.valuation_shares = 377.73
-    tsm = build_ev_bridge(ddog, price, assumptions)
-    assert tsm.equity_value == pytest.approx(price * 377.73)
-    assert tsm.equity_value > waso.equity_value
-
-
-def test_conversion_shares_are_added_to_a_treasury_stock_count(
-    ddog, assumptions, market
-):
-    """The instrument has to appear on one side of the bridge or the other.
-
-    Diluted WASO already contains an in-the-money convertible's shares, because
-    ASU 2020-06 makes if-converted mandatory. A treasury stock count does not:
-    it is built from shares outstanding and the award tables, and a convertible
-    is neither. So pairing that count with a bridge that also carries the note
-    as equity rather than debt would drop the instrument out of BOTH sides, and
-    understate the share count by the conversion shares.
-
-    Datadog: 986mm of notes at a 148.15 conversion price is 6.65mm shares.
-    """
-    price = market.spot("DDOG")
-    assumptions.convertibles.treatment = "auto"
-    assumptions.convertibles.conversion_price = 148.15
-    ddog.valuation_shares = 377.73
-
-    b = build_ev_bridge(ddog, price, assumptions)
-    expected = 377.73 + ddog.convertible_debt / 148.15
-
-    assert b.convertible_treatment == "if_converted"
-    assert b.convertible_in_debt == 0.0
-    assert b.diluted_shares == pytest.approx(expected)
-    assert any("conversion shares to the treasury" in n for n in b.notes)
-
-
-def test_if_converted_without_a_price_beside_a_treasury_stock_count_is_refused(
-    ddog, assumptions, market
-):
-    """With no price the conversion shares cannot be added to the count.
-
-    The notes were still kept out of debt, so they were on neither side of the
-    bridge, with no note saying so: Datadog's 986mm left enterprise value at
-    80,106mm, against 81,604mm with the shares added or 81,091mm with the notes
-    carried as debt.
-    """
-    assumptions.convertibles.treatment = "if_converted"
-    assumptions.convertibles.conversion_price = None
-    ddog.valuation_shares = 377.73
-    with pytest.raises(ConfigError, match="would be on neither side of the bridge"):
-        build_ev_bridge(ddog, market.spot("DDOG"), assumptions)
-
-
-def test_no_conversion_shares_are_added_when_the_note_is_debt(
-    ddog, assumptions, market
-):
-    """Carried as debt, the note is already on the bridge and must not be twice."""
-    price = market.spot("DDOG")
-    assumptions.convertibles.treatment = "debt"
-    assumptions.convertibles.conversion_price = 148.15
-    ddog.valuation_shares = 377.73
-
-    b = build_ev_bridge(ddog, price, assumptions)
-    assert b.convertible_in_debt == pytest.approx(ddog.convertible_debt)
-    assert b.diluted_shares == pytest.approx(377.73)
-
-
-def test_waso_path_never_adds_conversion_shares(ddog, assumptions, market):
+def test_an_in_the_money_note_adds_no_conversion_shares(ddog, assumptions, market):
     """Diluted WASO already contains them; adding again would double count."""
     price = market.spot("DDOG")
     assumptions.convertibles.treatment = "auto"
     assumptions.convertibles.conversion_price = 148.15
-    assert ddog.valuation_shares is None
 
     b = build_ev_bridge(ddog, price, assumptions)
     assert b.diluted_shares == pytest.approx(ddog.diluted_shares)
@@ -480,7 +344,7 @@ def test_a_share_count_the_company_has_moved_away_from_is_said(ddog, assumptions
         "893.5mm over the year and 820.0mm in its latest quarter, so equity value "
         "still counts shares whose buyback is already in net debt, and on that "
         "quarter's count would be about 8.2% lower. A value per share moves the other "
-        "way. Set dilution.method to treasury_stock for the count outstanding now."
+        "way."
     )
     counts = dict(diluted_shares=764.0, basic_shares=749.0, latest_basic_shares=808.3)
     assert (
@@ -490,11 +354,10 @@ def test_a_share_count_the_company_has_moved_away_from_is_said(ddog, assumptions
 
 
 def test_a_share_count_near_the_latest_quarters_is_left_unsaid(ddog, assumptions):
-    """Datadog's own is 1.1% behind. And a count struck today is behind nothing."""
+    """Datadog's own is 1.1% behind."""
     assert _count_note(ddog, assumptions) is None
     moved = replace(ddog, latest_basic_shares=ddog.basic_shares - 0.04 * 366.9)
     assert "about 4.0% lower" in _count_note(moved, assumptions)
-    assert _count_note(replace(moved, valuation_shares=360.0), assumptions) is None
     assert _count_note(replace(ddog, latest_basic_shares=None), assumptions) is None
 
 
@@ -502,31 +365,6 @@ def test_a_bridge_with_net_debt_carries_no_net_cash_note(vz, assumptions):
     """The note has to stay off the company it does not apply to."""
     b = build_ev_bridge(vz, VZ_CLOSE, assumptions)
     assert not [n for n in b.notes if "market capitalisation" in n]
-
-
-def test_a_lease_inside_debt_is_never_added_on_the_lease_row(vz, assumptions):
-    """The identity the bridge is tested on cannot be made to close twice.
-
-    Whatever the lease convention, the finance lease row carries only what the
-    filer tags separately, so switching the convention can move operating leases
-    and can never move the same finance lease in twice.
-    """
-    for capitalize in (False, True):
-        assumptions.leases.capitalize_operating_leases = capitalize
-        b = build_ev_bridge(vz, VZ_CLOSE, assumptions)
-        assert b.finance_lease == pytest.approx(vz.finance_lease_liability)
-        assert b.enterprise_value == pytest.approx(
-            b.equity_value
-            + b.straight_debt
-            + b.convertible_in_debt
-            + b.finance_lease
-            + b.operating_lease_in_debt
-            + b.preferred
-            + b.nci
-            - b.cash
-            - b.short_term_investments
-            - b.long_term_investments
-        )
 
 
 @pytest.mark.parametrize(
