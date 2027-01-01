@@ -57,11 +57,6 @@ from ..errors import ConfigError, NotMeaningfulError
 from ..prose import with_article
 from .protocol import EvalResult, PairedDelta
 
-# Mirrors assumptions.ml.walk_forward_folds. A caller holding an Assumptions
-# object should pass its value; either way the number actually used is written
-# into the result notes so a reader never has to guess it.
-DEFAULT_FOLDS = 5
-
 # Refusal thresholds. These are statistical floors rather than valuation
 # assumptions: below them the statistic is not a weak answer, it is noise with a
 # decimal point. Thirty observations is already a small sample for anything
