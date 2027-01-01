@@ -100,7 +100,7 @@ from .ml.peer_labels import PeerGroup
 from .ml.protocol import sentence_case
 from .ml.text import TextCorpus
 from .options import CONFIG, iso_date
-from .prose import counted, listed, readable_name
+from .prose import counted, readable_name
 from .terminal import (
     make_console,
     plain_table,
@@ -694,42 +694,6 @@ def _render_hand_set(
     console.print(t)
 
 
-def _render_disagreement(
-    target: str, model_top: list[str], hand: list[str], universe: set[str]
-) -> None:
-    """What the model adds to the hand-written set, drops from it and cannot place."""
-    added = [p for p in model_top if p not in set(hand)]
-    # A name with no feature row was never ranked, so it is not counted as
-    # dropped: the model had no view on it to disagree with.
-    unseen = [p for p in hand if p != target and p not in universe]
-    dropped = [
-        p
-        for p in hand
-        if p != target and p in universe and p not in set(model_top)
-    ]
-    console.print("\n[bold]Disagreement[/bold]")
-    console.print(
-        Text(
-            f"  The model adds  {', '.join(added) if added else 'nothing'}",
-            style="dim" if not added else "",
-        )
-    )
-    console.print(
-        Text(
-            f"  The model drops {', '.join(dropped) if dropped else 'nothing'}",
-            style="dim" if not dropped else "",
-        )
-    )
-    if unseen:
-        verb = "is" if len(unseen) == 1 else "are"
-        console.print(
-            Text(
-                f"  The model cannot place {listed(unseen)}, which {verb} "
-                "not in the fitted universe"
-            )
-        )
-
-
 def _render_evaluation(evaluation: PeerEvaluation) -> None:
     """The walk-forward score, the cold split, and every baseline on one table."""
     print_rule(console, f"What the model scored, walk-forward, NDCG@{evaluation.k}")
@@ -966,8 +930,6 @@ def peers(
         _render_hand_set(encoder, target, hand, shown)
 
         model_top = [p for p, _s in ranked]
-        if hand:
-            _render_disagreement(target, model_top, hand, set(encoder.tickers))
         if disclosed:
             found = [p for p in model_top if p in disclosed]
             console.print(
