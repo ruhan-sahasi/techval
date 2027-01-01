@@ -2404,23 +2404,17 @@ pair per disclosed group and uses any company as a positive at most once. That i
 also a thumb on the scale against the popularity solution, and it is declared in
 the sampler rather than discovered later.
 
-**What could not be made to work.** The size gate turned out to be worth almost
-nothing: gating the candidate list on minimum market capitalisation and maximum
-size ratio moves NDCG@10 from 0.5245 to 0.5377, a lift of 0.013 where a large free
-lift was expected, since a compensation committee selects inside a size band to
-begin with. The evaluation therefore runs ungated and the neighbour lookup applies
-the gate, with the gap on the record rather than assumed away. Two of the
-most-named peers cannot be represented at all, because Intel (61 namings) and
-Alphabet (26) answer Item 1 by cross reference to page numbers rather than inline,
-so there is no Item 1 to extract; the splitter flags it and declines rather than
-returning the wrong span. HubSpot (54) is also absent from the text corpus at
-every panel date, no Item 1 ever reaching it, even though its feature rows are
-clean; MongoDB (47) is lost the other way round, to a tag-resolution failure
-that leaves it no feature row at any panel date. The universe had to be widened
-by hand from the seed to reach 94% of namings, and after encodability the
-measured coverage is **86.0%**, which caps recall at any k for every ranker at
-once. And the saved model is 74MB, almost entirely the SVD basis over a
-50,000-term vocabulary.
+**What could not be made to work.** Two of the most-named peers cannot be
+represented at all, because Intel (61 namings) and Alphabet (26) answer Item 1 by
+cross reference to page numbers rather than inline, so there is no Item 1 to
+extract; the splitter flags it and declines rather than returning the wrong span.
+HubSpot (54) is also absent from the text corpus at every panel date, no Item 1
+ever reaching it, even though its feature rows are clean; MongoDB (47) is lost the
+other way round, to a tag-resolution failure that leaves it no feature row at any
+panel date. The universe had to be widened by hand from the seed to reach 94% of
+namings, and after encodability the measured coverage is **86.0%**, which caps
+recall at any k for every ranker at once. And the saved model is 74MB, almost
+entirely the SVD basis over a 50,000-term vocabulary.
 
 
 ## 14. Valuing an uploaded company

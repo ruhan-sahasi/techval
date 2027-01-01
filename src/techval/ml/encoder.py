@@ -1760,47 +1760,6 @@ def _skipped_note(fold: Fold, n_folds: int, n_train: int, n_queries: int) -> str
     )
 
 
-def _gate_note(
-    relevance: dict[tuple[str, int], dict[str, float]],
-    gated: dict[tuple[str, int], list[str]],
-    k: int,
-    headline: EvalResult,
-) -> str:
-    """What the product's size gate does to the encoder's score.
-
-    NDCG is defined only where a ranked candidate is relevant, so the gated mean is
-    taken over the queries the gate left a disclosed peer to rank, and the note says
-    how many those are when it is not all of them.
-    """
-    opening = (
-        "With the size gate from assumptions.ml.peers applied to the encoder's "
-        "candidate list, "
-    )
-    kept = sum(
-        1
-        for key, ranking in gated.items()
-        if any(relevance[key].get(t, 0.0) > 0 for t in ranking)
-    )
-    if not kept:
-        return (
-            f"{opening}no query kept a disclosed peer inside the gate, so "
-            f"there is no gated NDCG@{k} to set against the {headline.score:.4f} "
-            "ungated. The gate is in the product and not in the measurement."
-        )
-    return (
-        f"{opening}NDCG@{k} is {_mean_ndcg(relevance, gated, k):.4f} against "
-        f"{headline.score:.4f} ungated"
-        + (
-            ""
-            if kept >= headline.n_observations
-            else f", over the {kept:,} of {headline.n_observations:,} queries "
-            "that kept a disclosed peer inside the gate"
-        )
-        + ". The gate is in the product and not in the measurement, and this "
-        "is the size of the difference."
-    )
-
-
 def evaluate_peer_encoder(
     dataset: PeerDataset,
     assumptions: Assumptions,
@@ -1838,9 +1797,7 @@ def evaluate_peer_encoder(
     and market capitalisation band to begin with, so gating the candidate list
     on size hands every method a large part of the answer and measures the band
     rather than the ranker. ``PeerEncoder.neighbours`` applies the gate because
-    a comp set on a banker's screen should have it; the measurement does not,
-    and the gated score is reported separately in the notes so the size of that
-    free lift is on the record.
+    a comp set on a banker's screen should have it; the measurement does not.
 
     Raises ``NotMeaningfulError`` below the floors ``evaluation.py`` sets, which
     is the right behaviour: a mean NDCG over four targets is an anecdote.
@@ -1867,10 +1824,6 @@ def evaluate_peer_encoder(
 
     relevance: dict[tuple[str, int], dict[str, float]] = {}
     rankings: dict[str, dict[tuple[str, int], list[str]]] = {m: {} for m in METHOD_NAMES}
-    gated: dict[tuple[str, int], list[str]] = {}
-    floor = float(assumptions.ml.peers.min_market_cap)
-    ratio = float(assumptions.ml.peers.max_size_ratio)
-    sizes_by_date = {d: _log_sizes(dataset.panel, d) for d in dataset.panel_dates}
     warm_keys: set[tuple[str, int]] = set()
     notes: list[str] = []
 
@@ -1950,11 +1903,6 @@ def evaluate_peer_encoder(
             )
             for method, ranking in ranked.items():
                 rankings[method][key] = ranking
-            gated[key] = [
-                t
-                for t in ranked["encoder"]
-                if _within_band(sizes_by_date[as_of], target, t, floor=floor, ratio=ratio)
-            ]
 
     if not relevance:
         raise NotMeaningfulError(
@@ -2008,7 +1956,6 @@ def evaluate_peer_encoder(
         "k is capped by that share, and the shortfall is a property of the "
         "universe rather than of any ranker."
     )
-    notes.append(_gate_note(relevance, gated, k, headline))
     notes.append(
         "The correlation between the encoder's orderings and the popularity order "
         f"is {collapse:.3f}. At 1.0 the model returns the same list for every query "
@@ -2070,22 +2017,6 @@ def _within_band(
     if ratio > 0.0 and abs(here - there) > np.log(ratio):
         return False
     return True
-
-
-def _mean_ndcg(
-    relevance: Mapping[Any, Mapping[str, float]],
-    rankings: Mapping[Any, Sequence[str]],
-    k: int,
-) -> float:
-    from .evaluation import ndcg_at_k
-
-    values = []
-    for key, ranking in rankings.items():
-        grades = relevance.get(key, {})
-        if not ranking or not any(grades.get(t, 0.0) > 0 for t in ranking):
-            continue
-        values.append(ndcg_at_k(grades, list(ranking), k))
-    return float(np.mean(values)) if values else float("nan")
 
 
 def paired_lift(
