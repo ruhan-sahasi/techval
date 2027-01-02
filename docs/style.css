@@ -505,23 +505,32 @@ th { text-align: left; font-weight: 450; }
 /* --------------------------------------------------------- the peer dial */
 
 .peer-head { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: 20px; }
-.peer-bench { grid-template-columns: minmax(0, min(41vw, 84svh)) minmax(0, 1fr); padding-top: 20px; align-items: start; }
+/* The dial turns in a square frame, whose corners reach past a narrow window. */
+.peer-bench { grid-template-columns: minmax(0, min(41vw, 84svh)) minmax(0, 1fr); padding-top: 20px; align-items: start; overflow-x: clip; }
 .dial { position: relative; aspect-ratio: 1; cursor: grab; touch-action: pan-y pinch-zoom; border-radius: 50%; }
 .dial.is-held { cursor: grabbing; }
 .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 50%; }
 .dial .arms { pointer-events: none; }
-.spokes { opacity: 0.3; }
-.spokes:not(.is-on) .white { display: none; }
-.spokes.is-on { opacity: 1; }
-.spokes.is-on .dot { stroke: var(--paper); r: 9px; }
-.spoke-name text { font-size: calc(14px * var(--px, 1.3)); font-weight: 500; fill: var(--ink-2); }
-.spoke-name.is-on text { font-weight: 700; font-size: calc(19px * var(--px, 1.3)); font-stretch: 82%; fill: var(--ink); }
-.spoke-letter text { font-size: calc(17px * var(--px, 1.3)); font-weight: 700; fill: var(--ink); }
-.spoke-letter, .hub.chosen { display: none; }
+/* Every spoke is a thin line with a dot at the end that is ahead; the company
+   under the pens has its own drawn thick, with both its scores. */
+.spoke .line { stroke-width: 4px; }
+.spoke .line.white, .spoke:not(.is-on).value .dot.rust, .spoke:not(.is-on).rust .dot.value { display: none; }
+.spoke .dot { stroke-width: 0; }
+.spoke:not(.is-on) { opacity: 0.7; } /* 3:1 and over on the paper, in rust as in blue */
+.spoke.is-on .line { stroke-width: 10px; }
+.spoke.is-on .line.white { display: inline; stroke-width: 18px; }
+.spoke.is-on .dot { r: 11px; stroke-width: 4px; }
+.band { fill: var(--ink); }
+.band.value { fill: var(--value); }
+.band.rust { fill: var(--net); }
+.side path { fill: none; }
+.side text { font-size: calc(17px * var(--px, 1.3)); font-weight: 700; fill: var(--ink); }
+.side.value text { fill: var(--value); }
+.side.rust text { fill: var(--net); }
+.window text { font-size: calc(16px * var(--px, 1.3)); font-weight: 700; font-stretch: 84%; fill: var(--ink); }
+.window .year { font-weight: 500; }
+.hub.chosen { display: none; }
 .spoke-hover { fill: none; stroke: var(--ink); stroke-width: 3px; }
-.dial .line { stroke-width: 4px; }
-.dial .line.white { stroke-width: 9px; }
-.dial .dot { stroke-width: 2px; }
 .pen.rust .nib { fill: var(--net); }
 .hub { font-size: calc(16px * var(--px, 1.3)); font-weight: 700; fill: var(--ink); }
 .hub.value { fill: var(--value); }
@@ -743,8 +752,8 @@ p + .after { margin-top: 14px; }
 .parts-disc.is-small .tag.part .amount { font-size: min(calc(25px * var(--px)), 73px); }
 .parts-disc.is-small .tag.part.outside .amount { font-size: min(calc(19px * var(--px)), 56px); transform: translateY(34px); }
 .parts-disc.is-small .tag.off .what:not(.from) { display: inline; }
-.is-small .spoke-name, .arms.is-small .hub, .is-small .is-tight { display: none; }
-.is-small .spoke-letter, .arms.is-small .hub.chosen { display: inline; }
+.arms.is-small .hub, .arms.is-small .window, .is-small .side.even, .is-small .is-tight { display: none; }
+.arms.is-small .hub.chosen { display: inline; }
 .arms.is-small .hub.chosen { font-size: min(calc(20px * var(--px)), 60px); font-weight: 700; font-stretch: 78%; dominant-baseline: central; }
 
 /* ---------------------------------------------------------------- on paper */
@@ -765,7 +774,7 @@ p + .after { margin-top: 14px; }
   html, body { background: #fff; }
   body { font-size: 10.5pt; line-height: 1.4; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .masthead, .skip, .switcher, .levers, .turn-hint, .find, .find-miss, #upload, .copy, .tip, .stage-key, .noscript { display: none !important; }
+  .masthead, .skip, .switcher, .levers, .turn-hint, .find, .find-miss, #upload, .copy, .tip, .stage-key, .noscript, .lost .back { display: none !important; }
   h1 { font-size: 30pt; }
   h2 { font-size: 20pt; }
   h1, h2, h3, h4, .caption, .more > summary { break-after: avoid; }
