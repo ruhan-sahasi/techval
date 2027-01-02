@@ -581,7 +581,7 @@
         table(["", ...cols.map((name) => /^EV\//.test(name) ? ["EV/", h("wbr"), name.slice(3)] : name)], rows, { class: "wide" }),
         h("p", { class: "note" }, listed(T.index.map((t) => t + " is " + nameOf(t))) + ". NM, not meaningful, stands where earnings are negative, missing or so small that the multiple runs into the hundreds. It stays out of the peer percentiles, and the reasons are listed under what the comps flagged.")),
       h("div", { class: "narrow" }, cap("What the peers’ multiples imply", "dollars per share"),
-        table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied),
+        table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied, { class: "tight" }),
         h("p", { class: "note" }, "p25 and p75 are the 25th and 75th percentiles of the peers’ multiples" +
           (T.index.length === 3 ? "; with three peers, each lies halfway between two of them." : "."))),
     ];

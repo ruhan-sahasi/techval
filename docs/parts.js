@@ -244,7 +244,7 @@
         h("td", { class: "num" }, money(r.revenue, 0)),
         h("td", { class: "num" }, money(r.operating_income, 0)),
         h("td", { class: "num" }, pct(r.margin)),
-        h("td", { class: "num" }, pct(r.revenue / total))))),
+        h("td", { class: "num" }, pct(r.revenue / total)))), { class: "tight" }),
       h("p", { class: "note" }, high.name + " earns " + pct(high.margin) + " on its revenue and " + low.name + " " + pct(low.margin) + "; no single multiple describes both."));
   }
 

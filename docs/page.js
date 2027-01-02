@@ -417,8 +417,9 @@
     if (old && old.matches(".beyond")) old.remove();
     if (!over) return;
     const left = box.getBoundingClientRect().left - box.scrollLeft, room = box.clientWidth;
-    const names = Array.from(box.querySelectorAll("thead tr:last-child > *"), (th) => [th.textContent.trim(), th.getBoundingClientRect()])
-      .filter(([, r]) => room - (r.left - left) < r.width * 0.4).map(([name]) => name);
+    // A column counts as hidden as soon as its last figure is cut: $1,02 is not $1,026.
+    const ends = (th) => th.getBoundingClientRect().right - left - parseFloat(getComputedStyle(th).paddingRight);
+    const names = Array.from(box.querySelectorAll("thead tr:last-child > *")).filter((th) => ends(th) > room + 1).map((th) => th.textContent.trim());
     if (!names.length) return;
     const told = names.length < 3 && names.every((n) => /[a-z]/i.test(n)) ? names.join(" and ")
       : count(names.length, "more column", "more columns");
