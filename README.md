@@ -7,7 +7,7 @@ An open-source Python valuation engine for US listed technology companies.
 - **It reads the filings.** techval parses the 10-K and 10-Q XBRL that SEC
   EDGAR publishes into normalized financial statements. Every line carries the
   tag, periods and filing it came from. Those statements feed four models: a
-  discounted cash flow, trading comps, a sum of the parts and a merger model.
+  discounted cash flow, trading comps, a sum of the parts & a merger model.
 - **It learns who a company's peers are.** A two-tower neural network,
   written from scratch in NumPy with every gradient checked against finite
   differences, predicts which peer companies a firm lists in its own SEC
