@@ -285,7 +285,7 @@ class _Reader:
         if source.is_earlier_year:
             self.warnings.append(
                 f"{concept[:1].upper()}{concept[1:]} is reported only annually, so "
-                "the figure shown covers "
+                "the figure used covers "
                 f"{source.periods[0] if source.periods else 'the latest fiscal year'}, "
                 "not the trailing twelve months."
             )

@@ -60,7 +60,7 @@ def listed(words: list[str]) -> str:
 # share-class and legal-form abbreviations, and acronyms.
 _KEEP_UPPER = {
     "II", "III", "IV", "N.V", "S.A", "SE", "LLC", "PLC", "AG", "NV", "SA", "US",
-    "IBM", "AMC", "EPAM", "HP", "XM",
+    "IBM", "AMC", "ASML", "EPAM", "HP", "XM",
 }
 
 # Names their owners set in a case that no rule recovers from capitals.

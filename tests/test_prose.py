@@ -211,6 +211,7 @@ def test_every_count_in_the_text_separates_its_thousands():
         ("EBAY INC", "EBAY", "eBay Inc"),
         ("DIEBOLD NIXDORF, Inc", "DBD", "Diebold Nixdorf, Inc"),
         ("TE Connectivity plc", "TEL", "TE Connectivity plc"),
+        ("ASML HOLDING NV", "ASML", "ASML Holding NV"),
     ],
 )
 def test_a_registered_name_is_set_as_a_reader_writes_it(registered, ticker, readable):

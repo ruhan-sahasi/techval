@@ -555,13 +555,13 @@ def _net_position(net_debt: float) -> str:
 
 
 def _leverage_gap(*fins: Financials) -> str | None:
-    """The line to print where a filing does not give the D&A that EBITDA needs."""
-    missing = [f"no {fin.ticker} D&A" for fin in fins if fin.da is None]
+    """The line to print where no twelve months of the D&A EBITDA needs can be built."""
+    missing = [fin.ticker for fin in fins if fin.da is None]
     if not missing:
         return None
     return (
-        "Pro forma leverage is not shown: it is quoted on EBITDA, and the filings "
-        f"give {listed(missing)}."
+        "Pro forma leverage is not shown: it is quoted on EBITDA, and no twelve "
+        f"months of D&A can be built for {listed(missing)}."
     )
 
 
@@ -1049,9 +1049,9 @@ def _contribution(
     for metric, a, t in pairs:
         if a is None or t is None:
             notes.append(
-                f"{metric} contribution is not shown: one side does not report the "
-                "components for it, and a share of a combined figure that is missing "
-                "half its input would be a made-up number."
+                f"{metric} contribution is not shown: one side has no twelve months "
+                "of the components for it, and a share of a combined figure that is "
+                "missing half its input would be a made-up number."
             )
             continue
         combined = a + t
@@ -1071,10 +1071,10 @@ def _contribution(
         notes.append(
             "Contribution shares for "
             + listed([m if m.isupper() else m.lower() for m in negative])
-            + " are withheld because one side is negative. Dividing by a combined "
-            "figure that a loss has pulled toward zero produces shares above 100% on "
-            "one side and below zero on the other, and ranks the larger loss as the "
-            "larger contributor. The amounts are shown; read those."
+            + " are withheld because at least one side is negative. Dividing by a "
+            "combined figure that a loss has pulled toward zero produces shares above "
+            "100% on one side and below zero on the other, and ranks the larger loss "
+            "as the larger contributor. The amounts are shown; read those."
         )
     return rows
 

@@ -34,7 +34,7 @@ import json
 import math
 import zipfile
 from collections.abc import Mapping, Sequence
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +49,7 @@ from .errors import TechvalError
 from .ev_bridge import build_ev_bridge
 from .financials import build_financials
 from .football import valuation_rows
-from .market import CsvSource, MarketData
+from .market import CsvSource, MarketData, PriceSeries
 from .merger import run_merger, side_assumptions
 from .pagedata import (
     _frame,
@@ -71,6 +71,8 @@ REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures"
 OUT = REPO / "docs" / "data.js"
 ENGINE = REPO / "docs" / "engine.zip"
+# What a reader with no file to hand tries the upload on.
+SAMPLE = REPO / "docs" / "companyfacts_DDOG.json"
 SOTP_PLAN = REPO / "examples" / "dis_sotp_plan.yaml"
 SETTINGS = REPO / "examples" / "showcase.yaml"
 
@@ -201,6 +203,12 @@ def _comps_section(result) -> dict:
     }
 
 
+def _year_of_closes(series: PriceSeries) -> dict[str, float | None]:
+    """Each close of the 365 days the 52-week range is read from, by its date."""
+    year = series.window(series.last_date - timedelta(days=365))
+    return {str(d): _num(close) for d, close in zip(year.dates, year.closes)}
+
+
 def company_section(
     ticker: str,
     peers: Sequence[str],
@@ -225,7 +233,11 @@ def company_section(
     if not value:
         return {
             "statements": statement_section(fin, client.company_facts(ticker), SHORT_NAMES.get(fin.ticker)),
-            "price": {"close": _num(price), "date": str(series.last_date)},
+            "price": {
+                "close": _num(price),
+                "date": str(series.last_date),
+                "year": _year_of_closes(series),
+            },
             "valued": False,
         }
     bridge = build_ev_bridge(fin, price, a)
@@ -249,6 +261,7 @@ def company_section(
             "date": str(series.last_date),
             "low_52w": _num(series.fifty_two_week_range()[0]),
             "high_52w": _num(series.fifty_two_week_range()[1]),
+            "year": _year_of_closes(series),
         },
         "bridge": bridge_section(bridge),
         "wacc": wacc_section(w),
@@ -427,6 +440,43 @@ def _names(dataset) -> dict[str, str]:
     return names
 
 
+def recorded_peers(fixtures: Path) -> dict:
+    """What the recorded inputs of the peer model hold, and what they lack.
+
+    The page says each of these beside the scores. None of it needs the model,
+    so a test holds the committed block to it without training one.
+    """
+    from .commands_peers import _load_groups
+    from .ml.peer_labels import SEED
+
+    universe = set(_peer_inputs(fixtures).universe)
+    named: dict[str, int] = {}
+    for group in _load_groups(fixtures / "peer_groups_tmt.json"):
+        for peer in set(group.peers):
+            named[peer] = named.get(peer, 0) + 1
+    panel = json.loads((fixtures / "peer_panel_tmt.json").read_text(encoding="utf-8"))
+    filled = {
+        f for row in panel["rows"] for f, v in row["values"].items() if v is not None
+    }
+    text = json.loads((fixtures / "peer_item1_tmt.json").read_text(encoding="utf-8"))
+    return {
+        # How many of the proxies read name the least named company that was
+        # brought in from outside the seed.
+        "added_named_by": min(named[t] for t in universe - set(SEED)),
+        "outside_names": {
+            t: readable_name(n, t)
+            for t, n in sorted(text["entity_names"].items())
+            if n and t not in universe
+        },
+        "empty_fundamentals": len(set(panel["feature_names"]) - filled),
+        "text_kept": max(
+            len(row["item1"])
+            for rows in text["by_date"].values()
+            for row in rows.values()
+        ),
+    }
+
+
 def _filing_index(cik: int | None, accession: str | None) -> str | None:
     if not cik or not accession:
         return None
@@ -551,6 +601,7 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
         ],
         "panel_dates": [str(d) for d in dataset.panel_dates],
         "queries": queries,
+        "recorded": recorded_peers(fixtures),
         "names": {t: names[t] for t in sorted(universe | {q["ticker"] for q in queries}) if t in names},
         "model": {
             "parameters": hyper.get("parameters"),
@@ -848,7 +899,10 @@ def read(path: Path = OUT) -> dict:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m techval.showcase",
-        description="Build docs/data.js and docs/engine.zip, the data and the engine behind the showcase page, from the committed fixtures.",
+        description=(
+            "Build the files behind the showcase page, docs/data.js, docs/engine.zip "
+            "and the sample filing, from the committed fixtures."
+        ),
     )
     parser.add_argument("--fixtures", type=Path, default=FIXTURES)
     parser.add_argument("--out", type=Path, default=OUT)
@@ -857,18 +911,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     text = render(build(args.fixtures))
     files = engine_files()
+    sample = (args.fixtures / SAMPLE.name).read_bytes()
+    sample_out = args.out.with_name(SAMPLE.name)
     if args.check:
         same = args.out.exists() and args.out.read_text(encoding="utf-8") == text
         engine_same = args.engine.exists() and read_engine(args.engine) == files
+        sample_same = sample_out.exists() and sample_out.read_bytes() == sample
         print("docs/data.js is current" if same else "docs/data.js differs from a fresh build")
         print("docs/engine.zip is current" if engine_same else "docs/engine.zip differs from the source")
-        return 0 if same and engine_same else 1
+        verdict = "is current" if sample_same else "differs from the fixture"
+        print(f"docs/{SAMPLE.name} {verdict}")
+        return 0 if same and engine_same and sample_same else 1
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text, encoding="utf-8")
     print(f"wrote {args.out} ({len(text) / 1024:,.0f} KB)")
     archive = engine_archive(files)
     args.engine.write_bytes(archive)
     print(f"wrote {args.engine} ({len(archive) / 1024:,.0f} KB, {len(files):,} files)")
+    sample_out.write_bytes(sample)
+    print(f"wrote {sample_out} ({len(sample) / 1024:,.0f} KB)")
     return 0
 
 

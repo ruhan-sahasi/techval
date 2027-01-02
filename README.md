@@ -19,8 +19,10 @@ An open-source Python valuation engine for US listed technology companies.
 **[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
 shows five companies' statements rebuilt line by line, with the filings behind
 every figure. Four software companies are valued, Disney in parts, and
-CrowdStrike buys Zscaler. For every proxy the peer model scored, its ranking
-sits beside the peers that proxy named, with a link to the filing on sec.gov.
+CrowdStrike buys Zscaler. Sliders move the growth, the margin and the cost of
+capital of each DCF, Disney's multiples and the terms of the merger. For every
+proxy the peer model scored, its ranking sits beside the peers that proxy named,
+with a link to the filing on sec.gov.
 
 Everything runs on free data: SEC EDGAR for fundamentals, Nasdaq's public
 quote API for prices, and the US Treasury yield curve for the risk-free rate.
@@ -124,8 +126,7 @@ FCFF               30.8     234     486     770   1,062
 
 Cross-checks
   - FLAG: Gordon terminal value is 78% of enterprise value, above the 75%
-    mark. The valuation is a bet on the terminal assumption, not on the
-    forecast.
+    mark, so the terminal assumption decides most of this valuation.
 
 ──────────────────────── Trading comparables: DDOG ─────────────────────────
 Ticker  Price  Market cap       EV  Revenue  Rev growth  EV/Revenue  EV/Gross Profit
@@ -176,11 +177,10 @@ to it is not a restatement of my own opinions.
 
 **Data.** 218 peer groups that 63 companies disclosed in their proxy
 statements, parsed out of the proxy text itself. The universe is 172 companies:
-94 from a technology, media and telecom seed, and 78 that at least three of
-their proxies named, which brings in the odd utility or REIT. Each company gets
-two inputs at each
-of six dates: 50 point-in-time fundamentals built from its XBRL, and the
-business description in Item 1 of its 10-K.
+94 from a technology, media and telecom seed, and 78 that at least five of the
+proxies read named, which brings in the odd utility or REIT. Each company gets
+two inputs at each of six dates: 50 point-in-time fundamentals built from its
+XBRL, and the business description in Item 1 of its 10-K.
 
 **Model.** Two towers in NumPy, one per input. The fundamentals tower takes the
 50 standardised features plus 8 missing-data indicators through a 128-unit tanh
@@ -233,8 +233,13 @@ What it does not do well is stated beside the result.
   market and size band.
 - 356 of the 2,540 peers named in the scored proxies are outside the
   universe. Most are listed companies whose features or business description
-  could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and some
-  were acquired mid-sample. No method can rank them, which caps recall at 86.0%.
+  could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and most of
+  the rest were named in too few proxies to be brought in. No method can rank
+  them, which caps recall at 86.0%. A company bought since, such as Splunk,
+  matches no ticker and is not counted.
+- The panel was recorded without prices, so 14 of its 50 fundamentals, market
+  value and momentum among them, are empty for every company, and only the first
+  2,500 characters of each business description were read.
 
 Reproduce the table offline in about a minute from the committed artifacts:
 
@@ -256,14 +261,21 @@ its training curve and a gradient check of every layer it trains with. Nothing
 on the page is typed by hand. `tests/test_showcase.py` holds the committed data
 to a fresh build and reruns the evaluation the page and this README quote.
 
+The page is drawn as a circular chart recorder, in SVG, with no chart library
+and no build step. When a reader moves a slider there is no engine to ask, so
+`docs/models.js` works out the DCF, the sum of the parts and the merger in the
+browser. The tests run it under Node against the engine: on every cell of the
+DCF and merger grids, and on fresh runs with the inputs moved.
+
 A reader can also value a company of their own there. They drop in its
 companyfacts JSON from `data.sec.gov` and type a share price, and the page runs
 `techval.upload` on it in their browser under Pyodide, with the engine modules
-`docs/engine.zip` carries; the file never leaves their machine. With no price
-history to regress, the upload's beta is the median of the four software
-companies' unlevered betas, itself left out if it is one of them, relevered at its
-own leverage. Section 14 of the
-[methodology](docs/methodology.md) sets out what else an upload changes.
+`docs/engine.zip` carries; the file never leaves their machine. Datadog's
+recorded file comes with the page, for a reader who has none to hand. With no
+price history to regress, the upload's beta is the median of the four software
+companies' unlevered betas, itself left out if it is one of them, relevered at
+its own leverage. Section 14 of the [methodology](docs/methodology.md) sets out
+what else an upload changes.
 
 ## Reading XBRL is most of the work
 
