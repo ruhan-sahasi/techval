@@ -124,8 +124,7 @@ FCFF               30.8     234     486     770   1,062
 
 Cross-checks
   - FLAG: Gordon terminal value is 78% of enterprise value, above the 75%
-    mark. The valuation is a bet on the terminal assumption, not on the
-    forecast.
+    mark, so the terminal assumption decides most of this valuation.
 
 ──────────────────────── Trading comparables: DDOG ─────────────────────────
 Ticker  Price  Market cap       EV  Revenue  Rev growth  EV/Revenue  EV/Gross Profit

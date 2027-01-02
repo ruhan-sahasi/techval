@@ -3884,7 +3884,7 @@ def test_the_warnings_on_crowdstrikes_page_read_as_sentences():
     """A figure is not a period, and a split was in effect rather than being it."""
     crwd = build_financials("CRWD", facts=load_facts("CRWD"))
     assert crwd.warnings == [
-        "Operating lease cost is reported only annually, so the figure shown "
+        "Operating lease cost is reported only annually, so the figure used "
         "covers 2025-02-01..2026-01-31, not the trailing twelve months.",
         "A 4-for-1 share split was in effect by the filing of 2026-08-27. Share "
         "counts and per-share figures from earlier filings have been restated "

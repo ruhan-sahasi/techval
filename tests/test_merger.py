@@ -324,8 +324,23 @@ def test_every_merger_note_reads_as_a_sentence(hand_case):
     for note in notes:
         assert re.match(r"[A-Z0-9]|[a-z_]+\.[a-z_]", note), note
         assert note.endswith("."), note
-    withheld = "Contribution shares for EBITDA, EBIT and net income are withheld because one side"
+    withheld = (
+        "Contribution shares for EBITDA, EBIT and net income are withheld because at "
+        "least one side is negative."
+    )
     assert any(n.startswith(withheld) for n in notes)
+
+
+def test_a_contribution_one_side_cannot_form_says_what_is_missing(hand_case):
+    """CRWD does report D&A, for two half years, so its EBITDA was wrongly said
+    to have components it "does not report"."""
+    _, a, acq, tgt = hand_case
+    r = _rerun(replace(acq, da=None), tgt, a)
+    assert (
+        "EBITDA contribution is not shown: one side has no twelve months of the "
+        "components for it, and a share of a combined figure that is missing half "
+        "its input would be a made-up number."
+    ) in r.notes
 
 
 def test_contribution_is_shown_where_both_sides_are_positive(hand_case):
@@ -929,13 +944,13 @@ def test_net_cash_needs_no_earnings_to_be_quoted_on(pa_case):
 
 
 def test_leverage_that_cannot_be_formed_says_what_is_missing(hand_case):
-    """CRWD tags no depreciation, and buying ZS with cash it was given no
-    leverage line and no word of why."""
+    """CRWD tags D&A for two half years and for no twelve months, and buying ZS
+    with cash it was given no leverage line and no word of why."""
     _, a, acq, tgt = hand_case
     r = _rerun(replace(acq, cash=0.0), replace(tgt, da=None), a)
     assert (
-        "Pro forma leverage is not shown: it is quoted on EBITDA, and the filings "
-        "give no TGT D&A."
+        "Pro forma leverage is not shown: it is quoted on EBITDA, and no twelve "
+        "months of D&A can be built for TGT."
     ) in r.checks
 
 

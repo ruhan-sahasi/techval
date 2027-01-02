@@ -906,10 +906,10 @@ def _cross_checks(
         if tv.pct_of_ev > _TV_SHARE_FLAG:
             out.append(
                 f"FLAG: {label} terminal value is {tv.pct_of_ev:.0%} of enterprise "
-                f"value, above the {_TV_SHARE_FLAG:.0%} mark. The valuation is a bet "
-                "on the terminal assumption, not on the forecast. Extending the "
-                "explicit period until the business is mature moves the judgment "
-                "into years that can be argued about."
+                f"value, above the {_TV_SHARE_FLAG:.0%} mark, so the terminal "
+                "assumption decides most of this valuation. Extending the explicit "
+                "period until the business is mature moves the judgment into years "
+                "that can be argued about."
             )
         else:
             out.append(

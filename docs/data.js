@@ -303,8 +303,8 @@ window.TECHVAL = {
     "checks": [
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 8.2x terminal EBITDA of 2,176mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
-     "FLAG: Gordon terminal value is 84% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Gordon terminal value is 84% of enterprise value, above the 75% mark, so the terminal assumption decides most of this valuation. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark, so the terminal assumption decides most of this valuation. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 37mm on 1,507mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 11.25% WACC, so its terminal value is NOPAT/WACC, 13,389mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
      "Value-driver terminal value of 13,389mm against 16,785mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 37mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 335mm, being 2.50% growth at an 11.25% return on 1,507mm of NOPAT. The value driver reinvests 297mm more, which is 3,396mm off the terminal value.",
@@ -1230,7 +1230,7 @@ window.TECHVAL = {
     "ticker": "CRWD",
     "ttm_end": "2026-07-31",
     "warnings": [
-     "Operating lease cost is reported only annually, so the figure shown covers 2025-02-01..2026-01-31, not the trailing twelve months.",
+     "Operating lease cost is reported only annually, so the figure used covers 2025-02-01..2026-01-31, not the trailing twelve months.",
      "A 4-for-1 share split was in effect by the filing of 2026-08-27. Share counts and per-share figures from earlier filings have been restated into current units before any period was aggregated."
     ]
    },
@@ -1626,7 +1626,7 @@ window.TECHVAL = {
     "checks": [
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 6.9x terminal EBITDA of 1,599mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
-     "FLAG: Gordon terminal value is 78% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Gordon terminal value is 78% of enterprise value, above the 75% mark, so the terminal assumption decides most of this valuation. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "Value-driver terminal value is 74% of enterprise value.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 28mm on 1,108mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 12.97% WACC, so its terminal value is NOPAT/WACC, 8,538mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
@@ -3354,8 +3354,8 @@ window.TECHVAL = {
     "ttm_end": "2026-06-27",
     "warnings": [
      "EBIT: the 18,238mm the filer tags as operating income is the total of its segments, more than revenue less costs leaves, so EBIT is pre-tax income before interest, investees' income and other non-operating income, as far as those are tagged.",
-     "Capitalised interest is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months.",
-     "Operating lease cost is reported only annually, so the figure shown covers 2024-09-29..2025-09-27, not the trailing twelve months."
+     "Capitalised interest is reported only annually, so the figure used covers 2024-09-29..2025-09-27, not the trailing twelve months.",
+     "Operating lease cost is reported only annually, so the figure used covers 2024-09-29..2025-09-27, not the trailing twelve months."
     ]
    },
    "valued": false
@@ -3660,8 +3660,8 @@ window.TECHVAL = {
     "checks": [
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 8.2x terminal EBITDA of 1,122mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
-     "FLAG: Gordon terminal value is 82% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "FLAG: Value-driver terminal value is 78% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Gordon terminal value is 82% of enterprise value, above the 75% mark, so the terminal assumption decides most of this valuation. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Value-driver terminal value is 78% of enterprise value, above the 75% mark, so the terminal assumption decides most of this valuation. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 19mm on 777mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 11.26% WACC, so its terminal value is NOPAT/WACC, 6,902mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
      "Value-driver terminal value of 6,902mm against 8,652mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 19mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 173mm, being 2.50% growth at an 11.26% return on 777mm of NOPAT. The value driver reinvests 153mm more, which is 1,750mm off the terminal value.",
@@ -5010,8 +5010,8 @@ window.TECHVAL = {
     "checks": [
      "Terminal growth of 2.50% sits below the 4.83% risk-free rate, so the perpetuity does not outgrow the long bond.",
      "The Gordon terminal value implies an exit multiple of 7.0x terminal EBITDA of 1,352mm, restated onto the exit method's whole-period discount clock so the comparison is like for like.",
-     "FLAG: Gordon terminal value is 83% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
-     "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark. The valuation is a bet on the terminal assumption, not on the forecast. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Gordon terminal value is 83% of enterprise value, above the 75% mark, so the terminal assumption decides most of this valuation. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
+     "FLAG: Value-driver terminal value is 80% of enterprise value, above the 75% mark, so the terminal assumption decides most of this valuation. Extending the explicit period until the business is mature moves the judgment into years that can be argued about.",
      "FLAG: Steady-state reinvestment at 2.50% growth is 23mm on 936mm of NOPAT, a reinvestment rate of 2.5%. It implies a terminal ROIC of 100.5%, above the 60% mark. A perpetual return that far above the cost of capital assumes no competitor ever arrives.",
      "The value driver runs at ROIC equal to the 12.85% WACC, so its terminal value is NOPAT/WACC, 7,286mm, and the 2.50% growth rate changes it by nothing at all. Growth priced at the cost of capital is worth exactly what it costs.",
      "Value-driver terminal value of 7,286mm against 8,821mm for Gordon on the same steady state. The two are one statement whenever the reinvestment agrees: Gordon spends 23mm in the first perpetuity year, capex plus the working-capital change less D&A, and the value driver derives 182mm, being 2.50% growth at a 12.85% return on 936mm of NOPAT. The value driver reinvests 159mm more, which is 1,535mm off the terminal value.",
@@ -19899,7 +19899,7 @@ window.TECHVAL = {
    "Stock-funded rule: does not apply. ZS earns -63mm, so the yield bought at the offer is negative. Against CRWD's 0.02% the deal is dilutive on any stock mix until synergies turn the target's earnings positive.",
    "Cash-funded rule: does not apply. A negative earnings yield cannot be compared with the 4.18% after-tax cost of the cash; the target has to earn something before borrowing to buy it can pay.",
    "Sources and uses balance at 34,596mm: 17,298mm of new debt and 17,298mm of stock against 34,596mm of equity purchased.",
-   "Pro forma leverage is not shown: it is quoted on EBITDA, and the filings give no CRWD D&A."
+   "Pro forma leverage is not shown: it is quoted on EBITDA, and no twelve months of D&A can be built for CRWD."
   ],
   "consideration": [
    [
@@ -19987,8 +19987,8 @@ window.TECHVAL = {
    "No deal fees are set; any would be funded in sources and uses but excluded from this walk. They are incurred once at close, so charging them against run-rate earnings would understate the earnings the deal actually leaves behind. Financing fees are in the walk, amortised over 7 years, because they are a cost of carrying the debt rather than of doing the deal.",
    "The step-up amortisation is left out, so this is a cash EPS basis. That is how the street quotes it, and it is the convention that makes a stock deal and a cash deal comparable.",
    "ZS's 1,696mm of convertible notes are carried as debt, because merger.target_conversion_price is not set, and whether the $215.93 offer converts them turns on that strike. Set it from ZS's notes footnote to resolve this.",
-   "EBITDA contribution is not shown: one side does not report the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",
-   "Contribution shares for EBIT and net income are withheld because one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
+   "EBITDA contribution is not shown: one side has no twelve months of the components for it, and a share of a combined figure that is missing half its input would be a made-up number.",
+   "Contribution shares for EBIT and net income are withheld because at least one side is negative. Dividing by a combined figure that a loss has pulled toward zero produces shares above 100% on one side and below zero on the other, and ranks the larger loss as the larger contributor. The amounts are shown; read those.",
    "Exchange ratio: an offer of $215.93 against CRWD at $207.80 is 1.0391 acquirer shares per target share. On 160.2mm target shares a full stock deal would print 166.5mm new shares; at 50% stock it prints 83.2mm.",
    "Target shares are the trailing-twelve-month diluted weighted average. What an acquirer actually buys is the fully diluted count at close, after change-of-control vesting of options and restricted stock and after any convertible settles. ZS's basic count averaged 160.2mm over the year and 161.9mm in its latest quarter, so the equity purchase price here is a floor, not a bid.",
    "Not modelled: the opening balance sheet, goodwill, deferred tax on any step-up, debt paydown and buybacks after year one, and the transaction structure. This is year-one EPS on two sets of trailing figures. It screens deals; it does not price one."
@@ -20275,7 +20275,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "f434c15ab9a2999a",
+  "engine": "82879e394e738d5b",
   "peer_betas": [
    {
     "cik": 1561550,
