@@ -387,14 +387,16 @@ def test_the_page_loads_only_files_that_are_committed():
     assert {"style.css", "data.js", "app.js", "favicon.svg"} <= set(local)
     for path in local:
         assert (DOCS / path).exists(), path
+    # Each script is one part of the page; a part left out breaks the rest.
+    assert {p.name for p in DOCS.glob("*.js")} - {"upload-worker.js"} <= set(local)
     # The link preview is named by its published address; the file is here.
     preview = re.search(r'property="og:image" content="https://ruhan-sahasi\.github\.io/techval/([^"]+)"', html)
     assert preview and (DOCS / preview.group(1)).exists()
 
 
 def test_the_files_the_script_loads_are_committed():
-    """app.js starts the upload worker and fetches the engine archive by name."""
-    script = (DOCS / "app.js").read_text(encoding="utf-8")
+    """upload.js starts the upload worker and fetches the engine archive by name."""
+    script = (DOCS / "upload.js").read_text(encoding="utf-8")
     for name in ("upload-worker.js", "engine.zip"):
         assert f'"{name}' in script, name
         assert (DOCS / name).exists(), name
@@ -405,6 +407,8 @@ def test_the_sample_an_upload_is_offered_is_the_recorded_filing(committed):
     figures the page shows for it. Written by ``python -m techval.showcase``."""
     from techval.upload import value
 
+    script = (DOCS / "upload.js").read_text(encoding="utf-8")
+    assert f'"{showcase.SAMPLE.name}"' in script
     sample = (DOCS / showcase.SAMPLE.name).read_bytes()
     assert sample == (showcase.FIXTURES / showcase.SAMPLE.name).read_bytes()
     shown = committed["companies"]["DDOG"]
@@ -415,8 +419,29 @@ def test_the_sample_an_upload_is_offered_is_the_recorded_filing(committed):
     assert out["dcf"]["per_share"] == pytest.approx(shown["dcf"]["per_share"], rel=1e-5)
 
 
+def test_each_page_script_loads_after_the_ones_it_takes_from():
+    """Each part of the page hangs its functions on one name, and a part reads
+    the others' as it loads, so an order that looks tidy can break the page."""
+    html = (DOCS / "index.html").read_text(encoding="utf-8")
+    order = re.findall(r'<script src="([^"]+)">', html)
+    text = {name: (DOCS / name).read_text(encoding="utf-8") for name in order}
+    offered = re.compile(r"^\s*(?:else )?(?:root|window)\.([A-Z]+) = ", re.M)
+    offers = {name: set(offered.findall(script)) for name, script in text.items()}
+    everything = set().union(*offers.values())
+    assert {"TECHVAL", "PAGE", "MODELS", "DISC"} <= everything and order[-1] == "app.js"
+    loaded: set[str] = set()
+    for name in order:
+        takes = set() if name == "data.js" else {
+            w for w in everything if re.search(rf"\b{w}\b(?![\"'])", text[name])
+        }
+        assert takes - offers[name] <= loaded, name
+        loaded |= offers[name]
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
-@pytest.mark.parametrize("name", ["app.js", "upload-worker.js"])
+@pytest.mark.parametrize(
+    "name", sorted(p.name for p in DOCS.glob("*.js") if p.name != "data.js")
+)
 def test_the_page_scripts_parse(name):
     result = subprocess.run(["node", "--check", str(DOCS / name)], capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
