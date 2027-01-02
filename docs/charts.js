@@ -249,5 +249,5 @@
     return h("div", { class: "scroll heat-sheet" }, h("table", { class: "heat" }, h("thead", null, across, head), h("tbody", null, body)));
   }
 
-  root.CHARTS = { PAD, ROW, paper, nibDown, gaps, methods, scores, losses, gradients, heat };
+  root.CHARTS = { PAD, paper, nibDown, gaps, methods, scores, losses, gradients, heat };
 })(window);

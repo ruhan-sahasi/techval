@@ -12,7 +12,7 @@
 (function (root) {
   "use strict";
 
-  const { MINUS, pct, fixed, day, capital, h, append, clear, table, cap, notes, count, penned, fold, fitted, keepFocus, showTip, hideTip } = PAGE;
+  const { MINUS, pct, fixed, day, h, append, clear, table, cap, notes, count, penned, fold, fitted, keepFocus, showTip, hideTip } = PAGE;
   const { PAD } = CHARTS;
   const { R, at, lag, moment, piece, net, rim, pen, pivot, el, spring, clamp, mix, sized, bearing } = DISC;
 

@@ -78,20 +78,20 @@
    *
    * rings: {step, top}: a ring at each tenth step, or at each `every`.
    * spans: angles at which a span begins; without any the paper is plain.
-   * full: where the scale ends. radius: where on it a value stands, if not in proportion.
+   * radius: where a value stands, if not in proportion.
    */
-  function net({ rings, spans = [], every = 10, full = FULL, radius = v => (v / rings.top) * full }) {
+  function net({ rings, spans = [], every = 10, radius = v => (v / rings.top) * FULL }) {
     const ends = [...spans.slice(1), spans[0] + 360];
-    const tints = spans.map((a, i) => (i % 2 ? el("path", { class: "tint", d: piece(a, ends[i], 0, full) }) : null));
+    const tints = spans.map((a, i) => (i % 2 ? el("path", { class: "tint", d: piece(a, ends[i], 0, FULL) }) : null));
     let lines = "";
     for (let k = every; k * rings.step <= rings.top + 1e-9; k += every) lines += ring(round(radius(k * rings.step)));
     return el("g", {}, tints, el("path", { class: "net", d: lines }));
   }
 
   /** Words that turn with the paper and stay the right way up. */
-  function word(text, a, r, attrs) {
+  function word(text, a, r) {
     const t = a + lag(r);
-    const inner = el("g", { class: "up" }, el("text", { "text-anchor": "middle", dy: "0.35em", ...attrs }, text));
+    const inner = el("g", { class: "up" }, el("text", { "text-anchor": "middle", dy: "0.35em" }, text));
     const g = el("g", { class: "word", transform: `rotate(${round(t)})translate(0 ${-r})` }, inner);
     g.bearing = t;
     return g;

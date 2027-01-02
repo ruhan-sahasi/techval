@@ -177,7 +177,7 @@
     const arc = r => `M${at(a1, r)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${at(a2, r)}`;
     svg.words = names;
     return {
-      svg, shadow, a1, a2, period, kind,
+      svg, shadow, a1, a2, period,
       mid: (a1 + a2) / 2,
       /** From the scale it was cut on, 0, to the finer one, 1: the rings open out as the amount grows. */
       zoom(t) {
@@ -230,7 +230,7 @@
     const add = p => { shadows.append(p.shadow); box.append(p.svg); return p; };
     box.append(shadows);
 
-    if (!periods.length) return flatSheet(st, line, { box, shadows, labels, add, label });
+    if (!periods.length) return flatSheet(st, line, { box, labels, add, label });
 
     const total = periods.reduce((n, p) => n + daysIn(p), 0);
     const rate = p => Math.abs(p.value) / monthsIn(daysIn(p));
@@ -256,7 +256,7 @@
         const [whole, old] = p.operands;
         out.kept = add(paperPiece(from, to, p, scale, "kept" + sign(p.value), fine));
         out.cut = add(paperPiece(to - 360, from, old, scale, "old filed" + sign(old.value)));
-        Object.assign(out.kept, { whole, old, tag: label("on-filed") });
+        Object.assign(out.kept, { whole, tag: label("on-filed") });
         out.cut.tag = label("on-filed" + sign(old.value));
       } else {
         const f = add(paperPiece(from, to, p, scale, "filed" + sign(p.value), fine));

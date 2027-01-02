@@ -2,9 +2,9 @@
  * tables and the one note that follows the pointer.
  *
  * Nothing here knows a company or computes a valuation. data.js carries what
- * the engine worked out; app.js and recorder.js say where it goes, and they
- * set every figure through the functions below, so a loss, a date or a
- * multiple looks the same wherever it stands.
+ * the engine worked out; the files that draw the parts of the page say where
+ * it goes, and they set every figure through the functions below, so a loss, a
+ * date or a multiple looks the same wherever it stands.
  */
 (function (root) {
   "use strict";
@@ -515,11 +515,6 @@
         case "Home": i = 0; break;
         case "End": i = n - 1; break;
         case "Escape": off(); return;
-        case "Enter": case " ":
-          if (!opts.choose || at < 0) return;
-          ev.preventDefault();
-          opts.choose(at);
-          return;
         default: return;
       }
       ev.preventDefault();

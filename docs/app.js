@@ -115,8 +115,8 @@
   ];
 
   // The first sentence follows the paper: turned to another day, it reads that
-  // day's close. The other two were worked out once, on the last day, and say so
-  // then. It follows the levers too: its last part is what they make.
+  // day's close. The second was worked out once, on the last day, and says so
+  // then. Its last part follows the levers.
   let closedOn = null, itsPeers = null, makes = null;
   function readDay({ day: d, close, last }) {
     if (!closedOn) return;
