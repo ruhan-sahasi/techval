@@ -430,6 +430,7 @@
     let company = null, sheet = null, filings = null, shown = null;
     let box = null; // where the disc stands in each of its two places
     let stops = 1; // how many stops the scene has before the statement
+    let pressed = null; // where the scene stood when a line was pressed ahead of the statement's turn, as a tall window lets one
     let scene = 0;
     let lineKey = "revenue";
     let value = 0, trying = false;
@@ -755,18 +756,23 @@
         clearReading(); // the day it named is about to turn away
         turn.to(limit(360 - sheet.points[i][0]));
       },
-      line(key) {
+      /** The line whose sum the disc shows from the statement on, or at once when a reader presses it. */
+      line(key, byHand) {
         lineKey = key;
-        if (scene > stops + 0.2 && shown !== key) { useLine(key); again(); }
+        const turned = scene > stops + 0.2;
+        if (byHand && !turned && scene >= 1) pressed = scene;
+        if ((turned || pressed !== null) && shown !== key) { useLine(key); again(); }
       },
       /** Where the page has been scrolled to: 0 the opening, 1 and on the stops, then the statement. */
       scroll(p) {
         if (p === scene) return;
         const was = scene;
         scene = p;
-        const wanted = p > stops + 0.2 ? lineKey : "revenue";
+        const turned = p > stops + 0.2;
+        if (turned || p < pressed - 0.3) pressed = null;
+        const wanted = turned || pressed !== null ? lineKey : "revenue";
         if (company && wanted !== shown) { useLine(wanted); replay = wanted === "revenue" ? null : 1; }
-        if (p <= stops + 0.2) { cancelAnimationFrame(replayFrame); replay = null; }
+        if (!turned && pressed === null) { cancelAnimationFrame(replayFrame); replay = null; }
         if ((was < 0.5) !== (p < 0.5)) tellSlider();
         if (p > 0.28) clearReading();
         draw();

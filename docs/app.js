@@ -301,7 +301,7 @@
       lineKey = key;
       renderStatements();
     })));
-    recorder.line(key);
+    recorder.line(key, true);
     markScrollers();
     measure();
   }
@@ -752,8 +752,10 @@
     if (!words) return; // measured once for the disc alone, before there are any
     const V = window.innerHeight, top = byId("recorder").getBoundingClientRect().top;
     const from = (el, side = "top") => el.getBoundingClientRect()[side] - top;
-    // Under a disc only the sum has room to stand; beside one its words stand with it.
-    const sum = narrow.matches && document.querySelector(".sum-stand"), set = getComputedStyle(sum || words);
+    // Under a disc only the sum has room to stand; beside one its words stand with it,
+    // and in a low window they go up until the last line of the sum is in it.
+    const stand = document.querySelector(".sum-stand"), sum = narrow.matches && stand, set = getComputedStyle(sum || words);
+    words.style.top = narrow.matches || !stand ? "" : "min(var(--bar) + 5svh, 100svh - " + Math.ceil(from(stand, "bottom") - from(words) + 12) + "px)";
     const first = (sum ? from(sum.previousElementSibling, "bottom") + parseFloat(set.marginTop) : from(byId("scene"))) - (parseFloat(set.top) - BAR || 0);
     const hands = byId("levers"), over = narrow.matches && getComputedStyle(stage).position === "sticky" && hands.querySelector("input");
     // Pinned over the words, the disc is pushed smaller by the levers coming up to it,

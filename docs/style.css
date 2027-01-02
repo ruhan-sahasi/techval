@@ -786,10 +786,6 @@ p + .after { margin-top: 14px; }
   .scene::after { height: 0; }
   .opening :is(a, button, input), .scene a { scroll-margin-top: 0; }
 }
-@media (min-width: 640px) and (max-height: 560px) {
-  .scene-words { position: static; }
-  .scene::after { height: 20svh; }
-}
 
 /* ------------------------------------------------------ seen otherwise */
 
