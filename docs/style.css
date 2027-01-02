@@ -668,7 +668,11 @@ p + .after { margin-top: 14px; }
 @media (max-width: 639px), (max-width: 1179px) and (max-aspect-ratio: 5/4) {
   .recorder { --disc: min(100vw, 45svh, 640px); display: flex; flex-direction: column; }
   .recorder > h1 { width: auto; max-width: 15em; margin: 18px var(--edge) 0; }
-  .stage { order: 1; z-index: 2; height: calc(var(--disc) - 6px); background: var(--ground); }
+  /* The disc gives way while the levers go by under it: app.js says how much of its stage it takes. */
+  .stage { order: 1; z-index: 2; height: calc(var(--disc) - 6px); pointer-events: none; }
+  .stage::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--shown, 100%); background: var(--ground); }
+  .disc { pointer-events: auto; }
+  .disc.is-low .word { visibility: hidden; }
   .column { order: 2; z-index: auto; }
   .opening, .scene { width: auto; max-width: 680px; margin-inline: var(--edge); }
   .opening { min-height: 0; padding: 12px 0 44px; display: flex; flex-direction: column; }

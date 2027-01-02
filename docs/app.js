@@ -700,6 +700,7 @@
     printing(true);
     // The disc as it opens the page, in the middle of a sheet 184 mm wide.
     const middle = { x: 347, y: 236, r: 226 };
+    recorder.shrink(1);
     recorder.layout({ width: 695, open: middle, beside: middle });
     recorder.scroll(0);
   });
@@ -715,7 +716,7 @@
 
   // ------------------------------------------------- where the disc stands
 
-  let marks = [];
+  let marks = [], lever = null; // how the disc gives way to the levers, where it lies over the words
   function measure() {
     const W = stage.clientWidth, H = stage.clientHeight;
     let box;
@@ -752,9 +753,23 @@
     // Under a disc only the sum has room to stand; beside one its words stand with it.
     const sum = narrow.matches && document.querySelector(".sum-stand"), set = getComputedStyle(sum || words);
     const first = (sum ? from(sum.previousElementSibling, "bottom") + parseFloat(set.marginTop) : from(byId("scene"))) - (parseFloat(set.top) - BAR || 0);
-    const last = narrow.matches ? from(byId("levers"), "bottom") - H - 30 : first - 0.6 * V;
+    const hands = byId("levers"), over = narrow.matches && getComputedStyle(stage).position === "sticky" && hands.querySelector("input");
+    // Pinned over the words, the disc is pushed smaller by the levers coming up to it,
+    // until they are all in the window for a good stretch of the way, and is its full
+    // size again for the sum.
+    const least = over ? Math.max(0.6, Math.min((V - BAR - hands.offsetHeight - 200) / H, 1)) : 1;
+    const last = narrow.matches ? from(hands, "bottom") - least * H - 30 : first - 0.6 * V;
     marks = [Math.max(0, Math.min(last, first - 120)), ...Array.from({ length: recorder.stops }, (_, i) => first + (0.03 + 0.38 * i) * V), from(byId("statements"))];
+    lever = least < 1 ? { H, least, from: from(hands) - H - 10, back: (marks[0] + marks[1]) / 2, full: marks[1] } : null;
     follow();
+  }
+  // The part of its size the disc is drawn at when the page has come to y.
+  function partShown(y) {
+    if (!lever) return 1;
+    const { H, least, from, back, full } = lever, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gone = Math.max(0, Math.min((y - from) / ((1 - least) * H), 1)), returned = Math.max(0, Math.min((y - back) / (full - back), 1));
+    const away = calm ? Math.round(gone) - Math.round(returned) : gone - returned;
+    return 1 - (1 - least) * away;
   }
   // How far the page has come: 0 at the opening, a whole number at each stop.
   const BAR = 56; // the masthead
@@ -763,6 +778,9 @@
     let i = marks.length - 1;
     while (i > 0 && marks[i] > y) i--;
     const next = marks[i + 1], p = next === undefined ? i : Math.max(0, i + (y - marks[i]) / (next - marks[i]));
+    const shown = partShown(y);
+    stage.style.setProperty("--shown", 100 * shown + "%");
+    recorder.shrink(shown);
     recorder.scroll(p);
     followSum(p);
   }

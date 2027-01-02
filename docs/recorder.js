@@ -434,6 +434,7 @@
     let lineKey = "revenue";
     let value = 0, trying = false;
     let turned = 0, written = 360, drawnPeers = 1;
+    let drawnAt = 1; // the part of its size the disc is drawn at
     let frame = 0;
 
     const draw = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(); }); };
@@ -460,8 +461,8 @@
       const off = calm.matches ? (scene >= 0.5 ? 1 : 0) : part(scene, 0.3, 0.86);
       const aside = calm.matches ? (scene >= stops + 0.5 ? 1 : 0) : part(scene, stops + 0.25, stops + 0.85);
       // The disc moves over to make room for the statement beside it.
-      const k = mix(1, box.beside.r / box.open.r, aside);
-      disc.style.transform = `translate(${mix(box.open.x, box.beside.x, aside) - box.open.r}px, ${mix(box.open.y, box.beside.y, aside) - box.open.r}px) scale(${k})`;
+      const k = mix(1, box.beside.r / box.open.r, aside) * drawnAt;
+      disc.style.transform = `translate(${mix(box.open.x, box.beside.x, aside) - box.open.r}px, ${mix(box.open.y, box.beside.y, aside) * drawnAt - box.open.r}px) scale(${k})`;
 
       // The sheet of closes, and the pens that read it.
       const away = off * (box.width - box.open.x + box.open.r + 60);
@@ -502,7 +503,8 @@
 
     let places = null;
     // The pens' figures are 28 px on a large disc, 24 on a middling one and 18 on a phone's.
-    const saying = r => (r < 230 ? 0.64 : r < 340 ? 0.86 : 1);
+    // They keep that when the disc is drawn smaller.
+    const saying = r => (r < 230 ? 0.64 : r < 340 ? 0.86 : 1) / drawnAt;
     function placeWords(off, price, mine) {
       const rest = Math.abs(turned) < 0.6 && written >= 360;
       const show = (t, on) => { t.style.visibility = on ? "" : "hidden"; };
@@ -765,6 +767,15 @@
         if (p <= stops + 0.2) { cancelAnimationFrame(replayFrame); replay = null; }
         if ((was < 0.5) !== (p < 0.5)) tellSlider();
         if (p > 0.28) clearReading();
+        draw();
+      },
+      /** Draw the disc at a part of its size, with the top of its stage where it was. */
+      shrink(part) {
+        if (part === drawnAt || !box) return;
+        drawnAt = part;
+        disc.classList.toggle("is-low", part < 0.85);
+        disc.style.setProperty("--say", saying(box.open.r));
+        findPlaces();
         draw();
       },
       /** How many stops the scene has before the statement. */
