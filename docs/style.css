@@ -91,7 +91,7 @@ button { cursor: pointer; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 ::selection { background: var(--ink); color: var(--paper); }
 .nobr { white-space: nowrap; }
-.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; -webkit-user-select: none; user-select: none; }
 .skip { position: fixed; z-index: 20; top: 8px; left: 8px; padding: 10px 14px; background: var(--ink); color: var(--paper); transform: translateY(-200%); }
 .skip:focus { transform: none; }
 
@@ -366,6 +366,7 @@ th { text-align: left; font-weight: 450; }
 .caption .unit { font-weight: 450; color: var(--ink-2); }
 .notes { padding-left: 1.1em; }
 .notes li { max-width: var(--measure); padding-bottom: 10px; break-inside: avoid; }
+.notes code { overflow-wrap: anywhere; }
 .notes.many, .flagged .notes { columns: 29em 2; column-gap: 72px; }
 
 /* ------------------------------------------------- what unfolds when asked */
@@ -796,9 +797,10 @@ p + .after { margin-top: 14px; }
 /* ------------------------------------------------------ seen otherwise */
 
 /* The ring round what the keyboard is on is drawn inside where a box would cut it. */
-.statement .line button:focus-visible, .gaps .switch:focus-visible { outline-offset: -3px; }
-@media (max-width: 600px) {
-  .folds .more > summary:focus-visible, .scroll:focus-visible, .code-box :focus-visible, .fitted svg:focus-visible { outline-offset: -3px; }
+.statement .line button:focus-visible { outline-offset: -3px; }
+.gaps .switch:focus-visible { position: relative; z-index: 1; }
+@media (max-width: 37.5em) {
+  .folds .more > summary:focus-visible, .scroll:focus-visible, .code-box pre:focus-visible, .fitted svg:focus-visible { outline-offset: -3px; }
 }
 
 /* In a reader's own few colours, what is told by a ground or a drawn shape keeps one. */
@@ -808,7 +810,7 @@ p + .after { margin-top: 14px; }
   .switch[aria-pressed="true"], .menu[aria-expanded="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; }
   .nav a { border-color: Canvas; }
   .nav a[aria-current] { border-bottom-color: LinkText; }
-  .more > summary::before, .tick, .sum-nib { forced-color-adjust: none; background: CanvasText; }
+  .more > summary::before, .tick, .sum-nib, .zero-mark { forced-color-adjust: none; background: CanvasText; }
   .nib-mark, .pen-stroke { forced-color-adjust: none; }
   .press, .copy { border: 2px solid ButtonText; }
 }

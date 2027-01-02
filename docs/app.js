@@ -313,7 +313,7 @@
       const chosen = l.key === lineKey, open = chosen && lineOpen;
       // Beside the strip the disc redraws itself for the line; under it there
       // is no room for a disc, so the line's own stands with its sources.
-      const line = h("tr", { class: "line" + (chosen ? " is-chosen" : "") + (open ? " is-open" : ""), on: { click: () => pressLine(l.key) } },
+      const line = h("tr", { class: "line" + (chosen ? " is-chosen" : "") + (open ? " is-open" : ""), on: { click: () => { if (getSelection().isCollapsed) pressLine(l.key); } } }, // a figure may be marked, to be copied
         h("th", { scope: "row" }, h("button", {
           type: "button", "aria-expanded": String(open), "aria-controls": open ? "line-sources" : null, "data-line": l.key,
           on: { click: (ev) => { ev.stopPropagation(); pressLine(l.key); } },
