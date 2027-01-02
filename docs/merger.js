@@ -124,7 +124,7 @@
       const r = MODELS.merger(Object.assign({}, base, now));
       const up = r.accretion >= 0, by = Math.abs(r.accretion);
       if (moved) hold(words);
-      append(clear(result), ["Paying " + cash(r.offer) + " a share for " + tgt.name, by < 0.005 ? " leaves what a " + acq.name + " share earns in the first year as it was."
+      append(clear(result), ["Paying " + cash(r.offer) + " a share for " + tgt.name, by < 0.005 ? " changes what a " + acq.name + " share earns in the first year by less than a cent."
         : [(up ? " adds " : " takes "), penned("value", cash(by)), (up ? " to" : " off") + " what a " + acq.name + " share earns in the first year."]]);
       append(clear(why), [
         r.interest > 0 ? "After tax, interest on the new debt costs " + cash(r.interest, 0) + " million a year, and " + acq.name + (base.acquirerIncome >= 0 ? " earns " + cash(base.acquirerIncome, 0) : " loses " + cash(-base.acquirerIncome, 0)) + " million. " : "",

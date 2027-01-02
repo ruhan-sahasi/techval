@@ -36,9 +36,9 @@
     const s = "$" + nf(dp).format(Math.abs(v));
     return v < 0 ? "(" + s + ")" : s;
   }
-  // In a sentence it takes a minus sign instead.
+  // In a sentence it takes a minus sign instead, unless it rounds to nothing.
   function cash(v, dp = 2) {
-    return isNum(v) ? (v < 0 ? MINUS : "") + "$" + nf(dp).format(Math.abs(v)) : "NM";
+    return isNum(v) ? (v < 0 && Math.round(-v * 10 ** dp) ? MINUS : "") + "$" + nf(dp).format(Math.abs(v)) : "NM";
   }
   // A share is worth nothing at worst: a price below zero is debt the enterprise
   // value does not cover, and the engine's first check gives the shortfall.

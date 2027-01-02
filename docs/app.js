@@ -178,7 +178,7 @@
     const there = (v) => (below ? v >= close : v <= close);
     const alone = LEVERS.filter((l) => there(run({ [l.key]: ends[l.key] }))).length, together = run(ends);
     const finding = (alone === LEVERS.length ? "Each gets there alone" : alone ? capital(count(alone, "gets", "get")) + " there alone" : "None gets there alone, even at its far end") +
-      (there(together) ? "; all three make " : ", and all three make only ") + cash(together) + ".";
+      (there(together) ? "; all three make " : below ? ", and all three make only " : ", and all three still make ") + cash(together) + ".";
 
     const reply = h("p", { class: "reply" });
     const set = levers(defs, Object.fromEntries(LEVERS.map((l) => [l.key, inputs[l.key]])), (now, moved) => {
@@ -343,7 +343,7 @@
   }
   const untagged = (st) => {
     const without = st.provenance.filter((p) => !p.tag).length;
-    return without ? capital(count(without, "has", "have")) + " no tag in its filings" : "Each has a tag in its filings";
+    return without ? capital(count(without, "has", "have")) + " no tag techval could use" : "Each has a tag in the filings";
   };
 
   const isBalance = (l) => l.key === "operating_working_capital";
@@ -469,8 +469,7 @@
           h("p", { class: "note" }, baseCase(X, "an exit multiple"))) : null));
     }
 
-    // The comps explain a Rule of 40 column, which this page does not show.
-    const all = [...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])].filter((n) => !/^Rule of 40 is /.test(n));
+    const all = [...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])];
     const flagged = (dcf.checks || []).filter((n) => /^FLAG: /.test(n));
     if (flagged.length) box.append(h("div", { class: "block flagged" }, cap("The engine raised " + count(flagged.length, "flag", "flags") + " on this value"), notes(flagged.map((n) => n.replace(/^FLAG: /, "")))));
 
