@@ -138,8 +138,9 @@
     return LONG_MONTHS[a.getUTCMonth()] + (ya === yb ? "" : " " + ya) + " to " + LONG_MONTHS[b.getUTCMonth()] + " " + yb;
   }
 
-  /** One piece of the year's paper: its own months, its own stretch of rim, and what was earned in it. */
-  function paperPiece(a1, a2, period, scale, kind) {
+  /** One piece of the year's paper: its own months, its own stretch of rim, and what was earned in it.
+   * fine: the scale it is read on once a larger piece has gone, if that is another. */
+  function paperPiece(a1, a2, period, scale, kind, fine = scale) {
     const whole = a2 - a1 > 359.9;
     const id = `cut-${++cuts}`;
     const outline = piece(a1, a2, 0, R);
@@ -163,12 +164,13 @@
     }
     const level = el("path", { class: "level-fill" });
     const edge = el("path", { class: "level-edge" });
+    const coarse = net({ rings: scale, spans: tiled(spans, a1, a2) }), close = fine === scale ? null : net({ rings: fine });
+    let top = scale.top;
     const svg = layer(`piece ${kind}`,
       el("clipPath", { id }, el("path", { d: outline })),
       el("path", { class: "paper-body", d: outline }),
       el("g", { "clip-path": `url(#${id})` },
-        net({ rings: scale, spans: tiled(spans, a1, a2) }),
-        level, edge, rim(spans)),
+        coarse, close, level, edge, rim(spans)),
       whole ? null : el("path", { class: "cut-edge", d: outline }),
       names);
     const shadow = el("g", {}, el("path", { class: "shadow", d: outline, transform: "translate(12 15)" }));
@@ -177,8 +179,17 @@
     return {
       svg, shadow, a1, a2, period, kind,
       mid: (a1 + a2) / 2,
+      /** From the scale it was cut on, 0, to the finer one, 1: the rings open out as the amount grows. */
+      zoom(t) {
+        if (!close) return;
+        top = scale.top ** (1 - t) * fine.top ** t;
+        for (const [rings, own, shown] of [[coarse.querySelector(".net"), scale, 1 - t], [close, fine, t]]) {
+          rings.setAttribute("transform", `scale(${own.top / top})`);
+          rings.style.opacity = shown;
+        }
+      },
       level(v) {
-        const r = Math.max(reading(Math.abs(v), scale), 2);
+        const r = Math.max(reading(Math.abs(v), { top }), 2);
         level.setAttribute("d", piece(a1, a2, 0, r));
         edge.setAttribute("d", whole ? ring(r) : arc(r));
         return r;
@@ -224,7 +235,11 @@
     const total = periods.reduce((n, p) => n + daysIn(p), 0);
     const rate = p => Math.abs(p.value) / monthsIn(daysIn(p));
     const known = periods.flatMap(p => [p, ...(p.operands || [])]);
-    const scale = rings(Math.max(...known.map(rate), 1e-6) * 1.2);
+    const most = Math.max(...known.map(rate), 1e-6), left = Math.max(...periods.map(rate), 1e-6);
+    const scale = rings(most * 1.2);
+    // What is left can be a small part of what was cut out of it, a year's loss all
+    // but made good. Then the paper is read on a finer scale once the old part has gone.
+    const fine = left < most * 0.45 ? rings(left * 1.25) : scale;
     const dp = digits(Math.max(...known.map(p => Math.abs(p.value)))); // one precision for a line's parts
     const sign = v => (v < 0 ? " loss" : "");
 
@@ -235,16 +250,16 @@
       a += (daysIn(p) / total) * 360;
       return { p, from, to: a };
     });
-    const out = { box, labels, key: "Further out is more a month.", kept: null, cut: null, fresh: [], words: [], remeasure: () => all.forEach(p => { p.spot = p.bare = null; }) };
+    const out = { box, labels, key: depthOf(line, known.some(p => p.value < 0)), fine: fine !== scale, kept: null, cut: null, fresh: [], words: [], remeasure: () => all.forEach(p => { p.spot = p.bare = null; }) };
     for (const { p, from, to } of laid) {
       if (p.operands && !out.kept) {
         const [whole, old] = p.operands;
-        out.kept = add(paperPiece(from, to, p, scale, "kept" + sign(p.value)));
+        out.kept = add(paperPiece(from, to, p, scale, "kept" + sign(p.value), fine));
         out.cut = add(paperPiece(to - 360, from, old, scale, "old filed" + sign(old.value)));
         Object.assign(out.kept, { whole, old, tag: label("on-filed") });
         out.cut.tag = label("on-filed" + sign(old.value));
       } else {
-        const f = add(paperPiece(from, to, p, scale, "filed" + sign(p.value)));
+        const f = add(paperPiece(from, to, p, scale, "filed" + sign(p.value), fine));
         f.tag = label("on-filed" + sign(p.value));
         out.fresh.push(f);
       }
@@ -254,7 +269,7 @@
     out.words = all.flatMap(p => p.svg.words);
     upright(out.words, 0);
 
-    const size = p => reading(rate(p.period), scale), isRoomy = (p, r) => r > (p.a2 - p.a1 > 359 ? 150 : 215);
+    const size = p => reading(rate(p.period), p === out.cut ? scale : fine), isRoomy = (p, r) => r > (p.a2 - p.a1 > 359 ? 150 : 215);
     /** Where a figure stands on the amount it names: with its months and its source
      * under it if the amount holds all three, alone if not, or beyond an amount too
      * small for any. Worked out once for each size of the disc. */
@@ -294,9 +309,11 @@
       p.tag.classList.toggle("is-bare", Boolean(p.bare) && centre < 0.5); // in the middle there is room
     };
     const whence = p => `${p.form} filed ${day(p.filed)}`;
-    /** apart: how far the old part has come away. gone: how far it has left. put: how far the new part has come. */
-    out.set = ({ apart, gone, put, aside, off, px }) => {
+    /** apart: how far the old part has come away. gone: how far it has left. put: how far the new part
+     * has come. zoom: how far the paper has gone over to its finer scale. */
+    out.set = ({ apart, gone, put, zoom, aside, off, px }) => {
       const { kept, cut: old, fresh } = out;
+      for (const p of [kept, ...fresh]) if (p) p.zoom(ease(clamp(zoom)));
       if (kept) {
         // The year was filed as one figure, so it is one level until the cut:
         // then each part stands at its own.
@@ -320,7 +337,7 @@
         const words = [money(old.period.value, dp), inMonths(old.period), whence(old.period)];
         settle(old, ro, words, { x, y });
         old.tag.say(...words);
-        old.tag.style.visibility = apart > 0.16 && gone < 1 ? "" : "hidden";
+        old.tag.style.visibility = own > 0.72 && gone < 1 ? "" : "hidden"; // once the other figure has moved over
         old.show(gone < 1);
       }
       for (const f of fresh) {
@@ -336,6 +353,8 @@
     return out;
   }
   const digits = v => (Math.abs(v) >= 1000 ? 0 : 1);
+  // What a sheet's depth measures, by the line's own name: "more revenue a month".
+  const depthOf = (line, loss) => `Further out is more ${inside(line.label)} a month.` + (loss ? " Hatched is a loss." : "");
 
   /** A line that is not laid out of periods: a sum of two lines, a balance, an average, or nothing. */
   function flatSheet(st, line, { box, labels, add, label }) {
@@ -374,13 +393,13 @@
     }
     box.append(labels);
     upright(sheet.svg.words, 0);
-    const key = { missing: "", balance: "Further out is a larger balance.", average: "Further out is more shares.", sum: "Further out is more a month." }[kind];
+    const key = { missing: "", balance: "Further out is a larger balance.", average: "Further out is more shares.", sum: depthOf(line, v < 0) }[kind];
     return { box, labels, key, kept: null, cut: null, fresh: [], words: sheet.svg.words, set() {}, remeasure() {} };
   }
   /** The same sheet at rest, to stand in the page beside its line's sources. */
   function picture(st, line) {
     const { box, set, cut } = filingsSheet(st, line);
-    set({ apart: 1, gone: 1, put: 1, aside: 0, off: 0, px: 1 });
+    set({ apart: 1, gone: 1, put: 1, zoom: 1, aside: 0, off: 0, px: 1 });
     // The part that was cut out is gone for good here, and would only make the table wider.
     if (cut) for (const node of [cut.svg, cut.shadow, cut.tag]) node.remove();
     return sized(box, 2 * R);
@@ -437,6 +456,7 @@
 
     function render() {
       if (!sheet || !box) return;
+      let covered = false; // the corner with the words, by the old part
       const off = calm.matches ? (scene >= 0.5 ? 1 : 0) : part(scene, 0.3, 0.86);
       const aside = calm.matches ? (scene >= stops + 0.5 ? 1 : 0) : part(scene, stops + 0.25, stops + 0.85);
       // The disc moves over to make room for the statement beside it.
@@ -464,18 +484,18 @@
 
       if (filings) {
         const px = box.open.r / R, off = (box.width - box.open.x + box.open.r) / px;
-        // The old part rests beside the cut for as long as there is room for it.
-        const aside = clamp((box.width - 14 - box.open.x - box.open.r) / px, 0, 120);
         const p = calm.matches ? Math.round(scene) : scene;
-        filings.set(Object.assign({ aside, off, px }, replay !== null
-          ? { apart: clamp(replay / 0.5), gone: clamp((replay - 0.42) / 0.4), put: clamp((replay - 0.55) / 0.45) }
-          : stops > 1 ? { apart: clamp((p - 1.3) / 0.6), gone: clamp((p - 2.2) / 0.5), put: clamp((p - 2.42) / 0.48) }
-            : { apart: 1, gone: 1, put: 1 }));
+        const step = replay !== null
+          ? { apart: clamp(replay / 0.5), gone: clamp((replay - 0.42) / 0.4), put: clamp((replay - 0.5) / 0.3), zoom: clamp((replay - 0.72) / 0.28) }
+          : stops > 1 ? { apart: clamp((p - 1.3) / 0.6), gone: clamp((p - 2.2) / 0.5), put: clamp((p - 2.42) / 0.48), zoom: clamp((p - 2.7) / 0.25) }
+            : { apart: 1, gone: 1, put: 1, zoom: 1 };
+        filings.set({ aside: (box.aside || 0) / px, off, px, ...step });
+        covered = step.gone < 1 && (step.gone > 0 || box.covered && step.apart > 0.3);
         filings.box.style.visibility = scene > 0.29 ? "" : "hidden";
       }
       paperShadow.style.visibility = off > 0 ? "hidden" : "";
       stage.classList.toggle("is-open", off < 0.02);
-      stage.classList.toggle("is-filed", off === 1);
+      stage.classList.toggle("is-filed", off === 1 && !covered);
     }
 
     /* --------------------------------------------------- words at the nibs */
@@ -669,7 +689,7 @@
       writing = requestAnimationFrame(step);
     }
     /** The sheet of filings does its sum again for the line that was pressed. */
-    function again(seconds = 1.5) {
+    function again(seconds = filings.fine ? 2.1 : 1.5) {
       cancelAnimationFrame(replayFrame);
       if (calm.matches || !filings.kept) { replay = 1; draw(); return; }
       const began = performance.now();

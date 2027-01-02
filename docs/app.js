@@ -728,11 +728,14 @@
       const at = { x: W / 2, y: H / 2, r };
       box = { width: W, open: at, beside: at };
     }
-    // What a turn means stands in the corner, where the disc leaves one.
+    // The part that is cut out rests beside the disc, as far off as there is room for it.
+    const { x, y, r } = box.open, aside = box.aside = Math.max(0, Math.min(W - 14 - x - r, 0.24 * r));
+    // What a turn means, and what the depth does, stand in the corner where the disc leaves one.
     for (const key of stage.querySelectorAll(".stage-key")) {
-      const at = key.classList.contains("depth") ? box.beside : box.open;
+      const over = (at) => Math.hypot(key.offsetLeft - at.x, key.offsetTop - at.y) < at.r + 20, depth = key.classList.contains("depth");
       key.hidden = false;
-      key.hidden = Math.hypot(key.offsetLeft - at.x, key.offsetTop - at.y) < at.r + 12;
+      if (depth) box.covered = over({ x: x + aside, y: y + 0.16 * aside, r }); // by that part, while it rests there
+      key.hidden = over(box.open) || depth && over(box.beside);
     }
     byId("turn-hint").hidden = Boolean(companies[ticker].upload) || !(narrow.matches || byId("stage-key").hidden);
     recorder.layout(box);

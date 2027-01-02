@@ -121,7 +121,7 @@ button { cursor: pointer; }
 .opening > .lede { margin-top: clamp(22px, 4.4vh, 52px); }
 .lede { width: max-content; max-width: min(calc(100% + 34px), 31em); line-height: 1.42; }
 
-.stage-key { position: absolute; right: var(--edge); bottom: 20px; width: 8.6em; line-height: 1.32; visibility: hidden; }
+.stage-key { position: absolute; right: max(14px, calc(var(--edge) - 36px)); bottom: 12px; width: 8.6em; line-height: 1.32; text-wrap: wrap; visibility: hidden; }
 .stage.is-open .stage-key:not(.depth), .stage.is-filed .stage-key.depth { visibility: visible; }
 
 .switcher { display: flex; flex-wrap: wrap; gap: 2px; }
