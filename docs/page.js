@@ -231,14 +231,20 @@
     const rows = defs.map((l) => {
       // Not an <output>: a label names the first field in it, and that would be one.
       const out = h("b", { "aria-hidden": "true" });
+      let was = base[l.key];
       const input = h("input", {
         type: "range", min: l.min, max: l.max, step: l.step, "data-lever": l.key, style: "--ticks:" + l.ticks, dir: l.leftward ? "rtl" : null, "aria-describedby": l.end ? "end-" + l.key : null,
-        on: { input: () => {
-          // The notch nearest the engine's own setting is that setting, to its last decimal.
-          const v = Number(input.value);
-          now[l.key] = Math.abs(v - base[l.key]) < l.step / 2 ? base[l.key] : v;
-          refresh();
-        } },
+        on: {
+          input: () => {
+            // The notch nearest the engine's own setting is that setting, to its last decimal.
+            const v = Number(input.value);
+            now[l.key] = Math.abs(v - base[l.key]) < l.step / 2 ? base[l.key] : v;
+            refresh();
+          },
+          // A finger that lands on a slider and goes on to scroll the page leaves it as it was.
+          pointerdown: () => { was = now[l.key]; },
+          pointercancel: () => { now[l.key] = was; refresh(); },
+        },
       });
       return { l, out, input, row: h("label", { class: "lever" + (l.end ? " has-end" : "") }, h("span", null, l.label), out, input, l.end ? h("span", { class: "lever-end", id: "end-" + l.key, "aria-hidden": "true" }, l.end) : null) };
     });
