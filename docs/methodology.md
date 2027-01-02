@@ -1735,14 +1735,17 @@ it. Where no corporate cost is supplied at all the total still prints and the
 flags say it is overstated.
 
 **The conglomerate discount defaults to zero, and both camps appear in the notes
-on every run.** The diversification literature, Lang and Stulz through Berger
-and Ofek, finds something like 5 to 15 percent. Against that, a discount assumed
-rather than observed is a fudge factor that can be tuned until the sum of the
-parts agrees with whatever answer was wanted. Where it is set it applies to the
-enterprise value *after* the corporate deduction, and the note says why that is
-still not clean: those studies measured market value against segment sums that
-mostly did not deduct capitalised overhead, so part of the same cost is charged
-twice.
+on every run.** Lang and Stulz find diversified firms at a lower Tobin's q than
+matching portfolios of specialised ones, and Berger and Ofek measure them at 13
+to 15 percent below the sum of their imputed segments, on average from 1986 to
+1991. Campa and Kedia, and Villalonga, find the gap shrinks and can turn into a
+premium once a firm's own reasons for diversifying are allowed for. Against any
+figure, a discount assumed rather than observed is a fudge factor that can be
+tuned until the sum of the parts agrees with whatever answer was wanted. Where it
+is set it applies to the enterprise value *after* the corporate deduction, and the
+note says why that is still not clean: those studies measured market value against
+segment sums that mostly did not deduct capitalised overhead, so part of the same
+cost is charged twice.
 
 **Loss-making segments.** Negative EBITDA times a positive multiple claims the
 business is a liability, which is almost never true of something that can be

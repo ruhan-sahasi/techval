@@ -330,11 +330,11 @@ def test_no_discount_is_argued_once_with_the_evidence_and_the_setting():
     assert note == (
         "No conglomerate discount is applied. The parts are valued as if each "
         "would trade at its peers' multiple on its own, which is the break-up case "
-        "rather than the status quo. Lang and Stulz, and Berger and Ofek, find "
-        "diversified firms trading 5% to 15% below the sum of imputed segment "
-        "values; against that, a discount assumed rather than observed can be set "
-        "to make any sum of the parts agree with any price. Set "
-        "conglomerate_discount in the plan to apply one deliberately."
+        "rather than the status quo. Berger and Ofek measured diversified firms, "
+        "on average from 1986 to 1991, at 13% to 15% below the sum of their "
+        "imputed segment values; against that, a discount assumed rather than "
+        "observed can be set to make any sum of the parts agree with any price. "
+        "Set conglomerate_discount in the plan to apply one deliberately."
     )
 
 
@@ -351,7 +351,7 @@ def test_the_discount_applies_after_the_corporate_deduction():
 def test_a_non_zero_discount_states_the_argument_against_itself():
     r = _run(conglomerate_discount=0.12, **CORP)
     note = " ".join(r.notes)
-    assert "something in the 5% to 15% range" in note
+    assert "Berger and Ofek measured 13% to 15% on average from 1986 to 1991" in note
     assert "tuned" in note
 
 
