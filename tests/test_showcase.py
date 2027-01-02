@@ -416,7 +416,12 @@ def test_the_sample_an_upload_is_offered_is_the_recorded_filing(committed):
         json.loads(sample), shown["price"]["close"],
         peer_betas=committed["upload"]["peer_betas"], settings=showcase.SETTINGS,
     )
-    assert out["dcf"]["per_share"] == pytest.approx(shown["dcf"]["per_share"], rel=1e-5)
+
+    def per_share(company):
+        # A method the run leaves out is None, which approx does not take.
+        return {m: v for m, v in company["dcf"]["per_share"].items() if v is not None}
+
+    assert per_share(out) == pytest.approx(per_share(shown), rel=1e-5)
 
 
 def test_each_page_script_loads_after_the_ones_it_takes_from():
