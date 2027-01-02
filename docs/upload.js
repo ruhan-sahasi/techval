@@ -140,8 +140,11 @@
       link.textContent = digits ? "Open the companyfacts file for CIK " + Number(digits) : "Open Datadog’s companyfacts file";
     });
 
+    let lent = {}; // what the recorded file brought into the form, which goes with it unless it was typed over
     async function take(file) {
       if (!file) return;
+      for (const [id, value] of Object.entries(lent)) if (byId(id).value === value) byId(id).value = "";
+      lent = {};
       const mine = ++reading;
       picked = null;
       fileName.textContent = "";
@@ -155,7 +158,7 @@
         picked = { text, entity };
         append(clear(fileName), [h("strong", null, entity), " ", h("span", null, about)]);
         drop.classList.add("has-file");
-        say(entity.replace(/\.$/, "") + ", " + about + ", is ready to value.");
+        tell(h("span", { class: "sr-only" }, entity.replace(/\.$/, "") + ", " + about + ", is ready to value."));
       } catch (err) {
         if (mine === reading) tell(h("strong", null, "Can’t use that file. "), err.message);
       }
@@ -174,8 +177,8 @@
       if (!file) { tell(h("strong", null, "The recorded file could not be fetched from this site.")); return; }
       await take(file);
       if (!picked) return;
-      byId("upload-price").value = sample.price;
-      byId("upload-ticker").value = sample.ticker;
+      lent = { "upload-price": String(sample.price), "upload-ticker": sample.ticker };
+      for (const [id, value] of Object.entries(lent)) byId(id).value = value;
       tell(sample.name + "’s facts and its " + cash(sample.price) + " close are filled in. Press the button: in your browser the engine should come to the same " + cash(sample.value) + ".");
       go.focus({ preventScroll: true });
     });
