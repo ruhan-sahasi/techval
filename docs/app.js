@@ -425,16 +425,19 @@
     const pointed = formed && c.football && c.football.rows.some((r) => r.label === pointLabel);
 
     const against = upload ? ["the ", penned("price", cash(c.price.close)), " you entered."] : ["a close of ", penned("price", cash(c.price.close)), " on " + day(c.price.date) + "."];
-    said.append(h("p", { class: "result" }, formed
-      ? [ps[dcf.headline] < 0 ? "The DCF puts a share of " + name + " at nothing, against " : ["The DCF puts " + name + " at ", penned("value", cash(ps[dcf.headline])), " a share, against "], against]
-      : ["No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + ".")]));
-    if (formed && dcf.projection) {
-      const P = dcf.projection, last = P.columns.length - 1;
-      const cell = (row) => P.values[P.index.indexOf(row)][last];
+    const P = formed && dcf.projection, puts = ps[dcf.headline] < 0 ? "The DCF puts a share of " + name + " at nothing" : ["The DCF puts " + name + " at ", penned("value", cash(ps[dcf.headline])), " a share"];
+    if (!P) {
+      said.append(h("p", { class: "result" }, formed ? [puts, ", against ", against]
+        : ["No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + ".")]));
+    } else {
+      // The price stands beside it in the chart; here is what the value takes and what it is made of.
+      const row = (name) => P.values[P.index.indexOf(name)], last = P.columns.length - 1;
       const ev = dcf.enterprise_value[dcf.headline], eq = dcf.equity_value[dcf.headline];
-      said.append(h("p", { class: "result-why" },
-        "It rests on reaching year " + (last + 1) + ": " + cash(cell("Revenue"), 0) + " million of revenue at a " + pct(cell("EBIT margin")) + " EBIT margin. That makes the business worth " + cash(ev, 0) + " million, and " +
-        (eq >= ev ? "its net cash and investments of " + cash(eq - ev, 0) + " million bring" : "net debt of " + cash(ev - eq, 0) + " million takes") + " it to " + cash(eq, 0) + " million, over " + money(dcf.shares) + " million shares."));
+      const later = 1 - row("PV").reduce((n, v) => n + v, 0) / ev;
+      said.append(h("p", { class: "result" }, puts, (ps[dcf.headline] < 0 ? ", even" : "") + " if year " + (last + 1) + " brings " + cash(row("Revenue")[last], 0) + " million of revenue at a " + pct(row("EBIT margin")[last]) + " EBIT margin."),
+        h("p", { class: "result-why" },
+          "That makes the business worth " + cash(ev, 0) + " million" + (later > 0 && later < 1 ? ", " + pct(later, 0) + " of it from the years after that" : "") + ", and " +
+          (eq >= ev ? "its net cash and investments of " + cash(eq - ev, 0) + " million bring" : "net debt of " + cash(ev - eq, 0) + " million takes") + " it to " + cash(eq, 0) + " million, over " + money(dcf.shares) + " million shares."));
     }
 
     const drawn = c.football && c.football.rows.some((r) => isNum(r.low) && isNum(r.high));
@@ -476,14 +479,14 @@
     const rate = (label) => (c.wacc.rows.find((r) => r.label === label) || {}).value;
     const implied = comps ? comps.implied.index.map((m, i) => {
       const [low, high] = ["Implied price low", "Implied price high"].map((k) => comps.implied.values[i][comps.implied.columns.indexOf(k)]);
-      return isNum(low) && isNum(high) ? [penned("peers", about(low, high) + " to " + about(high, high)), " on " + m.replace(/^EV\/|^P\//, "").toLowerCase()] : null;
+      return isNum(low) && isNum(high) ? about(low, high) + " to " + about(high, high) + " on " + m.replace(/^EV\/|^P\//, "").toLowerCase() : null; // EV/Gross Profit: on gross profit
     }).filter(Boolean) : [];
     const flags = all.filter((n) => /^FLAG: /.test(n)).length;
     box.append(h("div", { class: "folds" },
-      dcf.projection ? named("cash flows", fold("Five years of cash flows, and the years after them", ways.map(([k, by], i) => [i ? ", " : "", i ? share(ps[k]) : penned("value", share(ps[k])), " by " + by]), cashFlows(c))) : null,
+      dcf.projection ? named("cash flows", fold("Five years of cash flows, and the years after them", ways.map(([k, by]) => share(ps[k]) + " by " + by).join(", "), cashFlows(c))) : null,
       named("bridge", fold("From the price to the enterprise value", ev ? "The price puts " + cash(ev[1], 0) + " million on the business" : null, bridgeTable(c))),
       named("wacc", fold("How the " + pct(dcf.wacc || c.wacc.wacc) + " cost of capital is built", isNum(rate("Levered beta")) ? pct(rate("Risk-free rate")) + " risk-free, and a beta of " + fixed(rate("Levered beta"), 2) + " on a " + pct(rate("Equity risk premium")) + " premium" : null, waccTable(c))),
-      comps ? named("comps", fold(capital(count(comps.table.index.length, "peer", "peers")) + ", what their multiples imply and what was flagged", implied.map((w, i) => [i ? ", " : "", w]), compsTables(c), flagsByPeer(comps.flags, nameOf))) : null,
+      comps ? named("comps", fold(capital(count(comps.table.index.length, "peer", "peers")) + ", what their multiples imply and what was flagged", implied.join(", "), compsTables(c), flagsByPeer(comps.flags, nameOf))) : null,
       named("notes", fold("All " + all.length + " of the engine’s notes on " + name, flags ? capital(count(flags, "is a flag", "are flags")) : "None is a flag", notes(all)))));
   }
 
