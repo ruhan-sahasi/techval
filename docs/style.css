@@ -481,6 +481,8 @@ th { text-align: left; font-weight: 450; }
 .market-ring .white { stroke: var(--paper); stroke-width: 9px; }
 .market-ring .line { stroke: var(--price); stroke-width: 4px; }
 .tag.part .amount { font-size: calc(35px * var(--px, 1.7)); }
+.tag.part.slim .amount { font-size: calc(27px * var(--px, 1.7)); }
+.tag.part.slim .what { font-stretch: 80%; }
 .tag.part .what { transform: translateY(1.35em); }
 .tag.part .from { transform: translateY(2.55em); }
 .tag.part.off { text-anchor: start; }
@@ -796,7 +798,7 @@ p + .after { margin-top: 14px; }
 .is-small .tag.is-whole .amount { font-size: min(calc(46px * var(--px)), 134px); }
 .is-small .word text, .is-small .word.figure text { font-size: min(calc(14px * var(--px)), 46px); }
 .parts-disc.is-small .tag.part .amount { font-size: min(calc(25px * var(--px)), 73px); }
-.parts-disc.is-small .tag.part.slim .amount { font-size: min(calc(19px * var(--px)), 56px); transform: translateY(20px); }
+.parts-disc.is-small .tag.part.slim .amount { font-size: min(calc(19px * var(--px)), 50px); font-stretch: 75%; transform: translateY(20px); }
 .parts-disc.is-small .tag.part.outside .amount { transform: translateY(34px); }
 .parts-disc.is-small .tag.off .what:not(.from) { display: inline; }
 .arms.is-small .hub, .arms.is-small .window, .is-small .side.even, .is-small .is-tight { display: none; }

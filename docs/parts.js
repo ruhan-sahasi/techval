@@ -86,15 +86,21 @@
         f.style.visibility = room > 13 ? "" : "hidden";
         f.classList.toggle("is-tight", room < 26); // the words of a small disc are larger on it
       }
-      // Its figures stand on the slice where there is room, and beyond it where there is not,
-      // and on a slice that reaches past the market's ring they stand within that.
-      const wide = 2 * r * 0.64 * Math.sin((Math.min(x.to - x.from, 180) / 360) * Math.PI) > 232;
-      const inside = wide || r > 294;
-      const [tx, ty] = at(x.mid, inside ? Math.min(Math.max(r * 0.64, wide ? 0 : 224), ring - 88) : r + 82);
-      tags[i].setAttribute("transform", "translate(" + tx + " " + (ty - 4) + ")");
+      settle(i, r);
+    }, { stiff: 190, damp: 22 }));
+
+    /** A slice's figures stand on it where there is room, and beyond it where there is
+     * not, and on a slice that reaches past the market's ring they stand within that. */
+    function settle(i, r) {
+      const { from, to, mid: middle } = slices[i], small = svg.classList.contains("is-small");
+      const wide = 2 * r * 0.64 * Math.sin((Math.min(to - from, 180) / 360) * Math.PI) > 232;
+      const inside = wide || r > (small ? 250 : 238);
+      const [x, y] = at(middle, inside ? Math.min(Math.max(r * 0.64, wide ? 0 : Math.min(r - 68, 224)), ring - 88) : r + 82);
+      tags[i].setAttribute("transform", "translate(" + x + " " + (y - 4) + ")");
       tags[i].classList.toggle("outside", !inside);
       tags[i].classList.toggle("slim", !wide);
-    }, { stiff: 190, damp: 22 }));
+    }
+    new ResizeObserver(() => grow.forEach((g, i) => settle(i, depth(g.now)))).observe(svg); // a small disc's words are larger on it
 
     /* -- pulling a slice ------------------------------------------------- */
 
