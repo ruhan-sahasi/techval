@@ -824,7 +824,11 @@ p + .after { margin-top: 14px; }
   html, body { background: #fff; }
   body { font-size: 10.5pt; line-height: 1.4; }
   * { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  .masthead, .skip, .switcher, .levers, .turn-hint, .find, .find-miss, #upload, .copy, .tip, .stage-key, .noscript, .lost .back { display: none !important; }
+  .masthead, .skip, .switcher, .levers, .turn-hint, .by-hand, .find, .find-miss, #upload, .copy, .tip, .stage-key, .noscript, .lost .back { display: none !important; }
+  /* Levers that were moved are printed as they stand, since the sentence beside them rests on them. */
+  .levers:has(.back) { display: block !important; break-inside: avoid; }
+  .levers :is(input, .lever-end, .back) { display: none; }
+  .answer, .result, .bench-words { min-height: 0 !important; }
   h1 { font-size: 30pt; }
   h2 { font-size: 20pt; }
   h1, h2, h3, h4, .caption, .more > summary { break-after: avoid; }
@@ -847,6 +851,7 @@ p + .after { margin-top: 14px; }
   .lede { margin-top: 8pt; }
   .statements { margin-top: 20pt; }
   .strip, .sheet-over, .part, .leaf, .bench, .footer { padding: 14pt 0 0; }
+  .column { font-size: inherit; }
   .pair, .bench, .merger-bench, .peer-head, .footer { display: block; }
   .pair > * + *, .bench > * + *, .footer > * + * { margin-top: 14pt; }
   .bench-disc, .peer-bench .dial { position: relative; top: 0; }
@@ -867,6 +872,6 @@ p + .after { margin-top: 14px; }
   .beyond { display: none; }
   .ledger.wide { font-size: 7.5pt; white-space: normal; }
   .ledger.wide th, .ledger.wide td { padding-inline: 3pt; }
-  .code-box .code { white-space: pre-wrap; font-size: 8pt; padding: 10pt; }
+  .code-box .code { white-space: pre-wrap; font-size: 7.5pt; padding: 10pt; }
   .strip a[href^="http"]::after, .part a[href^="http"]::after, .footer a[href^="http"]::after { content: " (" attr(href) ")"; font-weight: 400; overflow-wrap: anywhere; }
 }

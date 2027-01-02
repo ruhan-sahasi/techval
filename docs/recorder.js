@@ -771,6 +771,8 @@
         if (p > 0.28) clearReading();
         draw();
       },
+      /** Have the year written out now, for a page that is about to be printed. */
+      finish() { if (writing) write(0); },
       /** Draw the disc at a part of its size, with the top of its stage where it was. */
       shrink(part) {
         if (part === drawnAt || !box) return;

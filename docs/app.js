@@ -701,9 +701,10 @@
     printing(true);
     // The disc as it opens the page, in the middle of a sheet 184 mm wide.
     const middle = { x: 347, y: 236, r: 226 };
+    recorder.finish();
     recorder.shrink(1);
-    recorder.layout({ width: 695, open: middle, beside: middle });
     recorder.scroll(0);
+    recorder.layout({ width: 695, open: middle, beside: middle });
   });
   window.addEventListener("afterprint", () => {
     for (const d of opened) d.open = false;
