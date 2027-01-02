@@ -7,7 +7,7 @@
 (function (root) {
   "use strict";
 
-  const { nf, isNum, cash, capital, dcfPuts, h, append, clear, byId } = PAGE;
+  const { nf, isNum, cash, capital, dcfPuts, h, append, clear, byId, say } = PAGE;
   const { R, at, net, rim, el, spring } = DISC;
 
   const PYODIDE = "https://cdn.jsdelivr.net/pyodide/v0.29.5/full/";
@@ -155,14 +155,13 @@
         picked = { text, entity };
         append(clear(fileName), [h("strong", null, entity), " ", h("span", null, about)]);
         drop.classList.add("has-file");
+        say(entity.replace(/\.$/, "") + ", " + about + ", is ready to value.");
       } catch (err) {
         if (mine === reading) tell(h("strong", null, "Can’t use that file. "), err.message);
-      } finally {
-        // Cleared so choosing the same file again reads it again.
-        input.value = "";
       }
     }
     input.addEventListener("change", () => take(input.files[0]));
+    input.addEventListener("click", () => { input.value = ""; }); // so that the same file, chosen again, is read again
     byId("upload-sample").addEventListener("click", async () => {
       tell("Fetching the recorded file.");
       let file = null;
@@ -190,6 +189,7 @@
 
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
+      if (go.getAttribute("aria-disabled")) return; // it is at it, and keeps the keyboard's focus
       const price = amount(field("upload-price"));
       const low = amount(field("upload-low")), high = amount(field("upload-high"));
       if (!picked) {
@@ -205,7 +205,7 @@
         tell(h("strong", null, "Give both ends of the 52-week range, low then high, or neither."));
         return;
       }
-      go.disabled = true;
+      go.setAttribute("aria-disabled", "true");
       paper.start();
       onProgress = (text, step, of) => {
         tell(text);
@@ -232,7 +232,7 @@
       } catch (err) {
         tell(h("strong", null, "It couldn’t be valued. "), reason(err));
       } finally {
-        go.disabled = false;
+        go.removeAttribute("aria-disabled");
         onProgress = null;
         paper.stop();
       }

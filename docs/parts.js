@@ -208,7 +208,7 @@
   /** The way from the parts to a share, one step to a line. */
   function sumOf(S, multiples, answer, base, discount) {
     const row = (cls, op, v, what, text) => h("tr", { class: cls },
-      h("td", { class: "op" }, op), h("td", { class: "num" }, text || money(Math.abs(v), 0)), h("td", null, what));
+      h("td", { class: "op" }, op), h("td", { class: "num" }, text || money(Math.abs(v), 0)), h("th", { scope: "row" }, what));
     // A multiple keeps the reason the plan gives for it until it is moved.
     const of = (name, earns, m, was, why) => [name, h("small", null, money(earns, 0) + " of EBITDA at " + mult(m) + ", " + (m === was ? why : "your multiple"))];
     const steps = [...answer.parts, answer.corporate, discount];

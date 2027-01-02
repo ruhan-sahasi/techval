@@ -318,7 +318,8 @@
           type: "button", "aria-expanded": String(open), "aria-controls": open ? "line-sources" : null, "data-line": l.key,
           on: { click: (ev) => { ev.stopPropagation(); pressLine(l.key); } },
         }, l.label)),
-        h("td", { class: "num" }, lineFigure(l)),
+        // What the blue says, for a reader who does not see it.
+        h("td", { class: "num" }, isNum(l.value) && !asFiled(l) ? h("span", { class: "sr-only" }, "worked out ") : null, lineFigure(l)),
         h("td", { class: "num share" }, isNum(l.pct_of_revenue) ? pct(l.pct_of_revenue) : ""));
       return open ? [line, h("tr", { class: "sources", id: "line-sources" }, h("td", { colspan: "3" }, !narrow.matches ? null : h("div", { class: "line-disc" }, RECORDER.picture(st, l)), sourcesOf(l, st)))] : [line];
     });
@@ -395,7 +396,7 @@
     const worked = st.lines.find((l) => isNum(l.value) && !asFiled(l));
     const missing = st.lines.some((l) => !isNum(l.value));
     return h("p", { class: "legend" },
-      worked ? ["A figure in blue is one techval worked out from filed figures, such as ", ink(money(worked.value), "worked"), ". "] : null,
+      worked ? ["A figure in bold blue is one techval worked out from filed figures, such as ", ink(money(worked.value), "worked"), ". "] : null,
       isNum(fact) ? ["One in plain ink stands as it was filed, such as ", ink(money(fact), "filed"), ". "] : null,
       missing ? "“Not reported” stands where no twelve months can be built." : null);
   }

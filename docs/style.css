@@ -315,7 +315,8 @@ input[type="range"]::-moz-range-thumb {
 .sum-nib.value { background: var(--value); }
 .after-sum { font-size: var(--small); overflow-wrap: anywhere; }
 
-.ink-filed { color: var(--ink); font-weight: 700; }
+/* Filed or worked out is told by weight as well as by ink. */
+.ink-filed { color: var(--ink); }
 .ink-worked { color: var(--value); font-weight: 700; }
 .ink-missing { color: var(--ink-2); }
 
@@ -599,7 +600,7 @@ p + .after { margin-top: 14px; }
 .range-fields .field { flex: 1; margin-top: 0; }
 .press { min-height: 54px; margin-top: 24px; padding: 0 30px; border: 0; border-radius: 0; background: var(--ink); color: var(--paper); font-size: var(--lead); font-weight: 700; font-stretch: 90%; }
 .press:hover { background: color-mix(in srgb, var(--ink) 82%, var(--ground)); }
-.press:disabled { opacity: 0.5; cursor: default; }
+.press[aria-disabled] { opacity: 0.5; cursor: default; }
 .upload-status { min-height: 3em; margin-top: 14px; overflow-wrap: anywhere; white-space: pre-line; }
 #upload-form > .more { margin-top: 16px; }
 #upload-form > .more p { max-width: calc(var(--measure) + 32px); padding: 4px 0 0 32px; }

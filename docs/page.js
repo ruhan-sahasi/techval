@@ -355,21 +355,28 @@
 
   // Each table is named by the caption set above it, so a screen reader that
   // moves from table to table hears what each one holds, not just "table". A
-  // table under no caption takes the line that describes it instead.
+  // table under no caption takes the line that describes it, and one alone in
+  // a fold or under a section's heading takes the name of that.
   let tableNames = 0;
   function nameTables() {
-    for (const t of document.querySelectorAll("table:not([aria-labelledby])")) {
-      let caption = null, sub = null;
-      for (let el = (t.closest(".heat-grid") || t.closest(".scroll") || t).previousElementSibling; el && !caption; el = el.previousElementSibling) {
-        if (el.matches(".caption, summary, .specimen-head, h3")) caption = el;
-        else if (!sub && el.matches(".sub")) sub = el;
+    for (const t of document.querySelectorAll("table:not([aria-labelledby], [aria-label])")) {
+      let by = null;
+      for (let at = t; at && !by && !at.matches("section, main"); at = at.parentElement) {
+        let sub = null;
+        for (let el = at.previousElementSibling; el && !by; el = el.previousElementSibling) {
+          if (el.matches(".caption, h2, h3")) by = el;
+          else if (el.matches("summary")) by = el.querySelector(".fold-name") || el;
+          else if (!sub && el.matches(".sub")) sub = el;
+        }
+        by = by || sub;
       }
-      const by = caption || sub;
       if (!by) continue;
       if (!by.id) by.id = "table-name-" + ++tableNames;
       t.setAttribute("aria-labelledby", by.id);
     }
   }
+
+  const called = (t) => t.getAttribute("aria-label") || (byId(t.getAttribute("aria-labelledby")) || {}).textContent || "Table";
 
   // A table wider than its box scrolls inside it. The box is then reachable
   // from the keyboard, so the scroll is not for the mouse alone, and its row
@@ -382,7 +389,7 @@
       if (over) {
         box.setAttribute("tabindex", "0");
         box.setAttribute("role", "region");
-        box.setAttribute("aria-label", box.tagName === "PRE" ? "Commands to run techval" : "Table, scrolls sideways");
+        box.setAttribute("aria-label", box.tagName === "PRE" ? "Commands to run techval" : called(box.querySelector("table")) + ", scrolls sideways");
       } else {
         box.removeAttribute("tabindex");
         box.removeAttribute("role");

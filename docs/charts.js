@@ -11,7 +11,7 @@
 (function (root) {
   "use strict";
 
-  const { MINUS, isNum, dollars, cash, about, fixed, sci, s, h, rover, svgX } = PAGE;
+  const { MINUS, isNum, dollars, cash, share, about, fixed, sci, s, h, rover, svgX } = PAGE;
   const { rings } = DISC;
 
   // The sheet a chart is drawn on runs a little past the words above it.
@@ -82,7 +82,8 @@
     });
     const svg = sheet(W, end + 24, kids, 0);
     svg.setAttribute("viewBox", "0 0 " + W + " " + (end + 30));
-    svg.setAttribute("aria-hidden", "true"); // the sentence beside it says the same of the one chosen, and the buttons choose
+    svg.setAttribute("role", "img");
+    svg.setAttribute("aria-label", rows.map((r) => r.name + (isNum(r.value) ? ", techval’s value " + share(r.value) : "") + ", price " + cash(r.price)).join("; ") + ".");
     return svg;
   }
 

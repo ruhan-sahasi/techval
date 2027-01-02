@@ -656,15 +656,16 @@
       api.turnTo(clamp(to, 0, n));
     });
     function tellSlider() {
-      const can = sheet && sheet.points.length && scene < 0.5;
-      if (!can) { disc.removeAttribute("role"); disc.removeAttribute("tabindex"); return; }
-      const i = under ?? sheet.points.length - 1, [d, close] = sheet.days[i];
+      const can = sheet && sheet.points.length && scene < 0.5 && !trying;
+      if (!can) { for (const k of ["role", "tabindex", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"]) disc.removeAttribute(k); return; }
+      // The day it is going to, so that one key gives one value and not every day on the way.
+      const i = writing ? sheet.points.length - 1 : sheet.dayAt(360 - turn.goal), [d, close] = sheet.days[i];
       const attrs = {
         role: "slider", tabindex: 0, "aria-label": `${company.statements.short_name}’s year of closes: turn the paper to a day`,
         "aria-valuemin": 0, "aria-valuemax": sheet.points.length - 1, "aria-valuenow": i,
         "aria-valuetext": `${day(d)}, ${cash(close)}`,
       };
-      for (const [k, v] of Object.entries(attrs)) disc.setAttribute(k, v);
+      for (const [k, v] of Object.entries(attrs)) if (disc.getAttribute(k) !== String(v)) disc.setAttribute(k, v);
     }
 
     /* -------------------------------------------------- writing it by itself */
@@ -748,6 +749,7 @@
         stage.classList.toggle("is-trying", on);
         if (on && turn.goal) turn.to(0);
         clearReading();
+        tellSlider();
       },
       turnTo(i) {
         clearReading(); // the day it named is about to turn away
