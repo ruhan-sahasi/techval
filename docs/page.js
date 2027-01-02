@@ -388,15 +388,35 @@
         box.removeAttribute("role");
         box.removeAttribute("aria-label");
       }
-      const label = box.matches(".scroll") && box.querySelector("tbody tr > :first-child");
+      if (!box.matches(".scroll")) continue;
+      const label = box.querySelector("tbody tr > :first-child");
       box.classList.toggle("pin", Boolean(over && label && label.offsetWidth <= box.clientWidth * 0.45));
-      box.classList.toggle("moved", box.scrollLeft > 0);
+      nameBeyond(box, over);
+      markEdges(box);
     }
   }
-  // Once figures have moved under the labels, a rule marks the labels' edge.
+  // A table cut between two columns looks whole, so the columns past its right
+  // edge are named under it.
+  function nameBeyond(box, over) {
+    const old = box.nextElementSibling;
+    if (old && old.matches(".beyond")) old.remove();
+    if (!over) return;
+    const left = box.getBoundingClientRect().left - box.scrollLeft, room = box.clientWidth;
+    const names = Array.from(box.querySelectorAll("thead tr:last-child > *"), (th) => [th.textContent.trim(), th.getBoundingClientRect()])
+      .filter(([, r]) => room - (r.left - left) < r.width * 0.4).map(([name]) => name);
+    if (!names.length) return;
+    const told = names.length < 3 && names.every((n) => /[a-z]/i.test(n)) ? names.join(" and ")
+      : count(names.length, "more column", "more columns");
+    box.after(h("p", { class: "beyond", "aria-hidden": "true" }, "Scroll the table sideways for " + told + "."));
+  }
+  // Once figures have moved under the labels, a rule marks the labels' edge,
+  // and another the right edge for as long as there is more behind it.
+  function markEdges(box) {
+    box.classList.toggle("moved", box.scrollLeft > 0);
+    box.classList.toggle("cut", box.scrollWidth - box.clientWidth - box.scrollLeft > 1);
+  }
   document.addEventListener("scroll", (ev) => {
-    const box = ev.target;
-    if (box.classList && box.classList.contains("pin")) box.classList.toggle("moved", box.scrollLeft > 0);
+    if (ev.target.matches && ev.target.matches(".scroll")) markEdges(ev.target);
   }, { capture: true, passive: true });
 
   // ------------------------------------------------------------- tooltips

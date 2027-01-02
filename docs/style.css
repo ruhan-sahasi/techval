@@ -380,7 +380,10 @@ th { text-align: left; font-weight: 450; }
 /* In a table that scrolls sideways the row labels stay, and take an edge once
    figures have gone under them. */
 .scroll.pin tr > :first-child { position: sticky; left: 0; z-index: 1; background: var(--paper); }
-.scroll.pin.moved tr > :first-child { box-shadow: 2px 0 0 var(--ink); }
+.scroll.cut { box-shadow: 2px 0 0 var(--ink); }
+/* A cell takes no shadow where the table's borders are collapsed. */
+.scroll.pin.moved tr > :first-child::after { content: ""; position: absolute; inset: 0 -2px 0 auto; width: 2px; background: var(--ink); }
+.beyond { margin-top: 8px; font-size: var(--small); color: var(--ink-2); }
 
 /* ------------------------------------------------- the sections after it */
 
@@ -797,6 +800,9 @@ p + .after { margin-top: 14px; }
   .gaps .switcher { display: flex !important; }
   .gaps .switch { background: none; color: inherit; }
   .scroll { overflow: visible; }
+  .scroll.cut { box-shadow: none; }
+  .scroll.pin.moved tr > :first-child::after { display: none; }
+  .beyond { display: none; }
   .ledger.wide { font-size: 7.5pt; white-space: normal; }
   .ledger.wide th, .ledger.wide td { padding-inline: 3pt; }
   .code-box .code { white-space: pre-wrap; font-size: 8pt; padding: 10pt; }
