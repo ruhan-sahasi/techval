@@ -727,8 +727,11 @@ p + .after { margin-top: 14px; }
 }
 
 @media (max-width: 600px) {
-  :root { --text: 17px; --lead: 19px; --told: 22px; }
-  .tens { grid-template-columns: minmax(0, 1fr); gap: 20px; }
+  :root { --text: 1.0625rem; --lead: 1.1875rem; --told: 1.375rem; }
+  /* The two tens stand side by side, with their matches ticked, and what neither has under both. */
+  .tens { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 18px; }
+  .tens > :nth-child(2) { order: 1; grid-column: 1 / -1; }
+  .tens .tk, .tens > :nth-child(2) .ten:not(:only-child) { display: none; }
   .ledger th, .ledger td { padding-inline: 8px; }
   .ledger.tight th, .ledger.tight td { padding-inline: 4px; }
   .heat { font-size: var(--small); }
