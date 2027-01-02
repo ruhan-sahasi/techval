@@ -203,10 +203,12 @@
     if (on) held.add(node); else held.delete(node);
     node.style.minHeight = on ? Math.max(node.offsetHeight, parseFloat(node.style.minHeight) || 0) + "px" : "";
   }
-  let wide = window.innerWidth;
+  // The page's own width, which a pinch does not change.
+  const pageWidth = () => document.documentElement.clientWidth;
+  let wide = pageWidth();
   window.addEventListener("resize", () => {
-    if (window.innerWidth === wide) return; // a phone's bars come and go as it scrolls
-    wide = window.innerWidth;
+    if (pageWidth() === wide) return; // a phone's bars come and go as it scrolls
+    wide = pageWidth();
     for (const node of held) node.style.minHeight = "";
   });
 
@@ -453,7 +455,7 @@
     tip.style.top = "0px";
     tip.classList.add("on");
     const tw = tip.offsetWidth, th = tip.offsetHeight;
-    const x = Math.max(8, Math.min(rect.left + rect.width / 2 - tw / 2, window.innerWidth - tw - 8));
+    const x = Math.max(8, Math.min(rect.left + rect.width / 2 - tw / 2, pageWidth() - tw - 8));
     const y = rect.top - th - 10 >= 8 ? rect.top - th - 10 : rect.bottom + 10;
     tip.style.left = Math.round(x) + "px";
     tip.style.top = Math.round(y) + "px";
@@ -534,6 +536,6 @@
     MINUS, MONTHS, LONG_MONTHS, ROUNDING, nf, isNum, money, dollars, cash, share, about, dcfPuts, pct, mult, fixed, billions, sci,
     capital, inside, method, day, longDay, span, foots, h, s, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure,
     padNumbers, table, cap, keyed, notes, flagsByPeer, markScrollers, showTip, hideTip, rover, svgX,
-    penned, fold, count, keepFocus, hold, levers, fitted, refit, printing,
+    penned, fold, count, keepFocus, hold, pageWidth, levers, fitted, refit, printing,
   };
 })(window);

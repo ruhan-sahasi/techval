@@ -14,7 +14,7 @@
   const {
     MINUS, ROUNDING, isNum, money, dollars, cash, share, about, pct, mult, fixed, capital, inside, method, day, longDay, span, foots,
     h, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure, padNumbers, table, cap, keyed, notes,
-    flagsByPeer, markScrollers, penned, fold, count, keepFocus, hold, levers, fitted, refit, printing,
+    flagsByPeer, markScrollers, penned, fold, count, keepFocus, hold, pageWidth, levers, fitted, refit, printing,
   } = PAGE;
 
   // ---------------------------------------------------------------- state
@@ -62,7 +62,7 @@
     inPlace(pressed, () => keepOpen(() => keepFocus(() => {
       ticker = t;
       if (D.valued.includes(t)) valued = t;
-      if (history.replaceState) history.replaceState(null, "", "#" + t);
+      if (history.replaceState) history.replaceState({ company: t }, "", "#" + t);
       renderSwitchers();
       renderOpening();
       renderScene();
@@ -789,19 +789,39 @@
     followSum(p);
   }
   window.addEventListener("scroll", follow, { passive: true });
-  window.addEventListener("resize", () => { markScrollers(); measure(); });
+
+  // What is being read stays under the masthead when the window gets another width,
+  // as it does when a phone is turned on its side, though all above it gets another height.
+  let place = null, wide = pageWidth();
+  const LINE = BAR; // where a section comes to stand, as in style.css
+  window.addEventListener("scroll", () => {
+    if (pageWidth() !== wide) return; // not the reader's scroll, but the window's
+    const on = Array.from(document.querySelectorAll("main section[id]")).filter((s) => s.getBoundingClientRect().top <= LINE + 1).pop();
+    place = on && { on, part: (LINE - on.getBoundingClientRect().top) / on.offsetHeight };
+  }, { passive: true });
+  function refitAll() {
+    markScrollers();
+    refit();
+    measure();
+    if (pageWidth() === wide) return;
+    if (place) window.scrollBy({ top: place.on.getBoundingClientRect().top - LINE + place.part * place.on.offsetHeight, behavior: "instant" });
+    requestAnimationFrame(() => { wide = pageWidth(); });
+  }
+  window.addEventListener("resize", refitAll);
   // A line's own disc stands in the table only where the page has no room for one beside it.
   narrow.addEventListener("change", () => {
     if (onPaper) return; // a sheet is as narrow as a phone, and what was opened for it has to stay open
-    keepOpen(renderStatements);
-    markScrollers();
-    measure();
+    keepOpen(() => keepFocus(renderStatements));
+    refitAll();
   });
 
   // A reader who goes back to a company, or types one into the address, gets it.
   window.addEventListener("hashchange", () => {
-    const t = location.hash.slice(1); // as it is written: #upload is a section
-    if (D.order.includes(t) && t !== ticker) choose(t);
+    const at = location.hash.slice(1), t = at === "upload" ? at : at.toUpperCase(); // #upload is a section
+    if (!D.order.includes(t) || t === ticker) return;
+    const back = history.state && history.state.company, y = window.scrollY;
+    choose(t);
+    if (back) window.scrollTo({ top: y, behavior: "instant" }); // the browser had already put the page where it was left
   });
 
   renderSwitchers();

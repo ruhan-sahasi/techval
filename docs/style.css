@@ -102,6 +102,10 @@ button { cursor: pointer; }
   display: flex; align-items: center; justify-content: space-between; gap: 24px;
   padding-inline: var(--edge); background: var(--ground);
 }
+/* A section comes to stand flush under it, and what the keyboard goes to a little lower. */
+main section[id] { scroll-margin-top: -20px; }
+/* It is always in sight, so the keyboard coming to it moves nothing. */
+.masthead :is(a, button) { scroll-margin-top: calc(-24px - var(--bar)); }
 .wordmark { display: flex; align-items: center; min-height: 44px; font-size: 1.625rem; font-weight: 700; font-stretch: 78%; letter-spacing: -0.01em; text-decoration: none; }
 .nav { display: flex; gap: clamp(14px, 1.9vw, 30px); font-size: var(--small); font-weight: 600; }
 .nav a { display: flex; align-items: center; min-height: 44px; text-decoration: none; border-block: 3px solid transparent; }
@@ -730,7 +734,7 @@ p + .after { margin-top: 14px; }
   .menu:not([hidden]) { display: block; min-height: 44px; padding: 0 14px; margin-right: -14px; border: 0; background: none; font-size: var(--text); font-weight: 600; }
   .menu[aria-expanded="true"] { background: var(--ink); color: var(--paper); }
   .nav { display: none; }
-  .nav.is-open { display: grid; position: absolute; left: 0; right: 0; top: 100%; gap: 0; max-height: calc(100svh - var(--bar)); overflow-y: auto; padding: 4px var(--edge) 20px; background: var(--ground); box-shadow: 0 10px 0 var(--shade); font-size: var(--lead); }
+  .nav.is-open { display: grid; position: absolute; left: 0; right: 0; top: 100%; gap: 0; max-height: calc(100svh - var(--bar)); overflow-y: auto; scroll-padding-top: calc(var(--bar) + 24px); padding: 4px var(--edge) 20px; background: var(--ground); box-shadow: 0 10px 0 var(--shade); font-size: var(--lead); }
   .nav.is-open a { min-height: 48px; }
 }
 
