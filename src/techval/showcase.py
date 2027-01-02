@@ -71,6 +71,8 @@ REPO = Path(__file__).resolve().parents[2]
 FIXTURES = REPO / "tests" / "fixtures"
 OUT = REPO / "docs" / "data.js"
 ENGINE = REPO / "docs" / "engine.zip"
+# What a reader with no file to hand tries the upload on.
+SAMPLE = REPO / "docs" / "companyfacts_DDOG.json"
 SOTP_PLAN = REPO / "examples" / "dis_sotp_plan.yaml"
 SETTINGS = REPO / "examples" / "showcase.yaml"
 
@@ -897,7 +899,10 @@ def read(path: Path = OUT) -> dict:
 def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m techval.showcase",
-        description="Build docs/data.js and docs/engine.zip, the data and the engine behind the showcase page, from the committed fixtures.",
+        description=(
+            "Build the files behind the showcase page, docs/data.js, docs/engine.zip "
+            "and the sample filing, from the committed fixtures."
+        ),
     )
     parser.add_argument("--fixtures", type=Path, default=FIXTURES)
     parser.add_argument("--out", type=Path, default=OUT)
@@ -906,18 +911,25 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = parser.parse_args(argv)
     text = render(build(args.fixtures))
     files = engine_files()
+    sample = (args.fixtures / SAMPLE.name).read_bytes()
+    sample_out = args.out.with_name(SAMPLE.name)
     if args.check:
         same = args.out.exists() and args.out.read_text(encoding="utf-8") == text
         engine_same = args.engine.exists() and read_engine(args.engine) == files
+        sample_same = sample_out.exists() and sample_out.read_bytes() == sample
         print("docs/data.js is current" if same else "docs/data.js differs from a fresh build")
         print("docs/engine.zip is current" if engine_same else "docs/engine.zip differs from the source")
-        return 0 if same and engine_same else 1
+        verdict = "is current" if sample_same else "differs from the fixture"
+        print(f"docs/{SAMPLE.name} {verdict}")
+        return 0 if same and engine_same and sample_same else 1
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(text, encoding="utf-8")
     print(f"wrote {args.out} ({len(text) / 1024:,.0f} KB)")
     archive = engine_archive(files)
     args.engine.write_bytes(archive)
     print(f"wrote {args.engine} ({len(archive) / 1024:,.0f} KB, {len(files):,} files)")
+    sample_out.write_bytes(sample)
+    print(f"wrote {sample_out} ({len(sample) / 1024:,.0f} KB)")
     return 0
 
 

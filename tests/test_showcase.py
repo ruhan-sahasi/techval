@@ -400,6 +400,21 @@ def test_the_files_the_script_loads_are_committed():
         assert (DOCS / name).exists(), name
 
 
+def test_the_sample_an_upload_is_offered_is_the_recorded_filing(committed):
+    """One press tries the upload on Datadog's own file, and has to give the
+    figures the page shows for it. Written by ``python -m techval.showcase``."""
+    from techval.upload import value
+
+    sample = (DOCS / showcase.SAMPLE.name).read_bytes()
+    assert sample == (showcase.FIXTURES / showcase.SAMPLE.name).read_bytes()
+    shown = committed["companies"]["DDOG"]
+    out = value(
+        json.loads(sample), shown["price"]["close"],
+        peer_betas=committed["upload"]["peer_betas"], settings=showcase.SETTINGS,
+    )
+    assert out["dcf"]["per_share"] == pytest.approx(shown["dcf"]["per_share"], rel=1e-5)
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node is not installed")
 @pytest.mark.parametrize("name", ["app.js", "upload-worker.js"])
 def test_the_page_scripts_parse(name):
