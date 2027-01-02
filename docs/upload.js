@@ -86,8 +86,8 @@
     const n = Object.keys(gaap).length;
     return {
       entity: json.entityName || "the company",
-      about: "CIK " + json.cik + ", " + n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "" : "s") + ", " +
-        (size >= 1e6 ? nf(1).format(size / 1e6) + " MB" : Math.max(1, Math.round(size / 1e3)) + " KB"),
+      facts: ["CIK " + json.cik, n.toLocaleString("en-US") + " tagged concept" + (n === 1 ? "" : "s"),
+        size >= 1e6 ? nf(1).format(size / 1e6) + " MB" : Math.max(1, Math.round(size / 1e3)) + " KB"],
     };
   }
 
@@ -154,11 +154,11 @@
         const text = await file.text();
         // A file chosen while this one was read replaces it.
         if (mine !== reading) return;
-        const { entity, about } = check(text, file.size);
+        const { entity, facts } = check(text, file.size);
         picked = { text, entity };
-        append(clear(fileName), [h("strong", null, entity), " ", h("span", null, about)]);
+        append(clear(fileName), [h("strong", null, entity), facts.map((f, i) => [" ", h("span", i ? { class: "rest" } : null, f)])]);
         drop.classList.add("has-file");
-        tell(h("span", { class: "sr-only" }, entity.replace(/\.$/, "") + ", " + about + ", is ready to value."));
+        tell(h("span", { class: "sr-only" }, [entity.replace(/\.$/, ""), ...facts].join(", ") + ", is ready to value."));
       } catch (err) {
         if (mine === reading) tell(h("strong", null, "Can’t use that file. "), err.message);
       }
