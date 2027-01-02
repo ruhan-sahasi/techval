@@ -172,7 +172,7 @@ main section[id] { scroll-margin-top: -20px; }
   .lever.has-end .lever-end { grid-column: 4; }
 }
 .reply { min-height: 44px; margin-top: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; }
-.back { padding: 0; border: 0; background: none; min-height: 44px; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; }
+.back { padding: 0; border: 0; background: none; min-height: 44px; text-align: left; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 0.18em; }
 
 /* A lever is a strip of the recorder's own scale with a pen standing on it. */
 input[type="range"] {
@@ -315,7 +315,7 @@ input[type="range"]::-moz-range-thumb {
 .sum-rows .total .num, .sum-rows .total .op { border-bottom: 5px double var(--ink); }
 .sum-rows .total th { font-weight: 700; }
 /* The nib stands at the step the disc is doing. */
-.sum-nib { position: absolute; left: -34px; top: -9px; width: 25px; height: 18px; background: var(--ink); clip-path: polygon(0 0, 62% 0, 100% 50%, 62% 100%, 0 100%); }
+.sum-nib { position: absolute; left: max(-34px, -1 * var(--edge)); top: -9px; width: 25px; height: 18px; background: var(--ink); clip-path: polygon(0 0, 62% 0, 100% 50%, 62% 100%, 0 100%); }
 @media (prefers-reduced-motion: no-preference) { .sum-nib { transition: transform 0.45s var(--ease); } }
 .sum-nib.value { background: var(--value); }
 .after-sum { font-size: var(--small); overflow-wrap: anywhere; }
@@ -339,14 +339,15 @@ th { text-align: left; font-weight: 450; }
 .pad::after { content: ")"; visibility: hidden; }
 
 .statement { margin-top: 10px; }
-.statement thead th { padding: 0 0 6px; font-size: var(--small); color: var(--ink-2); vertical-align: bottom; }
+.statement thead th:nth-child(2) { padding-right: 17px; } /* as the figures under it */
+.statement thead th { padding-block: 0 6px; font-size: var(--small); color: var(--ink-2); vertical-align: bottom; }
 .statement .line { cursor: pointer; }
 /* A row's tint runs a little past its words at both ends. */
 #statement-table .scroll { margin-inline: -12px; }
 .statement .line > * { padding: 0; }
 .statement tr > :last-child:not([colspan]) { padding-right: 12px; }
 .statement .line button {
-  width: 100%; min-height: 44px; padding: 0 12px; border: 0; background: none; text-align: left; font-weight: 450;
+  width: 100%; min-height: 44px; padding: 6px 12px; border: 0; background: none; text-align: left; font-weight: 450;
 }
 .statement .line .num { padding-right: 12px; }
 .statement .line .share { font-size: var(--small); color: var(--ink-2); }
@@ -378,6 +379,7 @@ th { text-align: left; font-weight: 450; }
   clip-path: polygon(8.5px 0, 11.5px 0, 11.5px 8.5px, 20px 8.5px, 20px 11.5px, 11.5px 11.5px, 11.5px 20px, 8.5px 20px, 8.5px 11.5px, 0 11.5px, 0 8.5px, 8.5px 8.5px);
 }
 .more[open] > summary::before { clip-path: inset(8.5px 0); }
+.fold-name { text-wrap: balance; }
 .more > summary:hover .fold-name, .more > summary:hover:not(:has(.fold-name)) { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 0.25em; }
 /* A list of folds is read down its right side: what each of them found. */
 .folds { margin-inline: -16px; }
@@ -397,7 +399,9 @@ th { text-align: left; font-weight: 450; }
 /* ------------------------------------------------- the sections after it */
 
 .part { background: var(--paper); padding: clamp(56px, 8vh, 96px) var(--edge); }
-.wrap { max-width: 1328px; margin-inline: auto; }
+/* Every section begins at the same left edge, and none runs wider than this. */
+.wrap { max-width: 1776px; }
+.sheet-over > .folds { max-width: 1808px; }
 .section-head h2 + p { margin-top: 20px; }
 .section-head p + p { margin-top: 14px; }
 .section-head .switcher { margin-top: 28px; }
@@ -459,7 +463,7 @@ th { text-align: left; font-weight: 450; }
 .bench .reply { min-height: 44px; display: flex; align-items: center; }
 .leaf { background: var(--paper); padding: 56px var(--edge) 72px; }
 
-.parts-bench { grid-template: auto 1fr / minmax(0, min(50vw, 84svh)) minmax(0, 1fr); row-gap: 24px; padding-block: 44px; align-items: start; }
+.parts-bench { grid-template: auto 1fr / minmax(0, min(50vw, 84svh, 100svh - 100px)) minmax(0, 1fr); row-gap: 24px; padding-block: 44px; align-items: start; }
 /* The disc stays in the window while the words and the levers beside it go by. */
 .bench-disc, .peer-bench .dial { position: sticky; top: calc(var(--bar) + 20px); align-self: start; }
 .parts-bench .bench-disc { grid-area: 1 / 1 / 3 / 2; }
@@ -515,7 +519,7 @@ th { text-align: left; font-weight: 450; }
 
 .peer-head { grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; padding-bottom: 20px; }
 /* The dial turns in a square frame, whose corners reach past a narrow window. */
-.peer-bench { grid-template-columns: minmax(0, min(41vw, 84svh)) minmax(0, 1fr); padding-top: 20px; align-items: start; overflow-x: clip; }
+.peer-bench { grid-template-columns: minmax(0, min(41vw, 84svh, 100svh - 92px)) minmax(0, 1fr); padding-top: 20px; align-items: start; overflow-x: clip; }
 .dial { position: relative; aspect-ratio: 1; cursor: grab; touch-action: pan-y pinch-zoom; border-radius: 50%; }
 .dial.is-held { cursor: grabbing; }
 .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 50%; }
@@ -585,7 +589,7 @@ p + .after { margin-top: 14px; }
 .upload-steps .sub { font-size: var(--text); color: var(--ink); }
 .upload-steps .field { display: block; margin-top: 16px; }
 .file-link { display: inline-flex; align-items: center; min-height: 44px; margin-top: 8px; font-weight: 600; }
-.drop { position: relative; display: grid; place-content: center; aspect-ratio: 1; border-radius: 50%; cursor: pointer; text-align: center; color: var(--ink); }
+.drop { position: relative; width: min(100%, 100svh - 96px); margin-inline: auto; display: grid; place-content: center; aspect-ratio: 1; border-radius: 50%; cursor: pointer; text-align: center; color: var(--ink); }
 .drop .blank { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 .drop:focus-within { outline: 3px solid var(--focus); outline-offset: 3px; }
@@ -679,7 +683,7 @@ p + .after { margin-top: 14px; }
    go by the reader's own text size, so that larger words get a narrower page sooner. */
 @media (max-width: 39.9375em), (max-width: 73.6875em) and (max-aspect-ratio: 5/4) {
   .recorder { --disc: min(100vw, 45svh, 640px); display: flex; flex-direction: column; }
-  .recorder > h1 { width: auto; max-width: 15em; margin: 18px var(--edge) 0; }
+  .recorder > h1 { width: auto; max-width: 15em; margin: 18px var(--edge) 0; padding-bottom: 0.1em; } /* the y of its last line */
   /* The disc gives way while the levers go by under it: app.js says how much of its stage it takes. */
   .stage { order: 1; z-index: 2; height: calc(var(--disc) - 6px); pointer-events: none; }
   .stage::before { content: ""; position: absolute; inset: 0 0 auto; height: var(--shown, 100%); background: var(--ground); }
@@ -746,6 +750,7 @@ p + .after { margin-top: 14px; }
   .nav { display: none; }
   .nav.is-open { display: grid; position: absolute; left: 0; right: 0; top: 100%; gap: 0; max-height: calc(100svh - var(--bar)); overflow-y: auto; scroll-padding-top: calc(var(--bar) + 24px); padding: 4px var(--edge) 20px; background: var(--ground); box-shadow: 0 10px 0 var(--shade); font-size: var(--lead); }
   .nav.is-open a { min-height: 48px; }
+  .code-box .code { padding-top: 56px; } /* clear of Copy */
 }
 
 /* Where three lists have no room, the two tens stand side by side, with their
@@ -773,7 +778,7 @@ p + .after { margin-top: 14px; }
   .fitted.is-sheet, .heat-sheet, .folds { margin-inline: calc(var(--edge) * -1); }
   .heat-sheet, .folds .more > summary { padding-inline: var(--edge); }
   .unfolded { padding-inline: var(--edge); }
-  .code-box .code { padding: 56px 16px 20px; margin-inline: calc(var(--edge) * -1); }
+  .code-box .code { padding-inline: 16px; margin-inline: calc(var(--edge) * -1); }
   .copy { right: calc(var(--edge) * -1); }
 }
 
@@ -798,7 +803,13 @@ p + .after { margin-top: 14px; }
 
 @media (max-width: 21.25em) { .tens { grid-template-columns: minmax(0, 1fr); } }
 
-@media (max-width: 600px), (pointer: coarse) { input[type="range"] { height: 44px; } }
+@media (max-width: 37.5em), (pointer: coarse) { input[type="range"] { height: 44px; } }
+
+/* A blank disc as small as these windows make it has less room inside its circle. */
+@media (max-width: 25em), (min-width: 40em) and (max-height: 430px) {
+  .drop-text { width: 8em; font-size: 1rem; }
+  .drop-choose { white-space: nowrap; }
+}
 
 /* A low window, or one magnified four times, keeps its height for the words. */
 @media (max-width: 39.9375em) and (max-height: 480px) {
