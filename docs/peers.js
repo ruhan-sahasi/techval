@@ -313,7 +313,7 @@
             outside.length ? h("p", { class: "unmet" }, h("strong", null, "Outside the " + E.universe + " any list here can rank: "), outside.map((t) => plain(E.recorded.outside_names[t] || t)).join(", ") + ".") : null)),
           ten("Most-named ten", LIST, "rust")),
         h("p", { class: "note" }, "The model that ranked these had trained on " + (q.warm ? "an earlier proxy of " + name(q.ticker) + "’s own. "
-          : "no " + name(q.ticker) + " proxy: its training stops a year before each test period begins. ") +
+          : "no " + name(q.ticker) + " proxy. ") +
           "On such proxies it averages " + fixed((q.warm ? E.warm : E.cold).ndcg, 2) + ", and " + fixed((q.warm ? E.cold : E.warm).ndcg, 2) + " on the rest. " +
           "It ranked them on what was known on " + day(q.panel_date) + ". ",
           q.proxy_url ? [h("a", { href: q.proxy_url }, "Open the proxy on sec.gov"), "."] : null));
@@ -421,7 +421,7 @@
     h("p", { class: "note" }, "The largest relative gap between each gradient and a central finite difference, on a log scale. The test suite holds every one under 1e" + MINUS + "6. Run when the page was built."));
 
   const weak = (E, H, integer) => notes([
-    h("span", null, "A company that had disclosed a peer group inside its training window scores " + fixed(E.warm.ndcg, 2) + "; one that had not scores " + fixed(E.cold.ndcg, 2) + ". ", h("code", null, "techval peers"), " says which case a company is before it prints the list."),
+    h("span", null, "A company with an earlier proxy among those the model had trained on scores " + fixed(E.warm.ndcg, 2) + "; one without scores " + fixed(E.cold.ndcg, 2) + ". ", h("code", null, "techval peers"), " says which case a company is before it prints the list."),
     "The labels are compensation peer groups, which lean toward the filer’s labour market and size band, and the model inherits both.",
     integer(E.named_outside_universe) + " of the " + integer(E.named_peers) + " peers named in the scored proxies are outside the universe. Most are listed companies whose features or business description could not be built (" + E.outside_most_named.map((o) => plain(E.recorded.outside_names[o.ticker] || o.ticker)).join(", ") + "); most of the rest were named in too few proxies to be brought in. No method can rank them, which caps recall at " + pct(E.recall_ceiling) + " for all of them alike. A company bought since, such as Splunk, matches no ticker and is not counted.",
     "The panel was recorded without prices, so " + E.recorded.empty_fundamentals + " of its " + E.model.fundamentals + " fundamentals, market value and momentum among them, are empty for every company, and only the first " + integer(E.recorded.text_kept) + " characters of each business description were read.",

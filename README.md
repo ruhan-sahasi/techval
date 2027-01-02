@@ -226,9 +226,9 @@ eight.
 
 What it does not do well is stated beside the result.
 
-- A company that never disclosed a peer group in its training window scores
-  0.38, against 0.60 for one that did. `techval peers` says which case a
-  target is before it prints the list.
+- A company none of whose own earlier proxies it was trained on scores 0.38,
+  against 0.60 for one with a proxy among them. `techval peers` says which case
+  a target is before it prints the list.
 - The labels are compensation peer groups, which skew toward the filer's labour
   market and size band.
 - 356 of the 2,540 peers named in the scored proxies are outside the

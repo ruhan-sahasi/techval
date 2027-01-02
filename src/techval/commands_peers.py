@@ -34,14 +34,13 @@ cached that a change to an input file would not invalidate.
 
 ## What ``peers`` refuses to let a reader miss
 
-**Cold start.** The encoder scores materially worse on a company that had no
-disclosed peer group in its training window than on one that did. On the
-committed universe the gap is NDCG@10 of 0.37 cold against 0.63 warm, which is
-not a footnote, it is nearly half the result. A ranked list looks identical in
-both cases, so the command works out which one the target is, from the groups it
-was fitted on, and says so in the header before the table. The numbers printed
-beside it come from the model's own walk-forward evaluation and are never
-hardcoded here.
+**Cold start.** The encoder scores materially worse on a company none of whose
+own peer groups it was fitted on. In docs/methodology.md the gap is NDCG@10 of
+0.38 cold against 0.60 warm, which is not a footnote, it is more than a third of
+the result. A ranked list looks identical in both cases, so the command works out
+which one the target is, from the groups it was fitted on, and says so in the
+header before the table. The numbers printed beside it come from the model's own
+walk-forward evaluation and are never hardcoded here.
 
 **How far the raw features get alone.** The evaluation ranks the same queries with
 the encoder and with five baselines, three of which are plain cosine in the
@@ -585,8 +584,7 @@ def _render_start_banner(
         console.print(
             Text(
                 f"WARM START. {ticker} disclosed {counted(len(groups), 'peer group')} "
-                "inside the "
-                f"training window, the most recent filed {filed}, so the model was "
+                f"the model was fitted on, the most recent filed {filed}, so it was "
                 "fitted toward this company's own answer. Where the ranking agrees "
                 "with that group it is partly recall rather than judgment." + scores,
                 style="yellow",
@@ -724,7 +722,7 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
     if evaluation.warm is not None:
         rows.append(
             (
-                "Warm start (target seen in training)",
+                "Warm start (own group in training)",
                 f"{evaluation.warm.score:.4f}",
                 f"{evaluation.warm.n_observations:,} queries",
             )
@@ -732,7 +730,7 @@ def _render_evaluation(evaluation: PeerEvaluation) -> None:
     if evaluation.cold is not None:
         rows.append(
             (
-                "Cold start (target never seen)",
+                "Cold start (no own group in training)",
                 f"{evaluation.cold.score:.4f}",
                 f"{evaluation.cold.n_observations:,} queries",
             )

@@ -650,16 +650,20 @@ def test_a_fit_below_the_pair_floor_is_refused_rather_than_produced(synthetic):
 
 @pytest.fixture(scope="module")
 def fitted_with_a_cold_company(synthetic) -> tuple[PeerEncoder, str]:
-    """A fit from which one company's own groups were withheld.
+    """A fit that could use none of one company's own groups.
 
     Every company in the invented universe files a proxy of its own, so nothing
-    in it is a cold start until one is made. The withheld company stays in the
+    in it is a cold start until one is made. The company here files one every
+    year like the rest, and each fails the plausibility check. It stays in the
     panel, in the corpus and in other filers' peer lists, which is exactly the
     cold-start shape: rankable, never a query.
     """
     cold = _synthetic_ticker(3, 5)
     dataset = build_dataset(
-        [g for g in synthetic.groups if g.ticker != cold],
+        [
+            replace(g, confidence=0.0) if g.ticker == cold else g
+            for g in synthetic.groups
+        ],
         synthetic.panel,
         synthetic.corpora,
     )
@@ -682,8 +686,21 @@ def test_a_fitted_encoder_knows_which_companies_it_was_never_a_query_for(
     assert cold in encoder.tickers
     assert encoder.is_cold_start(cold) is True
     assert encoder.is_cold_start(_synthetic_ticker(3, 0)) is False
-    assert "COLD START" in encoder.cold_start_note(cold)
     assert "WARM START" in encoder.cold_start_note(_synthetic_ticker(3, 0))
+
+
+def test_a_company_whose_proxies_could_not_be_used_is_not_said_to_have_filed_none(
+    fitted_with_a_cold_company,
+):
+    """Datadog filed two proxies with a peer group before the window closed. The
+    fit left both out, for want of a description or figures beside them, and the
+    note said Datadog "disclosed no peer group inside the training window"."""
+    encoder, cold = fitted_with_a_cold_company
+    assert encoder.cold_start_note(cold) == (
+        f"COLD START. {cold} disclosed no peer group the model was fitted on, over "
+        f"a training window that closed {encoder.trained_through}, so the ranking "
+        "below is the model generalising rather than recalling."
+    )
 
 
 def test_the_training_window_is_a_filing_cut_and_not_the_embedding_date(

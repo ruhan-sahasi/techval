@@ -1309,7 +1309,7 @@ of it.** `comps.peers` is a hand-written list, so every percentile above is a
 quotation from companies somebody chose. That has always been the largest unstated
 assumption in a comp table. §13 is the attempt to measure it rather than concede
 it, against labels the filers themselves disclosed, and it reports what a learned
-comp set is worth on a name the model has never seen before: NDCG@10 of 0.383,
+comp set is worth on a name none of whose own proxies trained it: NDCG@10 of 0.383,
 which is +0.250 over ranking candidates by how often anyone names them. Pooled
 across warm and cold starts the model beats every alternative tested, and its
 list is still not a comp set an analyst should take unread.
@@ -2334,13 +2334,14 @@ work rather than inheriting the representation's.
 
 Splitting by date alone still lets a filer's earlier proxy teach the model its
 own later one, which is the leakage question the date split cannot close, so
-queries are additionally split by whether the target appeared in any training
-group:
+queries are additionally split by whether the model was fitted on an earlier group
+of the target's own. A cold target may still be named in other companies' groups,
+and may have filed one that was left out for want of a description or figures:
 
 | | NDCG@10 | Against popularity | n |
 |---|---:|---:|---:|
-| Warm start, target seen in training | 0.602 | +0.332 | 104 |
-| Cold start, target never seen | **0.383** | +0.250 | 57 |
+| Warm start, own group in training | 0.602 | +0.332 | 104 |
+| Cold start, no own group in training | **0.383** | +0.250 | 57 |
 
 **Quote 0.383 for a new coverage name.** The 0.524 headline is a blend of the two.
 Holding out whole filers instead of dates would have been the cleaner protocol and
