@@ -550,7 +550,7 @@
     function findPlaces() {
       if (!sheet || !box) return;
       const size = Math.max(32, 28 * (R / box.open.r) * saying(box.open.r)); // as .say is set
-      const near = sheet.points.filter(([a]) => a < 55 || a > 300).map(([a, r]) => at(a, r));
+      const near = sheet.points.filter(([a]) => a < 55 || a > 270).map(([a, r]) => at(a, r));
       const price = reading(company.price.close, sheet.scale);
       const nibs = [price, ...(isNum(company.value) ? [reading(valued, sheet.scale)] : [])].map(nibAt);
       const within = (x, y, w) => ([px, py]) => px > x - 6 && px < x + w + 6 && py > y - size && py < y + 6;
@@ -559,7 +559,7 @@
         const [nx, ny] = at(0, r), w = wide(text);
         const options = [[20, size * 1.32], [20, -size * 0.55]];
         if (peers) options.reverse();
-        options.push(...[-0.2, 0.9, 1.6, 2.3].map(k => [-16 - w, size * k]));
+        options.push(...(peers ? [-0.2, 0.9, 1.6, 2.3] : [-0.2, 0.9]).map(k => [-16 - w, size * k])); // the peers' stroke reaches down, a nib does not
         const cost = ([dx, dy]) => {
           const x = nx + dx, y = ny + dy, over = within(x, y, w);
           const past = Math.hypot(Math.max(-x, x + w), y - size * 0.8) > R - 4; // over the edge of the paper
