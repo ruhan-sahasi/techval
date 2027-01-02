@@ -23,9 +23,14 @@
 <link rel="stylesheet" href="style.css">
 <noscript><style>
   /* Without its script the page keeps its words, and the disc as the link preview has it. */
-  .switcher, .stage-key, .scene, .answer, .levers, .priced, #sotp, #merger, #peers, #footer { display: none; }
+  .switcher, .stage-key, .scene, .answer, .levers, .priced, #sotp, #merger, #peers, #upload, #footer,
+  .nav a:is([href="#sotp"], [href="#merger"], [href="#peers"], [href="#upload"]) { display: none; }
   .still { position: absolute; top: 50%; left: calc(100% - var(--edge)); height: min(100%, 60vw); transform: translate(-96.3%, -50%); clip-path: circle(31% at 71.6% 50%); }
-  @media (max-width: 859px) { .still { left: 50%; height: 100%; transform: translate(-71.6%, -50%); } }
+  @media (max-width: 53.6875em) {
+    .still { left: 50%; height: 100%; transform: translate(-71.6%, -50%); }
+    .masthead { position: static; height: auto; flex-wrap: wrap; }
+    .nav { display: flex; flex-wrap: wrap; }
+  }
 </style></noscript>
 </head>
 <body>
