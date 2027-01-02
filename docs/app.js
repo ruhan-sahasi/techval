@@ -76,7 +76,7 @@
 
   // Too narrow for the disc to stand beside the words: it stands over them.
   // style.css turns on the same query.
-  const narrow = window.matchMedia("(max-width: 639px), (max-width: 1179px) and (max-aspect-ratio: 5/4)");
+  const narrow = window.matchMedia("(max-width: 39.9375em), (max-width: 73.6875em) and (max-aspect-ratio: 5/4)");
 
   // --------------------------------------------------------- the switchers
 
