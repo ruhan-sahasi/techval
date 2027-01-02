@@ -16,7 +16,7 @@
 
   const { R, RIM, FULL, at, lag, moment, piece, trace, net, rim, word, upright, pen, pivot, pin, el,
     rings, spring, clamp, mix, ease, part, scaled, sized, bearing, calm } = DISC;
-  const { MONTHS, LONG_MONTHS, isNum, money, cash, share, about, day, asFiled, h } = PAGE;
+  const { MONTHS, LONG_MONTHS, isNum, money, cash, share, about, inside, day, asFiled, h } = PAGE;
 
   const DAY = 864e5;
   const time = iso => Date.parse(iso + "T00:00:00Z");
@@ -386,29 +386,6 @@
     return sized(box, 2 * R);
   }
   const back = iso => new Date(time(iso) - 364 * DAY).toISOString().slice(0, 10);
-
-  /** The same pieces drawn small, one for each step of the line's sum and one for
-   * the year they make, as they lie on the disc. */
-  function pieces(line) {
-    const periods = line.periods, total = periods.reduce((n, p) => n + daysIn(p), 0);
-    const rate = p => Math.abs(p.value) / daysIn(p);
-    const most = Math.max(...periods.flatMap(p => [p, ...(p.operands || [])]).map(rate), 1e-9);
-    const draw = shapes => el("svg", { class: "small-piece", viewBox: "-512 -512 1024 1024", "aria-hidden": "true" },
-      el("circle", { class: "paper-body", r: R }),
-      shapes.map(([a1, a2, p, whose]) => el("path", { class: whose + (p.value < 0 ? " loss" : ""), d: piece(a1, a2, 0, Math.max((rate(p) / most) * RIM, 60)) })),
-      el("circle", { class: "edge", r: R }));
-    const out = [], year = [];
-    let a = turnOf(periods[0].start);
-    for (const p of periods) {
-      const from = a, to = (a += (daysIn(p) / total) * 360);
-      const own = [from, to, p, p.operands || (line.tag || "").includes(" + ") ? "worked" : "filed"];
-      if (p.operands) out.push(draw([[to - 360, to, p.operands[0], "filed"]]), draw([[to - 360, from, p.operands[1], "filed"]]));
-      out.push(draw([own]));
-      year.push(own);
-    }
-    if (out.length > 1) out.push(draw(year));
-    return out;
-  }
 
   /* ------------------------------------------------------------ the whole */
 
@@ -787,5 +764,5 @@
     return api;
   }
 
-  root.RECORDER = { build, picture, pieces, inMonths, digits };
+  root.RECORDER = { build, picture, inMonths, digits };
 })(window);

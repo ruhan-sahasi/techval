@@ -62,6 +62,8 @@
   // The engine writes its notes as fragments; one that opens a sentence gets
   // its capital.
   const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  // A label inside a sentence: its first letter small, unless it starts with letters that stay, as EBIT does.
+  const inside = (label) => label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
   // How a line was put together, for a reader who has not seen the engine.
   const METHODS = [
     [/^([\d,]+) periods tiled to twelve months/, "$1 periods laid end to end"],
@@ -497,7 +499,7 @@
 
   root.PAGE = {
     MINUS, MONTHS, LONG_MONTHS, ROUNDING, nf, isNum, money, dollars, cash, share, about, dcfPuts, pct, mult, fixed, billions, sci,
-    capital, method, day, longDay, span, foots, h, s, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure,
+    capital, inside, method, day, longDay, span, foots, h, s, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure,
     padNumbers, table, cap, keyed, notes, flagsByPeer, markScrollers, showTip, hideTip, rover, svgX,
     penned, fold, count, keepFocus, hold, levers, fitted, refit, printing,
   };

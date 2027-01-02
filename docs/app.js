@@ -12,7 +12,7 @@
   if (!D) return;
 
   const {
-    MINUS, ROUNDING, isNum, money, dollars, cash, share, about, pct, mult, fixed, capital, method, day, longDay, span, foots,
+    MINUS, ROUNDING, isNum, money, dollars, cash, share, about, pct, mult, fixed, capital, inside, method, day, longDay, span, foots,
     h, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure, padNumbers, table, cap, keyed, notes,
     flagsByPeer, markScrollers, penned, fold, count, keepFocus, hold, levers, fitted, refit, printing,
   } = PAGE;
@@ -223,7 +223,7 @@
       h("h2", null, "Where " + name + "’s $" + total + " million comes from"),
       h("p", null, words),
       table ? h("div", { class: "sum-stand" }, table, worked ? nib : null, rounded ? h("p", { class: "note" }, ROUNDING) : null) : null,
-      h("p", { class: "after-sum" }, "Press any line of the statement below to see how it was put together."))]);
+      l.tag ? h("p", { class: "after-sum" }, "Its tag in the filings is ", h("code", null, tagText("us-gaap:" + l.tag)), ". ", linksOf(l, st)) : null)]);
   }
 
   // How far the page has come when the disc goes on to each step of the sum.
@@ -245,14 +245,14 @@
   const adds = (l, dp) => foots(l.periods.map((p) => p.value), l.value, dp) &&
     l.periods.every((p) => !p.operands || foots([p.operands[0].value, -p.operands[1].value], p.value, dp));
 
-  // How a twelve-month figure was put together, a step to a line: the piece of
-  // paper, the figure, the days it covers and the filing it stands in.
+  // How a twelve-month figure was put together, a step to a line: the figure, the
+  // days it covers and the filing it stands in.
   function sumTable(l, dp = 1) {
-    const paper = RECORDER.pieces(l), rows = [];
+    const rows = [];
     const filing = (p) => [p.form + " filed " + day(p.filed), Date.parse(p.filed) - Date.parse(p.end) > 300 * 864e5 ? [", ", h("span", { class: "nobr" }, "prior-year column")] : null];
     const row = (step, cls, op, p, whose, what, from) => rows.push(h("tr", { class: cls, "data-step": step },
-      h("td", { class: "small" }, paper[rows.length]), h("td", { class: "op" }, op), h("td", { class: "num" }, ink(money(p.value, dp), whose)),
-      h("td", null, what, from ? h("small", null, from) : null)));
+      h("td", { class: "op" }, op), h("td", { class: "num" }, ink(money(p.value, dp), whose)),
+      h("th", { scope: "row" }, what, from ? h("small", null, from) : null)));
     const days = (p) => span(p.start, p.end), single = l.periods.length === 1 && !l.periods[0].operands;
     l.periods.forEach((p, i) => {
       const plus = i ? "+" : "", last = !single && i === l.periods.length - 1;
@@ -264,7 +264,16 @@
       } else row("new", last ? "rule" : null, plus, p, summed(l) ? "worked" : "filed", days(p), filing(p));
     });
     if (!single) row("total", "total", "", l, "worked", "the twelve months");
-    return h("table", { class: "sum-rows" }, h("tbody", null, rows));
+    return h("table", { class: "sum-rows", "aria-label": "How " + inside(l.label) + " was put together" }, h("tbody", null, rows));
+  }
+
+  // Where a line's tag can be read on the SEC's own pages.
+  function linksOf(l, st) {
+    const raw = Object.entries(l.raw_urls);
+    const links = raw.map(([tag, url]) =>
+      h("a", { href: url }, "Raw facts for ", raw.length > 1 ? tagText(tag) : "this tag", " on data.sec.gov"));
+    links.push(h("a", { href: st.edgar_url }, registered(st) + " on EDGAR"));
+    return [links.map((a, i) => [i ? ". " : "", a]), "."];
   }
 
   // --------------------------------------------------------- the statements
@@ -368,11 +377,7 @@
     }
     out.push(h("p", { class: "code" }, l.tag ? tagText("us-gaap:" + l.tag) : "no tag reports this concept"));
     out.push(h("p", null, [capital(method(l.method)), l.forms ? "Read from " + l.forms : null, l.filed ? "Last filed " + day(l.filed) : null, l.note ? capital(l.note) : null].filter(Boolean).join(". ") + "."));
-    const raw = Object.entries(l.raw_urls);
-    const links = raw.map(([tag, url]) =>
-      h("a", { href: url }, "Raw facts for ", raw.length > 1 ? tagText(tag) : "this tag", " on data.sec.gov"));
-    links.push(h("a", { href: st.edgar_url }, registered(st) + " on EDGAR"));
-    out.push(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
+    out.push(h("p", null, linksOf(l, st)));
     return out;
   }
 

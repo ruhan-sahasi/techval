@@ -18,7 +18,7 @@
 
 /* The inks as they stand on paper. What is drawn on the recorder's own paper
    keeps them in either theme. */
-:root, .disc, .line-disc, .parts-disc, .dial, .drop, .nib-mark, .hatches, .small-piece, .strip-chart, .heat-sheet, .on-paper-inks {
+:root, .disc, .line-disc, .parts-disc, .dial, .drop, .nib-mark, .hatches, .strip-chart, .heat-sheet, .on-paper-inks {
   --paper: #fff;
   --tint: #ffe6db;
   --net: #ab3a24;
@@ -66,7 +66,7 @@
     --value: #9db2ff;
     --peers: #58d39b;
   }
-  .disc, .line-disc, .parts-disc, .dial, .drop, .nib-mark, .hatches, .small-piece, .strip-chart, .heat-sheet, .on-paper-inks { --paper: #fff3ec; --tint: #f9dfd4; }
+  .disc, .line-disc, .parts-disc, .dial, .drop, .nib-mark, .hatches, .strip-chart, .heat-sheet, .on-paper-inks { --paper: #fff3ec; --tint: #f9dfd4; }
 }
 
 * { box-sizing: border-box; margin: 0; }
@@ -295,16 +295,10 @@ input[type="range"]::-moz-range-thumb {
 .scene-words > * + * { margin-top: 16px; }
 .scene p { line-height: 1.42; }
 
-/* A sum is set one step to a line, ruled only where the rows above add up.
-   Beside each step lies the piece of paper it is. */
+/* A sum is set one step to a line, ruled only where the rows above add up. */
 .sum-stand { position: relative; }
 .sum-rows { width: 100%; border-collapse: collapse; line-height: 1.3; }
-.sum-rows td { padding: 6px 0; vertical-align: middle; }
-.sum-rows .small { width: 58px; }
-.small-piece { display: block; width: 46px; height: 46px; overflow: visible; }
-.small-piece .filed { fill: var(--ink); }
-.small-piece .worked { fill: var(--value); }
-.small-piece .loss { fill-opacity: 0.45; }
+.sum-rows td, .sum-rows th { padding: 6px 0; vertical-align: middle; }
 .sum-rows .op { width: 18px; font-size: var(--lead); font-weight: 700; }
 .sum-rows .num { width: 1%; white-space: nowrap; padding-right: 16px; text-align: right; font-size: calc(var(--lead) * 1.12); font-weight: 700; font-stretch: 90%; }
 .sum-rows small { display: block; font-size: var(--small); color: var(--ink-2); }
@@ -313,10 +307,11 @@ input[type="range"]::-moz-range-thumb {
 .sum-stand .note { margin-top: 12px; color: inherit; }
 .sum-rows .rule .num, .sum-rows .rule .op { border-bottom: 2px solid var(--ink); }
 .sum-rows .total .num, .sum-rows .total .op { border-bottom: 5px double var(--ink); }
-.sum-rows .total td:last-child { font-weight: 700; }
+.sum-rows .total th { font-weight: 700; }
 /* The nib stands at the step the disc is doing. */
 .sum-nib { position: absolute; left: -34px; top: -9px; width: 25px; height: 18px; background: var(--ink); clip-path: polygon(0 0, 62% 0, 100% 50%, 62% 100%, 0 100%); transition: transform 0.45s var(--ease); }
 .sum-nib.value { background: var(--value); }
+.after-sum { font-size: var(--small); overflow-wrap: anywhere; }
 
 .ink-filed { color: var(--ink); font-weight: 700; }
 .ink-worked { color: var(--value); font-weight: 700; }
@@ -353,12 +348,9 @@ th { text-align: left; font-weight: 450; }
 .sources td { padding: 8px 12px 24px; }
 .sources td > * + * { margin-top: 12px; }
 .sources p { font-size: var(--small); line-height: 1.45; }
-.sources .sum-rows td { padding: 4px 0; }
-.sources .sum-rows td > * + * { margin-top: 0; }
+.sources .sum-rows td, .sources .sum-rows th { padding: 4px 0; }
 .sources .sum-rows .num { padding-right: 16px; }
-.sources .sum-rows .small { width: 48px; }
-.sources .small-piece { width: 36px; height: 36px; }
-.sources .code, .code { font-family: var(--code); font-size: 15px; font-weight: 400; overflow-wrap: anywhere; }
+.sources .code, .code { font-family: var(--code); font-size: 0.9375rem; font-weight: 400; overflow-wrap: anywhere; }
 .sub, .legend, .note { font-size: var(--small); line-height: 1.45; color: var(--ink-2); }
 .legend { margin-top: 18px; }
 
@@ -723,9 +715,7 @@ p + .after { margin-top: 14px; }
   .heat { font-size: var(--small); }
   input[type="range"] { height: 44px; }
   .heat th, .heat td { padding: 0 3px; }
-  .sum-rows td { padding-block: 4px; }
-  .sum-rows .small { width: 42px; }
-  .small-piece { width: 32px; height: 32px; }
+  .sum-rows td, .sum-rows th { padding-block: 4px; }
   .sum-rows .num { padding-right: 12px; }
   .folds .more > summary { grid-template-columns: 20px minmax(0, 1fr); gap: 2px 14px; padding-block: 12px; }
   .found { grid-column: 2; font-size: var(--lead); }
@@ -761,7 +751,7 @@ p + .after { margin-top: 14px; }
 }
 
 @media print {
-  :root, .disc, .line-disc, .parts-disc, .dial, .drop, .nib-mark, .hatches, .small-piece, .strip-chart, .heat-sheet, .on-paper-inks {
+  :root, .disc, .line-disc, .parts-disc, .dial, .drop, .nib-mark, .hatches, .strip-chart, .heat-sheet, .on-paper-inks {
     --paper: #fff; --tint: #ffe6db; --net: #ab3a24; --ink: #000; --ink-2: #3c302b; --price: #c8006c; --value: #1034bd; --peers: #067a48;
   }
   :root { color-scheme: light; --ground: #fff; --shade: #e7d6cf; }
@@ -787,7 +777,7 @@ p + .after { margin-top: 14px; }
   .recorder > h1, .opening, .scene, .strip { width: auto; max-width: none; margin: 0; padding: 0; }
   .stage { position: relative; top: 0; height: 480px; overflow: visible; }
   .scene { padding: 14pt 0 0; }
-  .scene::after, .sum-nib, .after-sum { display: none; }
+  .scene::after, .sum-nib { display: none; }
   .scene-words, .sum-stand { position: static; break-inside: avoid; }
   .lede { margin-top: 8pt; }
   .statements { margin-top: 20pt; }
