@@ -14,7 +14,7 @@
 (function (root) {
   "use strict";
 
-  const { R, RIM, FULL, at, lag, moment, piece, trace, net, rim, word, upright, pen, pivot, pin, el,
+  const { R, RIM, FULL, at, lag, moment, piece, trace, net, rim, word, upright, nibAt, pen, pivot, pin, el,
     rings, spring, clamp, mix, ease, part, scaled, sized, bearing, calm } = DISC;
   const { MONTHS, LONG_MONTHS, isNum, money, cash, share, about, inside, day, asFiled, h } = PAGE;
 
@@ -544,25 +544,28 @@
       says.value.setAttribute("y", r * 0.43 + size * (within ? 0.3 : 0.72));
     }
 
-    /** Above or below its arm: wherever the year's own line leaves room. The peers'
-     * range has no arm, so its figure may also stand at the other side of its stroke. */
+    let valued = 0; // where the blue pen is, or is on its way to
+    /** Above or below its arm, or at the other side of its nib: wherever the year's own
+     * line leaves room and no other pen's nib is hidden. */
     function findPlaces() {
       if (!sheet || !box) return;
       const size = Math.max(32, 28 * (R / box.open.r) * saying(box.open.r)); // as .say is set
       const near = sheet.points.filter(([a]) => a < 55 || a > 300).map(([a, r]) => at(a, r));
       const price = reading(company.price.close, sheet.scale);
-      const nibs = [price, isNum(company.value) ? reading(company.value, sheet.scale) : price].map(r => at(0, r));
+      const nibs = [price, ...(isNum(company.value) ? [reading(valued, sheet.scale)] : [])].map(nibAt);
       const within = (x, y, w) => ([px, py]) => px > x - 6 && px < x + w + 6 && py > y - size && py < y + 6;
       const wide = t => t.length * size * 0.52;
       const pick = (r, text, taken, peers) => {
         const [nx, ny] = at(0, r), w = wide(text);
         const options = [[20, size * 1.32], [20, -size * 0.55]];
-        if (peers) options.reverse().push(...[-0.2, 0.9, 1.6, 2.3].map(k => [-16 - w, size * k]));
+        if (peers) options.reverse();
+        options.push(...[-0.2, 0.9, 1.6, 2.3].map(k => [-16 - w, size * k]));
         const cost = ([dx, dy]) => {
           const x = nx + dx, y = ny + dy, over = within(x, y, w);
           const past = Math.hypot(Math.max(-x, x + w), y - size * 0.8) > R - 4; // over the edge of the paper
           return near.filter(over).length + (past ? 60 : 0) + (taken.some(([tx, ty]) => Math.abs(y - ty) < size * 1.1 && x < tx + 170 && tx < x + w) ? 400 : 0) +
-            (y - size < -FULL ? 300 : 0) + (peers && nibs.some(([px, py]) => [0, 20, 40].some(d => over([px + d, py]))) ? 200 : 0);
+            (y - size < -FULL ? 300 : 0) +
+            (nibs.some((points, i) => (peers || i) && points.some(([px, py]) => [-10, 0, 10].some(d => over([px, py + d])))) ? 200 : 0);
         };
         const [least, place] = options.map(o => [cost(o), o]).reduce((best, o) => (o[0] < best[0] ? o : best));
         // The range is in the sentence too, so on a disc too small for it here it stands only there.
@@ -759,6 +762,8 @@
       /** The levers' answer: the blue pen goes there, and the close becomes the ring to reach. */
       value(v, at_once) {
         says.value.textContent = share(v);
+        valued = v;
+        findPlaces();
         if (at_once) reach.set(v); else reach.to(v);
       },
       trying(on) {

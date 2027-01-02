@@ -14,7 +14,7 @@
 
   const { MINUS, pct, fixed, day, h, append, clear, table, cap, notes, count, penned, fold, fitted, keepFocus, showTip, hideTip } = PAGE;
   const { PAD } = CHARTS;
-  const { R, at, lag, moment, piece, net, rim, pen, pivot, el, spring, clamp, mix, sized, bearing } = DISC;
+  const { R, at, lag, moment, piece, net, rim, along, pen, pivot, el, spring, clamp, mix, sized, bearing } = DISC;
 
   const HUB = 92, ZERO = 103, FULL = 402, INNER = 416; // the hub, where the scores 0 and 1 stand, and the rim's inner edge
   const PEN = 90; // the pens read at three o'clock, beside the lists
@@ -67,15 +67,10 @@
     // What a stretch counts is written along it, clear of the window and the arms, and
     // the other way round once the paper has turned that upside down.
     const MID = (R + INNER) / 2 + 6;
-    const on = (t, r) => [r * Math.sin(t * Math.PI / 180), -r * Math.cos(t * Math.PI / 180)].map((v) => v.toFixed(1));
     const words = sides.map((side) => {
       const mid = (side.from + side.to) / 2, half = Math.min(80, (side.to - side.from) / 2 + 6);
-      const ways = [[mid - half, mid + half, 1], [mid + half, mid - half, 0]].map(([from, to, way]) => {
-        const id = "rim-" + side.pen + "-" + way;
-        return el("g", { class: "side " + side.pen },
-          el("path", { id, d: "M" + on(from, MID) + "A" + MID + " " + MID + " 0 0 " + way + " " + on(to, MID) }),
-          el("text", { "text-anchor": "middle", dy: "0.34em" }, el("textPath", { href: "#" + id, startOffset: "50%" }, side.at.length + " " + side.words)));
-      });
+      const ways = [half, -half].map((by, way) => el("g", { class: "side " + side.pen },
+        along("rim-" + side.pen + "-" + way, side.at.length + " " + side.words, mid - by, mid + by, MID)));
       return { mid, ways, room: (side.to - side.from) / 2, letters: ways[0].textContent.length };
     });
     const TAKEN = [[PEN, 9], [PEN + 61, 11]]; // the window, and where the arms cross the rim
@@ -105,7 +100,7 @@
     const hub = (text, cls, y) => el("text", { class: "hub " + cls, "text-anchor": "middle", y }, text);
     const chosen = hub("", "chosen", 0);
     // The proxy under the pens is named in a window over the rim.
-    const who = ["", ""].map((_, i) => el("text", { class: i ? "year" : "", x: (R + INNER) / 2, y: 0, dy: i ? "1.05em" : "-0.14em", "text-anchor": "middle" }));
+    const [x, y] = at(PEN, (R + INNER) / 2), who = ["-0.12em", "0.96em"].map((dy) => el("text", { x, y, dy, "text-anchor": "middle" }));
     const named = el("g", { class: "window" }, el("path", { class: "paper-body", d: piece(PEN - 7.5, PEN + 7.5, INNER - 1, R - 1) }),
       el("path", { class: "edge", d: piece(PEN - 7.5, PEN + 7.5, INNER, R - 2) }), who);
     const fixedPart = el("svg", { class: "arms", viewBox: "-500 -500 1000 1000", "aria-hidden": "true" },
@@ -160,6 +155,7 @@
         for (const k of g.at) { spoke[k].classList.toggle("is-on", its); if (its) spokes.append(spoke[k]); }
       }
       chosen.textContent = who[0].textContent = q.ticker;
+      who[0].classList.toggle("long", q.ticker.length > 4);
       who[1].textContent = q.filed.slice(0, 4);
       onTurn(i);
     }

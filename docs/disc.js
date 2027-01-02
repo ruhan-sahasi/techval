@@ -97,6 +97,16 @@
     return g;
   }
 
+  /** Words written along a circle from one bearing to another: clockwise they stand on it,
+   * the other way round they hang in it, which is how they read below the middle. */
+  function along(id, text, from, to, r) {
+    const on = t => [r * Math.sin(t / DEG), -r * Math.cos(t / DEG)].map(round).join(" ");
+    return [
+      el("path", { id, class: "course", d: `M${on(from)}A${r} ${r} 0 0 ${to > from ? 1 : 0} ${on(to)}` }),
+      el("text", { "text-anchor": "middle", dy: "0.35em" }, el("textPath", { href: "#" + id, startOffset: "50%" }, text)),
+    ];
+  }
+
   /** Turn every word on the paper the right way up once the paper has turned. */
   function upright(words, turn) {
     for (const w of words) {
@@ -119,6 +129,11 @@
       el("path", { class: "mark", d: marks.flatMap(([r1, r2]) => spans.map(a => moment(a, r1, r2))).join("") }));
   }
 
+  /** Three points along a nib that stands at r: its tip, its middle and its foot on the arm. */
+  const nibAt = r => {
+    const [x, y] = at(0, r);
+    return [0, 0.04, 0.08].map(k => [x + (PIVOT.x - x) * k, y + (PIVOT.y - y) * k]);
+  };
   /** A pen: an arm hung on the pivot with a nib that stands at the radius it is given. */
   function pen(name) {
     const tip = ARM;
@@ -201,7 +216,7 @@
   }
 
   root.DISC = {
-    R, RIM, FULL, at, lag, moment, piece, trace, rings, net, rim, word, upright, pen, pivot, pin,
+    R, RIM, FULL, at, lag, moment, piece, trace, rings, net, rim, word, along, upright, nibAt, pen, pivot, pin,
     el, spring, clamp, mix, ease, part, scaled, sized, bearing, calm,
   };
 })(window);
