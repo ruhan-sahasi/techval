@@ -519,6 +519,8 @@ th { text-align: left; font-weight: 450; }
 .dial.is-held { cursor: grabbing; }
 .dial svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; transform-origin: 50% 50%; }
 .dial .arms { pointer-events: none; }
+/* Turned, the square sheet a disc is drawn on lies over what stands beside it. */
+.disc .paper, .dial .paper { pointer-events: none; }
 /* Every spoke is a thin line with a dot at the end that is ahead; the company
    under the pens has its own drawn thick, with both its scores. */
 .spoke .line { stroke-width: 4px; }

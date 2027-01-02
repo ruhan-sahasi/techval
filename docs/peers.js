@@ -214,7 +214,7 @@
       // Otherwise it runs on a little and settles on the nearest spoke.
       if (ev.type === "pointercancel") to(g.was);
       else if (g.moved) to(nearest(wrap(PEN - turned - (performance.now() - g.time < 80 ? g.speed * 220 : 0))));
-      else to(g.i);
+      else { leave(); to(g.i); } // the spoke the note named turns away from under it
     };
     dial.addEventListener("pointerup", release);
     dial.addEventListener("pointercancel", release);
@@ -223,6 +223,7 @@
       const next = { ArrowRight: k + 1, ArrowDown: k + 1, ArrowLeft: k - 1, ArrowUp: k - 1, PageDown: k + 10, PageUp: k - 10, Home: 0, End: n - 1 }[ev.key];
       if (next === undefined) return;
       ev.preventDefault();
+      leave();
       to(order[(next + n) % n]);
     });
 
@@ -238,7 +239,7 @@
     const body = h("div", null);
     const input = h("input", { id: "peer-company", type: "text", list: "peer-companies", autocomplete: "off", spellcheck: "false", "data-control": "company" });
     const miss = h("p", { class: "find-miss", role: "status" });
-    let dial = null, current = null;
+    let dial = null, current = null, at = null; // the company under the pens, and its proxy
     const option = (g) => name(g.ticker) + " (" + g.ticker + ")";
     // A proxy goes by its year, and by its month as well where a year has two.
     const when = (g, k) => {
@@ -251,7 +252,7 @@
     const close = (text) => text.replace(/ /g, "");
     /** Whom the text can mean: the one with that ticker or that name, or else those whose
      * name starts that way, or else those with a word in it that does. */
-    const find = () => {
+    const read = () => {
       const text = input.value.trim().toLowerCase(), word = typed(text);
       if (!word) return [];
       const names = (g) => [name(g.ticker), E.registered[g.ticker] || ""].map(typed); // Disney, and Walt Disney
@@ -261,15 +262,29 @@
         (g) => names(g).some((n) => close(n).startsWith(close(word))),
         (g) => names(g).some((n) => (" " + n).includes(" " + word)),
       ];
-      return ways.map((way) => dial.groups.filter(way)).find((hits) => hits.length) || [];
+      return ways.map((way) => dial.groups.filter(way)).filter((hits) => hits.length);
     };
+    const find = () => read()[0] || [];
     const go = (g) => dial.to(g.at[g.at.length - 1]);
-    input.addEventListener("input", () => { const hits = find(); miss.textContent = ""; if (hits.length === 1) go(hits[0]); });
-    input.addEventListener("focus", () => input.select());
+    // While it is typed the dial turns once it can be nobody else: T is AT&T, and the start of Twilio.
+    // A name that turns out to be nobody's leaves the dial where it stood.
+    let stood = null;
+    input.addEventListener("input", () => {
+      miss.textContent = "";
+      const all = new Set(read().flat());
+      if (all.size === 1) go([...all][0]);
+    });
+    input.addEventListener("focus", () => { input.select(); stood = at; });
     input.addEventListener("change", () => {
       const text = input.value.trim(), hits = find();
       if (hits.length === 1) go(hits[0]);
-      if (hits.length === 1 || !text) { input.value = option(hits[0] || current); return; }
+      if (hits.length === 1 || !text) {
+        input.value = option(hits[0] || current);
+        if (document.activeElement === input) input.select(); // the next name takes this one's place
+        stood = at;
+        return;
+      }
+      dial.to(stood);
       const some = hits.slice(0, 6).map((g) => name(g.ticker)).join(", ");
       miss.textContent = hits.length ? "“" + text + "” fits " + hits.length + " companies: " + some + (hits.length > 6 ? " and " + (hits.length - 6) + " more." : ".")
         : "No scored proxy for “" + text + "”. Type one letter to see the companies that have one.";
@@ -283,6 +298,7 @@
       const hits = (m) => q.ranked[m].filter((t) => named.has(t)).length;
       const number = (n) => (n ? count(n, "", "").trim() : "none");
       current = g;
+      at = i;
       miss.textContent = "";
       if (document.activeElement !== input) input.value = option(g);
       const key = (on, attr, text, go) => h("button", { class: "switch", type: "button", "aria-pressed": String(on), ...attr, on: { click: go } }, text);
