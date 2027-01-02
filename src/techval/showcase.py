@@ -34,7 +34,7 @@ import json
 import math
 import zipfile
 from collections.abc import Mapping, Sequence
-from datetime import date
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
@@ -49,7 +49,7 @@ from .errors import TechvalError
 from .ev_bridge import build_ev_bridge
 from .financials import build_financials
 from .football import valuation_rows
-from .market import CsvSource, MarketData
+from .market import CsvSource, MarketData, PriceSeries
 from .merger import run_merger, side_assumptions
 from .pagedata import (
     _frame,
@@ -201,6 +201,12 @@ def _comps_section(result) -> dict:
     }
 
 
+def _year_of_closes(series: PriceSeries) -> dict[str, float | None]:
+    """Each close of the 365 days the 52-week range is read from, by its date."""
+    year = series.window(series.last_date - timedelta(days=365))
+    return {str(d): _num(close) for d, close in zip(year.dates, year.closes)}
+
+
 def company_section(
     ticker: str,
     peers: Sequence[str],
@@ -225,7 +231,11 @@ def company_section(
     if not value:
         return {
             "statements": statement_section(fin, client.company_facts(ticker), SHORT_NAMES.get(fin.ticker)),
-            "price": {"close": _num(price), "date": str(series.last_date)},
+            "price": {
+                "close": _num(price),
+                "date": str(series.last_date),
+                "year": _year_of_closes(series),
+            },
             "valued": False,
         }
     bridge = build_ev_bridge(fin, price, a)
@@ -249,6 +259,7 @@ def company_section(
             "date": str(series.last_date),
             "low_52w": _num(series.fifty_two_week_range()[0]),
             "high_52w": _num(series.fifty_two_week_range()[1]),
+            "year": _year_of_closes(series),
         },
         "bridge": bridge_section(bridge),
         "wacc": wacc_section(w),

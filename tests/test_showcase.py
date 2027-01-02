@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import zipfile
+from datetime import date
 from pathlib import Path
 
 import pytest
@@ -147,6 +148,19 @@ def test_no_sentence_on_the_page_reads_as_a_script_error(committed):
 
     walk(committed)
     assert not found
+
+
+def test_each_companys_year_of_closes_ends_on_its_price_and_holds_its_range(committed):
+    """The opening draws these closes, and the 52-week bar is their low and high."""
+    for t, c in committed["companies"].items():
+        days, closes = zip(*c["price"]["year"].items())
+        assert list(days) == sorted(set(days)), t
+        assert [days[-1], closes[-1]] == [c["price"]["date"], c["price"]["close"]], t
+        first, last = date.fromisoformat(days[0]), date.fromisoformat(days[-1])
+        assert 358 <= (last - first).days <= 365, t
+        if c["valued"]:
+            low, high = c["price"]["low_52w"], c["price"]["high_52w"]
+            assert (min(closes), max(closes)) == (low, high), t
 
 
 def test_only_the_software_companies_are_valued_on_the_software_defaults(committed):
