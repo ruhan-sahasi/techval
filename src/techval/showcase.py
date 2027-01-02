@@ -438,6 +438,43 @@ def _names(dataset) -> dict[str, str]:
     return names
 
 
+def recorded_peers(fixtures: Path) -> dict:
+    """What the recorded inputs of the peer model hold, and what they lack.
+
+    The page says each of these beside the scores. None of it needs the model,
+    so a test holds the committed block to it without training one.
+    """
+    from .commands_peers import _load_groups
+    from .ml.peer_labels import SEED
+
+    universe = set(_peer_inputs(fixtures).universe)
+    named: dict[str, int] = {}
+    for group in _load_groups(fixtures / "peer_groups_tmt.json"):
+        for peer in set(group.peers):
+            named[peer] = named.get(peer, 0) + 1
+    panel = json.loads((fixtures / "peer_panel_tmt.json").read_text(encoding="utf-8"))
+    filled = {
+        f for row in panel["rows"] for f, v in row["values"].items() if v is not None
+    }
+    text = json.loads((fixtures / "peer_item1_tmt.json").read_text(encoding="utf-8"))
+    return {
+        # How many of the proxies read name the least named company that was
+        # brought in from outside the seed.
+        "added_named_by": min(named[t] for t in universe - set(SEED)),
+        "outside_names": {
+            t: readable_name(n, t)
+            for t, n in sorted(text["entity_names"].items())
+            if n and t not in universe
+        },
+        "empty_fundamentals": len(set(panel["feature_names"]) - filled),
+        "text_kept": max(
+            len(row["item1"])
+            for rows in text["by_date"].values()
+            for row in rows.values()
+        ),
+    }
+
+
 def _filing_index(cik: int | None, accession: str | None) -> str | None:
     if not cik or not accession:
         return None
@@ -562,6 +599,7 @@ def encoder_section(fixtures: Path, k: int = 10) -> dict:
         ],
         "panel_dates": [str(d) for d in dataset.panel_dates],
         "queries": queries,
+        "recorded": recorded_peers(fixtures),
         "names": {t: names[t] for t in sorted(universe | {q["ticker"] for q in queries}) if t in names},
         "model": {
             "parameters": hyper.get("parameters"),

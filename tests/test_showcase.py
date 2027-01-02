@@ -254,6 +254,51 @@ def test_the_universe_and_the_recall_cap_are_described_by_what_they_are(committe
     assert f"{E['named_outside_universe']} of the {E['named_peers']:,} peers" in text
 
 
+def test_the_page_says_what_the_recorded_peer_inputs_lack(committed):
+    """The panel was recorded without prices and its text cut short, and the
+    page said 50 fundamentals and the 10-K's own description. Only a full
+    rebuild rewrites the peer block, so it is held to the files here."""
+    R = committed["encoder"]["recorded"]
+    assert R == showcase.recorded_peers(showcase.FIXTURES)
+    panel = json.loads((showcase.FIXTURES / "peer_panel_tmt.json").read_text())
+    filled = {
+        f for row in panel["rows"] for f, v in row["values"].items() if v is not None
+    }
+    assert R["empty_fundamentals"] == len(set(panel["feature_names"]) - filled) == 14
+    assert "scale_log_market_cap" not in filled and "market_momentum_12m" not in filled
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    assert f"{R['empty_fundamentals']} of its 50 fundamentals" in text
+    assert f"only the first {R['text_kept']:,} characters" in text
+
+
+def test_the_universe_rule_is_the_one_the_recorded_universe_followed(committed):
+    """The page gave the command's default, three proxies, and the recorded
+    universe left out companies that four had named."""
+    from techval.commands_peers import _load_groups
+    from techval.ml.peer_labels import SEED
+
+    R = committed["encoder"]["recorded"]
+    named: dict[str, int] = {}
+    for g in _load_groups(showcase.FIXTURES / "peer_groups_tmt.json"):
+        for t in set(g.peers):
+            named[t] = named.get(t, 0) + 1
+    universe = set(showcase._peer_inputs(showcase.FIXTURES).universe)
+    assert len(universe) == committed["encoder"]["universe"]
+    assert min(named[t] for t in universe - set(SEED)) == R["added_named_by"] == 5
+    assert sum(n == 4 for t, n in named.items() if t not in universe | set(SEED)) > 10
+    text = " ".join(README.read_text(encoding="utf-8").split())
+    assert "at least five of the proxies read named" in text
+
+
+def test_a_peer_outside_the_universe_goes_by_its_name(committed):
+    """The lists ended in bare tickers, one of them the page's own MongoDB."""
+    E = committed["encoder"]
+    outside = E["recorded"]["outside_names"]
+    assert not set(outside) & set(E["names"])
+    assert outside["MDB"] == "MongoDB, Inc." and outside["INTC"] == "Intel Corp"
+    assert all(o["ticker"] in outside for o in E["outside_most_named"])
+
+
 def test_a_query_is_a_proxy_statement_not_a_company(committed):
     """161 scored proxies come from far fewer companies, and the page must not
     call them companies."""

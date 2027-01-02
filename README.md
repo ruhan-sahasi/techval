@@ -175,11 +175,10 @@ to it is not a restatement of my own opinions.
 
 **Data.** 218 peer groups that 63 companies disclosed in their proxy
 statements, parsed out of the proxy text itself. The universe is 172 companies:
-94 from a technology, media and telecom seed, and 78 that at least three of
-their proxies named, which brings in the odd utility or REIT. Each company gets
-two inputs at each
-of six dates: 50 point-in-time fundamentals built from its XBRL, and the
-business description in Item 1 of its 10-K.
+94 from a technology, media and telecom seed, and 78 that at least five of the
+proxies read named, which brings in the odd utility or REIT. Each company gets
+two inputs at each of six dates: 50 point-in-time fundamentals built from its
+XBRL, and the business description in Item 1 of its 10-K.
 
 **Model.** Two towers in NumPy, one per input. The fundamentals tower takes the
 50 standardised features plus 8 missing-data indicators through a 128-unit tanh
@@ -232,8 +231,13 @@ What it does not do well is stated beside the result.
   market and size band.
 - 356 of the 2,540 peers named in the scored proxies are outside the
   universe. Most are listed companies whose features or business description
-  could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and some
-  were acquired mid-sample. No method can rank them, which caps recall at 86.0%.
+  could not be built (HubSpot, Intel, MongoDB, KLA, Alphabet, IBM), and most of
+  the rest were named in too few proxies to be brought in. No method can rank
+  them, which caps recall at 86.0%. A company bought since, such as Splunk,
+  matches no ticker and is not counted.
+- The panel was recorded without prices, so 14 of its 50 fundamentals, market
+  value and momentum among them, are empty for every company, and only the first
+  2,500 characters of each business description were read.
 
 Reproduce the table offline in about a minute from the committed artifacts:
 

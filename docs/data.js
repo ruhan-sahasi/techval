@@ -21062,6 +21062,44 @@ window.TECHVAL = {
    }
   ],
   "recall_ceiling": 0.8598,
+  "recorded": {
+   "added_named_by": 5,
+   "empty_fundamentals": 14,
+   "outside_names": {
+    "ADP": "Automatic Data Processing Inc",
+    "ASML": "ASML Holding NV",
+    "AXP": "American Express Co",
+    "CHKP": "Check Point Software Technologies Ltd",
+    "CPT": "Camden Property Trust",
+    "DOC": "Healthpeak Properties, Inc.",
+    "FOX": "Fox Corp",
+    "FOXA": "Fox Corp",
+    "GE": "General Electric Co",
+    "GOOGL": "Alphabet Inc.",
+    "HUBS": "HubSpot Inc",
+    "IBM": "International Business Machines Corp",
+    "IFNNY": "Infineon Technologies AG",
+    "INTC": "Intel Corp",
+    "JNJ": "Johnson & Johnson",
+    "KLAC": "KLA Corp",
+    "MDB": "MongoDB, Inc.",
+    "MRK": "Merck & Co., Inc.",
+    "PFE": "Pfizer Inc",
+    "PSA": "Public Storage",
+    "PSKY": "Paramount Skydance Corp",
+    "SAP": "SAP SE",
+    "SPOT": "Spotify Technology S.A.",
+    "STM": "STMicroelectronics N.V.",
+    "UNIT": "Uniti Group Inc.",
+    "V": "Visa Inc.",
+    "VNO": "Vornado Realty Trust",
+    "VTR": "Ventas, Inc.",
+    "WELL": "Welltower Inc.",
+    "WMG": "Warner Music Group Corp.",
+    "XRX": "Xerox Holdings Corp"
+   },
+   "text_kept": 2500
+  },
   "training": {
    "best_epoch": 9,
    "stopped_early": true,
@@ -21545,7 +21583,7 @@ window.TECHVAL = {
   ]
  },
  "upload": {
-  "engine": "82879e394e738d5b",
+  "engine": "21652daf2c48e30a",
   "peer_betas": [
    {
     "cik": 1561550,
