@@ -289,7 +289,7 @@ input[type="range"]::-moz-range-thumb {
 .tag.is-bare .what { display: none; }
 .tag .from { transform: translateY(2.75em); }
 .loss .level-fill { fill: url(#hatch-filed); }
-.kept.loss .level-fill { fill: url(#hatch-worked); }
+.kept.loss .level-fill, .sum.loss .level-fill { fill: url(#hatch-worked); }
 .hatch { stroke-width: 5px; }
 
 /* --------------------------------------------------------------- the scene */
