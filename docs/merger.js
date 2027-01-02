@@ -9,7 +9,7 @@
 (function (root) {
   "use strict";
 
-  const { MINUS, ROUNDING, nf, isNum, money, dollars, cash, pct, fixed, foots, h, s, append, clear,
+  const { MINUS, ROUNDING, nf, isNum, money, dollars, cash, pct, fixed, inside, foots, h, s, append, clear,
     table, cap, notes, penned, fold, hold, levers, fitted } = PAGE;
   const { spring, calm } = DISC;
   const { paper, nibDown, heat } = CHARTS;
@@ -73,7 +73,7 @@
       const [still, moving] = ["still", "value"].map((pen) => carriage(pen, W < 400 ? 32 : 44));
       parts = { was, trace, says, still, moving };
       const zero = s("line", { class: "zero", x1: x(0), x2: x(0), y1: TOP, y2: P.end });
-      const svg = s("svg", { class: "roll", viewBox: "0 0 " + W + " " + (P.end + 30), role: "img", "aria-label": names.label },
+      const svg = s("svg", { class: "roll", viewBox: "0 0 " + W + " " + (P.end + 30), role: "img", "aria-label": names.label(before, after.goal) },
         s("path", { class: "rail", d: "M0 " + RAIL + "H" + W }),
         s("g", { class: "on-paper-inks" }, s("rect", { class: "paper-body", y: TOP, width: W, height: TALL + 30 }), P.kids, holes(W, P.end + 30), zero, was, trace, says),
         still, moving);
@@ -85,6 +85,8 @@
       box,
       show(standalone, proForma, at_once) {
         before = standalone;
+        const drawn = box.querySelector("svg");
+        if (drawn) drawn.setAttribute("aria-label", names.label(standalone, proForma));
         if (at_once || calm.matches) { past = []; after.set(proForma); past = []; } else after.to(proForma);
         place();
       },
@@ -103,12 +105,10 @@
       ? ", " + pct(cashMix, 0) + funding + (stockMix > 0 ? " and " + pct(stockMix, 0) + " in its own stock" : "")
       : ", all in its own stock";
     const result = h("p", { class: "result" }), why = h("p", null), foot = h("p", { class: "reply" });
-    const eps = (v) => v < 0 ? ["a loss of ", penned("value", cash(-v))] : [penned("value", cash(v))];
-    const standing = MODELS.merger(base);
     const roll = recorder({
       alone: acq.name + " alone",
       joined: "with " + tgt.name,
-      label: "Earnings a share in year one: " + acq.name + " alone " + cash(standing.standaloneEps) + ", with " + tgt.name + " " + cash(standing.proFormaEps) + " on the deal as modelled.",
+      label: (alone, joined) => "Earnings a share in year one: " + acq.name + " alone " + cash(alone) + ", with " + tgt.name + " " + cash(joined) + ".",
     });
 
     const words = h("div", { class: "bench-words" },
@@ -122,9 +122,10 @@
       { key: "synergies", label: "Synergies a year, before tax", min: 0, max: 2500, step: 50, ticks: 10, show: (v) => "$" + money(v, 0) + " million" },
     ], { premium: base.premium, stock: base.stock, synergies: base.synergies }, (now, moved) => {
       const r = MODELS.merger(Object.assign({}, base, now));
-      const up = r.proFormaEps >= r.standaloneEps;
+      const up = r.accretion >= 0, by = Math.abs(r.accretion);
       if (moved) hold(words);
-      append(clear(result), ["Paying " + cash(r.offer) + " a share for " + tgt.name + (up ? " lifts " : " cuts ") + acq.name + "’s ", h("span", { class: "nobr" }, "year-one"), " earnings from " + cash(r.standaloneEps) + " a share to ", eps(r.proFormaEps), "."]);
+      append(clear(result), ["Paying " + cash(r.offer) + " a share for " + tgt.name, by < 0.005 ? " leaves what a " + acq.name + " share earns in the first year as it was."
+        : [(up ? " adds " : " takes "), penned("value", cash(by)), (up ? " to" : " off") + " what a " + acq.name + " share earns in the first year."]]);
       append(clear(why), [
         r.interest > 0 ? "After tax, interest on the new debt costs " + cash(r.interest, 0) + " million a year, and " + acq.name + (base.acquirerIncome >= 0 ? " earns " + cash(base.acquirerIncome, 0) : " loses " + cash(-base.acquirerIncome, 0)) + " million. " : "",
         r.breakeven <= 0 ? "It needs no synergies to do it. "
@@ -143,15 +144,17 @@
       h("div", { class: "roll-sheet" }, roll.box),
       h("div", { class: "leaf" }, h("div", { class: "wrap" },
         h("div", { class: "pair" }, walk(M), grid(M, A, C, acq, stockMix)),
-        h("div", { class: "pair block" }, contribution(M, C, acq, tgt), sourcesAndUses(M)),
-        h("div", { class: "folds" }, fold("What the merger model checked, and what it leaves out", M.notes.some((n) => /step-up amortisation is left out/.test(n)) ? "The step-up amortisation is left out, so this is cash EPS" : null, notes([...M.checks, ...M.notes]))))),
+        h("div", { class: "folds" },
+          fold("Who brings what, and who owns the result", tgt.name + " brings " + pct(M.contribution[0].target_pct) + " of the " + inside(M.contribution[0].metric) + ", and its holders own " + pct(M.ownership.target), contribution(M, C, acq, tgt)),
+          fold("Where the money comes from, and what it pays for", paidWith(M), sourcesAndUses(M)),
+          fold("What the merger model checked, and what it leaves out", M.notes.some((n) => /step-up amortisation is left out/.test(n)) ? "The step-up amortisation is left out, so this is cash EPS" : null, notes([...M.checks, ...M.notes])))))
     ]);
     set.refresh();
     first = false;
   }
 
   // A step that comes to nothing is named under its table and not given a row.
-  const nil = (names) => names.length ? "Nil in this deal: " + names.map((n) => n.replace(/^[-+] (After-tax )?/, "").replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase())).join(", ") + "." : "";
+  const nil = (names) => names.length ? "Nil in this deal: " + names.map((n) => inside(n.replace(/^[-+] (After-tax )?/, ""))).join(", ") + "." : "";
 
   // Each step is a stroke that starts where the one before it ended. Pro forma
   // net income adds up the rows above it; the per-share lines below are
@@ -194,9 +197,15 @@
       h("td", { class: "num" }, money(r.acquirer, 0)), h("td", { class: "num" }, pct(r.acquirer_pct)),
       h("td", { class: "num" }, money(r.target, 0)), h("td", { class: "num" }, pct(r.target_pct))));
     const debt = C.get("Cash consideration");
-    return h("div", null, cap("Who brings what, and who owns the result", "USD millions"), table(["", acq.name, "% of total", tgt.name, "% of total"], rows, { class: "tight" }),
+    return h("div", { class: "narrow" }, cap("The two side by side", "USD millions"), table(["", acq.name, "% of total", tgt.name, "% of total"], rows, { class: "tight" }),
       h("p", { class: "note" }, "As modelled, " + tgt.name + "’s holders end up with " + pct(M.ownership.target) + " of the combined shares" + (debt > 0 ? " and " + cash(debt, 0) + " million in cash" : "") +
-        " for " + pct(M.contribution[0].target_pct) + " of the combined " + M.contribution[0].metric.toLowerCase() + "."));
+        " for " + pct(M.contribution[0].target_pct) + " of the combined " + inside(M.contribution[0].metric) + "."));
+  }
+
+  // The sources in a line, the largest first.
+  function paidWith(M) {
+    const from = M.sources_uses.filter(([side, , v]) => side === "Source" && v > 0).sort((a, b) => b[2] - a[2]);
+    return from.map(([, label, v]) => cash(v, 0) + " million of " + inside(label).replace("acquirer stock issued", "new stock")).join(" and ");
   }
 
   // Uses and sources are two groups, each headed once and closed by its
@@ -216,7 +225,7 @@
       rows.push(h("tr", { class: kind === "Total" ? "total" : null }, h("th", { scope: "row" }, label), h("td", { class: "num" }, money(v, 0))));
     }
     const said = [nil(none), adds ? "" : ROUNDING].filter(Boolean).join(" ");
-    return h("div", null, cap("Sources and uses, as modelled", "USD millions"), table(["", ""], rows), said ? h("p", { class: "note" }, said) : null);
+    return h("div", { class: "narrow" }, cap("Sources and uses, as modelled", "USD millions"), table(["", ""], rows), said ? h("p", { class: "note" }, said) : null);
   }
 
   root.MERGER = { render };
