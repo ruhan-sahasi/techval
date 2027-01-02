@@ -19,8 +19,10 @@ An open-source Python valuation engine for US listed technology companies.
 **[See it all on one page.](https://ruhan-sahasi.github.io/techval/)** The page
 shows five companies' statements rebuilt line by line, with the filings behind
 every figure. Four software companies are valued, Disney in parts, and
-CrowdStrike buys Zscaler. For every proxy the peer model scored, its ranking
-sits beside the peers that proxy named, with a link to the filing on sec.gov.
+CrowdStrike buys Zscaler. Sliders move the growth, the margin and the cost of
+capital of each DCF, Disney's multiples and the terms of the merger. For every
+proxy the peer model scored, its ranking sits beside the peers that proxy named,
+with a link to the filing on sec.gov.
 
 Everything runs on free data: SEC EDGAR for fundamentals, Nasdaq's public
 quote API for prices, and the US Treasury yield curve for the risk-free rate.
@@ -259,14 +261,21 @@ its training curve and a gradient check of every layer it trains with. Nothing
 on the page is typed by hand. `tests/test_showcase.py` holds the committed data
 to a fresh build and reruns the evaluation the page and this README quote.
 
+The page is drawn as a circular chart recorder, in SVG, with no chart library
+and no build step. When a reader moves a slider there is no engine to ask, so
+`docs/models.js` works out the DCF, the sum of the parts and the merger in the
+browser. The tests run it under Node against the engine: on every cell of the
+DCF and merger grids, and on fresh runs with the inputs moved.
+
 A reader can also value a company of their own there. They drop in its
 companyfacts JSON from `data.sec.gov` and type a share price, and the page runs
 `techval.upload` on it in their browser under Pyodide, with the engine modules
-`docs/engine.zip` carries; the file never leaves their machine. With no price
-history to regress, the upload's beta is the median of the four software
-companies' unlevered betas, itself left out if it is one of them, relevered at its
-own leverage. Section 14 of the
-[methodology](docs/methodology.md) sets out what else an upload changes.
+`docs/engine.zip` carries; the file never leaves their machine. Datadog's
+recorded file comes with the page, for a reader who has none to hand. With no
+price history to regress, the upload's beta is the median of the four software
+companies' unlevered betas, itself left out if it is one of them, relevered at
+its own leverage. Section 14 of the [methodology](docs/methodology.md) sets out
+what else an upload changes.
 
 ## Reading XBRL is most of the work
 
