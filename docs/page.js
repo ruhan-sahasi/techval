@@ -2,9 +2,9 @@
  * tables and the one note that follows the pointer.
  *
  * Nothing here knows a company or computes a valuation. data.js carries what
- * the engine worked out; app.js and recorder.js say where it goes, and they
- * set every figure through the functions below, so a loss, a date or a
- * multiple looks the same wherever it stands.
+ * the engine worked out; the files that draw the parts of the page say where
+ * it goes, and they set every figure through the functions below, so a loss, a
+ * date or a multiple looks the same wherever it stands.
  */
 (function (root) {
   "use strict";
@@ -36,9 +36,9 @@
     const s = "$" + nf(dp).format(Math.abs(v));
     return v < 0 ? "(" + s + ")" : s;
   }
-  // In a sentence it takes a minus sign instead.
+  // In a sentence it takes a minus sign instead, unless it rounds to nothing.
   function cash(v, dp = 2) {
-    return isNum(v) ? (v < 0 ? MINUS : "") + "$" + nf(dp).format(Math.abs(v)) : "NM";
+    return isNum(v) ? (v < 0 && Math.round(-v * 10 ** dp) ? MINUS : "") + "$" + nf(dp).format(Math.abs(v)) : "NM";
   }
   // A share is worth nothing at worst: a price below zero is debt the enterprise
   // value does not cover, and the engine's first check gives the shortfall.
@@ -62,6 +62,8 @@
   // The engine writes its notes as fragments; one that opens a sentence gets
   // its capital.
   const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
+  // A label inside a sentence: its first letter small, unless it starts with letters that stay, as EBIT does.
+  const inside = (label) => label.replace(/^[A-Z](?=[a-z])/, (c) => c.toLowerCase());
   // How a line was put together, for a reader who has not seen the engine.
   const METHODS = [
     [/^([\d,]+) periods tiled to twelve months/, "$1 periods laid end to end"],
@@ -74,9 +76,9 @@
   function day(iso) {
     if (!iso) return "";
     const [y, m, d] = iso.split("-").map(Number);
-    return d + " " + MONTHS[m - 1] + " " + y;
+    return [d, MONTHS[m - 1], y].join("\u00a0");
   }
-  const longDay = (iso) => { const [y, m, d] = iso.split("-").map(Number); return d + " " + LONG_MONTHS[m - 1] + " " + y; };
+  const longDay = (iso) => { const [y, m, d] = iso.split("-").map(Number); return [d, LONG_MONTHS[m - 1], y].join("\u00a0"); };
   function span(start, end) {
     const [ys, ms, ds] = start.split("-").map(Number);
     const [ye, me, de] = end.split("-").map(Number);
@@ -201,10 +203,12 @@
     if (on) held.add(node); else held.delete(node);
     node.style.minHeight = on ? Math.max(node.offsetHeight, parseFloat(node.style.minHeight) || 0) + "px" : "";
   }
-  let wide = window.innerWidth;
+  // The page's own width, which a pinch does not change.
+  const pageWidth = () => document.documentElement.clientWidth;
+  let wide = pageWidth();
   window.addEventListener("resize", () => {
-    if (window.innerWidth === wide) return; // a phone's bars come and go as it scrolls
-    wide = window.innerWidth;
+    if (pageWidth() === wide) return; // a phone's bars come and go as it scrolls
+    wide = pageWidth();
     for (const node of held) node.style.minHeight = "";
   });
 
@@ -229,14 +233,20 @@
     const rows = defs.map((l) => {
       // Not an <output>: a label names the first field in it, and that would be one.
       const out = h("b", { "aria-hidden": "true" });
+      let was = base[l.key];
       const input = h("input", {
         type: "range", min: l.min, max: l.max, step: l.step, "data-lever": l.key, style: "--ticks:" + l.ticks, dir: l.leftward ? "rtl" : null, "aria-describedby": l.end ? "end-" + l.key : null,
-        on: { input: () => {
-          // The notch nearest the engine's own setting is that setting, to its last decimal.
-          const v = Number(input.value);
-          now[l.key] = Math.abs(v - base[l.key]) < l.step / 2 ? base[l.key] : v;
-          refresh();
-        } },
+        on: {
+          input: () => {
+            // The notch nearest the engine's own setting is that setting, to its last decimal.
+            const v = Number(input.value);
+            now[l.key] = Math.abs(v - base[l.key]) < l.step / 2 ? base[l.key] : v;
+            refresh();
+          },
+          // A finger that lands on a slider and goes on to scroll the page leaves it as it was.
+          pointerdown: () => { was = now[l.key]; },
+          pointercancel: () => { now[l.key] = was; refresh(); },
+        },
       });
       return { l, out, input, row: h("label", { class: "lever" + (l.end ? " has-end" : "") }, h("span", null, l.label), out, input, l.end ? h("span", { class: "lever-end", id: "end-" + l.key, "aria-hidden": "true" }, l.end) : null) };
     });
@@ -353,21 +363,28 @@
 
   // Each table is named by the caption set above it, so a screen reader that
   // moves from table to table hears what each one holds, not just "table". A
-  // table under no caption takes the line that describes it instead.
+  // table under no caption takes the line that describes it, and one alone in
+  // a fold or under a section's heading takes the name of that.
   let tableNames = 0;
   function nameTables() {
-    for (const t of document.querySelectorAll("table:not([aria-labelledby])")) {
-      let caption = null, sub = null;
-      for (let el = (t.closest(".heat-grid") || t.closest(".scroll") || t).previousElementSibling; el && !caption; el = el.previousElementSibling) {
-        if (el.matches(".caption, summary, .specimen-head, h3")) caption = el;
-        else if (!sub && el.matches(".sub")) sub = el;
+    for (const t of document.querySelectorAll("table:not([aria-labelledby], [aria-label])")) {
+      let by = null;
+      for (let at = t; at && !by && !at.matches("section, main"); at = at.parentElement) {
+        let sub = null;
+        for (let el = at.previousElementSibling; el && !by; el = el.previousElementSibling) {
+          if (el.matches(".caption, h2, h3")) by = el;
+          else if (el.matches("summary")) by = el.querySelector(".fold-name") || el;
+          else if (!sub && el.matches(".sub")) sub = el;
+        }
+        by = by || sub;
       }
-      const by = caption || sub;
       if (!by) continue;
       if (!by.id) by.id = "table-name-" + ++tableNames;
       t.setAttribute("aria-labelledby", by.id);
     }
   }
+
+  const called = (t) => t.getAttribute("aria-label") || (byId(t.getAttribute("aria-labelledby")) || {}).textContent || "Table";
 
   // A table wider than its box scrolls inside it. The box is then reachable
   // from the keyboard, so the scroll is not for the mouse alone, and its row
@@ -380,21 +397,42 @@
       if (over) {
         box.setAttribute("tabindex", "0");
         box.setAttribute("role", "region");
-        box.setAttribute("aria-label", box.tagName === "PRE" ? "Commands to run techval" : "Table, scrolls sideways");
+        box.setAttribute("aria-label", box.tagName === "PRE" ? "Commands to run techval" : called(box.querySelector("table")) + ", scrolls sideways");
       } else {
         box.removeAttribute("tabindex");
         box.removeAttribute("role");
         box.removeAttribute("aria-label");
       }
-      const label = box.matches(".scroll") && box.querySelector("tbody tr > :first-child");
+      if (!box.matches(".scroll")) continue;
+      const label = box.querySelector("tbody tr > :first-child");
       box.classList.toggle("pin", Boolean(over && label && label.offsetWidth <= box.clientWidth * 0.45));
-      box.classList.toggle("moved", box.scrollLeft > 0);
+      nameBeyond(box, over);
+      markEdges(box);
     }
   }
-  // Once figures have moved under the labels, a rule marks the labels' edge.
+  // A table cut between two columns looks whole, so the columns past its right
+  // edge are named under it.
+  function nameBeyond(box, over) {
+    const old = box.nextElementSibling;
+    if (old && old.matches(".beyond")) old.remove();
+    if (!over) return;
+    const left = box.getBoundingClientRect().left - box.scrollLeft, room = box.clientWidth;
+    // A column counts as hidden as soon as its last figure is cut: $1,02 is not $1,026.
+    const ends = (th) => th.getBoundingClientRect().right - left - parseFloat(getComputedStyle(th).paddingRight);
+    const names = Array.from(box.querySelectorAll("thead tr:last-child > *")).filter((th) => ends(th) > room + 1).map((th) => th.textContent.trim());
+    if (!names.length) return;
+    const told = names.length < 3 && names.every((n) => /[a-z]/i.test(n)) ? names.join(" and ")
+      : count(names.length, "more column", "more columns");
+    box.after(h("p", { class: "beyond", "aria-hidden": "true" }, "Scroll the table sideways for " + told + "."));
+  }
+  // Once figures have moved under the labels, a rule marks the labels' edge,
+  // and another the right edge for as long as there is more behind it.
+  function markEdges(box) {
+    box.classList.toggle("moved", box.scrollLeft > 0);
+    box.classList.toggle("cut", box.scrollWidth - box.clientWidth - box.scrollLeft > 1);
+  }
   document.addEventListener("scroll", (ev) => {
-    const box = ev.target;
-    if (box.classList && box.classList.contains("pin")) box.classList.toggle("moved", box.scrollLeft > 0);
+    if (ev.target.matches && ev.target.matches(".scroll")) markEdges(ev.target);
   }, { capture: true, passive: true });
 
   // ------------------------------------------------------------- tooltips
@@ -418,7 +456,7 @@
     tip.style.top = "0px";
     tip.classList.add("on");
     const tw = tip.offsetWidth, th = tip.offsetHeight;
-    const x = Math.max(8, Math.min(rect.left + rect.width / 2 - tw / 2, window.innerWidth - tw - 8));
+    const x = Math.max(8, Math.min(rect.left + rect.width / 2 - tw / 2, pageWidth() - tw - 8));
     const y = rect.top - th - 10 >= 8 ? rect.top - th - 10 : rect.bottom + 10;
     tip.style.left = Math.round(x) + "px";
     tip.style.top = Math.round(y) + "px";
@@ -478,11 +516,6 @@
         case "Home": i = 0; break;
         case "End": i = n - 1; break;
         case "Escape": off(); return;
-        case "Enter": case " ":
-          if (!opts.choose || at < 0) return;
-          ev.preventDefault();
-          opts.choose(at);
-          return;
         default: return;
       }
       ev.preventDefault();
@@ -497,8 +530,8 @@
 
   root.PAGE = {
     MINUS, MONTHS, LONG_MONTHS, ROUNDING, nf, isNum, money, dollars, cash, share, about, dcfPuts, pct, mult, fixed, billions, sci,
-    capital, method, day, longDay, span, foots, h, s, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure,
+    capital, inside, method, day, longDay, span, foots, h, s, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure,
     padNumbers, table, cap, keyed, notes, flagsByPeer, markScrollers, showTip, hideTip, rover, svgX,
-    penned, fold, count, keepFocus, hold, levers, fitted, refit, printing,
+    penned, fold, count, keepFocus, hold, pageWidth, levers, fitted, refit, printing,
   };
 })(window);

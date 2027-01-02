@@ -21448,7 +21448,7 @@ window.TECHVAL = {
   "notes": [
    "Operating income includes what companies the filer holds stakes in earned: 439mm for Entertainment and 67mm for Sports. That is left out of the earnings a multiple is applied to, because a multiple of a business does not value a stake in another one. The stakes count once, in the 8,097mm of long-term investments added on the way to equity.",
    "Corporate cost of 1,100mm a year capitalised at 11.7x for 12,868mm. Multiple source: enterprise-value-weighted average of the segment earnings multiples (EV/EBITDA), because corporate overhead is an earnings charge on the businesses it supports.",
-   "No conglomerate discount is applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo. Lang and Stulz, and Berger and Ofek, find diversified firms trading 5% to 15% below the sum of imputed segment values; against that, a discount assumed rather than observed can be set to make any sum of the parts agree with any price. Set conglomerate_discount in the plan to apply one deliberately."
+   "No conglomerate discount is applied. The parts are valued as if each would trade at its peers' multiple on its own, which is the break-up case rather than the status quo. Berger and Ofek measured diversified firms, on average from 1986 to 1991, at 13% to 15% below the sum of their imputed segment values; against that, a discount assumed rather than observed can be set to make any sum of the parts agree with any price. Set conglomerate_discount in the plan to apply one deliberately."
   ],
   "parts": [
    {

@@ -317,9 +317,9 @@ def plan_skeleton(report) -> str:
         "  source: null",
         "",
         "# A decimal rate, zero by default, applied after the corporate deduction.",
-        "# The literature finds 5% to 15%; against that, a discount assumed",
-        "# rather than observed can be tuned until the answer agrees with whatever",
-        "# was wanted.",
+        "# Berger and Ofek measured 13% to 15% on average from 1986 to 1991; against",
+        "# that, a discount assumed rather than observed can be tuned until the",
+        "# answer agrees with whatever was wanted.",
         "conglomerate_discount: 0.0",
         "",
     ]

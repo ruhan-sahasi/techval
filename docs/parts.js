@@ -14,7 +14,7 @@
 
   const { MINUS, isNum, money, cash, pct, mult, day, foots, billions, ROUNDING, h, append, clear, ink,
     table, cap, notes, count, penned, fold, hold, levers } = PAGE;
-  const { R, RIM, FULL, at, piece, net, rim, word, upright, pin, el, spring, clamp, sized, lag, calm } = DISC;
+  const { R, RIM, FULL, at, piece, net, rim, word, along, pin, el, spring, clamp, sized, lag, calm } = DISC;
 
   const TOP = 20; // the multiple at the end of the scale
   const LEAST = 4;
@@ -37,7 +37,11 @@
     // The scale is printed where the year begins, beyond the slice that starts there.
     const figures = [5, 10, 15].map((m) => Object.assign(word(m + "x", slices[0].from + 7, depth(m)), { multiple: m }));
     figures.forEach((f) => f.classList.add("figure"));
-    const names = slices.map((x) => word(x.p.name, x.mid, (R + RIM) / 2));
+    // Each slice's name follows the rim over its middle.
+    const names = slices.map((x, i) => {
+      const r = (R + RIM) / 2, t = x.mid + lag(r), by = t > 95 && t < 265 ? -60 : 60;
+      return el("g", { class: "word" }, along("part-" + i, x.p.name, t - by, t + by, r));
+    });
     const levels = slices.map(() => el("path", { class: "slice" }));
     const less = el("path", { class: "slice less" });
 
@@ -63,8 +67,7 @@
     const marketTag = el("text", { class: "market-figure", "text-anchor": "middle", dy: "0.35em" });
 
     const svg = sized(el("svg", { class: "parts-disc", viewBox: "-520 -540 1040 1060", role: "img" },
-      shadow, cutShadow, paper, cutPaper, market, names, tags, marketTag, pin()), 1040);
-    upright(names, 0);
+      shadow, cutShadow, paper, cutPaper, market, names, tags, marketTag, pin()), 1040, 570);
 
     // The overhead comes away once it is in sight, as the year-old half did.
     const out = spring(0, (v) => {
@@ -74,6 +77,7 @@
     if (calm.matches || !("IntersectionObserver" in window)) out.set(1);
     else new IntersectionObserver((seen, watch) => { if (seen.some((e) => e.isIntersecting)) { out.to(1); watch.disconnect(); } }, { threshold: 0.55 }).observe(svg);
 
+    let ring = FULL; // where the market's stands
     const grow = slices.map((x, i) => spring(x.p.multiple, (m) => {
       const r = depth(m);
       levels[i].setAttribute("d", piece(x.from, x.to, 0, r));
@@ -82,13 +86,21 @@
         f.style.visibility = room > 13 ? "" : "hidden";
         f.classList.toggle("is-tight", room < 26); // the words of a small disc are larger on it
       }
-      // Its figures stand on the slice where there is room, and beyond it where there is not.
-      const wide = (q) => 2 * q * Math.sin((Math.min(x.to - x.from, 180) / 360) * Math.PI);
-      const inside = wide(r * 0.64) > 232 || r > 330;
-      const [tx, ty] = at(x.mid, inside ? r * 0.64 : r + 82);
-      tags[i].setAttribute("transform", "translate(" + tx + " " + (ty - 4) + ")");
-      tags[i].classList.toggle("outside", !inside);
+      settle(i, r);
     }, { stiff: 190, damp: 22 }));
+
+    /** A slice's figures stand on it where there is room, and beyond it where there is
+     * not, and on a slice that reaches past the market's ring they stand within that. */
+    function settle(i, r) {
+      const { from, to, mid: middle } = slices[i], small = svg.classList.contains("is-small");
+      const wide = 2 * r * 0.64 * Math.sin((Math.min(to - from, 180) / 360) * Math.PI) > 232;
+      const inside = wide || r > (small ? 250 : 238);
+      const [x, y] = at(middle, inside ? Math.min(Math.max(r * 0.64, wide ? 0 : Math.min(r - 68, 224)), ring - 88) : r + 82);
+      tags[i].setAttribute("transform", "translate(" + x + " " + (y - 4) + ")");
+      tags[i].classList.toggle("outside", !inside);
+      tags[i].classList.toggle("slim", !wide);
+    }
+    new ResizeObserver(() => grow.forEach((g, i) => settle(i, depth(g.now)))).observe(svg); // a small disc's words are larger on it
 
     /* -- pulling a slice ------------------------------------------------- */
 
@@ -122,6 +134,7 @@
     return {
       svg,
       show(multiples, answer, at_once) {
+        ring = depth(answer.marketMultiple);
         multiples.forEach((m, i) => {
           if (at_once) grow[i].set(m); else grow[i].to(m);
           const [amount, what] = tags[i].children;
@@ -134,11 +147,10 @@
         what.textContent = "overhead";
         whence.textContent = money(S.corporate.cost, 0) + " at " + mult(answer.corporateMultiple);
         tags[slices.length].setAttribute("transform", "translate(-516 -486)");
-        const r = depth(answer.marketMultiple);
-        for (const c of market.children) c.setAttribute("r", r);
+        for (const c of market.children) c.setAttribute("r", ring);
         // Printed on its ring, as the net's own figures are on theirs.
         marketTag.textContent = mult(answer.marketMultiple);
-        const [mx, my] = at(slices[0].to - 7, r);
+        const [mx, my] = at(slices[0].to - 7, ring);
         marketTag.setAttribute("transform", "translate(" + mx + " " + my + ")");
         svg.setAttribute("aria-label", who + "’s three segments and its overhead, as slices of one turn. " + slices.map((x, i) =>
           x.p.name + ", EBITDA of " + money(x.p.metric_value, 0) + " million at " + mult(multiples[i]) + ", is worth " + money(answer.parts[i], 0) + " million").join(". ") +
@@ -208,7 +220,7 @@
   /** The way from the parts to a share, one step to a line. */
   function sumOf(S, multiples, answer, base, discount) {
     const row = (cls, op, v, what, text) => h("tr", { class: cls },
-      h("td", { class: "op" }, op), h("td", { class: "num" }, text || money(Math.abs(v), 0)), h("td", null, what));
+      h("td", { class: "op" }, op), h("td", { class: "num" }, text || money(Math.abs(v), 0)), h("th", { scope: "row" }, what));
     // A multiple keeps the reason the plan gives for it until it is moved.
     const of = (name, earns, m, was, why) => [name, h("small", null, money(earns, 0) + " of EBITDA at " + mult(m) + ", " + (m === was ? why : "your multiple"))];
     const steps = [...answer.parts, answer.corporate, discount];
@@ -234,11 +246,11 @@
     const [high, low] = [...S.reported].sort((a, b) => b.margin - a.margin).filter((r, i, list) => i === 0 || i === list.length - 1);
     return h("div", null,
       cap("What each segment earned in fiscal 2025", "USD millions"),
-      table(["", "Revenue", "Operating income", "Margin", "Share of revenue"], S.reported.map((r) => h("tr", null, h("th", { scope: "row" }, r.name),
+      table(["", "Revenue", "Operating income", "Margin", "Share\u00a0of revenue"], S.reported.map((r) => h("tr", null, h("th", { scope: "row" }, r.name),
         h("td", { class: "num" }, money(r.revenue, 0)),
         h("td", { class: "num" }, money(r.operating_income, 0)),
         h("td", { class: "num" }, pct(r.margin)),
-        h("td", { class: "num" }, pct(r.revenue / total))))),
+        h("td", { class: "num" }, pct(r.revenue / total)))), { class: "tight" }),
       h("p", { class: "note" }, high.name + " earns " + pct(high.margin) + " on its revenue and " + low.name + " " + pct(low.margin) + "; no single multiple describes both."));
   }
 

@@ -14,9 +14,9 @@
 (function (root) {
   "use strict";
 
-  const { R, RIM, FULL, at, lag, moment, piece, trace, net, rim, word, upright, pen, pivot, pin, el,
+  const { R, RIM, FULL, at, lag, moment, piece, trace, net, rim, word, upright, nibAt, pen, pivot, pin, el,
     rings, spring, clamp, mix, ease, part, scaled, sized, bearing, calm } = DISC;
-  const { MONTHS, LONG_MONTHS, isNum, money, cash, share, about, day, asFiled, h } = PAGE;
+  const { MONTHS, LONG_MONTHS, isNum, money, cash, share, about, inside, day, asFiled, h } = PAGE;
 
   const DAY = 864e5;
   const time = iso => Date.parse(iso + "T00:00:00Z");
@@ -131,15 +131,29 @@
     return ((t - Date.UTC(y, 0, 1)) / (Date.UTC(y + 1, 0, 1) - Date.UTC(y, 0, 1))) * 360;
   };
   /** "January to June 2026": a period in the months it covers. A fiscal month may end a few days either side. */
-  function inMonths(p) {
+  function inMonths(p, names = LONG_MONTHS) {
     const near = (iso, by) => new Date(time(iso) + by * DAY);
     const a = near(p.start, 7), b = near(p.end, -7);
     const [ya, yb] = [a.getUTCFullYear(), b.getUTCFullYear()];
-    return LONG_MONTHS[a.getUTCMonth()] + (ya === yb ? "" : " " + ya) + " to " + LONG_MONTHS[b.getUTCMonth()] + " " + yb;
+    return names[a.getUTCMonth()] + (ya === yb ? "" : " " + ya) + " to " + names[b.getUTCMonth()] + " " + yb;
+  }
+  const inShort = p => inMonths(p, MONTHS); // as the rim names them
+  const sign = v => (v < 0 ? " loss" : "");
+
+  /** How far each line of a figure reaches about the point the figure is set at. */
+  const extent = tag => Array.from(tag.children).map((t, i) => {
+    const em = parseFloat(getComputedStyle(t).fontSize), base = [0, 1.5, 2.75][i] * em;
+    return { wide: t.getComputedTextLength() / 2, top: base - 0.74 * em, foot: base + (i ? 0.22 : 0.02) * em };
+  }).filter(l => l.wide);
+  /** Where a figure stands over the middle, its last line clear of the pin, and how deep an amount it needs to lie on one. */
+  function overPin(lines, least = 96) {
+    const y = -Math.max(least, ...lines.map(l => l.foot + 26));
+    return [y, 9 + Math.max(0, ...lines.map(l => Math.hypot(l.wide, y + l.top)))];
   }
 
-  /** One piece of the year's paper: its own months, its own stretch of rim, and what was earned in it. */
-  function paperPiece(a1, a2, period, scale, kind) {
+  /** One piece of the year's paper: its own months, its own stretch of rim, and what was earned in it.
+   * fine: the scale it is read on once a larger piece has gone, if that is another. */
+  function paperPiece(a1, a2, period, scale, kind, fine = scale) {
     const whole = a2 - a1 > 359.9;
     const id = `cut-${++cuts}`;
     const outline = piece(a1, a2, 0, R);
@@ -163,22 +177,32 @@
     }
     const level = el("path", { class: "level-fill" });
     const edge = el("path", { class: "level-edge" });
+    const coarse = net({ rings: scale, spans: tiled(spans, a1, a2) }), close = fine === scale ? null : net({ rings: fine });
+    let top = scale.top;
     const svg = layer(`piece ${kind}`,
       el("clipPath", { id }, el("path", { d: outline })),
       el("path", { class: "paper-body", d: outline }),
       el("g", { "clip-path": `url(#${id})` },
-        net({ rings: scale, spans: tiled(spans, a1, a2) }),
-        level, edge, rim(spans)),
+        coarse, close, level, edge, rim(spans)),
       whole ? null : el("path", { class: "cut-edge", d: outline }),
       names);
     const shadow = el("g", {}, el("path", { class: "shadow", d: outline, transform: "translate(12 15)" }));
     const arc = r => `M${at(a1, r)}A${r} ${r} 0 ${a2 - a1 > 180 ? 1 : 0} 1 ${at(a2, r)}`;
     svg.words = names;
     return {
-      svg, shadow, a1, a2, period, kind,
+      svg, shadow, a1, a2, period,
       mid: (a1 + a2) / 2,
+      /** From the scale it was cut on, 0, to the finer one, 1: the rings open out as the amount grows. */
+      zoom(t) {
+        if (!close) return;
+        top = scale.top ** (1 - t) * fine.top ** t;
+        for (const [rings, own, shown] of [[coarse.querySelector(".net"), scale, 1 - t], [close, fine, t]]) {
+          rings.setAttribute("transform", `scale(${own.top / top})`);
+          rings.style.opacity = shown;
+        }
+      },
       level(v) {
-        const r = Math.max(reading(Math.abs(v), scale), 2);
+        const r = Math.max(reading(Math.abs(v), { top }), 2);
         level.setAttribute("d", piece(a1, a2, 0, r));
         edge.setAttribute("d", whole ? ring(r) : arc(r));
         return r;
@@ -219,14 +243,17 @@
     const add = p => { shadows.append(p.shadow); box.append(p.svg); return p; };
     box.append(shadows);
 
-    if (!periods.length) return flatSheet(st, line, { box, shadows, labels, add, label });
+    if (!periods.length) return flatSheet(st, line, { box, labels, add, label });
 
     const total = periods.reduce((n, p) => n + daysIn(p), 0);
     const rate = p => Math.abs(p.value) / monthsIn(daysIn(p));
     const known = periods.flatMap(p => [p, ...(p.operands || [])]);
-    const scale = rings(Math.max(...known.map(rate), 1e-6) * 1.2);
+    const most = Math.max(...known.map(rate), 1e-6), left = Math.max(...periods.map(rate), 1e-6);
+    const scale = rings(most * 1.2);
+    // What is left can be a small part of what was cut out of it, a year's loss all
+    // but made good. Then the paper is read on a finer scale once the old part has gone.
+    const fine = left < most * 0.45 ? rings(left * 1.25) : scale;
     const dp = digits(Math.max(...known.map(p => Math.abs(p.value)))); // one precision for a line's parts
-    const sign = v => (v < 0 ? " loss" : "");
 
     // The periods laid end to end, each as wide as its days, make one turn.
     let a = turnOf(periods[0].start);
@@ -235,16 +262,16 @@
       a += (daysIn(p) / total) * 360;
       return { p, from, to: a };
     });
-    const out = { box, labels, key: "Further out is more a month.", kept: null, cut: null, fresh: [], words: [], remeasure: () => all.forEach(p => { p.spot = p.bare = null; }) };
+    const out = { box, key: depthOf(line, known.some(p => p.value < 0)), fine: fine !== scale, kept: null, cut: null, fresh: [], words: [], remeasure: () => all.forEach(p => { p.spot = null; }) };
     for (const { p, from, to } of laid) {
       if (p.operands && !out.kept) {
         const [whole, old] = p.operands;
-        out.kept = add(paperPiece(from, to, p, scale, "kept" + sign(p.value)));
+        out.kept = add(paperPiece(from, to, p, scale, "kept" + sign(p.value), fine));
         out.cut = add(paperPiece(to - 360, from, old, scale, "old filed" + sign(old.value)));
-        Object.assign(out.kept, { whole, old, tag: label("on-filed") });
+        Object.assign(out.kept, { whole, tag: label("on-filed") });
         out.cut.tag = label("on-filed" + sign(old.value));
       } else {
-        const f = add(paperPiece(from, to, p, scale, "filed" + sign(p.value)));
+        const f = add(paperPiece(from, to, p, scale, "filed" + sign(p.value), fine));
         f.tag = label("on-filed" + sign(p.value));
         out.fresh.push(f);
       }
@@ -254,49 +281,47 @@
     out.words = all.flatMap(p => p.svg.words);
     upright(out.words, 0);
 
-    const size = p => reading(rate(p.period), scale), isRoomy = (p, r) => r > (p.a2 - p.a1 > 359 ? 150 : 215);
-    /** Where a figure stands on the amount it names: with its months and its source
-     * under it if the amount holds all three, alone if not, or beyond an amount too
-     * small for any. Worked out once for each size of the disc. */
+    const size = p => reading(rate(p.period), p === out.cut ? scale : fine);
+    /** Where a figure stands on the amount it names, or beyond an amount too small for it: with
+     * its months and its source under it if there is room for all three, alone if not, and
+     * always within its own months. Worked out once for each size of the disc. */
     function spotOf(p, words) {
       if (p.spot) return p.spot;
-      const sweep = p.a2 - p.a1, r = size(p);
-      if (sweep > 359.9) return (p.spot = [0, -96]);
+      const half = (p.a2 - p.a1) / 2, r = size(p);
       p.tag.classList.remove("is-bare");
       p.tag.say(...words);
-      const lines = [...p.tag.children].map((t, i) => {
-        const em = parseFloat(getComputedStyle(t).fontSize), base = [0, 1.5, 2.75][i] * em;
-        return { wide: t.getComputedTextLength() / 2, top: base - 0.74 * em, foot: base + (i ? 0.22 : 0.02) * em };
-      }).filter(l => l.wide);
-      if (!isRoomy(p, r)) {
-        // Out along the middle of its months until no line touches the amount.
-        const near = (v, l) => Math.max(0, Math.abs(v) - l);
-        for (let q = Math.max(r + 60, 150); q < 330; q += 5) {
-          const [x, y] = at(p.mid, q);
-          if (lines.every(l => Math.hypot(near(x, l.wide), Math.max(0, y + l.top, -(y + l.foot))) > r + 12)) return (p.spot = [x, y]);
-        }
-        return (p.spot = at(p.mid, Math.max(r + 96, 190)));
-      }
+      const lines = extent(p.tag);
+      [p.over, p.needs] = overPin(lines);
+      p.bare = false;
+      if (half > 179.9) return (p.spot = [0, p.over]);
+      p.needs = 215;
+      const on = r > p.needs, near = (v, l) => Math.max(0, Math.abs(v) - l);
       const holds = (x, y) => {
         const q = Math.hypot(x, y), a = Math.atan2(x, -y) * (180 / Math.PI) - lag(q) - p.mid;
-        return q > 24 && q < r - 9 && Math.abs((((a % 360) + 540) % 360) - 180) < sweep / 2 - 515 / q;
+        return q > 24 && q < (on ? r : RIM) - 9 && Math.abs((((a % 360) + 540) % 360) - 180) < half - 515 / q;
       };
-      const along = [0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12, -0.16, -0.2].map(d => at(p.mid, r * (d + (sweep < 120 ? 0.6 : 0.54))));
-      const find = some => along.find(([x, y]) => some.every(l => [-l.wide, l.wide].every(dx => holds(x + dx, y + l.top) && holds(x + dx, y + l.foot))));
+      const fits = (x, y) => l => (on || Math.hypot(near(x, l.wide), Math.max(0, y + l.top, -(y + l.foot))) > r + 12) &&
+        [-l.wide, l.wide].every(dx => holds(x + dx, y + l.top) && holds(x + dx, y + l.foot));
+      const places = on
+        ? [0, 0.04, -0.04, 0.08, -0.08, 0.12, -0.12, -0.16, -0.2].map(d => at(p.mid, r * (d + (half < 60 ? 0.6 : 0.54))))
+        : [0, 8, -8, 16, -16, 24, -24, 32, -32, 40, -40].flatMap(d => Array.from({ length: 28 }, (_, i) => at(p.mid + d, r + 50 + i * 10)));
+      const find = some => places.find(([x, y]) => some.every(fits(x, y)));
       const all = find(lines);
       p.bare = !all;
-      return (p.spot = all || find(lines.slice(0, 1)) || along[0]);
+      return (p.spot = all || find(lines.slice(0, 1)) || (on ? places[0] : at(p.mid, Math.max(r + 96, 190))));
     }
     const settle = (p, r, words, { x = 0, y = 0, centre = 0 } = {}) => {
-      const roomy = isRoomy(p, r), [px, py] = spotOf(p, words);
-      p.tag.at(mix(px, 0, centre) + x, mix(py, -96, centre) + y);
-      p.tag.classList.toggle("outside", !roomy);
-      p.tag.classList.toggle("is-bare", Boolean(p.bare) && centre < 0.5); // in the middle there is room
+      const [px, py] = spotOf(p, words);
+      p.tag.at(mix(px, 0, centre) + x, mix(py, p.over, centre) + y);
+      p.tag.classList.toggle("outside", r <= p.needs);
+      p.tag.classList.toggle("is-bare", p.bare && centre < 0.5); // in the middle there is room
     };
     const whence = p => `${p.form} filed ${day(p.filed)}`;
-    /** apart: how far the old part has come away. gone: how far it has left. put: how far the new part has come. */
-    out.set = ({ apart, gone, put, aside, off, px }) => {
+    /** apart: how far the old part has come away. gone: how far it has left. put: how far the new part
+     * has come. zoom: how far the paper has gone over to its finer scale. */
+    out.set = ({ apart, gone, put, zoom, aside, off, px }) => {
       const { kept, cut: old, fresh } = out;
+      for (const p of [kept, ...fresh]) if (p) p.zoom(ease(clamp(zoom)));
       if (kept) {
         // The year was filed as one figure, so it is one level until the cut:
         // then each part stands at its own.
@@ -310,23 +335,23 @@
         kept.tag.classList.toggle("is-whole", own < 0.02);
         // The report's figure stands in the middle of its turn until half of it
         // has gone; then what is left has a figure of its own.
-        settle(kept, r, [money(kept.period.value, dp), inMonths(kept.period), "never filed on its own"], { centre: 1 - own });
+        settle(kept, r, [money(kept.period.value, dp), inShort(kept.period), "never filed on its own"], { centre: 1 - own });
         kept.tag.say(money((worked ? kept.period : kept.whole).value, dp),
-          worked ? inMonths(kept.period) : inMonths(kept.whole), worked ? "never filed on its own" : whence(kept.whole));
+          inShort(worked ? kept.period : kept.whole), worked ? "never filed on its own" : whence(kept.whole));
         const ro = old.level(mix(rate(kept.whole), rate(old.period), own));
         const out1 = ease(clamp((apart - 0.3) / 0.7)), out2 = ease(clamp(gone));
         const x = out1 * aside + out2 * off, y = out1 * aside * 0.16, turn = out1 * 2.5 + out2 * 9;
         old.move(x, y, turn, px);
-        const words = [money(old.period.value, dp), inMonths(old.period), whence(old.period)];
+        const words = [money(old.period.value, dp), inShort(old.period), whence(old.period)];
         settle(old, ro, words, { x, y });
         old.tag.say(...words);
-        old.tag.style.visibility = apart > 0.16 && gone < 1 ? "" : "hidden";
+        old.tag.style.visibility = own > 0.72 && gone < 1 ? "" : "hidden"; // once the other figure has moved over
         old.show(gone < 1);
       }
       for (const f of fresh) {
         const here = kept ? ease(clamp(put)) : 1, r = f.level(rate(f.period)), lift = (here - 1) * 1130;
         f.move(0, lift, (1 - here) * 7, px);
-        const words = [money(f.period.value, dp), inMonths(f.period), whence(f.period)];
+        const words = [money(f.period.value, dp), inShort(f.period), whence(f.period)];
         settle(f, r, words, { y: lift });
         f.tag.say(...words);
         f.show(here > 0);
@@ -336,6 +361,8 @@
     return out;
   }
   const digits = v => (Math.abs(v) >= 1000 ? 0 : 1);
+  // What a sheet's depth measures, by the line's own name: "more revenue a month".
+  const depthOf = (line, loss) => `Further out is more ${inside(line.label)} a month.` + (loss ? " Hatched is a loss." : "");
 
   /** A line that is not laid out of periods: a sum of two lines, a balance, an average, or nothing. */
   function flatSheet(st, line, { box, labels, add, label }) {
@@ -347,68 +374,52 @@
     const size = !isNum(v) ? 10 : kind === "sum" ? Math.max(Math.abs(v), Math.abs(of("ebit") || 0), Math.abs(of("da") || 0)) / 12 : Math.abs(v);
     const scale = rings(size * (kind === "balance" ? 1.35 : 1.5));
     const filed = asFiled(line);
-    const sheet = add(paperPiece(from, from + 360, year, scale, kind + (filed ? " as-filed" : "")));
+    const sheet = add(paperPiece(from, from + 360, year, scale, kind + (filed ? " as-filed" : "") + (kind === "sum" ? sign(v) : "")));
     const tag = label(kind === "missing" ? "on-paper missing" : "on-paper");
     const [level, edge] = [sheet.svg.querySelector(".level-fill"), sheet.svg.querySelector(".level-edge")];
+    let deep = 0;
     if (kind === "missing") {
       tag.say("not reported", line.key === "operating_working_capital" ? "no figure can be built" : "no twelve months can be built");
-      tag.at(0, -96);
     } else if (kind === "balance") {
       const a = turnOf(st.ttm_end), r = reading(Math.abs(v), scale);
       edge.setAttribute("d", moment(a, 0, r));
       sheet.svg.append(el("circle", { class: "balance-dot", r: 13, cx: at(a, r)[0], cy: at(a, r)[1] }));
       tag.say(money(v, digits(v)), "on " + day(st.ttm_end));
-      tag.at(0, -120);
     } else if (kind === "average") {
       sheet.level(v);
       level.removeAttribute("d");
       tag.classList.toggle("as-filed", filed);
       tag.say(money(v), "million shares,", filed ? "the year’s filed average" : "averaged over the days");
-      tag.at(0, -96);
     } else {
-      // On its own amount the figure is white; where that is too small, it stands on the paper.
-      if (sheet.level(v / 12) > 190) tag.classList.replace("on-paper", "on-filed");
+      deep = sheet.level(v / 12);
       tag.say(money(v), isNum(of("ebit")) && isNum(of("da")) && line.key === "ebitda"
         ? `EBIT of ${money(of("ebit"))}` : "worked out from tagged lines", line.key === "ebitda" ? `plus D&A of ${money(of("da"))}` : "");
-      tag.at(0, -96);
     }
+    // On its own amount the figure is white; on one too small for it, or a hatched one, it keeps the paper round it.
+    const stand = () => {
+      const [y, needs] = overPin(extent(tag), kind === "balance" ? 120 : 96), on = deep > needs && v > 0;
+      tag.at(0, y);
+      tag.classList.toggle("on-filed", on);
+      tag.classList.toggle("on-paper", !on);
+    };
+    stand();
     box.append(labels);
     upright(sheet.svg.words, 0);
-    const key = { missing: "", balance: "Further out is a larger balance.", average: "Further out is more shares.", sum: "Further out is more a month." }[kind];
-    return { box, labels, key, kept: null, cut: null, fresh: [], words: sheet.svg.words, set() {}, remeasure() {} };
+    const key = { missing: "", balance: "Further out is a larger balance.", average: "Further out is more shares.", sum: depthOf(line, v < 0) }[kind];
+    return { box, key, kept: null, cut: null, fresh: [], words: sheet.svg.words, set() {}, remeasure: stand };
   }
   /** The same sheet at rest, to stand in the page beside its line's sources. */
   function picture(st, line) {
-    const { box, set, cut } = filingsSheet(st, line);
-    set({ apart: 1, gone: 1, put: 1, aside: 0, off: 0, px: 1 });
+    const { box, set, cut, remeasure } = filingsSheet(st, line), still = () => set({ apart: 1, gone: 1, put: 1, zoom: 1, aside: 0, off: 0, px: 1 });
+    still();
     // The part that was cut out is gone for good here, and would only make the table wider.
     if (cut) for (const node of [cut.svg, cut.shadow, cut.tag]) node.remove();
-    return sized(box, 2 * R);
+    sized(box, 2 * R);
+    // Its words can be measured once it stands in the page, after sized() has given them their size.
+    new ResizeObserver(() => { remeasure(); still(); }).observe(box);
+    return box;
   }
   const back = iso => new Date(time(iso) - 364 * DAY).toISOString().slice(0, 10);
-
-  /** The same pieces drawn small, one for each step of the line's sum and one for
-   * the year they make, as they lie on the disc. */
-  function pieces(line) {
-    const periods = line.periods, total = periods.reduce((n, p) => n + daysIn(p), 0);
-    const rate = p => Math.abs(p.value) / daysIn(p);
-    const most = Math.max(...periods.flatMap(p => [p, ...(p.operands || [])]).map(rate), 1e-9);
-    const draw = shapes => el("svg", { class: "small-piece", viewBox: "-512 -512 1024 1024", "aria-hidden": "true" },
-      el("circle", { class: "paper-body", r: R }),
-      shapes.map(([a1, a2, p, whose]) => el("path", { class: whose + (p.value < 0 ? " loss" : ""), d: piece(a1, a2, 0, Math.max((rate(p) / most) * RIM, 60)) })),
-      el("circle", { class: "edge", r: R }));
-    const out = [], year = [];
-    let a = turnOf(periods[0].start);
-    for (const p of periods) {
-      const from = a, to = (a += (daysIn(p) / total) * 360);
-      const own = [from, to, p, p.operands || (line.tag || "").includes(" + ") ? "worked" : "filed"];
-      if (p.operands) out.push(draw([[to - 360, to, p.operands[0], "filed"]]), draw([[to - 360, from, p.operands[1], "filed"]]));
-      out.push(draw([own]));
-      year.push(own);
-    }
-    if (out.length > 1) out.push(draw(year));
-    return out;
-  }
 
   /* ------------------------------------------------------------ the whole */
 
@@ -434,10 +445,12 @@
     let company = null, sheet = null, filings = null, shown = null;
     let box = null; // where the disc stands in each of its two places
     let stops = 1; // how many stops the scene has before the statement
+    let pressed = null; // where the scene stood when a line was pressed ahead of the statement's turn, as a tall window lets one
     let scene = 0;
     let lineKey = "revenue";
     let value = 0, trying = false;
     let turned = 0, written = 360, drawnPeers = 1;
+    let drawnAt = 1; // the part of its size the disc is drawn at
     let frame = 0;
 
     const draw = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; render(); }); };
@@ -460,11 +473,12 @@
 
     function render() {
       if (!sheet || !box) return;
+      let covered = false; // the corner with the words, by the old part
       const off = calm.matches ? (scene >= 0.5 ? 1 : 0) : part(scene, 0.3, 0.86);
       const aside = calm.matches ? (scene >= stops + 0.5 ? 1 : 0) : part(scene, stops + 0.25, stops + 0.85);
       // The disc moves over to make room for the statement beside it.
-      const k = mix(1, box.beside.r / box.open.r, aside);
-      disc.style.transform = `translate(${mix(box.open.x, box.beside.x, aside) - box.open.r}px, ${mix(box.open.y, box.beside.y, aside) - box.open.r}px) scale(${k})`;
+      const k = mix(1, box.beside.r / box.open.r, aside) * drawnAt;
+      disc.style.transform = `translate(${mix(box.open.x, box.beside.x, aside) - box.open.r}px, ${mix(box.open.y, box.beside.y, aside) * drawnAt - box.open.r}px) scale(${k})`;
 
       // The sheet of closes, and the pens that read it.
       const away = off * (box.width - box.open.x + box.open.r + 60);
@@ -487,25 +501,26 @@
 
       if (filings) {
         const px = box.open.r / R, off = (box.width - box.open.x + box.open.r) / px;
-        // The old part rests beside the cut for as long as there is room for it.
-        const aside = clamp((box.width - 14 - box.open.x - box.open.r) / px, 0, 120);
         const p = calm.matches ? Math.round(scene) : scene;
-        filings.set(Object.assign({ aside, off, px }, replay !== null
-          ? { apart: clamp(replay / 0.5), gone: clamp((replay - 0.42) / 0.4), put: clamp((replay - 0.55) / 0.45) }
-          : stops > 1 ? { apart: clamp((p - 1.3) / 0.6), gone: clamp((p - 2.2) / 0.5), put: clamp((p - 2.42) / 0.48) }
-            : { apart: 1, gone: 1, put: 1 }));
+        const step = replay !== null
+          ? { apart: clamp(replay / 0.5), gone: clamp((replay - 0.42) / 0.4), put: clamp((replay - 0.5) / 0.3), zoom: clamp((replay - 0.72) / 0.28) }
+          : stops > 1 ? { apart: clamp((p - 1.3) / 0.6), gone: clamp((p - 2.2) / 0.5), put: clamp((p - 2.42) / 0.48), zoom: clamp((p - 2.7) / 0.25) }
+            : { apart: 1, gone: 1, put: 1, zoom: 1 };
+        filings.set({ aside: (box.aside || 0) / px, off, px, ...step });
+        covered = step.gone < 1 && (step.gone > 0 || box.covered && step.apart > 0.3);
         filings.box.style.visibility = scene > 0.29 ? "" : "hidden";
       }
       paperShadow.style.visibility = off > 0 ? "hidden" : "";
       stage.classList.toggle("is-open", off < 0.02);
-      stage.classList.toggle("is-filed", off === 1);
+      stage.classList.toggle("is-filed", off === 1 && !covered);
     }
 
     /* --------------------------------------------------- words at the nibs */
 
     let places = null;
     // The pens' figures are 28 px on a large disc, 24 on a middling one and 18 on a phone's.
-    const saying = r => (r < 230 ? 0.64 : r < 340 ? 0.86 : 1);
+    // They keep that when the disc is drawn smaller.
+    const saying = r => (r < 230 ? 0.64 : r < 340 ? 0.86 : 1) / drawnAt;
     function placeWords(off, price, mine) {
       const rest = Math.abs(turned) < 0.6 && written >= 360;
       const show = (t, on) => { t.style.visibility = on ? "" : "hidden"; };
@@ -529,25 +544,28 @@
       says.value.setAttribute("y", r * 0.43 + size * (within ? 0.3 : 0.72));
     }
 
-    /** Above or below its arm: wherever the year's own line leaves room. The peers'
-     * range has no arm, so its figure may also stand at the other side of its stroke. */
+    let valued = 0; // where the blue pen is, or is on its way to
+    /** Above or below its arm, or at the other side of its nib: wherever the year's own
+     * line leaves room and no other pen's nib is hidden. */
     function findPlaces() {
       if (!sheet || !box) return;
       const size = Math.max(32, 28 * (R / box.open.r) * saying(box.open.r)); // as .say is set
-      const near = sheet.points.filter(([a]) => a < 55 || a > 300).map(([a, r]) => at(a, r));
+      const near = sheet.points.filter(([a]) => a < 55 || a > 270).map(([a, r]) => at(a, r));
       const price = reading(company.price.close, sheet.scale);
-      const nibs = [price, isNum(company.value) ? reading(company.value, sheet.scale) : price].map(r => at(0, r));
+      const nibs = [price, ...(isNum(company.value) ? [reading(valued, sheet.scale)] : [])].map(nibAt);
       const within = (x, y, w) => ([px, py]) => px > x - 6 && px < x + w + 6 && py > y - size && py < y + 6;
       const wide = t => t.length * size * 0.52;
       const pick = (r, text, taken, peers) => {
         const [nx, ny] = at(0, r), w = wide(text);
         const options = [[20, size * 1.32], [20, -size * 0.55]];
-        if (peers) options.reverse().push(...[-0.2, 0.9, 1.6, 2.3].map(k => [-16 - w, size * k]));
+        if (peers) options.reverse();
+        options.push(...(peers ? [-0.2, 0.9, 1.6, 2.3] : [-0.2, 0.9]).map(k => [-16 - w, size * k])); // the peers' stroke reaches down, a nib does not
         const cost = ([dx, dy]) => {
           const x = nx + dx, y = ny + dy, over = within(x, y, w);
           const past = Math.hypot(Math.max(-x, x + w), y - size * 0.8) > R - 4; // over the edge of the paper
           return near.filter(over).length + (past ? 60 : 0) + (taken.some(([tx, ty]) => Math.abs(y - ty) < size * 1.1 && x < tx + 170 && tx < x + w) ? 400 : 0) +
-            (y - size < -FULL ? 300 : 0) + (peers && nibs.some(([px, py]) => [0, 20, 40].some(d => over([px + d, py]))) ? 200 : 0);
+            (y - size < -FULL ? 300 : 0) +
+            (nibs.some((points, i) => (peers || i) && points.some(([px, py]) => [-10, 0, 10].some(d => over([px, py + d])))) ? 200 : 0);
         };
         const [least, place] = options.map(o => [cost(o), o]).reduce((best, o) => (o[0] < best[0] ? o : best));
         // The range is in the sentence too, so on a disc too small for it here it stands only there.
@@ -657,15 +675,16 @@
       api.turnTo(clamp(to, 0, n));
     });
     function tellSlider() {
-      const can = sheet && sheet.points.length && scene < 0.5;
-      if (!can) { disc.removeAttribute("role"); disc.removeAttribute("tabindex"); return; }
-      const i = under ?? sheet.points.length - 1, [d, close] = sheet.days[i];
+      const can = sheet && sheet.points.length && scene < 0.5 && !trying;
+      if (!can) { for (const k of ["role", "tabindex", "aria-label", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-valuetext"]) disc.removeAttribute(k); return; }
+      // The day it is going to, so that one key gives one value and not every day on the way.
+      const i = writing ? sheet.points.length - 1 : sheet.dayAt(360 - turn.goal), [d, close] = sheet.days[i];
       const attrs = {
         role: "slider", tabindex: 0, "aria-label": `${company.statements.short_name}’s year of closes: turn the paper to a day`,
         "aria-valuemin": 0, "aria-valuemax": sheet.points.length - 1, "aria-valuenow": i,
         "aria-valuetext": `${day(d)}, ${cash(close)}`,
       };
-      for (const [k, v] of Object.entries(attrs)) disc.setAttribute(k, v);
+      for (const [k, v] of Object.entries(attrs)) if (disc.getAttribute(k) !== String(v)) disc.setAttribute(k, v);
     }
 
     /* -------------------------------------------------- writing it by itself */
@@ -692,7 +711,7 @@
       writing = requestAnimationFrame(step);
     }
     /** The sheet of filings does its sum again for the line that was pressed. */
-    function again(seconds = 1.5) {
+    function again(seconds = filings.fine ? 2.1 : 1.5) {
       cancelAnimationFrame(replayFrame);
       if (calm.matches || !filings.kept) { replay = 1; draw(); return; }
       const began = performance.now();
@@ -713,6 +732,7 @@
       filings = filingsSheet(st, line);
       shown = key;
       disc.prepend(filings.box);
+      filings.remeasure();
       depth.textContent = filings.key;
     }
 
@@ -742,6 +762,8 @@
       /** The levers' answer: the blue pen goes there, and the close becomes the ring to reach. */
       value(v, at_once) {
         says.value.textContent = share(v);
+        valued = v;
+        findPlaces();
         if (at_once) reach.set(v); else reach.to(v);
       },
       trying(on) {
@@ -749,25 +771,42 @@
         stage.classList.toggle("is-trying", on);
         if (on && turn.goal) turn.to(0);
         clearReading();
+        tellSlider();
       },
       turnTo(i) {
         clearReading(); // the day it named is about to turn away
         turn.to(limit(360 - sheet.points[i][0]));
       },
-      line(key) {
+      /** The line whose sum the disc shows from the statement on, or at once when a reader presses it. */
+      line(key, byHand) {
         lineKey = key;
-        if (scene > stops + 0.2 && shown !== key) { useLine(key); again(); }
+        const turned = scene > stops + 0.2;
+        if (byHand && !turned && scene >= 1) pressed = scene;
+        if ((turned || pressed !== null) && shown !== key) { useLine(key); again(); }
       },
       /** Where the page has been scrolled to: 0 the opening, 1 and on the stops, then the statement. */
       scroll(p) {
         if (p === scene) return;
         const was = scene;
         scene = p;
-        const wanted = p > stops + 0.2 ? lineKey : "revenue";
+        const turned = p > stops + 0.2;
+        if (turned || p < pressed - 0.3) pressed = null;
+        const wanted = turned || pressed !== null ? lineKey : "revenue";
         if (company && wanted !== shown) { useLine(wanted); replay = wanted === "revenue" ? null : 1; }
-        if (p <= stops + 0.2) { cancelAnimationFrame(replayFrame); replay = null; }
+        if (!turned && pressed === null) { cancelAnimationFrame(replayFrame); replay = null; }
         if ((was < 0.5) !== (p < 0.5)) tellSlider();
         if (p > 0.28) clearReading();
+        draw();
+      },
+      /** Have the year written out now, for a page that is about to be printed. */
+      finish() { if (writing) write(0); },
+      /** Draw the disc at a part of its size, with the top of its stage where it was. */
+      shrink(part) {
+        if (part === drawnAt || !box) return;
+        drawnAt = part;
+        disc.classList.toggle("is-low", part < 0.85);
+        disc.style.setProperty("--say", saying(box.open.r));
+        findPlaces();
         draw();
       },
       /** How many stops the scene has before the statement. */
@@ -787,5 +826,5 @@
     return api;
   }
 
-  root.RECORDER = { build, picture, pieces, inMonths, digits };
+  root.RECORDER = { build, picture, inMonths, digits };
 })(window);

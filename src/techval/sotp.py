@@ -37,9 +37,12 @@ amount the user can compute, because a silent omission here is worth billions on
 a large cap.
 
 **The conglomerate discount is an assumption, and it defaults to zero.** The
-empirical literature going back to Lang and Stulz and to Berger and Ofek finds
-diversified firms trading at something like 5% to 15% below the sum of their
-imputed segment values. The counter-argument is that a discount assumed rather
+empirical literature finds diversified firms trading below the sum of their
+imputed segment values: Lang and Stulz find them at a lower Tobin's q than
+matching portfolios of specialised firms, and Berger and Ofek measure the gap at
+13% to 15% on average from 1986 to 1991. Campa and Kedia, and Villalonga, find it
+shrinks and can turn into a premium once a firm's own reasons for diversifying
+are allowed for. The counter-argument is that a discount assumed rather
 than observed is a fudge factor which can rescue any answer: pick 12% and any
 sum of the parts can be made to agree with any market price, and the exercise
 stops being evidence. So it is zero unless the user sets it
@@ -722,12 +725,11 @@ def run_sotp(
     if rate > 0:
         notes.append(
             f"{with_article(f'{rate:.1%}', start=True)} conglomerate discount takes "
-            f"off {-discount:,.0f}mm. The "
-            "diversification literature supports something in the 5% to 15% "
-            "range; against that, a discount assumed rather than observed can be "
-            "tuned until the sum of the parts agrees with whatever answer was "
-            "wanted, and it is applied here after the corporate deduction, which "
-            "already charges part of what those studies were measuring."
+            f"off {-discount:,.0f}mm. Berger and Ofek measured 13% to 15% on "
+            "average from 1986 to 1991; against that, a discount assumed rather "
+            "than observed can be tuned until the sum of the parts agrees with "
+            "whatever answer was wanted, and it is applied here after the corporate "
+            "deduction, which already charges part of what that study measured."
         )
     else:
         # The evidence and the setting travel with the statement, so the page,
@@ -735,11 +737,11 @@ def run_sotp(
         notes.append(
             "No conglomerate discount is applied. The parts are valued as if each "
             "would trade at its peers' multiple on its own, which is the break-up "
-            "case rather than the status quo. Lang and Stulz, and Berger and Ofek, "
-            "find diversified firms trading 5% to 15% below the sum of imputed "
-            "segment values; against that, a discount assumed rather than observed "
-            "can be set to make any sum of the parts agree with any price. Set "
-            "conglomerate_discount in the plan to apply one deliberately."
+            "case rather than the status quo. Berger and Ofek measured diversified "
+            "firms, on average from 1986 to 1991, at 13% to 15% below the sum of "
+            "their imputed segment values; against that, a discount assumed rather "
+            "than observed can be set to make any sum of the parts agree with any "
+            "price. Set conglomerate_discount in the plan to apply one deliberately."
         )
 
     # -- down to equity ------------------------------------------------------ #

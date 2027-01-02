@@ -78,23 +78,33 @@
    *
    * rings: {step, top}: a ring at each tenth step, or at each `every`.
    * spans: angles at which a span begins; without any the paper is plain.
-   * full: where the scale ends. radius: where on it a value stands, if not in proportion.
+   * radius: where a value stands, if not in proportion.
    */
-  function net({ rings, spans = [], every = 10, full = FULL, radius = v => (v / rings.top) * full }) {
+  function net({ rings, spans = [], every = 10, radius = v => (v / rings.top) * FULL }) {
     const ends = [...spans.slice(1), spans[0] + 360];
-    const tints = spans.map((a, i) => (i % 2 ? el("path", { class: "tint", d: piece(a, ends[i], 0, full) }) : null));
+    const tints = spans.map((a, i) => (i % 2 ? el("path", { class: "tint", d: piece(a, ends[i], 0, FULL) }) : null));
     let lines = "";
     for (let k = every; k * rings.step <= rings.top + 1e-9; k += every) lines += ring(round(radius(k * rings.step)));
     return el("g", {}, tints, el("path", { class: "net", d: lines }));
   }
 
   /** Words that turn with the paper and stay the right way up. */
-  function word(text, a, r, attrs) {
+  function word(text, a, r) {
     const t = a + lag(r);
-    const inner = el("g", { class: "up" }, el("text", { "text-anchor": "middle", dy: "0.35em", ...attrs }, text));
+    const inner = el("g", { class: "up" }, el("text", { "text-anchor": "middle", dy: "0.35em" }, text));
     const g = el("g", { class: "word", transform: `rotate(${round(t)})translate(0 ${-r})` }, inner);
     g.bearing = t;
     return g;
+  }
+
+  /** Words written along a circle from one bearing to another: clockwise they stand on it,
+   * the other way round they hang in it, which is how they read below the middle. */
+  function along(id, text, from, to, r) {
+    const on = t => [r * Math.sin(t / DEG), -r * Math.cos(t / DEG)].map(round).join(" ");
+    return [
+      el("path", { id, class: "course", d: `M${on(from)}A${r} ${r} 0 0 ${to > from ? 1 : 0} ${on(to)}` }),
+      el("text", { "text-anchor": "middle", dy: "0.35em" }, el("textPath", { href: "#" + id, startOffset: "50%" }, text)),
+    ];
   }
 
   /** Turn every word on the paper the right way up once the paper has turned. */
@@ -119,6 +129,11 @@
       el("path", { class: "mark", d: marks.flatMap(([r1, r2]) => spans.map(a => moment(a, r1, r2))).join("") }));
   }
 
+  /** Three points along a nib that stands at r: its tip, its middle and its foot on the arm. */
+  const nibAt = r => {
+    const [x, y] = at(0, r);
+    return [0, 0.04, 0.08].map(k => [x + (PIVOT.x - x) * k, y + (PIVOT.y - y) * k]);
+  };
   /** A pen: an arm hung on the pivot with a nib that stands at the radius it is given. */
   function pen(name) {
     const tip = ARM;
@@ -201,7 +216,7 @@
   }
 
   root.DISC = {
-    R, RIM, FULL, at, lag, moment, piece, trace, rings, net, rim, word, upright, pen, pivot, pin,
+    R, RIM, FULL, at, lag, moment, piece, trace, rings, net, rim, word, along, upright, nibAt, pen, pivot, pin,
     el, spring, clamp, mix, ease, part, scaled, sized, bearing, calm,
   };
 })(window);

@@ -461,13 +461,15 @@ ABOVE = PLAN.replace("multiple: 13.0", "multiple: 14.0")
 
 
 def test_the_conglomerate_question_is_reported_honestly(tmp_path):
-    """Two studies by two pairs of authors, set apart as two: "Lang and Stulz
-    and Berger and Ofek" read as one list of four names."""
+    """The gap is called what it is, and the measured discount is the study's own.
+    It read "5% to 15%" on the word of two studies: Berger and Ofek measured 13%
+    to 15%, and Lang and Stulz give a lower Tobin's q and no such percentage."""
     out = flat(sotp(tmp_path, ABOVE).stdout)
     assert " above what the market pays for the whole. That gap is the break-up " in out
     assert "not automatically an opportunity" in out
     assert "break-up case rather than the status quo" in out
-    assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
+    assert "Berger and Ofek measured diversified firms" in out
+    assert "5% to 15%" not in out
 
 
 def test_parts_below_the_market_make_no_break_up_argument(tmp_path):
@@ -485,7 +487,7 @@ def test_parts_below_the_market_make_no_break_up_argument(tmp_path):
         "for the combination. "
     ) in out
     assert "not automatically an opportunity" not in out
-    assert "Lang and Stulz, and Berger and Ofek, find diversified firms" in out
+    assert "Berger and Ofek measured diversified firms" in out
     # Said once, in the notes the page shows too, not again under the bridge.
     assert out.count("No conglomerate discount") == 1
 

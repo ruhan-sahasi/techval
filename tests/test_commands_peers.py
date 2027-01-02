@@ -307,7 +307,7 @@ def test_warm_is_decided_by_the_filing_cut_and_not_by_the_embedding_date(synthet
     assert result.exit_code == 0, result.output
     text = flat(result.output)
     assert "embedded at 2024-01-01 on proxies filed through 2024-" in text
-    assert "WARM START. S5C3 disclosed 1 peer group inside" in text
+    assert "WARM START. S5C3 disclosed 1 peer group the model was fitted on, " in text
 
 
 def test_a_capped_training_window_moves_a_company_from_warm_to_cold(synthetic):
@@ -346,8 +346,8 @@ def test_the_cold_and_warm_scores_both_reach_the_output(cold_run):
     written here, so this asserts that both lines exist and that they are
     different numbers, not what either of them is.
     """
-    cold = re.search(r"Cold start \(target never seen\) ([\d.]+)", cold_run)
-    warm = re.search(r"Warm start \(target seen in training\) ([\d.]+)", cold_run)
+    cold = re.search(r"Cold start \(no own group in training\) ([\d.]+)", cold_run)
+    warm = re.search(r"Warm start \(own group in training\) ([\d.]+)", cold_run)
     assert cold and warm
     assert float(cold.group(1)) != float(warm.group(1))
 
@@ -364,7 +364,7 @@ def test_without_the_evaluation_the_command_refuses_to_quote_a_score(synthetic):
     assert result.exit_code == 0, result.output
     text = flat(result.output)
     assert "the warm and cold scores are unavailable" in text
-    assert "Cold start (target never seen)" not in text
+    assert "Cold start (no own group in training)" not in text
 
 
 def test_every_baseline_is_printed_on_the_same_queries(warm_run):
@@ -575,7 +575,7 @@ def test_disney_is_warm_so_the_cold_start_flag_is_not_the_one_that_catches_this(
     window and is WARM. The target is inside the distribution and the CANDIDATE
     is not, which is why the diagnostic had to be per-candidate.
     """
-    assert "WARM START. DIS disclosed 2 peer groups inside" in disney_run
+    assert "WARM START. DIS disclosed 2 peer groups the model was fitted on" in disney_run
     assert "COLD START" not in disney_run
     assert "6 distinct filers named DIS" in disney_run
     # Every count is written with its thousands separated, as the figures are.

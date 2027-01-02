@@ -12,9 +12,9 @@
   if (!D) return;
 
   const {
-    MINUS, ROUNDING, isNum, money, dollars, cash, share, about, pct, mult, fixed, capital, method, day, longDay, span, foots,
+    MINUS, ROUNDING, isNum, money, dollars, cash, share, about, pct, mult, fixed, capital, inside, method, day, longDay, span, foots,
     h, append, clear, byId, say, keepHyphens, tagText, ink, summed, asFiled, lineFigure, padNumbers, table, cap, keyed, notes,
-    flagsByPeer, markScrollers, penned, fold, count, keepFocus, hold, levers, fitted, refit, printing,
+    flagsByPeer, markScrollers, penned, fold, count, keepFocus, hold, pageWidth, levers, fitted, refit, printing,
   } = PAGE;
 
   // ---------------------------------------------------------------- state
@@ -62,7 +62,7 @@
     inPlace(pressed, () => keepOpen(() => keepFocus(() => {
       ticker = t;
       if (D.valued.includes(t)) valued = t;
-      if (history.replaceState) history.replaceState(null, "", "#" + t);
+      if (history.replaceState) history.replaceState({ company: t }, "", "#" + t);
       renderSwitchers();
       renderOpening();
       renderScene();
@@ -76,7 +76,7 @@
 
   // Too narrow for the disc to stand beside the words: it stands over them.
   // style.css turns on the same query.
-  const narrow = window.matchMedia("(max-width: 639px), (max-width: 1179px) and (max-aspect-ratio: 5/4)");
+  const narrow = window.matchMedia("(max-width: 39.9375em), (max-width: 73.6875em) and (max-aspect-ratio: 5/4)");
 
   // --------------------------------------------------------- the switchers
 
@@ -115,8 +115,8 @@
   ];
 
   // The first sentence follows the paper: turned to another day, it reads that
-  // day's close. The other two were worked out once, on the last day, and say so
-  // then. It follows the levers too: its last part is what they make.
+  // day's close. The second was worked out once, on the last day, and says so
+  // then. Its last part follows the levers.
   let closedOn = null, itsPeers = null, makes = null;
   function readDay({ day: d, close, last }) {
     if (!closedOn) return;
@@ -177,8 +177,8 @@
     });
     const there = (v) => (below ? v >= close : v <= close);
     const alone = LEVERS.filter((l) => there(run({ [l.key]: ends[l.key] }))).length, together = run(ends);
-    const finding = (alone === LEVERS.length ? "Each does" : alone ? capital(count(alone, "does", "do")) : "None does") + " it alone" +
-      (there(together) ? "; all three make " : ", and all three make only ") + cash(together) + ".";
+    const finding = (alone === LEVERS.length ? "Each gets there alone" : alone ? capital(count(alone, "gets", "get")) + " there alone" : "None gets there alone, even at its far end") +
+      (there(together) ? "; all three make " : below ? ", and all three make only " : ", and all three still make ") + cash(together) + ".";
 
     const reply = h("p", { class: "reply" });
     const set = levers(defs, Object.fromEntries(LEVERS.map((l) => [l.key, inputs[l.key]])), (now, moved) => {
@@ -223,7 +223,7 @@
       h("h2", null, "Where " + name + "’s $" + total + " million comes from"),
       h("p", null, words),
       table ? h("div", { class: "sum-stand" }, table, worked ? nib : null, rounded ? h("p", { class: "note" }, ROUNDING) : null) : null,
-      h("p", { class: "after-sum" }, "Press any line of the statement below to see how it was put together."))]);
+      l.tag ? h("p", { class: "after-sum" }, "Its tag in the filings is ", h("code", null, tagText("us-gaap:" + l.tag)), ". ", linksOf(l, st)) : null)]);
   }
 
   // How far the page has come when the disc goes on to each step of the sum.
@@ -245,14 +245,14 @@
   const adds = (l, dp) => foots(l.periods.map((p) => p.value), l.value, dp) &&
     l.periods.every((p) => !p.operands || foots([p.operands[0].value, -p.operands[1].value], p.value, dp));
 
-  // How a twelve-month figure was put together, a step to a line: the piece of
-  // paper, the figure, the days it covers and the filing it stands in.
+  // How a twelve-month figure was put together, a step to a line: the figure, the
+  // days it covers and the filing it stands in.
   function sumTable(l, dp = 1) {
-    const paper = RECORDER.pieces(l), rows = [];
+    const rows = [];
     const filing = (p) => [p.form + " filed " + day(p.filed), Date.parse(p.filed) - Date.parse(p.end) > 300 * 864e5 ? [", ", h("span", { class: "nobr" }, "prior-year column")] : null];
     const row = (step, cls, op, p, whose, what, from) => rows.push(h("tr", { class: cls, "data-step": step },
-      h("td", { class: "small" }, paper[rows.length]), h("td", { class: "op" }, op), h("td", { class: "num" }, ink(money(p.value, dp), whose)),
-      h("td", null, what, from ? h("small", null, from) : null)));
+      h("td", { class: "op" }, op), h("td", { class: "num" }, ink(money(p.value, dp), whose)),
+      h("th", { scope: "row" }, what, from ? h("small", null, from) : null)));
     const days = (p) => span(p.start, p.end), single = l.periods.length === 1 && !l.periods[0].operands;
     l.periods.forEach((p, i) => {
       const plus = i ? "+" : "", last = !single && i === l.periods.length - 1;
@@ -264,7 +264,16 @@
       } else row("new", last ? "rule" : null, plus, p, summed(l) ? "worked" : "filed", days(p), filing(p));
     });
     if (!single) row("total", "total", "", l, "worked", "the twelve months");
-    return h("table", { class: "sum-rows" }, h("tbody", null, rows));
+    return h("table", { class: "sum-rows", "aria-label": "How " + inside(l.label) + " was put together" }, h("tbody", null, rows));
+  }
+
+  // Where a line's tag can be read on the SEC's own pages.
+  function linksOf(l, st) {
+    const raw = Object.entries(l.raw_urls);
+    const links = raw.map(([tag, url]) =>
+      h("a", { href: url }, "Raw facts for ", raw.length > 1 ? tagText(tag) : "this tag", " on data.sec.gov"));
+    links.push(h("a", { href: st.edgar_url }, registered(st) + " on EDGAR"));
+    return [links.map((a, i) => [i ? ". " : "", a]), "."];
   }
 
   // --------------------------------------------------------- the statements
@@ -292,7 +301,7 @@
       lineKey = key;
       renderStatements();
     })));
-    recorder.line(key);
+    recorder.line(key, true);
     markScrollers();
     measure();
   }
@@ -304,12 +313,13 @@
       const chosen = l.key === lineKey, open = chosen && lineOpen;
       // Beside the strip the disc redraws itself for the line; under it there
       // is no room for a disc, so the line's own stands with its sources.
-      const line = h("tr", { class: "line" + (chosen ? " is-chosen" : "") + (open ? " is-open" : ""), on: { click: () => pressLine(l.key) } },
+      const line = h("tr", { class: "line" + (chosen ? " is-chosen" : "") + (open ? " is-open" : ""), on: { click: () => { if (getSelection().isCollapsed) pressLine(l.key); } } }, // a figure may be marked, to be copied
         h("th", { scope: "row" }, h("button", {
           type: "button", "aria-expanded": String(open), "aria-controls": open ? "line-sources" : null, "data-line": l.key,
           on: { click: (ev) => { ev.stopPropagation(); pressLine(l.key); } },
         }, l.label)),
-        h("td", { class: "num" }, lineFigure(l)),
+        // What the blue says, for a reader who does not see it.
+        h("td", { class: "num" }, isNum(l.value) && !asFiled(l) ? h("span", { class: "sr-only" }, "worked out ") : null, lineFigure(l)),
         h("td", { class: "num share" }, isNum(l.pct_of_revenue) ? pct(l.pct_of_revenue) : ""));
       return open ? [line, h("tr", { class: "sources", id: "line-sources" }, h("td", { colspan: "3" }, !narrow.matches ? null : h("div", { class: "line-disc" }, RECORDER.picture(st, l)), sourcesOf(l, st)))] : [line];
     });
@@ -333,7 +343,7 @@
   }
   const untagged = (st) => {
     const without = st.provenance.filter((p) => !p.tag).length;
-    return without ? capital(count(without, "has", "have")) + " no tag in its filings" : "Each has a tag in its filings";
+    return without ? capital(count(without, "has", "have")) + " no tag techval could use" : "Each has a tag in the filings";
   };
 
   const isBalance = (l) => l.key === "operating_working_capital";
@@ -368,11 +378,7 @@
     }
     out.push(h("p", { class: "code" }, l.tag ? tagText("us-gaap:" + l.tag) : "no tag reports this concept"));
     out.push(h("p", null, [capital(method(l.method)), l.forms ? "Read from " + l.forms : null, l.filed ? "Last filed " + day(l.filed) : null, l.note ? capital(l.note) : null].filter(Boolean).join(". ") + "."));
-    const raw = Object.entries(l.raw_urls);
-    const links = raw.map(([tag, url]) =>
-      h("a", { href: url }, "Raw facts for ", raw.length > 1 ? tagText(tag) : "this tag", " on data.sec.gov"));
-    links.push(h("a", { href: st.edgar_url }, registered(st) + " on EDGAR"));
-    out.push(h("p", null, links.map((a, i) => [i ? ". " : "", a]), "."));
+    out.push(h("p", null, linksOf(l, st)));
     return out;
   }
 
@@ -390,7 +396,7 @@
     const worked = st.lines.find((l) => isNum(l.value) && !asFiled(l));
     const missing = st.lines.some((l) => !isNum(l.value));
     return h("p", { class: "legend" },
-      worked ? ["A figure in blue is one techval worked out from filed figures, such as ", ink(money(worked.value), "worked"), ". "] : null,
+      worked ? ["A figure in bold blue is one techval worked out from filed figures, such as ", ink(money(worked.value), "worked"), ". "] : null,
       isNum(fact) ? ["One in plain ink stands as it was filed, such as ", ink(money(fact), "filed"), ". "] : null,
       missing ? "“Not reported” stands where no twelve months can be built." : null);
   }
@@ -420,16 +426,19 @@
     const pointed = formed && c.football && c.football.rows.some((r) => r.label === pointLabel);
 
     const against = upload ? ["the ", penned("price", cash(c.price.close)), " you entered."] : ["a close of ", penned("price", cash(c.price.close)), " on " + day(c.price.date) + "."];
-    said.append(h("p", { class: "result" }, formed
-      ? [ps[dcf.headline] < 0 ? "The DCF puts a share of " + name + " at nothing, against " : ["The DCF puts " + name + " at ", penned("value", cash(ps[dcf.headline])), " a share, against "], against]
-      : ["No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + ".")]));
-    if (formed && dcf.projection) {
-      const P = dcf.projection, last = P.columns.length - 1;
-      const cell = (row) => P.values[P.index.indexOf(row)][last];
+    const P = formed && dcf.projection, puts = ps[dcf.headline] < 0 ? "The DCF puts a share of " + name + " at nothing" : ["The DCF puts " + name + " at ", penned("value", cash(ps[dcf.headline])), " a share"];
+    if (!P) {
+      said.append(h("p", { class: "result" }, formed ? [puts, ", against ", against]
+        : ["No DCF could be formed for " + name + (upload ? "." : ", which closed at " + cash(c.price.close) + ".")]));
+    } else {
+      // The price stands beside it in the chart; here is what the value takes and what it is made of.
+      const row = (name) => P.values[P.index.indexOf(name)], last = P.columns.length - 1;
       const ev = dcf.enterprise_value[dcf.headline], eq = dcf.equity_value[dcf.headline];
-      said.append(h("p", { class: "result-why" },
-        "It rests on reaching year " + (last + 1) + ": " + cash(cell("Revenue"), 0) + " million of revenue at a " + pct(cell("EBIT margin")) + " EBIT margin. That makes the business worth " + cash(ev, 0) + " million, and " +
-        (eq >= ev ? "its net cash and investments of " + cash(eq - ev, 0) + " million bring" : "net debt of " + cash(ev - eq, 0) + " million takes") + " it to " + cash(eq, 0) + " million, over " + money(dcf.shares) + " million shares."));
+      const later = 1 - row("PV").reduce((n, v) => n + v, 0) / ev;
+      said.append(h("p", { class: "result" }, puts, (ps[dcf.headline] < 0 ? ", even" : "") + " if year " + (last + 1) + " brings " + cash(row("Revenue")[last], 0) + " million of revenue at a " + pct(row("EBIT margin")[last]) + " EBIT margin."),
+        h("p", { class: "result-why" },
+          "That makes the business worth " + cash(ev, 0) + " million" + (later > 0 && later < 1 ? ", " + pct(later, 0) + " of it from the years after that" : "") + ", and " +
+          (eq >= ev ? "its net cash and investments of " + cash(eq - ev, 0) + " million bring" : "net debt of " + cash(ev - eq, 0) + " million takes") + " it to " + cash(eq, 0) + " million, over " + money(dcf.shares) + " million shares."));
     }
 
     const drawn = c.football && c.football.rows.some((r) => isNum(r.low) && isNum(r.high));
@@ -460,8 +469,7 @@
           h("p", { class: "note" }, baseCase(X, "an exit multiple"))) : null));
     }
 
-    // The comps explain a Rule of 40 column, which this page does not show.
-    const all = [...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])].filter((n) => !/^Rule of 40 is /.test(n));
+    const all = [...(c.statements.warnings || []), ...(dcf.checks || []), ...(dcf.notes || []), ...c.bridge.notes, ...c.wacc.notes, ...(comps ? comps.notes : [])];
     const flagged = (dcf.checks || []).filter((n) => /^FLAG: /.test(n));
     if (flagged.length) box.append(h("div", { class: "block flagged" }, cap("The engine raised " + count(flagged.length, "flag", "flags") + " on this value"), notes(flagged.map((n) => n.replace(/^FLAG: /, "")))));
 
@@ -471,22 +479,22 @@
     const rate = (label) => (c.wacc.rows.find((r) => r.label === label) || {}).value;
     const implied = comps ? comps.implied.index.map((m, i) => {
       const [low, high] = ["Implied price low", "Implied price high"].map((k) => comps.implied.values[i][comps.implied.columns.indexOf(k)]);
-      return isNum(low) && isNum(high) ? [penned("peers", about(low, high) + " to " + about(high, high)), " on " + m.replace(/^EV\/|^P\//, "").toLowerCase()] : null;
+      return isNum(low) && isNum(high) ? about(low, high) + " to " + about(high, high) + " on " + m.replace(/^EV\/|^P\//, "").toLowerCase() : null; // EV/Gross Profit: on gross profit
     }).filter(Boolean) : [];
     const flags = all.filter((n) => /^FLAG: /.test(n)).length;
     box.append(h("div", { class: "folds" },
-      dcf.projection ? named("cash flows", fold("Five years of cash flows, and the years after them", ways.map(([k, by], i) => [i ? ", " : "", i ? share(ps[k]) : penned("value", share(ps[k])), " by " + by]), cashFlows(c))) : null,
+      dcf.projection ? named("cash flows", fold("Five years of cash flows, and the years after them", ways.map(([k, by]) => share(ps[k]) + " by " + by).join(", "), cashFlows(c))) : null,
       named("bridge", fold("From the price to the enterprise value", ev ? "The price puts " + cash(ev[1], 0) + " million on the business" : null, bridgeTable(c))),
       named("wacc", fold("How the " + pct(dcf.wacc || c.wacc.wacc) + " cost of capital is built", isNum(rate("Levered beta")) ? pct(rate("Risk-free rate")) + " risk-free, and a beta of " + fixed(rate("Levered beta"), 2) + " on a " + pct(rate("Equity risk premium")) + " premium" : null, waccTable(c))),
-      comps ? named("comps", fold(capital(count(comps.table.index.length, "peer", "peers")) + ", what their multiples imply and what was flagged", implied.map((w, i) => [i ? ", " : "", w]), compsTables(c), flagsByPeer(comps.flags, nameOf))) : null,
+      comps ? named("comps", fold(capital(count(comps.table.index.length, "peer", "peers")) + ", what their multiples imply and what was flagged", implied.join(", "), compsTables(c), flagsByPeer(comps.flags, nameOf))) : null,
       named("notes", fold("All " + all.length + " of the engine’s notes on " + name, flags ? capital(count(flags, "is a flag", "are flags")) : "None is a flag", notes(all)))));
   }
 
   function assumptionsTable() {
     const A = D.dcf_assumptions;
     const rows = [
-      ["Revenue growth", pct(A.revenue_growth_start, 0) + " in year 1, fading to " + pct(A.revenue_growth_terminal, 0) + " in year " + A.projection_years],
-      ["EBIT margin", "today’s, moving to " + pct(A.ebit_margin_terminal, 0) + " in year " + A.projection_years],
+      ["Revenue growth", pct(A.revenue_growth_start, 0) + " in year 1, fading to " + pct(A.revenue_growth_terminal, 0) + " in year\u00a0" + A.projection_years],
+      ["EBIT margin", "today’s, moving to " + pct(A.ebit_margin_terminal, 0) + " in year\u00a0" + A.projection_years],
       ["Capex and D&A", pct(A.capex_pct_revenue, 1) + " and " + pct(A.da_pct_revenue, 1) + " of revenue"],
       ["Working capital", pct(A.nwc_pct_revenue, 0) + " of revenue"],
       ["Stock compensation", "charged as the expense it is"],
@@ -570,10 +578,10 @@
       })));
     return [
       h("div", null, cap("Trading comparables", "USD millions, prices in dollars"),
-        table(["", ...cols], rows, { class: "wide" }),
+        table(["", ...cols.map((name) => /^EV\//.test(name) ? ["EV/", h("wbr"), name.slice(3)] : name)], rows, { class: "wide" }),
         h("p", { class: "note" }, listed(T.index.map((t) => t + " is " + nameOf(t))) + ". NM, not meaningful, stands where earnings are negative, missing or so small that the multiple runs into the hundreds. It stays out of the peer percentiles, and the reasons are listed under what the comps flagged.")),
       h("div", { class: "narrow" }, cap("What the peers’ multiples imply", "dollars per share"),
-        table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied),
+        table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied, { class: "tight" }),
         h("p", { class: "note" }, "p25 and p75 are the 25th and 75th percentiles of the peers’ multiples" +
           (T.index.length === 3 ? "; with three peers, each lies halfway between two of them." : "."))),
     ];
@@ -692,8 +700,10 @@
     printing(true);
     // The disc as it opens the page, in the middle of a sheet 184 mm wide.
     const middle = { x: 347, y: 236, r: 226 };
-    recorder.layout({ width: 695, open: middle, beside: middle });
+    recorder.finish();
+    recorder.shrink(1);
     recorder.scroll(0);
+    recorder.layout({ width: 695, open: middle, beside: middle });
   });
   window.addEventListener("afterprint", () => {
     for (const d of opened) d.open = false;
@@ -707,7 +717,7 @@
 
   // ------------------------------------------------- where the disc stands
 
-  let marks = [];
+  let marks = [], lever = null; // how the disc gives way to the levers, where it lies over the words
   function measure() {
     const W = stage.clientWidth, H = stage.clientHeight;
     let box;
@@ -723,11 +733,14 @@
       const at = { x: W / 2, y: H / 2, r };
       box = { width: W, open: at, beside: at };
     }
-    // What a turn means stands in the corner, where the disc leaves one.
+    // The part that is cut out rests beside the disc, as far off as there is room for it.
+    const { x, y, r } = box.open, aside = box.aside = Math.max(0, Math.min(W - 14 - x - r, 0.24 * r));
+    // What a turn means, and what the depth does, stand in the corner where the disc leaves one.
     for (const key of stage.querySelectorAll(".stage-key")) {
-      const at = key.classList.contains("depth") ? box.beside : box.open;
+      const over = (at) => Math.hypot(key.offsetLeft - at.x, key.offsetTop - at.y) < at.r + 20, depth = key.classList.contains("depth");
       key.hidden = false;
-      key.hidden = Math.hypot(key.offsetLeft - at.x, key.offsetTop - at.y) < at.r + 12;
+      if (depth) box.covered = over({ x: x + aside, y: y + 0.16 * aside, r }); // by that part, while it rests there
+      key.hidden = over(box.open) || depth && over(box.beside);
     }
     byId("turn-hint").hidden = Boolean(companies[ticker].upload) || !(narrow.matches || byId("stage-key").hidden);
     recorder.layout(box);
@@ -738,12 +751,28 @@
     if (!words) return; // measured once for the disc alone, before there are any
     const V = window.innerHeight, top = byId("recorder").getBoundingClientRect().top;
     const from = (el, side = "top") => el.getBoundingClientRect()[side] - top;
-    // Under a disc only the sum has room to stand; beside one its words stand with it.
-    const sum = narrow.matches && document.querySelector(".sum-stand"), set = getComputedStyle(sum || words);
+    // Under a disc only the sum has room to stand; beside one its words stand with it,
+    // and in a low window they go up until the last line of the sum is in it.
+    const stand = document.querySelector(".sum-stand"), sum = narrow.matches && stand, set = getComputedStyle(sum || words);
+    words.style.top = narrow.matches || !stand ? "" : "min(var(--bar) + 5svh, 100svh - " + Math.ceil(from(stand, "bottom") - from(words) + 12) + "px)";
     const first = (sum ? from(sum.previousElementSibling, "bottom") + parseFloat(set.marginTop) : from(byId("scene"))) - (parseFloat(set.top) - BAR || 0);
-    const last = narrow.matches ? from(byId("levers"), "bottom") - H - 30 : first - 0.6 * V;
+    const hands = byId("levers"), over = narrow.matches && getComputedStyle(stage).position === "sticky" && hands.querySelector("input");
+    // Pinned over the words, the disc is pushed smaller by the levers coming up to it,
+    // until they are all in the window for a good stretch of the way, and is its full
+    // size again for the sum.
+    const least = over ? Math.max(0.6, Math.min((V - BAR - hands.offsetHeight - 200) / H, 1)) : 1;
+    const last = narrow.matches ? from(hands, "bottom") - least * H - 30 : first - 0.6 * V;
     marks = [Math.max(0, Math.min(last, first - 120)), ...Array.from({ length: recorder.stops }, (_, i) => first + (0.03 + 0.38 * i) * V), from(byId("statements"))];
+    lever = least < 1 ? { H, least, from: from(hands) - H - 10, back: (marks[0] + marks[1]) / 2, full: marks[1] } : null;
     follow();
+  }
+  // The part of its size the disc is drawn at when the page has come to y.
+  function partShown(y) {
+    if (!lever) return 1;
+    const { H, least, from, back, full } = lever, calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const gone = Math.max(0, Math.min((y - from) / ((1 - least) * H), 1)), returned = Math.max(0, Math.min((y - back) / (full - back), 1));
+    const away = calm ? Math.round(gone) - Math.round(returned) : gone - returned;
+    return 1 - (1 - least) * away;
   }
   // How far the page has come: 0 at the opening, a whole number at each stop.
   const BAR = 56; // the masthead
@@ -752,23 +781,46 @@
     let i = marks.length - 1;
     while (i > 0 && marks[i] > y) i--;
     const next = marks[i + 1], p = next === undefined ? i : Math.max(0, i + (y - marks[i]) / (next - marks[i]));
+    const shown = partShown(y);
+    stage.style.setProperty("--shown", 100 * shown + "%");
+    recorder.shrink(shown);
     recorder.scroll(p);
     followSum(p);
   }
   window.addEventListener("scroll", follow, { passive: true });
-  window.addEventListener("resize", () => { markScrollers(); measure(); });
+
+  // What is being read stays under the masthead when the window gets another width,
+  // as it does when a phone is turned on its side, though all above it gets another height.
+  let place = null, wide = pageWidth();
+  const LINE = BAR; // where a section comes to stand, as in style.css
+  window.addEventListener("scroll", () => {
+    if (pageWidth() !== wide) return; // not the reader's scroll, but the window's
+    const on = Array.from(document.querySelectorAll("main section[id]")).filter((s) => s.getBoundingClientRect().top <= LINE + 1).pop();
+    place = on && { on, part: (LINE - on.getBoundingClientRect().top) / on.offsetHeight };
+  }, { passive: true });
+  function refitAll() {
+    markScrollers();
+    refit();
+    measure();
+    if (pageWidth() === wide) return;
+    if (place) window.scrollBy({ top: place.on.getBoundingClientRect().top - LINE + place.part * place.on.offsetHeight, behavior: "instant" });
+    requestAnimationFrame(() => { wide = pageWidth(); });
+  }
+  window.addEventListener("resize", refitAll);
   // A line's own disc stands in the table only where the page has no room for one beside it.
   narrow.addEventListener("change", () => {
     if (onPaper) return; // a sheet is as narrow as a phone, and what was opened for it has to stay open
-    keepOpen(renderStatements);
-    markScrollers();
-    measure();
+    keepOpen(() => keepFocus(renderStatements));
+    refitAll();
   });
 
   // A reader who goes back to a company, or types one into the address, gets it.
   window.addEventListener("hashchange", () => {
-    const t = location.hash.slice(1); // as it is written: #upload is a section
-    if (D.order.includes(t) && t !== ticker) choose(t);
+    const at = location.hash.slice(1), t = at === "upload" ? at : at.toUpperCase(); // #upload is a section
+    if (!D.order.includes(t) || t === ticker) return;
+    const back = history.state && history.state.company, y = window.scrollY;
+    choose(t);
+    if (back) window.scrollTo({ top: y, behavior: "instant" }); // the browser had already put the page where it was left
   });
 
   renderSwitchers();
@@ -782,8 +834,10 @@
   MERGER.render(byId("merger"), { D });
   PEERS.render(byId("peers"), { E: D.encoder, own: D.order.map((t) => ({ ticker: t, name: shortName(companies[t]) })) });
   renderFooter();
-  const first = companies[D.valued[0]];
-  if (D.upload && typeof Worker !== "undefined") UPLOAD.wire(D.upload, addUpload, { ticker: D.valued[0], name: shortName(first), price: first.price.close, value: worth(D.valued[0]).value });
+  const first = companies[D.valued[0]], canUpload = D.upload && typeof Worker !== "undefined", peers = D.encoder.headline;
+  append(clear(byId("lede-peers")), ["A neural network built from scratch in NumPy ", h("a", { href: "#peers" }, "predicts their peers"), ": it scores " + fixed(peers.encoder, 2) + " out of 1, a list of the most-named companies " + fixed(peers.popularity, 2) + ".",
+    canUpload ? [" You can also ", h("a", { href: "#upload" }, "value a company yourself"), "."] : null]);
+  if (canUpload) UPLOAD.wire(D.upload, addUpload, { ticker: D.valued[0], name: shortName(first), price: first.price.close, value: worth(D.valued[0]).value });
   else byId("upload").hidden = true;
   wireMenu();
   wireCopy();

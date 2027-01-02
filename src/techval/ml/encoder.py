@@ -70,8 +70,8 @@ That still leaves the filer itself. ``evaluate_peer_encoder`` therefore reports
 two numbers and names them, because they answer two different questions a bank
 would actually ask:
 
-    warm start   the query company had groups in the training window
-    cold start   the query company appears in no training group at all
+    warm start   the model was fitted on an earlier group of the query company's
+    cold start   it was fitted on none, whether or not others named the company
 
 Cold start is the harder and more honest number and it is the one to quote for
 a new coverage name. Warm start is the honest number for the case a bank is
@@ -1006,8 +1006,8 @@ class PeerEncoder:
     ``cold`` are the two halves of the walk-forward score where the evaluation
     that produced them was handed in. Without them a saved fit can rank a
     company it has never been trained on and say nothing about it, which is the
-    single largest caveat this model carries: on the committed universe the gap
-    is NDCG@10 of 0.37 cold against 0.63 warm. Being named as somebody else's
+    single largest caveat this model carries: in docs/methodology.md the gap is
+    NDCG@10 of 0.38 cold against 0.60 warm. Being named as somebody else's
     peer does not make a company warm, because only the filer of a group was
     ever a query.
     """
@@ -1064,9 +1064,10 @@ class PeerEncoder:
             )
         if state:
             return (
-                f"COLD START. {str(ticker).upper()} disclosed no peer group inside "
-                f"the training window, which closed {self.trained_through}, so the "
-                "ranking below is the model generalising rather than recalling."
+                f"COLD START. {str(ticker).upper()} disclosed no peer group the "
+                f"model was fitted on, over a training window that closed "
+                f"{self.trained_through}, so the ranking below is the model "
+                "generalising rather than recalling."
                 + scores
             )
         return (
@@ -1683,8 +1684,8 @@ class PeerEvaluation:
     learned which companies get named a lot. ``against`` carries the same
     encoder against each of the other baselines.
 
-    ``warm`` and ``cold`` split the queries by whether the target company
-    appeared in any training group. They are not two views of one number: the
+    ``warm`` and ``cold`` split the queries by whether the encoder was fitted on
+    an earlier group of the target's own. They are not two views of one number: the
     cold-start score is what a model is worth on a company the bank has not
     covered before, and it is usually materially worse.
     """

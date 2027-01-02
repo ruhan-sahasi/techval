@@ -23,9 +23,14 @@
 <link rel="stylesheet" href="style.css">
 <noscript><style>
   /* Without its script the page keeps its words, and the disc as the link preview has it. */
-  .switcher, .stage-key, .scene, .answer, .levers, .priced, #sotp, #merger, #peers, #footer { display: none; }
+  .switcher, .stage-key, .scene, .answer, .levers, .priced, #sotp, #merger, #peers, #upload, #footer,
+  .nav a:is([href="#sotp"], [href="#merger"], [href="#peers"], [href="#upload"]) { display: none; }
   .still { position: absolute; top: 50%; left: calc(100% - var(--edge)); height: min(100%, 60vw); transform: translate(-96.3%, -50%); clip-path: circle(31% at 71.6% 50%); }
-  @media (max-width: 859px) { .still { left: 50%; height: 100%; transform: translate(-71.6%, -50%); } }
+  @media (max-width: 53.6875em) {
+    .still { left: 50%; height: 100%; transform: translate(-71.6%, -50%); }
+    .masthead { position: static; height: auto; flex-wrap: wrap; }
+    .nav { display: flex; flex-wrap: wrap; }
+  }
 </style></noscript>
 </head>
 <body>
@@ -59,16 +64,16 @@
 
     <div class="column">
       <section class="opening" id="opening" aria-labelledby="title">
-        <p class="lede">An <a href="https://github.com/ruhan-sahasi/techval">open-source Python engine</a>
-        rebuilds their statements, then runs a DCF, comps, a sum of the parts and a merger.
-        A neural network built from scratch in NumPy predicts their peers.</p>
-        <noscript><p class="noscript">This page draws its tables and charts with JavaScript. The
-        same figures are in <a href="data.js">data.js</a>, and the engine that produced them is
-        on <a href="https://github.com/ruhan-sahasi/techval">GitHub</a>.</p></noscript>
         <div class="switcher" data-switcher="all" role="group" aria-label="Company"></div>
         <p class="answer" id="answer"></p>
         <div class="levers" id="levers"></div>
         <p class="turn-hint" id="turn-hint" hidden>Drag the disc, or press a day on it, to read another close.</p>
+        <p class="lede">An <a href="https://github.com/ruhan-sahasi/techval">open-source Python engine</a>
+        rebuilds their statements, then runs a DCF, comps, a sum of the parts and a merger.
+        <span id="lede-peers">A neural network built from scratch in NumPy predicts their peers.</span></p>
+        <noscript><p class="noscript">This page draws its tables and charts with JavaScript. The
+        same figures are in <a href="data.js">data.js</a>, and the engine that produced them is
+        on <a href="https://github.com/ruhan-sahasi/techval">GitHub</a>.</p></noscript>
       </section>
 
       <section class="scene" id="scene" aria-label="How the twelve months are put together"></section>
@@ -79,8 +84,8 @@
           <p>A company files every figure of its statements under a machine-readable tag, in a format called XBRL.
           It also reports overlapping periods, retires tags, splits its stock and leaves
           quarters unfiled. techval resolves all of that into one statement of the trailing
-          twelve months (TTM), and each line says what it was built from. Press one to
-          see.</p>
+          twelve months (TTM), and each line says what it was built from.
+          <span class="by-hand">Press one to see.</span></p>
           <div class="switcher" data-switcher="all" role="group" aria-label="Company"></div>
           <div id="statement-table"></div>
         </div>
