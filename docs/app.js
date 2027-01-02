@@ -177,7 +177,7 @@
     });
     const there = (v) => (below ? v >= close : v <= close);
     const alone = LEVERS.filter((l) => there(run({ [l.key]: ends[l.key] }))).length, together = run(ends);
-    const finding = (alone === LEVERS.length ? "Each does" : alone ? capital(count(alone, "does", "do")) : "None does") + " it alone" +
+    const finding = (alone === LEVERS.length ? "Each gets there alone" : alone ? capital(count(alone, "gets", "get")) + " there alone" : "None gets there alone, even at its far end") +
       (there(together) ? "; all three make " : ", and all three make only ") + cash(together) + ".";
 
     const reply = h("p", { class: "reply" });
@@ -787,8 +787,10 @@
   MERGER.render(byId("merger"), { D });
   PEERS.render(byId("peers"), { E: D.encoder, own: D.order.map((t) => ({ ticker: t, name: shortName(companies[t]) })) });
   renderFooter();
-  const first = companies[D.valued[0]];
-  if (D.upload && typeof Worker !== "undefined") UPLOAD.wire(D.upload, addUpload, { ticker: D.valued[0], name: shortName(first), price: first.price.close, value: worth(D.valued[0]).value });
+  const first = companies[D.valued[0]], canUpload = D.upload && typeof Worker !== "undefined", peers = D.encoder.headline;
+  append(clear(byId("lede-peers")), ["A neural network built from scratch in NumPy ", h("a", { href: "#peers" }, "predicts their peers"), ": it scores " + fixed(peers.encoder, 2) + " out of 1, a list of the most-named companies " + fixed(peers.popularity, 2) + ".",
+    canUpload ? [" You can also ", h("a", { href: "#upload" }, "value a company yourself"), "."] : null]);
+  if (canUpload) UPLOAD.wire(D.upload, addUpload, { ticker: D.valued[0], name: shortName(first), price: first.price.close, value: worth(D.valued[0]).value });
   else byId("upload").hidden = true;
   wireMenu();
   wireCopy();
