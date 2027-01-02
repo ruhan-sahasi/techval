@@ -234,7 +234,7 @@
     const [high, low] = [...S.reported].sort((a, b) => b.margin - a.margin).filter((r, i, list) => i === 0 || i === list.length - 1);
     return h("div", null,
       cap("What each segment earned in fiscal 2025", "USD millions"),
-      table(["", "Revenue", "Operating income", "Margin", "Share of revenue"], S.reported.map((r) => h("tr", null, h("th", { scope: "row" }, r.name),
+      table(["", "Revenue", "Operating income", "Margin", "Share\u00a0of revenue"], S.reported.map((r) => h("tr", null, h("th", { scope: "row" }, r.name),
         h("td", { class: "num" }, money(r.revenue, 0)),
         h("td", { class: "num" }, money(r.operating_income, 0)),
         h("td", { class: "num" }, pct(r.margin)),

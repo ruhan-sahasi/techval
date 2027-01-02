@@ -575,7 +575,7 @@
       })));
     return [
       h("div", null, cap("Trading comparables", "USD millions, prices in dollars"),
-        table(["", ...cols], rows, { class: "wide" }),
+        table(["", ...cols.map((name) => /^EV\//.test(name) ? ["EV/", h("wbr"), name.slice(3)] : name)], rows, { class: "wide" }),
         h("p", { class: "note" }, listed(T.index.map((t) => t + " is " + nameOf(t))) + ". NM, not meaningful, stands where earnings are negative, missing or so small that the multiple runs into the hundreds. It stays out of the peer percentiles, and the reasons are listed under what the comps flagged.")),
       h("div", { class: "narrow" }, cap("What the peers’ multiples imply", "dollars per share"),
         table(["", "Peer p25", "Peer p75", "Price low", "Price high"], implied),

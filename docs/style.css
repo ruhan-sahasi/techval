@@ -417,8 +417,11 @@ th { text-align: left; font-weight: 450; }
 .ledger .total th { font-weight: 700; }
 .ledger .nm { color: var(--ink-2); }
 .ledger.wide { font-size: var(--small); white-space: nowrap; }
-.ledger .code { min-width: 15em; }
-.concepts tbody th { min-width: 12em; }
+.ledger.wide th, .ledger.wide td { padding-inline: 8px; }
+.ledger.wide thead th { white-space: normal; text-wrap: balance; }
+.ledger .code { min-width: 12em; }
+.concepts tbody th { min-width: 8em; }
+.concepts td:nth-child(3) { min-width: 12em; overflow-wrap: anywhere; } /* a note can name a tag */
 .concepts .num { white-space: nowrap; }
 
 .heat-sheet { margin-inline: -16px; padding: 4px 16px 16px; background: var(--paper); color: var(--ink); }
@@ -690,8 +693,8 @@ p + .after { margin-top: 14px; }
 }
 
 @media (max-width: 1279px) {
-  .sum-rows .small { width: 46px; }
-  .small-piece { width: 37px; height: 37px; }
+  .pair { column-gap: 36px; }
+  .pair .ledger th, .pair .ledger td { padding-inline: 6px; }
   .switch { padding-inline: 7px; font-size: var(--small); font-stretch: 82%; }
   .switch:first-child:not([aria-pressed="true"]) { margin-left: -7px; }
   .levers > p:only-child { margin-bottom: 18px; }
@@ -714,7 +717,7 @@ p + .after { margin-top: 14px; }
   :root { --text: 17px; --lead: 19px; --told: 22px; }
   .tens { grid-template-columns: minmax(0, 1fr); gap: 20px; }
   .ledger th, .ledger td { padding-inline: 8px; }
-  .ledger.tight th, .ledger.tight td { padding-inline: 5px; }
+  .ledger.tight th, .ledger.tight td { padding-inline: 4px; }
   .heat { font-size: var(--small); }
   input[type="range"] { height: 44px; }
   .heat th, .heat td { padding: 0 3px; }
