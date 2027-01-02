@@ -493,8 +493,8 @@
   function assumptionsTable() {
     const A = D.dcf_assumptions;
     const rows = [
-      ["Revenue growth", pct(A.revenue_growth_start, 0) + " in year 1, fading to " + pct(A.revenue_growth_terminal, 0) + " in year " + A.projection_years],
-      ["EBIT margin", "today’s, moving to " + pct(A.ebit_margin_terminal, 0) + " in year " + A.projection_years],
+      ["Revenue growth", pct(A.revenue_growth_start, 0) + " in year 1, fading to " + pct(A.revenue_growth_terminal, 0) + " in year\u00a0" + A.projection_years],
+      ["EBIT margin", "today’s, moving to " + pct(A.ebit_margin_terminal, 0) + " in year\u00a0" + A.projection_years],
       ["Capex and D&A", pct(A.capex_pct_revenue, 1) + " and " + pct(A.da_pct_revenue, 1) + " of revenue"],
       ["Working capital", pct(A.nwc_pct_revenue, 0) + " of revenue"],
       ["Stock compensation", "charged as the expense it is"],

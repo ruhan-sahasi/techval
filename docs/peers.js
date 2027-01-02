@@ -244,7 +244,7 @@
     // A proxy goes by its year, and by its month as well where a year has two.
     const when = (g, k) => {
       const year = E.queries[k].filed.slice(0, 4), twice = g.at.filter((j) => E.queries[j].filed.startsWith(year)).length > 1;
-      return twice ? day(E.queries[k].filed).replace(/^\d+ /, "") : year;
+      return twice ? day(E.queries[k].filed).replace(/^\d+\s/, "") : year;
     };
 
     // A name as people type it: no capitals, no article, no legal ending, no punctuation.

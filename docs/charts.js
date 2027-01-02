@@ -103,19 +103,19 @@
       over = Math.ceil(Math.max(...rows.map((r) => strip.x(r.high) + 17 + beyond(strip.x, r).length * 9.4 - W)));
     }
     const { x, end, kids } = strip;
-    const items = [];
+    const items = [], names = []; // the names lie over the price's line, which runs past them
     rows.forEach((r, i) => {
       const pen = /^52-week/.test(r.label) ? "price" : /^Comps/.test(r.label) ? "peers" : "value";
       const y = top + i * rowH + (slim ? 47 : rowH / 2);
-      const a = x(r.low), b = Math.max(x(r.high), a + 1);
-      const d = "M" + a + " " + y + "H" + b;
+      // The round ends of the stroke lie inside what it spans.
+      const a = x(r.low), b = Math.max(x(r.high), a + 1), cap = Math.min(6, (b - a) / 2 - 0.5);
+      const d = "M" + (a + cap) + " " + y + "H" + (b - cap);
       const on = point && point.label === r.label && isNum(point.value) ? point.value : null;
       const stroke = s("path", { class: "stroke " + pen, d });
       // Over its stroke, a label stands clear of the nib there: before it, or else after it.
       const nibAt = on === null ? W : x(Math.max(on, 0)), long = r.label.length * 7.9;
-      const g = s("g", { class: "row" },
-        s("text", { class: "strip-label" + (slim ? " on-paper" : ""), x: !slim ? 0 : nibAt > long + 22 ? 10 : Math.min(nibAt + 16, W - long), y: slim ? y - 23 : y + 6 }, r.label),
-        s("path", { class: "stroke white", d }), stroke);
+      names.push(s("text", { class: "strip-label" + (slim ? " on-paper" : ""), x: !slim ? 0 : nibAt > long + 22 ? 10 : Math.min(nibAt + 16, W - long), y: slim ? y - 23 : y + 6 }, r.label));
+      const g = s("g", { class: "row" }, s("path", { class: "stroke white", d }), stroke);
       const value = (at, anchor, text) => g.append(s("text", { class: "strip-value " + pen, x: at, y: y + 6, "text-anchor": anchor }, text));
       if (!near(x, r)) value(a - 15, "end", about(r.low, r.high));
       value(b + 15, "start", beyond(x, r));
@@ -131,7 +131,7 @@
     kids.push(
       s("line", { class: "price-line", x1: px, x2: px, y1: top, y2: end }),
       s("path", { class: "nib-down price", d: nibDown(px, top + 2) }),
-      s("text", { class: "strip-value price", x: px + (flip ? -18 : 18), y: top - 16, "text-anchor": flip ? "end" : "start" }, cash(fb.price) + " " + priceWord));
+      s("text", { class: "strip-value price", x: px + (flip ? -18 : 18), y: top - 16, "text-anchor": flip ? "end" : "start" }, cash(fb.price) + " " + priceWord), names);
     const svg = sheet(W, end + 24, kids);
     rover(svg, "methods", items, "Value per share by method against the " + priceWord + " of " + dollars(fb.price) + ": " +
       rows.map((r) => r.label + ", " + dollars(r.low) + " to " + dollars(r.high)).join("; ") + ".");
@@ -143,6 +143,7 @@
     const left = roomFor(items.map((d) => d.label), W), slim = !left;
     const rowH = slim ? 62 : 46, top = 40;
     const { x, end, kids } = paper({ W, left, top, height: items.length * rowH, hi: 1, step: 0.05, bands: items.length, figure: (v) => fixed(v, v ? 1 : 0) });
+    if (ref) kids.push(s("line", { class: "ref-line", x1: x(ref.value), x2: x(ref.value), y1: top - 10, y2: end }));
     const marks = items.map((d, i) => {
       const y = top + i * rowH + (slim ? 43 : rowH / 2), path = "M" + (x(0) + 6) + " " + y + "H" + Math.max(x(d.value) - 6, x(0) + 7);
       const stroke = s("path", { class: "stroke " + d.pen, d: path });
@@ -153,10 +154,7 @@
       kids.push(g);
       return { el: g, lines: [fixed(d.value, 3), d.label], anchor: () => stroke.getBoundingClientRect() };
     });
-    if (ref) {
-      kids.push(s("line", { class: "ref-line", x1: x(ref.value), x2: x(ref.value), y1: top - 10, y2: end }));
-      kids.push(s("text", { class: "strip-label", x: x(ref.value) + 8, y: top - 12 }, ref.label + ", " + fixed(ref.value, 2)));
-    }
+    if (ref) kids.push(s("text", { class: "strip-label", x: x(ref.value) + 8, y: top - 12 }, ref.label + ", " + fixed(ref.value, 2)));
     const svg = sheet(W, end + 24, kids);
     rover(svg, name, marks, label + ": " + items.map((d) => d.label + " " + fixed(d.value, 3)).join("; ") + (ref ? "; " + ref.label + " " + fixed(ref.value, 3) : "") + ".");
     return svg;

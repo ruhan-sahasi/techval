@@ -76,9 +76,9 @@
   function day(iso) {
     if (!iso) return "";
     const [y, m, d] = iso.split("-").map(Number);
-    return d + " " + MONTHS[m - 1] + " " + y;
+    return [d, MONTHS[m - 1], y].join("\u00a0");
   }
-  const longDay = (iso) => { const [y, m, d] = iso.split("-").map(Number); return d + " " + LONG_MONTHS[m - 1] + " " + y; };
+  const longDay = (iso) => { const [y, m, d] = iso.split("-").map(Number); return [d, LONG_MONTHS[m - 1], y].join("\u00a0"); };
   function span(start, end) {
     const [ys, ms, ds] = start.split("-").map(Number);
     const [ye, me, de] = end.split("-").map(Number);
